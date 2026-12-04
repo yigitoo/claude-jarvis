@@ -363,3 +363,94 @@ export type TableCell = TableContent["rows"][number][number];
 
 /** GET /v1/gestures response and PUT /v1/gestures body. */
 export const GestureBindingsSchema = z.array(GestureBindingSchema);
+
+// ---------- speech (local speech-to-text owned by the daemon; additive) ----------
+// The daemon runs whisper.cpp's `whisper-server` (or, opt-in, an installed Hex) on this computer.
+// Audio goes only to the user's own computer; nothing is sent to a cloud service.
+//   GET  /v1/speech/status                 -> SpeechStatus
+//   POST /v1/speech/transcriptions?language=&prompt=   body: WAV (audio/wav), <= SPEECH_UPLOAD_MAX_BYTES
+//                                           -> TranscriptionResult
+//   POST /v1/speech/models/:id/download    -> 202 SpeechDownloadProgress (poll /v1/speech/status)
+// A separate table so clients that map every key of `routes` keep compiling.
+export const speechRoutes = {
+  speechStatus: "GET /v1/speech/status",
+  transcribe: "POST /v1/speech/transcriptions",
+  downloadSpeechModel: "POST /v1/speech/models/:id/download",
+} as const;
+
+/** Max WAV upload for POST /v1/speech/transcriptions (about 13 min of 16 kHz mono 16-bit audio). */
+export const SPEECH_UPLOAD_MAX_BYTES = 25 * 1024 * 1024;
+
+export const SpeechEngineIdSchema = z.enum(["whisper-server", "hex"]);
+export type SpeechEngineId = z.infer<typeof SpeechEngineIdSchema>;
+
+/** BCP-47-ish language hint ("en", "tr", "pt-BR") or "auto" for detection. */
+export const SpeechLanguageSchema = z.string().min(2).max(16).regex(/^(auto|[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?)$/);
+
+/** Query of POST /v1/speech/transcriptions. The prompt is appended to the daemon's own vocabulary. */
+export const TranscriptionQuerySchema = z.object({
+  language: SpeechLanguageSchema.optional(),
+  prompt: z.string().max(1000).optional(),
+});
+export type TranscriptionQuery = z.infer<typeof TranscriptionQuerySchema>;
+
+export const TranscriptionResultSchema = z.object({
+  text: z.string(),
+  /** Detected or requested language; null when the engine does not say. */
+  language: z.string().nullable(),
+  /** Length of the submitted audio. */
+  durationMs: z.number().int().nonnegative(),
+  engine: SpeechEngineIdSchema,
+});
+export type TranscriptionResult = z.infer<typeof TranscriptionResultSchema>;
+
+export const SpeechDownloadStateSchema = z.enum(["idle", "downloading", "verifying", "done", "failed"]);
+export const SpeechDownloadProgressSchema = z.object({
+  modelId: z.string(),
+  state: SpeechDownloadStateSchema,
+  receivedBytes: z.number().int().nonnegative(),
+  totalBytes: z.number().int().nonnegative(),
+  error: z.string().optional(),
+});
+export type SpeechDownloadProgress = z.infer<typeof SpeechDownloadProgressSchema>;
+
+export const SpeechModelSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  /** "whisper" = transcription weights, "vad" = Silero voice activity detector. */
+  kind: z.enum(["whisper", "vad"]),
+  bytes: z.number().int().nonnegative(),
+  license: z.string(),
+  /** Languages the model is recommended for; multilingual models also accept "auto". */
+  languages: z.array(z.string()),
+  multilingual: z.boolean(),
+  installed: z.boolean(),
+  /** sha256 matched the pinned catalog hash. Never true for an entry without a pinned hash. */
+  verified: z.boolean(),
+  /** The model the daemon uses for transcription (or VAD). */
+  selected: z.boolean(),
+  download: SpeechDownloadProgressSchema.optional(),
+});
+export type SpeechModel = z.infer<typeof SpeechModelSchema>;
+
+export const SpeechEngineStatusSchema = z.object({
+  id: SpeechEngineIdSchema,
+  available: z.boolean(),
+  /** stopped | starting | ready | failed (whisper-server child), or the provider's own word. */
+  state: z.string(),
+  detail: z.string().optional(),
+});
+export type SpeechEngineStatus = z.infer<typeof SpeechEngineStatusSchema>;
+
+export const SpeechStatusSchema = z.object({
+  enabled: z.boolean(),
+  /** A transcription request would be served right now (maybe after a warm-up). */
+  ready: z.boolean(),
+  /** The engine that would serve the next request, or null when none can. */
+  engine: SpeechEngineIdSchema.nullable(),
+  engines: z.array(SpeechEngineStatusSchema),
+  models: z.array(SpeechModelSchema),
+  /** What to install or run when not ready, e.g. "brew install whisper-cpp". */
+  hint: z.string().optional(),
+});
+export type SpeechStatus = z.infer<typeof SpeechStatusSchema>;

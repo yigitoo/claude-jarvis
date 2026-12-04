@@ -13,6 +13,10 @@ export const ProblemCode = {
   idempotencyConflict: "idempotency_key_reused",
   invalidPairCode: "invalid_pair_code",
   actionFailed: "action_failed",
+  unsupportedMediaType: "unsupported_media_type",
+  speechUnavailable: "speech_unavailable",
+  speechModelMissing: "speech_model_missing",
+  speechFailed: "speech_failed",
   internal: "internal_error",
 } as const;
 export type ProblemCodeValue = (typeof ProblemCode)[keyof typeof ProblemCode];

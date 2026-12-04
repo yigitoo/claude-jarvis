@@ -61,3 +61,18 @@ export const ADMIN_REQUEST_TIMEOUT_MS = 5 * SECOND;
 export const AUDIT_FILE_MODE = 0o600;
 export const PRIVATE_FILE_MODE = 0o600;
 export const PRIVATE_DIR_MODE = 0o700;
+
+/** Local speech-to-text (whisper-server child process). */
+export const SPEECH_IDLE_MINUTES_DEFAULT = 10;
+export const SPEECH_READY_TIMEOUT_MS = 2 * MINUTE;
+export const SPEECH_READY_POLL_MS = 250;
+export const SPEECH_INFERENCE_TIMEOUT_MS = 5 * MINUTE;
+export const SPEECH_RESTART_BACKOFF_MIN_MS = 500;
+export const SPEECH_RESTART_BACKOFF_MAX_MS = 30 * SECOND;
+/** Whisper's prompt window is 224 tokens; keep the vocabulary prompt well under it. */
+export const SPEECH_PROMPT_MAX_CHARS = 600;
+/** Silero VAD settings, following anomalyco/hex: 0.4 still hears a whisper at -43 dBFS, 160 ms keeps a short "ok". */
+export const SPEECH_VAD_THRESHOLD = 0.4;
+export const SPEECH_VAD_MIN_SPEECH_MS = 160;
+export const SPEECH_HEX_TIMEOUT_MS = 2 * MINUTE;
+export const SPEECH_HEX_HEALTH_TIMEOUT_MS = 2 * SECOND;
