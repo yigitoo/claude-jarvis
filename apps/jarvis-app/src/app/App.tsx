@@ -18,8 +18,14 @@ export function App() {
   const [repair, setRepair] = useState(() => pendingPairCode() !== null);
   const [pillOnly] = useState(isVoicePillRoute);
 
-  // The desktop pill window: no pairing, no event stream, just the pill.
-  if (pillOnly) return <VoicePillScreen />;
+  // The desktop pill window: no pairing screen, no event stream, just the pill (the query client
+  // serves the speech engine's status for the talk key).
+  if (pillOnly)
+    return (
+      <QueryClientProvider client={qc}>
+        <VoicePillScreen />
+      </QueryClientProvider>
+    );
 
   if (!cred || repair) {
     return (

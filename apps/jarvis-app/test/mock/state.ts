@@ -1,3 +1,4 @@
+import type { TtsRequest } from "@superskill/protocol";
 import type { Action, Approval, Artifact, Device, GestureBinding, Health, JarvisEvent, Task, Workspace } from "@superskill/protocol";
 import { EventBus } from "./bus.ts";
 
@@ -27,6 +28,10 @@ export class MockState {
   idempotency = new Map<string, string>();
   /** Local speech-to-text is ready (MOCK_SPEECH=off turns it off). */
   speechReady = process.env.MOCK_SPEECH !== "off";
+  /** Speech out: MOCK_TTS = kokoro (default) | browser | off | starting. */
+  tts = (process.env.MOCK_TTS ?? "kokoro") as "kokoro" | "browser" | "off" | "starting";
+  /** Every accepted POST /v1/speech/tts body, in order (e2e checks the queue). */
+  ttsRequests: TtsRequest[] = [];
   private counter = 100;
 
   nextId(prefix: string): string {

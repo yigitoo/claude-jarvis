@@ -6,6 +6,7 @@ import { openApprovalsSheet } from "../../approvals/sheetStore";
 import { requestComposerFocus } from "../../composer/focusRequest";
 import { wakePausedByShell } from "../../voice/wakeStore";
 import { useVoiceBridge } from "./useVoiceBridge";
+import { useVoiceCommandBridge } from "./useVoiceCommandBridge";
 
 /** Keeps the tray item and Dock badge in step with the pending approvals count. */
 function usePendingBadge() {
@@ -47,4 +48,5 @@ export function useDesktopBridge() {
   useListeningPause();
   useShellCommands();
   useVoiceBridge();
+  useVoiceCommandBridge();
 }

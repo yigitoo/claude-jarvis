@@ -5,6 +5,7 @@ import { MockState } from "./state.ts";
 import { seed } from "./seed.ts";
 import { table } from "./routes.ts";
 import { speechTable } from "./speech.ts";
+import { ttsTable } from "./tts.ts";
 import { problem, readBody, type Ctx } from "./http.ts";
 
 /**
@@ -16,7 +17,7 @@ const PORT = Number(args.get("port") || 7777);
 const STATIC = args.get("static") ? resolve(args.get("static") as string) : null;
 const HEARTBEAT_MS = 15_000;
 const PUBLIC = new Set(["health", "pair"]);
-const ROUTES = [...table, ...speechTable];
+const ROUTES = [...table, ...speechTable, ...ttsTable];
 const MIME: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2", ".wasm": "application/wasm", ".task": "application/octet-stream", ".map": "application/json" };
 
 const state = new MockState();
