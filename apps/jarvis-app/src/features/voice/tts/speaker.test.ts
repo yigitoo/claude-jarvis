@@ -27,7 +27,7 @@ function setup(settings: Partial<Settings> = {}) {
           signal.addEventListener("abort", () => resolve());
         }),
     ),
-    speakSentence: vi.fn(async (text: string, o: { lang: string; voiceUri?: string | null; rate: number }) => {
+    speakSentence: vi.fn(async (text: string, o: { lang: string; voiceUri?: string | null; rate: number }, _signal: AbortSignal) => {
       log.push(`browser ${text} ${o.lang} ${o.voiceUri ?? "auto"} ${o.rate}`);
     }),
     cancelBrowserSpeech: vi.fn(),
@@ -93,7 +93,7 @@ describe("speaker", () => {
 
   it("a new reply replaces the one playing", async () => {
     const t = setup({ speakReplies: "browser" });
-    t.deps.speakSentence.mockImplementationOnce((_t, _o, signal) => new Promise<void>((r) => signal.addEventListener("abort", () => r())));
+    t.deps.speakSentence.mockImplementationOnce((_t: string, _o: unknown, signal: AbortSignal) => new Promise<void>((r) => signal.addEventListener("abort", () => r())));
     const first = t.speaker.speak("First.", "en-US");
     await flush();
     const second = t.speaker.speak("Second.", "en-US");
