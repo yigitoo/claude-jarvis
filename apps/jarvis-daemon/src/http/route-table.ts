@@ -1,0 +1,14 @@
+import { routes } from "@superskill/protocol";
+
+export type RouteKey = keyof typeof routes;
+export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
+/** Params whose values may contain "/" (brain slugs) need Hono's regex form. */
+const MULTI_SEGMENT_PARAMS: Record<string, string> = { ":slug": ":slug{.+}" };
+
+/** Method + Hono path for a protocol route (the protocol route table is the single source). */
+export function routeOf(key: RouteKey): { method: HttpMethod; path: string } {
+  const [method, path] = routes[key].split(" ") as [HttpMethod, string];
+  const honoPath = Object.entries(MULTI_SEGMENT_PARAMS).reduce((p, [from, to]) => p.replace(from, to), path);
+  return { method, path: honoPath };
+}

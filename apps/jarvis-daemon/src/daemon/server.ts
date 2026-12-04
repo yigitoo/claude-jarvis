@@ -1,0 +1,71 @@
+import { rmSync } from "node:fs";
+import { serve, type ServerType } from "@hono/node-server";
+import { rotateAdminSecret } from "../admin/secret.js";
+import { pathsFor } from "../config/paths.js";
+import { LOOPBACK_HOST } from "../constants.js";
+import { createApp } from "../http/app.js";
+import { detectTailscaleUrl } from "../tailscale.js";
+import { writeJson } from "../util/fs.js";
+import { createContainer, type ContainerOptions } from "./container.js";
+
+export const LAN_HOST = "0.0.0.0";
+
+export interface StartOptions extends Omit<ContainerOptions, "adminSecret"> {
+  port?: number;
+  lan?: boolean;
+  log?: (line: string) => void;
+}
+
+export interface RunningDaemon {
+  port: number;
+  host: string;
+  url: string;
+  close(): Promise<void>;
+}
+
+/** Info file the CLI reads to find the running daemon. */
+export interface DaemonInfo {
+  pid: number;
+  host: string;
+  port: number;
+  startedAt: string;
+}
+
+function listen(fetch: (req: Request) => Response | Promise<Response>, host: string, port: number): Promise<{ server: ServerType; port: number }> {
+  return new Promise((resolve, reject) => {
+    const server = serve({ fetch, hostname: host, port }, (info) => resolve({ server, port: info.port }));
+    server.once("error", reject);
+  });
+}
+
+/** Start the daemon: container + HTTP server bound to 127.0.0.1 (or LAN when explicitly asked). */
+export async function startDaemon(o: StartOptions): Promise<RunningDaemon> {
+  const log = o.log ?? ((l: string) => console.log(l));
+  const container = createContainer({ ...o, adminSecret: rotateAdminSecret(pathsFor(o.home).adminSecret) });
+  const cfg = container.config.get();
+  const host = o.lan ? LAN_HOST : LOOPBACK_HOST;
+  const port = o.port ?? cfg.port;
+  let tailscaleUrl: string | null = null;
+  void detectTailscaleUrl().then((u) => (tailscaleUrl = u));
+  const app = createApp(container.deps, {
+    port: () => bound,
+    publicUrl: () => container.config.get().publicUrl ?? tailscaleUrl ?? `http://${LOOPBACK_HOST}:${bound}`,
+  });
+  const { server, port: bound } = await listen(app.fetch, host, port);
+  const info: DaemonInfo = { pid: process.pid, host, port: bound, startedAt: new Date().toISOString() };
+  writeJson(container.config.paths.daemonInfo, info);
+  log(`Jarvis daemon listening on http://${host === LAN_HOST ? "<all interfaces>" : host}:${bound}`);
+  return {
+    port: bound,
+    host,
+    url: `http://${LOOPBACK_HOST}:${bound}`,
+    async close() {
+      await container.shutdown();
+      await new Promise<void>((r) => {
+        server.close(() => r());
+        if ("closeAllConnections" in server) server.closeAllConnections();
+      });
+      rmSync(container.config.paths.daemonInfo, { force: true });
+    },
+  };
+}

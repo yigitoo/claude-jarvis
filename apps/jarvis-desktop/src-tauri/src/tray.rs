@@ -49,7 +49,7 @@ pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
 
     let builder = TrayIconBuilder::with_id(TRAY_ID).tooltip(TOOLTIP).menu(&menu);
     let builder = if cfg!(target_os = "macos") {
-        builder.icon(Image::from_bytes(TEMPLATE_ICON)?).icon_as_template(true)
+        builder.icon_templated(Image::from_bytes(TEMPLATE_ICON)?)
     } else {
         // Template images are black-on-transparent and vanish on dark Linux/Windows panels.
         match app.default_window_icon() {

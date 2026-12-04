@@ -14,7 +14,7 @@
   "scripts": {
     "build": "tsup",
     "dev": "tsx src/cli.ts start",
-    "start": "node dist/cli.js start",
+    "start": "node bin/jarvis.mjs start",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

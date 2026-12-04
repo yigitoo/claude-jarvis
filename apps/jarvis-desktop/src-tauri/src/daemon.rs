@@ -3,7 +3,10 @@
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
-use ureq::Agent;
+use ureq::{
+    tls::{TlsConfig, TlsProvider},
+    Agent,
+};
 
 use crate::config::DaemonOrigin;
 
@@ -53,7 +56,9 @@ pub fn probe(origin: &DaemonOrigin) -> DaemonStatus {
 }
 
 fn fetch_health(origin: &DaemonOrigin) -> Result<HealthProbe, String> {
-    let agent: Agent = Agent::config_builder().timeout_global(Some(PROBE_TIMEOUT)).build().into();
+    // Platform TLS (Security.framework / SChannel / OpenSSL) for https daemons behind tailscale serve.
+    let tls = TlsConfig::builder().provider(TlsProvider::NativeTls).build();
+    let agent: Agent = Agent::config_builder().timeout_global(Some(PROBE_TIMEOUT)).tls_config(tls).build().into();
     let mut response = agent
         .get(origin.join(HEALTH_PATH).as_str())
         .call()

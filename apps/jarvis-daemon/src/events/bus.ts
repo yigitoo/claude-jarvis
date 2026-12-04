@@ -60,6 +60,10 @@ export class EventBus implements EventPublisher {
     return { events, complete: lastId >= oldest - 1 };
   }
 
+  get subscriberCount(): number {
+    return this.listeners.size;
+  }
+
   subscribe(l: Listener): () => void {
     this.listeners.add(l);
     return () => {

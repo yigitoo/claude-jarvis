@@ -1,4 +1,7 @@
-<!-- Embedded copy of ui-taste (github.com/yigitoo/ui-taste). Paths below are relative to this folder. -->
+---
+name: ui-taste
+description: One UI superskill for React/Next.js frontends with taste. Picks and wires the right tool from 13 libraries (shadcn/ui, Radix, Base UI, coss/Origin UI, Motion, GSAP, AutoAnimate, Animate UI, Motion Primitives, Magic UI, React Bits, Sonner, Vaul, cmdk) and enforces design and motion judgment - hierarchy, spacing, restraint, motion budget, accessibility, performance. Use whenever building, restyling, animating, polishing or reviewing UI - landing pages, dashboards, components, forms, toasts, drawers, command palettes, page transitions, scroll effects, micro-interactions - or when asked for a "professional", "premium", "less generic", "more alive" or "not AI-looking" interface. Enforces direction-before-pixels (design brief + tokens), an anti-slop catalog and scanner, and a scored screenshot self-critique before anything is called done.
+---
 
 # UI Taste
 

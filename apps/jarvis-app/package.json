@@ -14,7 +14,10 @@
     "test:e2e": "node test/e2e/smoke.mjs",
     "mock": "node test/mock-server.mjs",
     "icons": "node scripts/gen-icons.mjs",
-    "screenshots": "node test/e2e/screenshots.mjs"
+    "screenshots": "node test/e2e/screenshots.mjs",
+    "vendor": "node scripts/vendor-mediapipe.mjs",
+    "predev": "npm run vendor",
+    "prebuild": "npm run vendor"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.2.8",

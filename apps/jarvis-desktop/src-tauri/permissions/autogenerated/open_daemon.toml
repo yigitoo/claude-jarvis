@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-open-daemon"
+description = "Enables the open_daemon command without any pre-configured scope."
+commands.allow = ["open_daemon"]
+
+[[permission]]
+identifier = "deny-open-daemon"
+description = "Denies the open_daemon command without any pre-configured scope."
+commands.deny = ["open_daemon"]
