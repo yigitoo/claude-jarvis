@@ -17,7 +17,7 @@ A skill is code that shapes what an agent does, and it costs context in every se
 | Suite | Code | Costs money | Output | Latest |
 |---|---|---|---|---|
 | Triggering tests | [tests/skill-triggering/](../../tests/skill-triggering/run.mjs) | yes, about $0.08 per run on Sonnet | scratch dir (`$TMPDIR/superskill-evals/triggering/...`) | [triggering-results.md](triggering-results.md) |
-| Planted-bug code review | [evals/review-planted/](../../evals/review-planted/prereg.md) | yes; counted run about $79, cap $120 | scratch dir, or `--out` | [pilot only](review-planted-pilot-2026-12-04.md) |
+| Planted-bug code review | [evals/review-planted/](../../evals/review-planted/prereg.md) | yes; counted run about $79, cap $120 | scratch dir, or `--out` | [pilot](review-planted-pilot-2026-12-04.md), [contract-hook pilot](contracts-pilot-2026-12-04.md) |
 | Guard replay | [evals/guard-replay/run.mjs](../../evals/guard-replay/run.mjs) | no | `.superskill/guard-replay/<stamp>/` (git-ignored) | counts below |
 | Inventory | [scripts/skill-inventory.mjs](../../scripts/skill-inventory.mjs) | no | [inventory.md](inventory.md) | regenerate after skill changes |
 
@@ -100,3 +100,5 @@ Per skill it records the always-on bytes (name and description, listed in every 
 | 2026-12-04 | auth probe, harness probes | Opus / Sonnet / Haiku | $0.23 |
 | 2026-12-04 | triggering, 13 cases x 1 rep | claude-sonnet-5-5 | $1.07 |
 | 2026-12-04 | review pilot, 3 cases + amended s09, 1 trial per arm | claude-sonnet-5-5 | $0.67 |
+| 2026-12-04 | contract hook + trigger fix pilot: triggering tr/en done-commit (Opus new, Opus old, Sonnet old, Sonnet new, 3 reps each) | claude-opus-5-5 / claude-sonnet-5-5 | $2.11 |
+| 2026-12-04 | contract hook pilot: review A1 only, s09 + r07, then r07 rerun ([note](contracts-pilot-2026-12-04.md)) | claude-opus-5-5 | $1.93 |

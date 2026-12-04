@@ -33,6 +33,12 @@ describe("selectEngine", () => {
     expect(summarizeSpeech("web-speech", status(false)).detail).toMatch(/brew install whisper-cpp/);
     expect(summarizeSpeech(null, undefined).ready).toBe(false);
   });
+
+  it("names each local engine", () => {
+    expect(summarizeSpeech("daemon", { ...status(true), engine: "parakeet" }).engine).toBe("On your computer · Parakeet unified (English)");
+    expect(summarizeSpeech("daemon", { ...status(true), engine: "hex" }).engine).toBe("On your computer · Hex");
+    expect(summarizeSpeech("daemon", status(true)).engine).toBe("On your computer · whisper.cpp");
+  });
 });
 
 function fakeCapture(seconds: number) {

@@ -1,4 +1,4 @@
-import type { SpeechStatus } from "@superskill/protocol";
+import type { SpeechEngineId as LocalEngineId, SpeechStatus } from "@superskill/protocol";
 import { cx } from "../../../shared/lib/cx";
 import { selectEngine, type SpeechEngineId } from "../../voice/engine";
 import { isCaptureSupported } from "../../voice/pcmCapture";
@@ -11,9 +11,16 @@ interface Summary {
   ready: boolean;
 }
 
+/** How Settings names each of the computer's speech-to-text engines. */
+const LOCAL_ENGINE_LABEL: Record<LocalEngineId, string> = {
+  "whisper-server": "whisper.cpp",
+  hex: "Hex",
+  parakeet: "Parakeet unified (English)",
+};
+
 /** What Settings says about the engine dictation uses and the computer's own speech-to-text. */
 export function summarizeSpeech(id: SpeechEngineId | null, status: SpeechStatus | undefined): Summary {
-  const local = status?.engine === "hex" ? "Hex" : "whisper.cpp";
+  const local = LOCAL_ENGINE_LABEL[status?.engine ?? "whisper-server"];
   if (id === "daemon") return { engine: `On your computer · ${local}`, detail: "Ready. Audio stays on your computer.", ready: true };
   const why = status ? (status.hint ?? (status.enabled ? "Speech-to-text on your computer isn't ready yet." : "Speech-to-text on your computer is off.")) : "Couldn't reach speech-to-text on your computer.";
   if (id === "web-speech") return { engine: "This browser", detail: `${why} Until then the browser's recognizer is used, which may send audio to its vendor.`, ready: true };
