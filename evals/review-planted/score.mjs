@@ -15,7 +15,7 @@ import path from "node:path"
 import crypto from "node:crypto"
 import { fileURLToPath } from "node:url"
 import { catches, decoys } from "./catch.mjs"
-import { loadCases } from "./run.mjs"
+import { loadCases, audit, buildCheckout, seededOrder, STRIP } from "./run.mjs"
 import { mean, pairedBootstrap, pairedT, pct } from "../lib/stats.mjs"
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
@@ -122,7 +122,7 @@ function report({ meta, scored, cases, arms, sums, paired, hashes, frozen, compl
   return lines.join("\n")
 }
 
-function selfTest() {
+async function selfTest() {
   let fail = 0
   const cases = loadCases()
   let n = 0
@@ -140,6 +140,31 @@ function selfTest() {
     if (!ok) fail++
     console.log(`${ok ? "ok  " : "FAIL"} report fixture ${f.name}: caught=${got}`)
   }
+  // transcript audit on synthetic summaries
+  const init = (plugins, skills) => ({ model: "m", plugins, skills, tools: [] })
+  const sum = (i, tools, skillCalls = []) => ({ init: i, toolUses: tools, skillCalls, texts: [], result: null, premature: [] })
+  const R = "/src/repo", P = "/scratch/run/plugin"
+  const auditCases = [
+    ["A0 clean", audit("A0", sum(init([], []), [{ name: "Read", input: { file_path: "/scratch/run/trials/x/repo/a.ts" } }]), { repo: R, pluginDir: P }).contaminated, false],
+    ["A0 plugin listed", audit("A0", sum(init([{ name: "superskill", path: P }], ["superskill:code-review"]), []), { repo: R, pluginDir: P }).contaminated, true],
+    ["A0 reads SKILL.md", audit("A0", sum(init([], []), [{ name: "Read", input: { file_path: "/x/SKILL.md" } }]), { repo: R, pluginDir: P }).contaminated, true],
+    ["A1 reads plugin", audit("A1", sum(init([{ name: "superskill", path: P }], []), [{ name: "Read", input: { file_path: P + "/skills/superskill/prompts/reviewer.md" } }], [{ skill: "superskill:code-review", bare: "code-review" }]), { repo: R, pluginDir: P }).contaminated, false],
+    ["A1 reads source repo", audit("A1", sum(init([], []), [{ name: "Bash", input: { command: "cat " + R + "/apps/a.ts" } }]), { repo: R, pluginDir: P }).contaminated, true],
+    ["A1 skill not loaded flagged", audit("A1", sum(init([], []), []), { repo: R, pluginDir: P }).flags.includes("skill-not-loaded"), true],
+  ]
+  for (const [name, got, want] of auditCases) { const ok = got === want; if (!ok) fail++; console.log(`${ok ? "ok  " : "FAIL"} audit: ${name}`) }
+  // checkout build: two commits, strip list gone, plant present (no API)
+  try {
+    const os = await import("node:os")
+    const c = seededOrder(cases)[0]
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "checkout-selftest-"))
+    buildCheckout(c, path.join(d, "repo"))
+    const planted = fs.readFileSync(path.join(d, "repo", c.label.path), "utf8").split("\n")[c.label.line - 1] ?? ""
+    const ok = STRIP.every((p) => !fs.existsSync(path.join(d, "repo", p))) && planted.trim().length > 0
+    fs.rmSync(d, { recursive: true, force: true })
+    if (!ok) fail++
+    console.log(`${ok ? "ok  " : "FAIL"} checkout build for ${c.id}: labelled line ${c.label.line} = ${planted.trim().slice(0, 70)}`)
+  } catch (e) { fail++; console.log(`FAIL checkout build: ${e.message}`) }
   // statistics on a known input
   const scored = [
     { case: "x", arm: "A0", caught: false, costUsd: 1 }, { case: "x", arm: "A1", caught: true, costUsd: 2 },

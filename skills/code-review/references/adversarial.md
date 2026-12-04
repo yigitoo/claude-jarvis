@@ -4,7 +4,7 @@ Part of `code-review`. Read it when you assemble the review panel (every review 
 
 ## The adversarial reader (every review)
 
-A fresh subagent with no checklist and no lens. Fresh context matters more than the prompt: it has not read the report, the plan's rationale or the other readers' findings. It uses `../../superskill/prompts/reviewer.md` with `{{LENSES}} = adversarial` and the prompt block below in place of the lens checklist.
+A fresh subagent with no checklist and no lens. Fresh context matters more than the prompt: it has not read the report, the plan's rationale or the other readers' findings. It uses `../superskill/prompts/reviewer.md` with `{{LENSES}} = adversarial` and the prompt block below in place of the lens checklist.
 
 ```
 Think like an attacker and a chaos engineer. Your job is to find ways this change
@@ -38,7 +38,7 @@ A different model family catches what the first family misses for the same reaso
 
 Flags change between versions; check `--help` before the first run and use the current read-only or plan mode. If you are running inside one of these harnesses, a second model means a *different* one of them, not yourself.
 
-**Prompt:** write the filled reviewer prompt (`../../superskill/prompts/reviewer.md`, `{{LENSES}} = second-model`) and the diff to a private temp file and pass the file path; never interpolate user text into a shell command. Add this boundary first: "Review only repository code. Do not read or run skill folders (.claude/, .agents/, skills/) or invoke any installed skill."
+**Prompt:** write the filled reviewer prompt (`../superskill/prompts/reviewer.md`, `{{LENSES}} = second-model`) and the diff to a private temp file (`PROMPT_FILE=$(mktemp)`), then pass it as one quoted argument, `"$(cat "$PROMPT_FILE")"` in place of `"<prompt>"`; never paste user or diff text into the shell command itself. Add this boundary first: "Review only repository code. Do not read or run skill folders (.claude/, .agents/, skills/) or invoke any installed skill."
 
 **Coverage is reported, never assumed.** The panel report always has the line:
 
