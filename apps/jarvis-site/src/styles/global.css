@@ -24,6 +24,8 @@
   --ember-text: light-dark(#9a4a00, var(--ember));
   --risk-text: light-dark(#c40002, #ff5a4f);
   --ochre: light-dark(#7a6a3c, #c8b88a);
+  /* Focus ring: ink on light fields, ember on dark ones; each field overrides it. */
+  --focus: light-dark(var(--ink), var(--ember));
 
   /* The inverse field (the app viewer): pearl under dark screenshots, ink under light ones. */
   --inv-bg: light-dark(var(--ink), var(--pearl));
@@ -82,7 +84,7 @@
     font-feature-settings: "ss01";
   }
   :focus-visible {
-    outline: 2px solid var(--ember);
+    outline: 2px solid var(--focus);
     outline-offset: 3px;
     border-radius: 4px;
   }
@@ -164,7 +166,10 @@
     border-color: var(--pearl-rule);
     color: var(--pearl);
   }
+  .on-oxblood { --focus: var(--pearl); }
   .on-oxblood .cmd > button { border-color: var(--pearl-rule); }
+  /* The well clips overflow, so its button draws the ring inside. */
+  .cmd > button:focus-visible { outline-offset: -4px; border-radius: 8px; }
   .on-oxblood .cmd > button[data-state="done"] { color: var(--ember); }
 
   /* Tabs (ARIA tabs pattern): text tabs with an ember rule under the selected one. */
@@ -179,6 +184,8 @@
     white-space: nowrap;
   }
   .tab:hover { opacity: 0.9; }
+  /* The tablist scrolls (overflow-x), so the ring sits inside the tab. */
+  .tab:focus-visible { outline-offset: -2px; }
   .tab[aria-selected="true"] { opacity: 1; }
   .tab[aria-selected="true"]::after {
     content: "";

@@ -50,6 +50,11 @@ import CopyCommand from "./CopyCommand.astro";
           </div>
         </div>
       </div>
+      <button type="button" class="motion-toggle" data-motion-toggle aria-pressed="false"
+        data-pause={t("home.hero.motion_pause")} data-play={t("home.hero.motion_play")}>
+        <svg class="mt-icon" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><rect class="i-pause" x="2" y="1.5" width="2.6" height="9" rx="0.6"/><rect class="i-pause" x="7.4" y="1.5" width="2.6" height="9" rx="0.6"/><path class="i-play" d="M3 1.6v8.8a.6.6 0 0 0 .9.5l7-4.4a.6.6 0 0 0 0-1L3.9 1.1a.6.6 0 0 0-.9.5z"/></svg>
+        <span data-motion-label>{t("home.hero.motion_pause")}</span>
+      </button>
       <figcaption class="demo-note">{t("home.hero.demo_note")}</figcaption>
     </figure>
   </div>
@@ -61,6 +66,17 @@ import CopyCommand from "./CopyCommand.astro";
 </script>
 
 <style>
+  .motion-toggle {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; margin-inline: auto;
+    font-size: var(--text-small); color: var(--pearl-muted); border-radius: 999px; cursor: pointer;
+  }
+  .motion-toggle:hover { color: var(--pearl); }
+  .mt-icon { fill: currentColor; }
+  .motion-toggle .i-play, .motion-toggle[aria-pressed="true"] .i-pause { display: none; }
+  .motion-toggle[aria-pressed="true"] .i-play { display: inline; }
+  .stage { display: flex; flex-direction: column; }
+  @media (prefers-reduced-motion: reduce) { .motion-toggle { display: none; } }
+  @media (scripting: none) { .motion-toggle { display: none; } }
   .hero { background: var(--oxblood); color: var(--pearl); overflow: clip; }
   .hero-grid {
     display: grid;

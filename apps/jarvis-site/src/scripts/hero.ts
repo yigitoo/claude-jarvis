@@ -99,6 +99,13 @@ export function startHero(): void {
     gsap.set(rec, { opacity: live ? 1 : 0 });
   };
 
+  // How far the transcript, pill and status rise so the status clears the card; on small
+  // screens the transcript fades out when it would leave the stage.
+  const GAP = 14;
+  const statusLine = status.parentElement!;
+  const lift = () => Math.min(0, card.offsetTop - GAP - (statusLine.offsetTop + statusLine.offsetHeight));
+  const transcriptGone = () => (transcript.offsetTop + lift() < 0 ? 0 : 1);
+
   /** One still frame: the request heard, the braid lit, the card waiting. */
   function still() {
     reduce = true;
@@ -106,10 +113,8 @@ export function startHero(): void {
     speaking = true;
     for (let i = 0; i < 100; i++) frame(1 / 60);
     gsap.set([transcript, card], { autoAlpha: 1 });
-    const line = status.parentElement!;
-    const y = Math.min(0, card.offsetTop - 14 - (line.offsetTop + line.offsetHeight));
-    gsap.set(block, { y });
-    if (transcript.offsetTop + y < 0) gsap.set(transcript, { autoAlpha: 0 });
+    gsap.set(block, { y: lift() });
+    gsap.set(transcript, { autoAlpha: transcriptGone() });
     setStatus(labels.waiting);
   }
 
@@ -122,14 +127,6 @@ export function startHero(): void {
       return;
     }
     reduce = false;
-    // How far the transcript, pill and status rise so the status clears the card; on small
-    // screens the transcript fades out when it would leave the stage.
-    const statusLine = status.parentElement!;
-    const lift = () => {
-      const room = card.offsetTop - 14 - (statusLine.offsetTop + statusLine.offsetHeight);
-      return Math.min(0, room);
-    };
-    const transcriptGone = () => (transcript.offsetTop + lift() < 0 ? 0 : 1);
     const tl = gsap.timeline({ repeat: -1, defaults: { ease: "power2.out" } });
     tl.call(() => {
       mode = "listening";
@@ -169,8 +166,9 @@ export function startHero(): void {
     // Screenshot scripts seek this to fixed points of the loop.
     (window as unknown as { __jarvisHero?: gsap.core.Timeline }).__jarvisHero = tl;
     let onScreen = true;
+    let userPaused = false;
     const sync = () => {
-      const run = onScreen && !document.hidden;
+      const run = onScreen && !document.hidden && !userPaused;
       if (run) {
         tl.play();
         gsap.ticker.add(tick);
@@ -192,6 +190,17 @@ export function startHero(): void {
       near = Math.max(0, 1 - d / Math.max(260, r.width * 0.8));
     };
     const onLeave = () => { near = 0; };
+    // WCAG 2.2.2: a visible control stops the loop (and the how-it-works wire, via the event).
+    const toggle = root.querySelector<HTMLButtonElement>("[data-motion-toggle]");
+    const toggleLabel = toggle?.querySelector<HTMLElement>("[data-motion-label]");
+    const onToggle = () => {
+      userPaused = !userPaused;
+      toggle?.setAttribute("aria-pressed", String(userPaused));
+      if (toggleLabel) toggleLabel.textContent = (userPaused ? toggle?.dataset.play : toggle?.dataset.pause) ?? "";
+      document.dispatchEvent(new CustomEvent("jarvis:motion", { detail: { paused: userPaused } }));
+      sync();
+    };
+    toggle?.addEventListener("click", onToggle);
     window.addEventListener("pointermove", onMove, { passive: true });
     root.addEventListener("pointerleave", onLeave);
     sync();
@@ -201,6 +210,7 @@ export function startHero(): void {
       document.removeEventListener("visibilitychange", sync);
       window.removeEventListener("pointermove", onMove);
       root.removeEventListener("pointerleave", onLeave);
+      toggle?.removeEventListener("click", onToggle);
       gsap.ticker.remove(tick);
     };
   });
