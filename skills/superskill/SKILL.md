@@ -49,6 +49,7 @@ When subagents are available (Claude Code `Agent` tool), each discipline can run
 | API, database, auth, server, jobs, performance, infra | **Backend** | `backend/backend.md` (+ the specific backend playbook) |
 | Positioning, landing copy, launch, SEO, growth, pricing page, ads, email | **Marketing** | `marketing/positioning.md` first if none exists, then the specific one |
 | "Review / audit this" | **Review** | `engineering/code-review.md` + the discipline checklist |
+| "Test it in the browser / QA / does it actually work" | **QA** | `engineering/qa.md` |
 | "Ship / release / deploy / launch it" | **Release** | `pm/delivery.md` (release readiness gate) + `marketing/launch.md` |
 | Executing an approved plan / work orders | **Orchestrate** | `pm/orchestration.md` |
 
@@ -77,10 +78,10 @@ When unsure between two sizes, pick the smaller and upgrade if surprises appear.
 | 0 Intake | PM | Understanding of *why*; chosen approach | `pm/intake.md` |
 | 1 Discover | PM (+Marketing) | Problem, users/ICP, JTBD, assumptions, competitors | `pm/discovery.md`, `marketing/positioning.md` |
 | 2 Define | PM | `prd/<slug>.md`: goals, non-goals, stories, acceptance criteria, metrics | `pm/prd.md`, `pm/metrics.md` |
-| 3 Design | FE + BE (PM approves) | UX flows; `rfc/` + `adr/`; `contracts/<slug>.openapi.yaml` (+ events) | `frontend/frontend.md`, `backend/api-design.md`, `backend/architecture.md` |
+| 3 Design | FE + BE (PM approves) | UX flows; `rfc/` + `adr/`; `contracts/<slug>.openapi.yaml` (+ events); plan review | `frontend/frontend.md`, `backend/api-design.md`, `backend/architecture.md`, `pm/plan-review.md` |
 | 4 Plan | PM | `work-orders/WO-xxxx-*.md` with deps, interfaces, acceptance | `pm/planning.md` |
 | 5 Build | FE/BE/MKT agents | Code + tests, copy, assets; reports | discipline playbooks + `engineering/tdd.md` |
-| 6 Verify | QA/Review | Review verdicts, test/a11y/security/perf evidence | `engineering/code-review.md`, `verification.md` |
+| 6 Verify | QA/Review | Review verdicts, test/a11y/security/perf evidence | `engineering/code-review.md`, `engineering/qa.md`, `engineering/verification.md` |
 | 7 Launch | PM + Marketing | Release notes, launch plan executed, analytics live | `pm/delivery.md`, `marketing/launch.md` |
 | 8 Learn | PM | Metrics review, retro, next bets | `pm/metrics.md`, `pm/delivery.md` |
 
@@ -122,13 +123,13 @@ Create with `node <skill-dir>/scripts/init.mjs` (idempotent). New docs: `node <s
 
 | Area | Files |
 |---|---|
-| PM | `pm/intake.md` · `pm/discovery.md` · `pm/prd.md` · `pm/prioritization.md` · `pm/planning.md` · `pm/orchestration.md` · `pm/delivery.md` · `pm/metrics.md` |
-| Engineering (all disciplines) | `engineering/tdd.md` · `engineering/debugging.md` · `engineering/verification.md` · `engineering/code-review.md` · `engineering/git-workflow.md` |
+| PM | `pm/intake.md` · `pm/discovery.md` · `pm/prd.md` · `pm/prioritization.md` · `pm/planning.md` · `pm/plan-review.md` · `pm/orchestration.md` · `pm/delivery.md` · `pm/metrics.md` |
+| Engineering (all disciplines) | `engineering/tdd.md` · `engineering/debugging.md` · `engineering/verification.md` · `engineering/code-review.md` · `engineering/qa.md` · `engineering/git-workflow.md` |
 | Frontend | `frontend/frontend.md` · `frontend/ui-taste/GUIDE.md` (+ its references and 13 library files) |
 | Backend | `backend/backend.md` · `backend/stack-selection.md` · `backend/architecture.md` · `backend/api-design.md` · `backend/data.md` · `backend/security.md` · `backend/operations.md` |
 | Marketing | `marketing/positioning.md` · `marketing/copywriting.md` · `marketing/launch.md` · `marketing/seo.md` · `marketing/growth.md` |
-| Templates | `templates/` - brief, PRD, RFC, ADR, work order, report, API contract, test plan, release notes, launch plan, positioning, status report, ledger |
-| Prompts | `prompts/` - role prompts for dispatching subagents (frontend, backend, marketing, reviewer) |
+| Templates | `templates/` - brief, PRD, RFC, ADR, work order, report, API contract (OpenAPI), test plan, release notes, PR body, launch plan, positioning, copy deck, status report, ledger, retro |
+| Prompts | `prompts/` - role prompts for dispatching subagents (frontend, backend, marketing implementers; reviewer; plan reviewer) |
 | Scripts | `scripts/init.mjs` · `scripts/new.mjs` · `scripts/board.mjs` · `scripts/detect-stack.mjs` |
 
 All paths are relative to this skill's directory (`playbooks/` prefix omitted in the tables above).
