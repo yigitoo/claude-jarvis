@@ -178,29 +178,6 @@ export const ResolveApprovalRequestSchema = z.object({
 });
 export type ResolveApprovalRequest = z.infer<typeof ResolveApprovalRequestSchema>;
 
-// ---------- events (SSE) ----------
-const base = { seq: z.number().int().nonnegative(), at: IsoDateSchema };
-export const JarvisEventSchema = z.discriminatedUnion("type", [
-  z.object({ ...base, type: z.literal("task.updated"), task: TaskSchema }),
-  z.object({ ...base, type: z.literal("task.text"), taskId: IdSchema, text: z.string() }), // assistant prose, append
-  z.object({ ...base, type: z.literal("task.tool"), taskId: IdSchema, toolUseId: z.string(), tool: z.string(), summary: z.string() }),
-  z.object({ ...base, type: z.literal("task.tool_result"), taskId: IdSchema, toolUseId: z.string(), ok: z.boolean(), summary: z.string() }),
-  z.object({ ...base, type: z.literal("approval.requested"), approval: ApprovalSchema }),
-  z.object({ ...base, type: z.literal("approval.resolved"), approval: ApprovalSchema }),
-  z.object({ ...base, type: z.literal("artifact.updated"), artifact: ArtifactSchema }),
-  z.object({ ...base, type: z.literal("artifact.deleted"), artifactId: IdSchema }),
-  z.object({ ...base, type: z.literal("action.ran"), actionId: IdSchema, via: z.enum(["tap", "voice", "gesture"]), ok: z.boolean() }),
-  z.object({ ...base, type: z.literal("heartbeat") }),
-]);
-export type JarvisEvent = z.infer<typeof JarvisEventSchema>;
-export type JarvisEventType = JarvisEvent["type"];
-
-export const TaskDetailSchema = z.object({
-  task: TaskSchema,
-  events: z.array(JarvisEventSchema),
-});
-export type TaskDetail = z.infer<typeof TaskDetailSchema>;
-
 // ---------- brain (gbrain-style shared memory over plain Markdown) ----------
 // Lives in ~/.jarvis/brain/*.md (frontmatter + [[wikilinks]]), git-friendly, readable by any agent
 // via the `jarvis brain` CLI or the `jarvis mcp` stdio MCP server. The daemon writes a short
@@ -300,6 +277,29 @@ export type ArtifactContent = z.infer<typeof ArtifactContentSchema>;
 // GET /v1/artifacts/:id -> ArtifactContent
 // GET /v1/artifacts/:id/view -> text/html (html kind only; sandbox CSP above)
 // PATCH /v1/artifacts/:id body { pinned?: boolean } -> Artifact ; DELETE /v1/artifacts/:id -> 204
+
+// ---------- events (SSE) ----------
+const base = { seq: z.number().int().nonnegative(), at: IsoDateSchema };
+export const JarvisEventSchema = z.discriminatedUnion("type", [
+  z.object({ ...base, type: z.literal("task.updated"), task: TaskSchema }),
+  z.object({ ...base, type: z.literal("task.text"), taskId: IdSchema, text: z.string() }), // assistant prose, append
+  z.object({ ...base, type: z.literal("task.tool"), taskId: IdSchema, toolUseId: z.string(), tool: z.string(), summary: z.string() }),
+  z.object({ ...base, type: z.literal("task.tool_result"), taskId: IdSchema, toolUseId: z.string(), ok: z.boolean(), summary: z.string() }),
+  z.object({ ...base, type: z.literal("approval.requested"), approval: ApprovalSchema }),
+  z.object({ ...base, type: z.literal("approval.resolved"), approval: ApprovalSchema }),
+  z.object({ ...base, type: z.literal("artifact.updated"), artifact: ArtifactSchema }),
+  z.object({ ...base, type: z.literal("artifact.deleted"), artifactId: IdSchema }),
+  z.object({ ...base, type: z.literal("action.ran"), actionId: IdSchema, via: z.enum(["tap", "voice", "gesture"]), ok: z.boolean() }),
+  z.object({ ...base, type: z.literal("heartbeat") }),
+]);
+export type JarvisEvent = z.infer<typeof JarvisEventSchema>;
+export type JarvisEventType = JarvisEvent["type"];
+
+export const TaskDetailSchema = z.object({
+  task: TaskSchema,
+  events: z.array(JarvisEventSchema),
+});
+export type TaskDetail = z.infer<typeof TaskDetailSchema>;
 
 // ---------- route table (single source for both sides) ----------
 export const routes = {
