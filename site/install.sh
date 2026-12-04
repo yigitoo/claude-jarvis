@@ -5,18 +5,19 @@
 #   curl -fsSL https://jarvis.yigito.com/install.sh | sh -s -- --yes --no-onboard
 #
 # What it does, in order:
-#   1. checks Node.js >= 20, git and npm (prints the exact fix if one is missing)
+#   1. installs what is missing: Node.js 20+ (a private copy in ~/.jarvis/node, from
+#      nodejs.org, checksum verified), git, and the Claude Code CLI
 #   2. clones or updates Jarvis into ~/.jarvis/app (git, at a ref you choose)
 #   3. installs dependencies and builds the daemon and the phone app
-#   4. writes a `jarvis` launcher into ~/.local/bin
-#   5. runs `jarvis setup`, which asks a few questions and configures the rest
+#   4. writes a `jarvis` launcher into ~/.local/bin and puts that on your PATH
+#   5. runs `jarvis setup`, which installs Tailscale and the rest and configures it
 #
-# It never uses sudo, never runs as root, and never installs system packages
-# without asking. Re-running it upgrades in place. Remove with --uninstall.
+# It never runs as root. The only sudo is for git on Linux, when git is missing (your
+# package manager asks for the password). Re-running it upgrades in place. Remove with --uninstall.
 #
 # Options (or environment variables):
 #   -y, --yes        take defaults, ask nothing          JARVIS_YES=1
-#   --install-deps   with --yes: run the Homebrew installs it would offer (never sudo)
+#   --no-install-deps  report missing tools instead of installing them
 #   --no-onboard     stop after installing; skip `jarvis setup`
 #   --ref <ref>      branch, tag or commit to install     JARVIS_REF   (default: main)
 #   --dir <path>     where the code goes                  JARVIS_DIR   (default: ~/.jarvis/app)
@@ -35,7 +36,7 @@ main() {
   JARVIS_BIN_DIR="${JARVIS_BIN_DIR:-$HOME/.local/bin}"
   JARVIS_CONFIG_DIR="${JARVIS_HOME:-$HOME/.jarvis}"
   YES="${JARVIS_YES:-0}"
-  INSTALL_DEPS=0
+  INSTALL_DEPS=1
   ONBOARD=1
   UNINSTALL=0
   LOG=""
@@ -47,6 +48,7 @@ main() {
     case "$1" in
       -y|--yes) YES=1 ;;
       --install-deps) INSTALL_DEPS=1 ;;
+      --no-install-deps) INSTALL_DEPS=0 ;;
       --no-onboard) ONBOARD=0 ;;
       --uninstall) UNINSTALL=1 ;;
       --ref) [ $# -ge 2 ] || die "--ref needs a branch, tag or commit"; JARVIS_REF="$2"; shift ;;
@@ -110,7 +112,8 @@ Jarvis installer for macOS and Linux
   curl -fsSL https://jarvis.yigito.com/install.sh | sh -s -- [options]
 
   -y, --yes        take defaults, ask nothing (JARVIS_YES=1)
-  --install-deps   with --yes: run the Homebrew installs it would offer (never sudo)
+  --no-install-deps  do not install missing tools (Node.js, git, Claude Code, Tailscale);
+                   by default the installer installs them itself
   --no-onboard     install only; skip `jarvis setup`
   --ref <ref>      branch, tag or commit (JARVIS_REF, default: main)
   --dir <path>     install location (JARVIS_DIR, default: ~/.jarvis/app)
@@ -160,7 +163,7 @@ header() {
     say "Installs Jarvis into $(tilde "$JARVIS_DIR") and the jarvis command into $(tilde "$JARVIS_BIN_DIR")."
     say "$(dim "Takes about 1-3 minutes the first time, most of it npm install.")"
   fi
-  say "$(dim "No sudo. Nothing is installed system-wide without asking.")"
+  say "$(dim "Missing tools (Node.js, git, Claude Code) are installed for you.")"
 }
 
 # 0:12 style elapsed time: 7s, 1m 05s.
@@ -299,6 +302,24 @@ tilde() {
 
 now() { date +%s; }
 
+# run_try "doing" cmd...: the same spinner, but a failure only returns non-zero (the log keeps the output).
+run_try() {
+  label="$1"
+  shift
+  t0="$(now)"
+  if [ "$SPIN" = 1 ]; then
+    "$@" >>"$LOG" 2>&1 &
+    pid=$!
+    trap 'kill "$pid" 2>/dev/null; exit 130' INT TERM
+    if spin_wait "$pid" "$label" "$t0"; then rc=0; else rc=$?; fi
+    trap - INT TERM
+  else
+    step "$label..."
+    if "$@" >>"$LOG" 2>&1; then rc=0; else rc=$?; fi
+  fi
+  return "$rc"
+}
+
 # run_logged "doing" "done" cmd... (empty "done": silent on success): a spinner (or one plain line) while it runs, one line
 # on success, and on failure the log tail, the log path and the command to retry.
 run_logged() {
@@ -375,69 +396,157 @@ fix_for() {
   esac
 }
 
-# Offers to run a fix only for Homebrew (no sudo): asked when interactive, run without
-# asking only with --yes --install-deps. Anything else is printed for you to run.
-offer_fix() {
-  fix="$(fix_for "$1")"
-  case "$fix" in
-    "brew install "*)
-      if [ "$INTERACTIVE" = 1 ]; then
-        if ! ask_yn "Install it now with \`$fix\`?" y; then note "Fix: $fix"; return 1; fi
-      elif [ "$INSTALL_DEPS" != 1 ]; then
-        note "Fix: $fix   (or re-run with --install-deps to let the installer run it)"
-        return 1
-      fi
-      printf '    %s$%s %s\n' "$CYAN" "$RESET" "$fix"
-      # shellcheck disable=SC2086 # fix is one of our fixed brew commands above
-      brew ${fix#brew } || return 1
-      return 0
-      ;;
+# ---------- automatic installs ----------
+# Missing tools are installed, not printed. Node.js goes into ~/.jarvis/node from nodejs.org
+# (checksum verified, no sudo, nothing system-wide). git comes from Homebrew or the Xcode
+# Command Line Tools on macOS, and from the package manager on Linux (the one step that may
+# ask for your password). --no-install-deps turns all of this off.
+
+NODE_MAJOR=22
+
+sha256_of() {
+  if command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1" | awk '{print $1}'
+  elif command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | awk '{print $1}'
+  else return 1; fi
+}
+
+fetch_to() { # url file
+  if command -v curl >/dev/null 2>&1; then curl -fsSL --retry 3 -o "$2" "$1"
+  elif command -v wget >/dev/null 2>&1; then wget -q -O "$2" "$1"
+  else return 1; fi
+}
+
+# Downloads the latest Node.js $NODE_MAJOR for this machine into ~/.jarvis/node.
+install_private_node() {
+  case "$OS-$ARCH" in
+    macos-arm64) plat=darwin-arm64 ;;
+    macos-x86_64) plat=darwin-x64 ;;
+    linux-x86_64|linux-amd64) plat=linux-x64 ;;
+    linux-aarch64|linux-arm64) plat=linux-arm64 ;;
+    *) return 1 ;;
   esac
-  note "Fix: $fix"
-  return 1
+  # Official builds need glibc; Alpine (musl) uses its own package instead.
+  if [ "$OS" = linux ] && ldd --version 2>&1 | grep -qi musl; then return 1; fi
+  base="https://nodejs.org/dist/latest-v$NODE_MAJOR.x"
+  work="$(mktemp -d)"
+  fetch_to "$base/SHASUMS256.txt" "$work/sums" || { rm -rf "$work"; return 1; }
+  line="$(grep " node-v[0-9.]*-$plat\.tar\.gz\$" "$work/sums" | head -n 1)"
+  [ -n "$line" ] || { rm -rf "$work"; return 1; }
+  want="${line%% *}"
+  file="${line##* }"
+  fetch_to "$base/$file" "$work/node.tgz" || { rm -rf "$work"; return 1; }
+  got="$(sha256_of "$work/node.tgz")" || { rm -rf "$work"; return 1; }
+  if [ "$got" != "$want" ]; then rm -rf "$work"; echo "checksum mismatch for $file" >&2; return 1; fi
+  mkdir -p "$work/x"
+  tar -xzf "$work/node.tgz" -C "$work/x" --strip-components 1 || { rm -rf "$work"; return 1; }
+  rm -rf "$NODE_HOME.new"
+  mv "$work/x" "$NODE_HOME.new"
+  rm -rf "$NODE_HOME"
+  mv "$NODE_HOME.new" "$NODE_HOME"
+  rm -rf "$work"
+}
+
+# Runs a system package install. sudo only when not root, and only when it can work:
+# with a terminal for the password, or with passwordless sudo.
+pm_install() { # package
+  case "$PM" in
+    brew) set -- brew install "$1" ;;
+    apt-get) set -- apt-get install -y "$1" ;;
+    dnf) set -- dnf install -y "$1" ;;
+    pacman) set -- pacman -S --noconfirm --needed "$1" ;;
+    zypper) set -- zypper --non-interactive install "$1" ;;
+    apk) set -- apk add "$1" ;;
+    *) return 1 ;;
+  esac
+  if [ "$1" = brew ] || [ "$(id -u)" = 0 ]; then "$@"; return; fi
+  command -v sudo >/dev/null 2>&1 || return 1
+  if ! sudo -n true 2>/dev/null; then
+    (: </dev/tty) 2>/dev/null || return 1
+    note "Installing $(printf '%s' "$*" | awk '{print $NF}') needs your password (sudo):"
+  fi
+  if [ "$PM" = apt-get ]; then sudo apt-get update -qq </dev/tty >/dev/null 2>&1 || true; fi
+  sudo "$@" </dev/tty
+}
+
+git_ok() { command -v git >/dev/null 2>&1 && git --version >/dev/null 2>&1; }
+
+# macOS without Homebrew: the Command Line Tools installer, then wait until git works.
+install_clt_git() {
+  xcode-select --install >/dev/null 2>&1 || true
+  note "macOS opened the Command Line Tools installer. Click Install; this continues by itself."
+  waited=0
+  while ! git_ok; do
+    [ "$waited" -lt 1800 ] || return 1
+    sleep 5
+    waited=$((waited + 5))
+  done
+}
+
+ensure_node() {
+  if node_ok && command -v npm >/dev/null 2>&1; then
+    ok "Node.js $(node -p process.versions.node) $(dim "$(command -v node)")"
+    return
+  fi
+  if command -v node >/dev/null 2>&1 && ! node_ok; then
+    warn "Node.js $(node -p process.versions.node 2>/dev/null) is older than 20; installing a private copy for Jarvis"
+  else
+    warn "Node.js not found; installing it"
+  fi
+  [ "$INSTALL_DEPS" = 1 ] || die "Install Node.js 20 or newer (https://nodejs.org/en/download), or run without --no-install-deps."
+  if [ -z "$LOG" ]; then LOG="$(mktemp)"; fi
+  if run_try "Downloading Node.js $NODE_MAJOR from nodejs.org" install_private_node; then
+    PATH="$NODE_HOME/bin:$PATH"; export PATH
+  elif [ -n "$PM" ]; then
+    warn "No prebuilt Node.js for this system; using $PM"
+    pm_install "$( [ "$PM" = brew ] && echo node || echo nodejs)" >>"$LOG" 2>&1 || true
+    hash -r 2>/dev/null || true
+    if ! command -v npm >/dev/null 2>&1; then pm_install npm >>"$LOG" 2>&1 || true; fi
+  fi
+  node_ok && command -v npm >/dev/null 2>&1 || die "Could not install Node.js 20+. Install it from https://nodejs.org/en/download and run this again."
+  ok "Node.js $(node -p process.versions.node) $(dim "$(tilde "$(command -v node)")")"
+}
+
+ensure_git() {
+  if git_ok; then ok "git $(git --version | awk '{print $3}')"; return; fi
+  warn "git not found; installing it"
+  [ "$INSTALL_DEPS" = 1 ] || die "Install git, or run without --no-install-deps."
+  if [ -z "$LOG" ]; then LOG="$(mktemp)"; fi
+  if [ "$OS" = macos ] && [ "$PM" != brew ]; then
+    install_clt_git || die "git is still missing. Finish the Command Line Tools install, then run this again."
+  else
+    pm_install git || die "Could not install git. Install it with your package manager and run this again."
+  fi
+  hash -r 2>/dev/null || true
+  git_ok || die "git is still missing after the install. Open a new terminal and run this again."
+  ok "git $(git --version | awk '{print $3}')"
+}
+
+# Claude Code: the official installer (no sudo). Skipped quietly if it fails; setup explains.
+ensure_claude() {
+  if command -v claude >/dev/null 2>&1; then ok "Claude Code"; return; fi
+  if [ "$INSTALL_DEPS" != 1 ]; then warn "Claude Code CLI not found"; note "Install: $(fix_for claude)"; return; fi
+  if run_try "Installing Claude Code" sh -c 'curl -fsSL https://claude.ai/install.sh | bash'; then
+    PATH="$HOME/.local/bin:$HOME/.claude/bin:$PATH"; export PATH
+    if command -v claude >/dev/null 2>&1; then ok "Claude Code installed $(dim "sign in later with: claude")"; return; fi
+  fi
+  warn "Claude Code could not be installed automatically"
+  note "Install: $(fix_for claude)"
 }
 
 node_ok() { command -v node >/dev/null 2>&1 && node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 20 ? 0 : 1)' 2>/dev/null; }
 
 check_prereqs() {
-  missing=""
-  if node_ok; then
-    ok "Node.js $(node -p process.versions.node)"
-  else
-    if command -v node >/dev/null 2>&1; then fail "Node.js $(node -p process.versions.node 2>/dev/null) is too old; Jarvis needs 20 or newer"; else fail "Node.js not found; Jarvis needs 20 or newer"; fi
-    if offer_fix node && node_ok; then ok "Node.js $(node -p process.versions.node)"; else missing="$missing node"; fi
-  fi
-  if command -v git >/dev/null 2>&1; then
-    ok "git $(git --version | awk '{print $3}')"
-  else
-    fail "git not found"
-    if offer_fix git && command -v git >/dev/null 2>&1; then ok "git"; else missing="$missing git"; fi
-  fi
-  if command -v npm >/dev/null 2>&1; then
-    ok "npm $(npm --version 2>/dev/null)"
-  else
-    fail "npm not found (it ships with Node.js)"
-    note "Fix: $(fix_for node)"
-    missing="$missing npm"
-  fi
-  [ -z "$missing" ] || die "Missing:$missing. Install it, then run this again."
-
-  # Optional: report, never block. `jarvis setup` offers the Homebrew ones.
-  later=""
-  if [ "$ONBOARD" = 1 ] && [ "$PM" = brew ]; then later=1; fi
-  if command -v claude >/dev/null 2>&1; then ok "Claude Code"; else warn "Claude Code CLI not found (used to sign in)"; note "Install: $(fix_for claude)"; fi
-  if command -v tailscale >/dev/null 2>&1; then
-    ok "Tailscale"
-  else
-    warn "Tailscale not found (needed for phone access)"
-    if [ -n "$later" ] && [ "$OS" = macos ]; then note "jarvis setup offers to install it."; else note "Install: $(fix_for tailscale)"; fi
-  fi
-  if command -v whisper-server >/dev/null 2>&1; then
-    ok "whisper.cpp"
-  else
-    warn "whisper.cpp not found (optional, for voice)"
-    if [ -n "$later" ]; then note "jarvis setup offers to install it."; else note "Install: $(fix_for whisper)"; fi
-  fi
+  NODE_HOME="$JARVIS_CONFIG_DIR/node"
+  # The config dir holds secrets; create it private (the daemon checks for go-rwx).
+  if [ ! -d "$JARVIS_CONFIG_DIR" ]; then (umask 077 && mkdir -p "$JARVIS_CONFIG_DIR"); fi
+  # A private Node from an earlier run comes first.
+  if [ -x "$NODE_HOME/bin/node" ]; then PATH="$NODE_HOME/bin:$PATH"; export PATH; fi
+  ensure_git
+  ensure_node
+  ensure_claude
+  # Tailscale and whisper.cpp are set up by `jarvis setup` (it installs them with Homebrew).
+  if command -v tailscale >/dev/null 2>&1; then ok "Tailscale"; else step "Tailscale $(dim "next, in jarvis setup")"; fi
+  if command -v whisper-server >/dev/null 2>&1; then ok "whisper.cpp"; else step "whisper.cpp $(dim "optional voice, next in jarvis setup")"; fi
 }
 
 # ---------- code ----------
@@ -526,10 +635,11 @@ write_shim() {
     printf '#!/bin/sh\n%s. Re-run the installer to update.\n' "$SHIM_MARK"
     printf 'entry=%s\n' "$(sq "$entry")"
     printf 'fallback_node=%s\n' "$(sq "$(command -v node)")"
+    # The Node.js the installer checked comes first; `node` on PATH only if it is gone.
     # shellcheck disable=SC2016 # these lines are written into the launcher verbatim
-    printf 'if command -v node >/dev/null 2>&1; then exec node "$entry" "$@"; fi\n'
+    printf 'if [ -x "$fallback_node" ]; then exec "$fallback_node" "$entry" "$@"; fi\n'
     # shellcheck disable=SC2016
-    printf 'exec "$fallback_node" "$entry" "$@"\n'
+    printf 'exec node "$entry" "$@"\n'
   } >"$tmp"
   chmod 755 "$tmp"
   mv -f "$tmp" "$SHIM"
@@ -545,11 +655,29 @@ path_hint() {
   SHIM_ON_PATH=0
   dir="$JARVIS_BIN_DIR"
   case "$dir" in "$HOME"/*) dir="\$HOME/${dir#"$HOME"/}" ;; esac
-  warn "$(tilde "$JARVIS_BIN_DIR") is not on your PATH. Add it for your shell:"
-  note "zsh:  echo 'export PATH=\"$dir:\$PATH\"' >> ~/.zshrc"
-  note "bash: echo 'export PATH=\"$dir:\$PATH\"' >> ~/.bashrc"
-  note "fish: fish_add_path $(tilde "$JARVIS_BIN_DIR")"
-  note "Then open a new terminal."
+  line="export PATH=\"$dir:\$PATH\"  # added by the Jarvis installer"
+  case "$(basename "${SHELL:-sh}")" in
+    zsh) rcs="$HOME/.zshrc" ;;
+    bash) if [ "$OS" = macos ]; then rcs="$HOME/.bash_profile $HOME/.bashrc"; else rcs="$HOME/.bashrc"; fi ;;
+    fish) rcs="" ; fish_rc="$HOME/.config/fish/conf.d/jarvis.fish" ;;
+    *) rcs="$HOME/.profile" ;;
+  esac
+  if [ "$INSTALL_DEPS" != 1 ]; then
+    warn "$(tilde "$JARVIS_BIN_DIR") is not on your PATH. Add: $line"
+    return
+  fi
+  added=""
+  for rc in $rcs; do
+    if ! grep -qs "added by the Jarvis installer" "$rc"; then printf '\n%s\n' "$line" >>"$rc"; fi
+    added="$added $(tilde "$rc")"
+  done
+  if [ -n "${fish_rc:-}" ]; then
+    mkdir -p "$(dirname "$fish_rc")"
+    printf 'fish_add_path %s\n' "$JARVIS_BIN_DIR" >"$fish_rc"
+    added=" $(tilde "$fish_rc")"
+  fi
+  SHIM_ON_PATH=1
+  ok "Added $(tilde "$JARVIS_BIN_DIR") to PATH in$added $(dim "(new terminals pick it up)")"
 }
 
 # ---------- uninstall ----------
