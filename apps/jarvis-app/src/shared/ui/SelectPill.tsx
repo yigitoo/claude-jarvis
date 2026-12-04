@@ -30,11 +30,11 @@ export function SelectPill({
   const id = useId();
   const current = options.find((o) => o.value === value);
   return (
-    <div className={cx("relative inline-flex h-11 min-w-0 items-center rounded-md hover:bg-surface-2 pointer-fine:h-8", className)}>
+    <div className={cx("relative inline-flex h-11 min-w-0 items-center rounded-full bg-surface-2 px-1 hover:bg-surface-3 has-focus-visible:outline-2 has-focus-visible:outline-signal pointer-fine:h-8", className)}>
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
-      <span aria-hidden="true" className="pointer-events-none flex min-w-0 items-center gap-1.5 pr-1 pl-2 text-sm font-medium">
+      <span aria-hidden="true" className="pointer-events-none flex min-w-0 items-center gap-1.5 pr-1.5 pl-2.5 text-xs font-medium">
         {icon}
         <span className="truncate">{visibleLabel ?? current?.label ?? "Choose"}</span>
         <ChevronsUpDown className="size-3.5 shrink-0 text-subtle" />
