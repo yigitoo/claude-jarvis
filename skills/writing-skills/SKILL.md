@@ -149,7 +149,7 @@ skills/<skill-name>/
   scripts/*             optional; invoked as `bash scripts/x.sh` / `node scripts/x.mjs`, with --help
 ```
 
-SKILL.md section order: frontmatter / Overview (core principle in 1-2 sentences) / When to use (+ when not) / Iron Law in a code block (discipline skills) / The process (numbered steps, checklists - "create a todo per item") / Worked example (good vs bad, real code or text) / Common rationalizations (`| Excuse | Reality |`) / Red flags - STOP / Quick reference table / Integration (skills before and after, shared assets used) / attribution footer if adapted. Details, examples and the conventions for shared assets and workspace paths: `references/pack-conventions.md`.
+SKILL.md section order: frontmatter / Overview (core principle in 1-2 sentences) / When to use (+ when not) / Core rule (an Iron Law in a code block only for the discipline skills listed in `references/pack-conventions.md`) / The process (numbered steps, checklists; "create a todo per item" only in discipline skills) / Worked example (good vs bad, real code or text) / Common rationalizations (`| Excuse | Reality |`) / Red flags - STOP / Quick reference table / Integration (skills before and after, shared assets used) / attribution footer if adapted. Details, examples and the conventions for shared assets and workspace paths: `references/pack-conventions.md`.
 
 ## Worked example (illustrative)
 

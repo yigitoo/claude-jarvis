@@ -43,7 +43,7 @@ Consequences:
 ## Autonomy inside the approved scope
 
 - **What counts as approved:** the task prompt itself for XS/S work; a PRD or plan the user already approved at a gate (often from an earlier `plan` task) for M/L work. "Implement WO-0004" approves that work order's scope.
-- **Size before acting** (the `superskill` router). A `build` prompt that is really an L product with no approved PRD: do the plan part (intake summary, PRD draft, contract sketch, work orders - `product-intake`, `writing-prds`, `writing-plans`), stop at Gate A, end with NEEDS_CONTEXT: "Approve the PRD at docs/superskill/prd/<slug>.md?" Never build an L product from a one-line voice prompt.
+- **Size before acting** (`../superskill/references/operating-model.md`, "Size the work"). A `build` prompt that is really an L product with no approved PRD: do the plan part (intake summary, PRD draft, contract sketch, work orders - `product-intake`, `writing-prds`, `writing-plans`), stop at Gate A, end with NEEDS_CONTEXT: "Approve the PRD at docs/superskill/prd/<slug>.md?" Never build an L product from a one-line voice prompt.
 - **Intake without a conversation:** `product-intake`'s questions become stated calls. Make each call, mark it "my call - reason", and list them in the summary so the user can overturn them with a follow-up.
 - **Rulings, not stalls:** for every ambiguity inside scope, decide, log `Ruling: what - why - cost if wrong` (ledger in build, plan doc in plan), and list rulings in the Digest.
 - **Long work:** work order by work order (`orchestrating-agents`), verifying each. Out of time or budget -> stop at a clean boundary (tests green, ledger updated) and report exactly what remains as a suggested next task.

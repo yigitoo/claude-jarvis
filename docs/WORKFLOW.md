@@ -67,7 +67,7 @@ The plan header (goal, architecture, stack, spec link, global constraints, revie
 
 ### 5 Build - Frontend ∥ Backend ∥ Marketing
 
-Work orders with no unfinished dependencies run **in parallel**. Frontend mocks from the frozen contract, so it does not wait for backend. Every discipline follows the discipline contract (SKILL.md section 6) and `test-driven-development`: failing test first, then code.
+Work orders with no unfinished dependencies run **in parallel**. Frontend mocks from the frozen contract, so it does not wait for backend. Every discipline follows the discipline contract (`skills/superskill/references/operating-model.md`) and `test-driven-development`: failing test first, then code.
 
 ### 6 Verify - QA / Review - `code-review`, `browser-qa`, `verification-before-completion`
 

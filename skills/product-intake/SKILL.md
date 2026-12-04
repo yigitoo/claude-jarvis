@@ -15,7 +15,7 @@ Intake is phase 0 of the superskill pipeline. Everything downstream - discovery,
 
 ## When to use
 
-- Any request sized **S, M or L** (sizing table in the `superskill` router) where something non-trivial is missing: the user, the why, the success signal, the approach.
+- Any request sized **S, M or L** (sizing table in `../superskill/references/operating-model.md`) where something non-trivial is missing: the user, the why, the success signal, the approach.
 - The start of Full-pipeline and Feature work. Feature work runs a short intake (a few exchanges); Full pipeline runs a longer one and hands off to `product-discovery`.
 - A spec, plan or handoff doc arrives: intake confirms it before anyone builds on it. Specs are routinely incomplete.
 
@@ -135,7 +135,7 @@ Always include a minimal option and a best-long-term option. If there is genuine
 
 ### 6. Size it
 
-State the size in plain words (XS / S / M / L per the `superskill` router); the user can override. When unsure, pick the smaller and upgrade on surprises. If it grows mid-task, stop, say so, step up a size. If it is really several independent projects, say so, agree an order, intake them one at a time.
+State the size in plain words (XS / S / M / L per `../superskill/references/operating-model.md`); the user can override. When unsure, pick the smaller and upgrade on surprises. If it grows mid-task, stop, say so, step up a size. If it is really several independent projects, say so, agree an order, intake them one at a time.
 
 ### 7. Write the design
 
@@ -218,7 +218,7 @@ Or if you'd rather I just dive in, say so."
 
 ## Integration
 
-- **Before:** the `superskill` router (sizing, mode).
+- **Before:** the `superskill` router; sizing in `../superskill/references/operating-model.md`.
 - **After:** `product-discovery` (L), `writing-prds` (M), `prioritizing-work` (a list), `test-driven-development` (S behavior), `ui-taste` (visual direction questions).
 - **In Jarvis tasks:** nobody can answer mid-task questions - follow `jarvis-mode` (intake collapses into rulings, or ends with NEEDS_CONTEXT and one question).
 - **Assets:** `../superskill/templates/brief.md`, `../superskill/scripts/new.mjs`, `../superskill/scripts/detect-stack.mjs`.

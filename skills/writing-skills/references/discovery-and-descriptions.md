@@ -65,18 +65,19 @@ Two skills whose descriptions match the same task make selection random. When ad
 
 - The overview's first sentence states the core principle; the second says what the skill produces.
 - Headings use the words agents search for ("Finding a polluting test", not "Advanced").
-- Put the Iron Law and the process near the top; reference tables at the bottom.
+- Put the core rule (or, in a discipline skill, the Iron Law) and the process near the top; reference tables at the bottom.
 
 ## Token budgets
 
 | Kind | Budget |
 |---|---|
-| Description | 300-700 chars typical, 1024 max |
-| SKILL.md | 200-450 lines (pack), < 500 lines (spec guidance), < 5k tokens recommended |
-| Reference file | 80-300 lines, focused on one topic |
+| Description | 300 chars or fewer; checker warns above 500, errors above 1024 |
+| SKILL.md | under 500 words where possible; hard limit 20,000 bytes; no minimum |
+| Router `superskill/SKILL.md` | 600 words or fewer (checker error) |
+| Reference file | focused on one topic; no fixed size |
 | Router row | one line |
 
-Check: `wc -l skills/<name>/SKILL.md`, `wc -w` for prose-heavy files. Cut by moving detail to references, pointing to `--help`, cross-referencing other skills, and deleting duplicate examples - not by deleting the worked example or the rationalizations table.
+Check: `wc -w -c skills/<name>/SKILL.md`. Cut by moving detail to references, pointing to `--help`, cross-referencing other skills, and deleting duplicate examples - not by deleting the worked example or the rationalizations table.
 
 ## Testing discovery
 
