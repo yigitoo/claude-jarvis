@@ -7,7 +7,9 @@ use tauri_plugin_opener::OpenerExt;
 
 use crate::{
     bridge::{self, BridgeEvent},
+    shortcuts::TALK_PRESETS,
     state::AppState,
+    talk::{self, TalkMode},
     tray,
     windows::{hud, main_window, BRIDGE_WINDOWS},
 };
@@ -26,10 +28,16 @@ pub enum Action {
     Reload,
     OpenSetupGuide,
     Quit,
+    /// Tray "Talk to Jarvis": start a talk turn, or send the one in progress.
+    Talk,
+    ToggleTalkHotkey,
+    SetTalkMode(TalkMode),
+    /// Index into shortcuts::TALK_PRESETS.
+    SetTalkShortcut(usize),
 }
 
 impl Action {
-    const ALL: [Action; 9] = [
+    const ALL: [Action; 15] = [
         Action::ShowMain,
         Action::NewCommand,
         Action::ToggleHud,
@@ -39,6 +47,13 @@ impl Action {
         Action::Reload,
         Action::OpenSetupGuide,
         Action::Quit,
+        Action::Talk,
+        Action::ToggleTalkHotkey,
+        Action::SetTalkMode(TalkMode::Hold),
+        Action::SetTalkMode(TalkMode::Toggle),
+        Action::SetTalkShortcut(0),
+        Action::SetTalkShortcut(1),
+        Action::SetTalkShortcut(2),
     ];
 
     pub fn id(self) -> &'static str {
@@ -52,6 +67,11 @@ impl Action {
             Action::Reload => "reload",
             Action::OpenSetupGuide => "open-setup-guide",
             Action::Quit => "quit",
+            Action::Talk => "talk",
+            Action::ToggleTalkHotkey => "toggle-talk-hotkey",
+            Action::SetTalkMode(TalkMode::Hold) => "talk-mode-hold",
+            Action::SetTalkMode(TalkMode::Toggle) => "talk-mode-toggle",
+            Action::SetTalkShortcut(i) => TALK_PRESETS.get(i).map_or("talk-shortcut", |p| p.0),
         }
     }
 
@@ -71,6 +91,28 @@ pub fn perform<R: Runtime>(app: &AppHandle<R>, action: Action) {
         Action::Reload => main_window::reload(app),
         Action::OpenSetupGuide => open_setup_guide(app),
         Action::Quit => app.exit(0),
+        Action::Talk => talk::toggle(app),
+        Action::ToggleTalkHotkey => change_talk_hotkey(app, |c| c.enabled = !c.enabled),
+        Action::SetTalkMode(mode) => change_talk_hotkey(app, |c| c.mode = mode),
+        Action::SetTalkShortcut(i) => {
+            if let Some((_, binding)) = TALK_PRESETS.get(i) {
+                change_talk_hotkey(app, |c| {
+                    c.shortcut = (*binding).to_owned();
+                    c.enabled = true;
+                });
+            }
+        }
+    }
+}
+
+/// Menu changes to the talk key; a refused one (key taken) leaves the menu as it was.
+fn change_talk_hotkey<R: Runtime>(
+    app: &AppHandle<R>,
+    change: impl FnOnce(&mut crate::config::TalkHotkeyConfig),
+) {
+    if let Err(err) = talk::update_settings(app, change) {
+        log::warn!("{err}");
+        tray::set_talk_hotkey(app, &app.state::<AppState>().config().talk_hotkey);
     }
 }
 
@@ -120,5 +162,12 @@ mod tests {
         ids.dedup();
         assert_eq!(ids.len(), Action::ALL.len());
         assert_eq!(Action::from_id("nope"), None);
+    }
+
+    #[test]
+    fn every_talk_preset_has_a_menu_action() {
+        for (index, (id, _)) in TALK_PRESETS.iter().enumerate() {
+            assert_eq!(Action::from_id(id), Some(Action::SetTalkShortcut(index)));
+        }
     }
 }

@@ -1,0 +1,107 @@
+---
+import { t, INSTALL_SH, INSTALL_PS1, MANUAL_STEPS, type CopyKey } from "../copy";
+import CopyCommand from "./CopyCommand.astro";
+
+const OSES = [
+  { id: "macos", cmd: INSTALL_SH, script: "/install.sh", prompt: "$", read: "home.install.read_sh", steps: ["step_1", "step_2", "step_3", "step_4", "step_5"] },
+  { id: "linux", cmd: INSTALL_SH, script: "/install.sh", prompt: "$", read: "home.install.read_sh", steps: ["step_1", "step_2", "step_3", "step_4", "step_5"] },
+  { id: "windows", cmd: INSTALL_PS1, script: "/install.ps1", prompt: "PS>", read: "home.install.read_ps1", steps: ["step_1", "step_win_2", "step_3", "step_win_4", "step_win_5"] },
+] as const;
+const k = (s: string) => `home.install.${s}` as CopyKey;
+const FLAGS = [
+  ["--yes", "flag_yes"],
+  ["--no-onboard", "flag_no_onboard"],
+  ["--ref <tag>", "flag_ref"],
+  ["--uninstall", "flag_uninstall"],
+] as const;
+---
+<section id="install" class="install" aria-labelledby="install-title">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="install-title" class="text-title font-[650]" data-reveal>{t("home.install.headline")}</h2>
+      <p class="sub">{t("home.install.body")}</p>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Operating system" data-tabs data-os-tabs>
+      {OSES.map((o, i) => (
+        <button class="tab" type="button" role="tab" id={`os-tab-${o.id}`} aria-controls={`os-panel-${o.id}`} data-os={o.id}
+          aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? 0 : -1}>
+          {t(k(`tab_${o.id}`))}{o.id === "windows" && <span class="badge"> ({t("home.install.windows_badge")})</span>}
+        </button>
+      ))}
+    </div>
+
+    {OSES.map((o, i) => (
+      <div class="panel" role="tabpanel" id={`os-panel-${o.id}`} aria-labelledby={`os-tab-${o.id}`} tabindex="0" hidden={i !== 0}>
+        <div class="run">
+          {o.id === "windows" && <p class="note">{t("home.install.windows_note")}</p>}
+          <CopyCommand command={o.cmd} prompt={o.prompt} />
+          <p class="read"><a class="link" href={o.script}>{t(k(o.read.split(".").pop()!))}</a></p>
+          <p class="setup">{t("home.install.setup")}</p>
+          {o.id !== "windows" ? (
+            <dl class="flags" aria-label={t("home.install.flags_title")}>
+              <p class="flags-title">{t("home.install.flags_title")}</p>
+              {FLAGS.map(([flag, key]) => <div><dt><code>{flag}</code></dt><dd>{t(k(key))}</dd></div>)}
+            </dl>
+          ) : (
+            <p class="setup">{t("home.install.flags_windows")}</p>
+          )}
+          <p class="setup">{t("home.install.after")}</p>
+        </div>
+        <div class="does">
+          <h3>{t("home.install.steps_title")}</h3>
+          <ol>{o.steps.map((s) => <li>{t(k(s))}</li>)}</ol>
+        </div>
+      </div>
+    ))}
+
+    <div class="lower">
+      <details class="manual">
+        <summary>{t("home.install.manual_summary")}</summary>
+        <p>{t("home.install.manual_body")}</p>
+        <pre><code>{MANUAL_STEPS}</code></pre>
+      </details>
+      <div class="phone">
+        <h3>{t("home.install.phone_title")}</h3>
+        <p>{t("home.install.phone_body")}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<noscript><style is:inline>#install [role="tabpanel"][hidden] { display: grid !important; } #install [role="tablist"] { display: none; }</style></noscript>
+
+<style>
+  .install { padding-block: clamp(72px, 10vw, 140px); border-top: 1px solid var(--rule); }
+  .head { display: grid; gap: 14px; max-width: 40rem; }
+  .sub { color: var(--fg-muted); }
+  .tabs { display: flex; gap: clamp(18px, 3vw, 36px); margin-top: clamp(32px, 5vw, 48px); border-bottom: 1px solid var(--rule); overflow-x: auto; scrollbar-width: none; }
+  .badge { font-weight: 450; color: var(--fg-muted); }
+  .panel { display: grid; gap: 40px; grid-template-columns: minmax(0, 1fr); margin-top: 36px; }
+  .panel[hidden] { display: none; }
+  @media (min-width: 1024px) { .panel { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 56px; } }
+  .note { margin-bottom: 16px; padding-left: 14px; border-left: 2px solid var(--ember); }
+  .read { margin-top: 8px; font-weight: 560; }
+  .read a { display: inline-flex; min-height: 44px; align-items: center; }
+  .setup { margin-top: 12px; color: var(--fg-muted); max-width: 52ch; }
+  .flags { margin-top: 24px; }
+  .flags-title { font-size: var(--text-small); font-weight: 600; margin-bottom: 6px; }
+  .flags > div { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 12px; padding: 8px 0; border-top: 1px solid var(--rule); font-size: var(--text-small); }
+  .flags dt code { font-size: var(--text-small); }
+  .flags dd { margin: 0; color: var(--fg-muted); }
+  .does h3, .phone h3 { font-weight: 650; }
+  .does ol { margin: 14px 0 0; padding: 0; list-style: none; counter-reset: s; }
+  .does li { counter-increment: s; display: grid; grid-template-columns: 2rem minmax(0, 1fr); padding: 12px 0; border-top: 1px solid var(--rule); }
+  .does li::before { content: counter(s); font-family: var(--font-mono); font-size: var(--text-small); color: var(--ember-text); padding-top: 2px; }
+  .lower { display: grid; gap: 32px; margin-top: 56px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 1024px) { .lower { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 56px; } }
+  .manual { border-top: 1px solid var(--rule); }
+  summary { display: flex; align-items: center; min-height: 52px; font-weight: 600; cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: "+"; font-family: var(--font-mono); width: 2rem; color: var(--ember-text); }
+  details[open] summary::before { content: "-"; }
+  .manual > p { color: var(--fg-muted); max-width: 56ch; }
+  pre { margin-top: 14px; padding: 16px 18px; border-radius: 10px; background: var(--well); border: 1px solid var(--rule); overflow-x: auto; font-size: var(--text-small); line-height: 1.7; }
+  .phone { border-top: 1px solid var(--rule); padding-top: 14px; }
+  .phone p { margin-top: 6px; color: var(--fg-muted); }
+</style>
