@@ -33,7 +33,7 @@ export const NAME_MAX = 64;
 const DEFAULT_TTS_VOICE = "bm_george";
 /** Only package-manager installs from a hint are offered; anything else is printed, never run. */
 const INSTALLERS = new Set(["uv", "pip", "pip3", "pipx", "brew"]);
-function Jarvis_TTS_HINT_SAFE(argv: string[] | null): string[] | null {
+function offerableInstall(argv: string[] | null): string[] | null {
   return argv && INSTALLERS.has(argv[0]!) ? argv : null;
 }
 const MB = 1024 * 1024;
@@ -657,7 +657,7 @@ export class SetupWizard {
     }
     this.note("Kokoro has no Turkish voice; Turkish replies use the browser voice.");
     let st = await this.d.tts.checkKokoro();
-    const install = Jarvis_TTS_HINT_SAFE(SetupWizard.commandFromHint(st.hint));
+    const install = offerableInstall(SetupWizard.commandFromHint(st.hint));
     if (!st.ready && install && !this.o.yes) {
       this.warn(`Kokoro is not ready: ${st.detail ?? "not installed"}.`);
       if (await this.confirm(`Run \`${formatCommand(install[0]!, install.slice(1))}\` now?`, false)) {

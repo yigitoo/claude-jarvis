@@ -10,6 +10,7 @@ import { ConfigSchema } from "../../config/schema.js";
 import { findTranscribeCli, findWhisperServer } from "../../speech/binary.js";
 import { SPEECH_CATALOG } from "../../speech/catalog.js";
 import { ModelStore } from "../../speech/model-store.js";
+import { checkKokoroTts, enableKokoroTts } from "../../speech/tts/setup.js";
 import { processRunner } from "../../setup/runner.js";
 import { SetupWizard, STEP_NAMES, type SetupDeps, type StepName, type Style } from "../../setup/wizard.js";
 import { findOnPath } from "../../util/which.js";
@@ -70,6 +71,11 @@ export function realSetupDeps(io: CliIO, config: ConfigStore, interactive: boole
     claudeAuth: () => claudeAuthHint(),
     daemonRunning: () => new AdminClient(config.paths).isRunning(),
     pair: () => pairCommand([], { io, config }),
+    arch: process.arch,
+    tts: {
+      checkKokoro: () => checkKokoroTts(config),
+      enableKokoro: (choice) => enableKokoroTts(config, choice),
+    },
     speech: {
       parakeetAvailable: () => SPEECH_CATALOG.some((e) => e.kind === "parakeet") && ConfigSchema.safeParse({ speech: { provider: "parakeet" } }).success,
       models: () => {
