@@ -1,0 +1,17 @@
+diff --git a/apps/jarvis-daemon/src/agents/cli-adapter.ts b/apps/jarvis-daemon/src/agents/cli-adapter.ts
+index 604be7c..34530c5 100644
+--- a/apps/jarvis-daemon/src/agents/cli-adapter.ts
++++ b/apps/jarvis-daemon/src/agents/cli-adapter.ts
+@@ -79,11 +79,7 @@ export abstract class CliAgentAdapter implements AgentAdapter {
+       return;
+     }
+     const attachments = materializeAttachments(input.cwd, input.taskId, input.attachments);
+-    try {
+-      yield* this.spawnAndStream(this.command(input, bin, this.composePrompt(input, attachments.preamble)), input);
+-    } finally {
+-      attachments.cleanup();
+-    }
++    yield* this.spawnAndStream(this.command(input, bin, this.composePrompt(input, attachments.preamble)), input);
+   }
+ 
+   /** Parse recorded JSONL output (used by tests and by spawnAndStream). */

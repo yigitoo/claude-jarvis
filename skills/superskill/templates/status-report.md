@@ -1,38 +1,58 @@
 ---
-title: {{title}}
-date: {{date}}
-phase: 
+title: "{{TITLE}}"
+date: {{DATE}}
+period: YYYY-MM-DD to YYYY-MM-DD
+overall: green
 ---
 
-# Status: {{title}} ({{date}})
+<!-- overall: green (on track) | yellow (at risk, plan in place) | red (off track, needs a decision).
+PM status update for the user/stakeholders. Lead with what they need to know or decide. Keep it under one screen.
+Generate the board section with: node <skill-dir>/scripts/board.mjs -->
 
-<!-- For the user. Short. Lead with what they need to know or decide. -->
+# Status: {{TITLE}} - {{DATE}}
 
 ## TL;DR
 
-On track / at risk / off track - one sentence why.
+```
+Failed or skipped: <checks or work that failed or did not happen, or "none">
+Unverified: <claims without fresh evidence, or "none">
+Also changed: <scope or plan changes since the last update, or "none">
+```
 
-## Needs your decision
+<!-- Two or three sentences: where we are, what changed, what's next. -->
 
-- (only gate decisions or the four stop conditions)
+## Decisions needed from you
 
-## Done since last update
+<!-- Only gate decisions or stop conditions (irreversible, security-sensitive, publishing/spending, broken plan). "None" if none. -->
+- [ ] 
 
-- WO-xxxx ... (evidence link)
+## Progress
 
-## In progress
-
-| Work order | Role | Status | ETA / note |
+| Milestone / work order | Role | Status | Notes |
 |---|---|---|---|
+| | | done / in_progress / blocked | |
 
-## Blocked / risks
+## Shipped this period
 
-- ...
+- 
 
-## Rulings made (PM)
+## Next period
 
-- R-xx: what - why - cost if wrong
+- 
 
-## Next
+## Risks and blockers
 
-- ...
+| Risk / blocker | Impact | Mitigation / owner |
+|---|---|---|
+| | | |
+
+## Rulings made
+
+<!-- Ruling: what - why - cost if wrong. Copied from the ledger since the last report. -->
+- 
+
+## Metrics
+
+| Metric | Last | Now | Target |
+|---|---|---|---|
+| | | | |

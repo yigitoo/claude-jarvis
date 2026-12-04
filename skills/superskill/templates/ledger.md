@@ -1,40 +1,79 @@
 ---
-title: {{title}}
-started: {{date}}
-plan: 
+title: "{{TITLE}}"
+date: {{DATE}}
+plan: docs/superskill/prd/{{SLUG}}.plan.md
 ---
 
-# Orchestration ledger: {{title}}
+<!-- Orchestration ledger. Lives at .superskill/ledger.md (git-ignored). The PM/controller updates it after EVERY
+dispatch, report, review verdict and ruling, so a fresh context can resume from this file alone.
+Guidance: orchestrating-agents. -->
 
-<!-- Lives in .superskill/ledger.md (git-ignored). Update after EVERY state change.
-     Compaction recovery: if your context was reset, read this file first, then
-     `node <skill-dir>/scripts/board.mjs`, then continue from "Next action". -->
+# Ledger: {{TITLE}}
 
-## Current phase
+## Compaction recovery - read this first
 
-Phase: 5 Build, Gate passed: B ({{date}}), Next gate: C
+If context was lost or compacted:
+1. Read this file top to bottom.
+2. Re-read the plan and contract linked below (not from memory).
+3. Run `node <skill-dir>/scripts/board.mjs` to see current work-order statuses and what is ready.
+4. Check **Current focus** and the last entries of each log, then continue from **Next action**.
+5. Do not redo work marked done; do not trust an "in progress" entry without checking the branch/diff.
 
-## Next action
+## Plan
 
-The single next thing to do (precise enough for a fresh agent).
+| Item | Link |
+|---|---|
+| Brief | `docs/superskill/brief.md` |
+| PRD | `docs/superskill/prd/{{SLUG}}.md` |
+| Contract | `docs/superskill/contracts/{{SLUG}}.openapi.yaml` |
+| Copy deck | `docs/superskill/marketing/copy-deck-{{SLUG}}.md` |
+| Branch / worktree | <!-- --> |
+| Base commit | <!-- sha at start --> |
+
+Gates: A (PRD) <!-- approved YYYY-MM-DD --> | B (contract) <!-- frozen YYYY-MM-DD --> | C (release) <!-- pending -->
+
+## Current focus
+
+- Now: <!-- WO-xxxx being implemented / reviewed -->
+- Next action: <!-- exact next step -->
+- Waiting on: <!-- user decision, external, nothing -->
 
 ## Work orders
 
-| ID | Role | Status | Agent / attempt | Review verdict | Notes |
-|---|---|---|---|---|---|
-| WO-0001 | backend | todo | | | |
+| ID | Title | Role | Status | Depends on | Agent / owner | Review loops | Last update |
+|---|---|---|---|---|---|---|---|
+| WO-0001 | | backend | todo | [] | | 0/5 | |
+
+<!-- Status values mirror work-order frontmatter: todo | in_progress | in_review | done | blocked.
+Review loops: fix iterations used / cap. At the cap, stop the loop and escalate (re-plan, split, or ask the user). -->
+
+## Review loop counters
+
+| WO | Loop | Reviewer verdict | Issues (critical / important / minor) | Action |
+|---|---|---|---|---|
+| | 1 | | | |
 
 ## Rulings log
 
-| ID | Date | Ruling (what) | Why | Cost if wrong |
-|---|---|---|---|---|
-| R-01 | {{date}} | | | |
+<!-- Format: Ruling: what - why - cost if wrong. Number them; reference from reports and status updates. -->
 
-## Open risks and questions
+| # | Date | Ruling | Why | Cost if wrong | Affects |
+|---|---|---|---|---|---|
+| R1 | | | | | |
 
-- ...
+## Escalations / stop conditions
 
-## Fix-loop counters
+<!-- Irreversible, security-sensitive, publishing/spending, or broken-plan items raised to the user, and their answers. -->
 
-| WO | Review rounds | Cap (3) reached? |
-|---|---|---|
+| Date | Question | Answer | Resolved |
+|---|---|---|---|
+| | | | |
+
+## Event log
+
+<!-- Append-only, newest last. One line per event: dispatch, report status, review verdict, merge, test run. -->
+- {{DATE}} - Ledger created.
+
+## Compaction notes
+
+<!-- Short summaries written before/after a compaction: state, decisions in flight, anything not yet in the tables above. -->

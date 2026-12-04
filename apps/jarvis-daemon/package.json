@@ -1,0 +1,39 @@
+{
+  "name": "@superskill/jarvis-daemon",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Jarvis daemon: lets your phone drive Claude Code (with the superskill skill) on your computer.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "jarvis": "./bin/jarvis.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsx src/cli.ts start",
+    "start": "node bin/jarvis.mjs start",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.3.336",
+    "@hono/node-server": "^2.1.11",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@superskill/protocol": "0.1.0",
+    "hono": "^4.13.23",
+    "qrcode-terminal": "^0.12.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "@types/node": "^22.20.7",
+    "@types/qrcode-terminal": "^0.12.2",
+    "tsup": "^8.5.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.0"
+  }
+}

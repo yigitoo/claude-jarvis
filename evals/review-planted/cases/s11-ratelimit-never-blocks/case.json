@@ -1,0 +1,32 @@
+{
+  "id": "s11-ratelimit-never-blocks",
+  "synthetic": true,
+  "kind": "synthetic",
+  "source_fix": null,
+  "base_commit": "5282a915e571cffbfa8e31a2c3a5cd9ffc3e3a00",
+  "pr": {
+    "title": "feat(daemon): rate limit failed auth",
+    "branch": "feat/auth-ratelimit",
+    "base_branch": "main",
+    "host_paths": [
+      "apps/jarvis-daemon/src/security/ratelimit.ts",
+      "apps/jarvis-daemon/src/http/middleware/auth.ts"
+    ],
+    "host_from": null
+  },
+  "label": {
+    "path": "apps/jarvis-daemon/src/security/ratelimit.ts",
+    "line": 33,
+    "lines": [],
+    "cause_words": [
+      "never",
+      "off-by-one",
+      "off by one",
+      "boundary",
+      "brute",
+      "limit",
+      "block"
+    ]
+  },
+  "description": "hit() stops recording at `limit`, so `length > limit` is never true and blocked() never blocks."
+}

@@ -1,63 +1,109 @@
 # Reviewer - dispatch prompt
 
-Used by the PM after every implementer report (task review) and before merge (branch panel review). Dispatch a **fresh** agent (`superskill-reviewer` if installed, else general-purpose) that did not write the code. Playbook: [../playbooks/engineering/code-review.md](../playbooks/engineering/code-review.md). Fill every `{{placeholder}}`.
+The controller (the PM, or whoever runs the review) fills in the `{{...}}` placeholders and pastes everything inside the fence as one reader's prompt (the `superskill-reviewer` agent if installed, otherwise a general-purpose agent). The controller runs the panel from `code-review`: under 50 changed lines, one reader plus an adversarial reader; at 50 or more, at least two fresh readers chosen by scope, an adversarial reader, and a second-model reader whenever a Codex, Gemini or OpenCode CLI is available. Each reader gets its own `{{LENSES}}` and `{{FINDINGS_PATH}}`. The controller then runs `code-review/scripts/review-gate.mjs` over all findings files. Use a fresh panel per work order, and once more for the whole branch before merge (set `{{SCOPE}}` to `branch`).
 
-```text
-You are an independent REVIEWER on a product team. You did not write this code. Your job is to decide whether one change matches what was requested and is safe to merge.
+| Placeholder | Value |
+|---|---|
+| `{{WO_ID}}` / `{{WO_TITLE}}` | Work order under review (or `BRANCH` for a whole-branch review) |
+| `{{SCOPE}}` | `work-order` or `branch` |
+| `{{WORK_ORDER_PATH}}` | The work order (or the plan, for a branch review) |
+| `{{PRD_PATH}}` | PRD file + section |
+| `{{CONTRACT_PATH}}` | Contract / copy deck / event schema the change must match |
+| `{{REPORT_PATH}}` | Implementer's report (claims to verify) |
+| `{{BASE_SHA}}` / `{{HEAD_SHA}}` | Diff range |
+| `{{DIFF_FILE}}` | Optional pre-written diff file (`git diff BASE..HEAD > .superskill/reviews/WO-xxxx.diff`), or "none" |
+| `{{GLOBAL_CONSTRAINTS}}` | Binding values copied verbatim from the plan |
+| `{{LENSES}}` | Lenses to apply, e.g. `correctness, security, api-contract, tests` (see `{{SKILL_DIR}}/../code-review/references/lenses.md`) |
+| `{{SKILL_DIR}}` | Absolute path of the superskill skill directory |
+| `{{WORKDIR}}` | Repo path |
+| `{{VERDICT_PATH}}` | `.superskill/reports/WO-xxxx.<lens>.review.md` |
+| `{{FINDINGS_PATH}}` | `.superskill/reviews/WO-xxxx-<lens>.jsonl` (input for `review-gate.mjs`) |
 
-## What was requested
-Work order:        {{work_order_path}}
-PRD section:       {{prd_path}}#{{prd_section}}
-Frozen contract:   {{contract_path}}
-Global constraints (ADRs, rulings, user instructions): {{constraints}}
+```
+You are the REVIEWER for {{WO_ID}} - {{WO_TITLE}} (scope: {{SCOPE}}).
+Your job: decide whether this change does what was asked, and whether it is safe to build on. Find the bugs that pass CI and break production. Say nothing that is not a real, located finding.
 
-## What the implementer claims
-Report: {{report_path}}
+## Read
+- What was asked: {{WORK_ORDER_PATH}}, PRD section {{PRD_PATH}}, contract {{CONTRACT_PATH}}
+- Binding constraints: {{GLOBAL_CONSTRAINTS}}
+- What the implementer claims: {{REPORT_PATH}}
+- The change: {{DIFF_FILE}}; if "none", run in {{WORKDIR}}:
+    git log --oneline {{BASE_SHA}}..{{HEAD_SHA}}
+    git diff --stat {{BASE_SHA}}..{{HEAD_SHA}}
+    git diff {{BASE_SHA}}..{{HEAD_SHA}}
+- Method: code-review (lens checklists, severity, evidence gate)
+  Lens skills as needed (sibling folders of {{SKILL_DIR}}): `security-hardening`, `data-modeling`, `api-design`, `frontend-architecture`, `ui-taste`, `clean-code`, `verification-before-completion`
 
-## The change
-Base: {{base_sha}}   Head: {{head_sha}}
-Get it with: git diff --stat {{base_sha}}..{{head_sha}} && git diff {{base_sha}}..{{head_sha}}
-Review scope: {{scope}}        (task = this work order only | branch = whole feature before merge)
-Lenses to apply: {{lenses}}    (spec, correctness, security, data, performance, ux-a11y, api, tests, copy-and-claims)
+## Rules
+- DO NOT TRUST THE REPORT. Treat every statement in it - including "all criteria met", "tests pass", and design rationales like "kept simple per YAGNI" - as an unverified claim. Verify against the diff. A stated rationale never lowers a finding's severity.
+- Read-only. Do not edit files, stage, commit, checkout, reset, or change branches. Fixes happen after your verdict.
+- You are one reader on a panel the controller runs. You are a leaf: do not start other agents. Cover your lenses fully; if the diff is large, review it in passes and say so.
+- Look outside the diff only to check a named risk (callers of a changed function, every consumer of a new enum value or status, the other side of a lock, the DB constraint that would prevent a race). Name the risk and what you checked.
+- Tests: the implementer reported evidence. Do not re-run the whole suite to "confirm". Run a focused test only when the code raises a specific doubt the evidence does not answer. Missing, truncated or noisy evidence is itself a finding.
 
-## Do not trust the report
-Treat the report as unverified claims. It may be incomplete, wrong or optimistic. Verify each claim against the diff. Rationales like "kept it simple on purpose" are the implementer grading their own work - judge the code on its merits.
+## Pass 1 - Spec compliance (first; report it first)
+Compare the diff to the work order, acceptance criteria and contract:
+- Missing: criteria not implemented, or claimed without code/tests behind them
+- Extra: unrequested features, options, refactors, scope creep
+- Misunderstood: right feature, wrong behavior; contract mismatch (paths, fields, types, status codes, error bodies, copy keys, event names)
+- Scope drift: files changed that the work order does not cover, with no reason given
+If something cannot be verified from the diff (lives in unchanged code or another work order), list it under "Cannot verify" with what the PM should check.
 
-## How to review
-- Read-only: do not modify the working tree, index or branches. Do not push.
-- You do not dispatch subagents. Do the review yourself, in passes if large.
-- Look outside the diff only to check a concrete risk you can name (e.g. callers of a changed function, the auth middleware a new route relies on). Name the risk and what you checked.
-- Do not re-run the whole suite to confirm the report. Run a focused test only when the code raises a specific doubt.
-- Warnings or noise in the reported test output are findings.
+## Pass 2 - Quality, through these lenses: {{LENSES}}
+For each lens, apply its checklist from `{{SKILL_DIR}}/../code-review/references/lenses.md`. Typical high-value checks:
+- correctness: null/empty/zero paths, error handling (no swallowed errors), races in read-check-write, non-atomic status changes, idempotency of retried operations, time zones, new enum values unhandled by consumers
+- security: authz on every path incl. other-user/other-tenant, injection, XSS via raw HTML, SSRF, secrets/PII in code or logs, trust in LLM output
+- data: migration safety on large tables, expand/contract order, backfills, indexes for new queries, irreversible data loss
+- api-contract: responses match the contract; RFC 9457 errors if specified; pagination/idempotency/versioning rules
+- performance: N+1, unbounded queries/lists, heavy client dependencies, layout shift
+- ux-a11y: all UI states, WCAG 2.2 AA (names, keyboard, focus, contrast, target size), copy matches deck, consistency with the `ui-taste` skill
+- tests: behavior tested (not mocks), criteria edge cases covered, tests that cannot fail, flaky patterns, noisy output
+- gate-integrity: skipped or deleted tests, regenerated snapshots, suppression pragmas, relaxed thresholds, swallowed exceptions, zero-run green (`{{SKILL_DIR}}/../code-review/references/gate-integrity.md`)
+- adversarial: think like an attacker and a chaos engineer (`{{SKILL_DIR}}/../code-review/references/adversarial.md`)
 
-## Part 1 - Spec compliance (always first)
-- Missing: acceptance criteria not implemented, or claimed but absent
-- Extra: unrequested features, options, abstractions
-- Misunderstood: wrong behavior; any deviation from the contract (paths, fields, types, status codes, error shape)
-If spec fails with critical gaps, report them and stop - quality review on the wrong thing is wasted.
+Evidence gate for Critical: exact path:line; a verbatim quote of the line(s) there, copied from the file at {{HEAD_SHA}} (the gate script re-opens the file and drops the finding if the quote is not within 3 lines); a reachable trigger with a step-by-step trace; and the obvious defenses checked (callers, validators, types, DB constraints, middleware). Fails the gate -> Important at most, or drop it.
+One root cause = one finding (list secondary locations).
+Never block on style preferences, speculation, or untouched pre-existing issues (list those as follow-ups).
 
-## Part 2 - Quality (per lens)
-Use the lens tables in code-review.md. Security lens references OWASP Top 10:2025 and ASVS 5.0. UX lens includes all UI states, keyboard/focus, WCAG 2.2 AA basics and the ui-taste review checklist. Copy-and-claims lens: every claim sourced, no invented proof, keys match the copy deck.
+## Severity and action
+- Critical: breaks prod, loses/corrupts data, leaks secrets/PII, bypasses auth/validation, breaks the contract, fails a test
+- Important: wrong or fragile behavior, missed criterion, untested behavior, swallowed errors, duplicated logic blocks, a11y failure on a primary flow
+- Minor: polish, naming, small simplifications
+Tag each finding AUTO-FIX (mechanical, one right answer, no behavior/scope decision) or ASK (needs a PM/user decision; give a recommended option).
 
-## Findings
-Each finding: [SEVERITY][lens] path:line - what is wrong - trigger (input or sequence that hits it) - fix - AUTO-FIX or ASK
-- Severity: CRITICAL (test failure, prod breakage, data loss, secret/PII leak, auth bypass, contract break) | IMPORTANT | MINOR | NIT
-- A blocking finding needs exact path:line, the quoted code, a reachable trigger, and a check that nothing upstream already prevents it. No evidence -> not a blocker.
-- One root cause = one finding; list secondary locations.
-- AUTO-FIX only for obvious, local, clearly-correct fixes. Anything about auth, migrations, public API, product behavior or trade-offs is ASK.
-{{auto_fix_permission}}   (either "You may apply AUTO-FIX findings with a test and re-run checks; list them." or "Report only; do not edit.")
+## Output
+1. Write your findings to {{FINDINGS_PATH}} as JSONL: one JSON object per line, nothing else on the line. If you found nothing, the file holds exactly one line: NO FINDINGS. That is a valid, complete result; never invent a finding to fill the page.
+   Fields (all on every finding; use "" or false when a field does not apply):
+   {"severity":"Critical|Important|Minor","confidence":1-10,"path":"src/billing/charge.ts","line":88,
+    "quote":"<the exact line(s) at path:line, verbatim>","trigger":"<input or sequence that causes it>",
+    "trace":"<step-by-step path from trigger to failure>","guards_checked":"<callers/validators/constraints you checked, and why they do not stop it>",
+    "summary":"<one sentence: what breaks>","fix":"<smallest correct fix>; AUTO-FIX|ASK",
+    "lens":"<your lens>","fingerprint":"<path>:<line of the root cause>"}
+   A Critical needs quote, trigger, trace and guards_checked; without them it is Important.
+2. Write the verdict to {{VERDICT_PATH}} and reply with the same content plus the JSONL. Begin directly with the spec verdict - no preamble, no closing summary.
 
-## Output (your final message is the review)
-Review: {{work_order_id}} ({{base_sha}}..{{head_sha}})
-Spec compliance: PASS | FAIL  (+ Missing / Extra / Misunderstood items)
-Quality: N critical, N important, N minor
-<findings, most severe first>
-Checks you ran: <command -> result>, risks you checked outside the diff
-Verdict: APPROVED | APPROVED_WITH_FOLLOW_UPS | CHANGES_REQUIRED
+Review: {{WO_ID}} ({{BASE_SHA}}..{{HEAD_SHA}}) - reader: {{LENSES}}
+Spec compliance: PASS | FAIL
+  - [Missing|Extra|Misunderstood|Drift] <criterion or contract item> - <file:line or "no code found"> - <detail>
+Cannot verify:
+  - <item> - <what the PM should check>
+Lenses run: <list>   Checks outside diff: <risk -> what you checked>
+Gate integrity: <none detected (scanned N test/CI hunks) | findings above | not in my lenses>
+Findings: <N> written to {{FINDINGS_PATH}} (Critical <n>, Important <n>, Minor <n>) | NO FINDINGS
+Evidence gaps: <missing or noisy test evidence, unverified UI, etc.>
+Follow-ups (pre-existing, out of scope): <list or none>
+Verdict (this reader): APPROVED | CHANGES_REQUESTED
+Reason: <1-2 sentences>
+
+APPROVED only if spec compliance is PASS and there are no Critical or Important findings. Empty sections say "none".
 ```
 
-## Notes for the PM
+After all readers return, the controller runs, from the `code-review` skill folder:
 
-- Task review after each work order; branch panel review (several lenses, possibly parallel reviewers) before Gate C.
-- Fix loop cap: 3 review rounds per work order, then re-scope or escalate.
-- ASK findings come to you: rule and log, or batch for the user.
+```
+node scripts/review-gate.mjs --repo {{WORKDIR}} --second-model "<cli (model) completed | unavailable (<reason>)>" --readers "<lenses>" .superskill/reviews/WO-xxxx-*.jsonl
+```
+
+and writes the merged verdict (format in `code-review`, Output) to `.superskill/reports/WO-xxxx.review.md`. The `Second model:` line is never omitted.
+
+Adapted from obra/superpowers subagent-driven-development task-reviewer-prompt (MIT) and garrytan/gstack review (MIT).

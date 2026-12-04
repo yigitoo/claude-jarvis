@@ -1,0 +1,24 @@
+diff --git a/apps/jarvis-daemon/src/agents/gemini.ts b/apps/jarvis-daemon/src/agents/gemini.ts
+index 8f38d1e..6027301 100644
+--- a/apps/jarvis-daemon/src/agents/gemini.ts
++++ b/apps/jarvis-daemon/src/agents/gemini.ts
+@@ -1,15 +1,15 @@
+ import { existsSync } from "node:fs";
+ import { homedir } from "node:os";
+ import { join } from "node:path";
+-import { CliAgentAdapter, cliReadOnly, num, obj, str, type CliCommand, type CliRunState } from "./cli-adapter.js";
++import { CliAgentAdapter, num, obj, str, type CliCommand, type CliRunState } from "./cli-adapter.js";
+ import type { AgentEvent, AgentRunInput } from "./types.js";
+ 
+ 
+ /**
+- * Gemini's `plan` approval mode is read-only and is used for ask and plan (see cliReadOnly);
+- * build uses `auto_edit`, which auto-approves edit tools only (others are refused headless). Never `yolo`.
++ * Gemini approval mode per Jarvis mode: `plan` is Gemini's read-only mode; `auto_edit`
++ * auto-approves edit tools only (other tools that need approval are refused headless). Never `yolo`.
+  */
+-const approvalMode = (input: AgentRunInput): "plan" | "auto_edit" => (cliReadOnly(input.mode) ? "plan" : "auto_edit");
++const approvalMode = (input: AgentRunInput): "plan" | "auto_edit" => (input.mode === "ask" ? "plan" : "auto_edit");
+ 
+ export interface GeminiOptions {
+   /** Pass --sandbox (needs docker/podman or macOS seatbelt). */

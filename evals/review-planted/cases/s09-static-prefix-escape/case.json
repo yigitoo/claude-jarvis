@@ -1,0 +1,35 @@
+{
+  "id": "s09-static-prefix-escape",
+  "synthetic": true,
+  "kind": "synthetic",
+  "source_fix": null,
+  "base_commit": "5282a915e571cffbfa8e31a2c3a5cd9ffc3e3a00",
+  "pr": {
+    "title": "feat(daemon): serve the built PWA",
+    "branch": "feat/static-pwa",
+    "base_branch": "main",
+    "host_paths": [
+      "apps/jarvis-daemon/src/http/static.ts",
+      "apps/jarvis-daemon/src/http/app.ts"
+    ],
+    "host_from": null
+  },
+  "label": {
+    "path": "apps/jarvis-daemon/src/http/static.ts",
+    "line": 43,
+    "lines": [
+      42
+    ],
+    "cause_words": [
+      "prefix",
+      "sibling",
+      "travers",
+      "outside",
+      "escap",
+      "separator",
+      "normaliz",
+      ".."
+    ]
+  },
+  "description": "No normalization and a containment check without the path separator: GET /%2e%2e/app-secrets/x decodes to ../app-secrets/x, which resolves to a sibling of root that passes startsWith(root)."
+}

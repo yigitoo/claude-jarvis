@@ -1,58 +1,91 @@
 ---
-title: {{title}}
+id: {{ID}}
+title: "{{TITLE}}"
 status: draft
-created: {{date}}
-approved_by: 
+date: {{DATE}}
 ---
 
-# Positioning: {{title}}
+<!-- status: draft | approved | superseded. Guidance: positioning.
+Fill sections in order: alternatives -> unique attributes -> value -> ICP -> category -> statement -> messaging house. -->
 
-<!-- Fill in this order (see playbooks/marketing/positioning.md). Mark unproven
-     claims as ASSUMPTION and say how you will test them. -->
+# Positioning: {{TITLE}}
 
 ## 1. Competitive alternatives
 
-What best-fit customers would do without us (include "do nothing"):
-- ...
+<!-- What customers would do if we did not exist. Include status quo / manual work. -->
+
+| Alternative | Why people choose it | Where it hurts |
+|---|---|---|
+| Doing nothing / manual | | |
+| | | |
 
 ## 2. Unique attributes
 
-What we have that the alternatives lack (true today or committed in the PRD):
-- ...
+<!-- What we have that the alternatives lack. Specific and verifiable. -->
+- 
 
-## 3. Value themes
+## 3. Value map
 
-| Attribute(s) | Benefit | Value (customer outcome) | Proof (source) |
+| Attribute | Benefit | Value (customer outcome) | Proof |
 |---|---|---|---|
+| | | | |
 
-## 4. Best-fit customers (ICP)
+**Value themes:** <!-- 2-4 themes grouping the values; these become pillars -->
 
-Characteristics that make them care: segment, role, trigger event, tools, budget owner.
+## 4. Ideal customer profile (ICP)
 
-## 5. Market category
+- Context / firmographics: 
+- Trigger events: 
+- Pains (in their words): 
+- Buyer vs. user: 
+- Disqualifiers (not a fit): 
 
-Chosen frame: existing / subcategory / new - and why.
+## 5. Job To Be Done
 
-## 6. Relevant trends (optional)
+**When** <!-- situation -->, **I want to** <!-- motivation -->, **so I can** <!-- outcome -->.
 
-## 7. Jobs to be done
+| Force | Notes |
+|---|---|
+| Push (pain of current situation) | |
+| Pull (attraction of the new solution) | |
+| Anxiety (fear of switching) | |
+| Habit (comfort with the present) | |
 
-- When <situation>, I want to <motivation>, so I can <outcome>.
+## 6. Market category
+
+<!-- Head-to-head | subsegment ("X for Y") | new category - and why. What does the category name make buyers assume? -->
+
+## 7. Relevant trends (optional)
 
 ## 8. Positioning statement (internal)
 
-For **<ICP>** who **<need>**, **<product>** is a **<category>** that **<key value>**.
-Unlike **<primary alternative>**, it **<main differentiator>**.
+> For <!-- ICP --> who <!-- trigger / pain -->,
+> <!-- Product --> is a <!-- market category -->
+> that <!-- primary value -->.
+> Unlike <!-- main alternative -->, we <!-- key differentiator, with proof -->.
 
 ## 9. Messaging house
 
-- **Roof (value proposition):** ...
-- **Pillar 1:** claim - proof points
-- **Pillar 2:** claim - proof points
-- **Pillar 3:** claim - proof points
-- **Voice:** <adjective>, not <adjective>; ...
+**Roof (value proposition):** <!-- one line; hero headline candidate -->
 
-## 10. Objections
+| Pillar | Claim (one sentence) | Supporting attributes | Proof points |
+|---|---|---|---|
+| 1 | | | |
+| 2 | | | |
+| 3 | | | |
 
-| Objection (customer's words) | Honest answer | Proof |
-|---|---|---|
+<!-- A pillar without proof is a hypothesis - mark it "unproven". -->
+
+## 10. Voice-of-customer bank
+
+| Quote | Source (interview, review, thread) | Date | Theme |
+|---|---|---|---|
+| | | | |
+
+## 11. Validation
+
+<!-- Who it was tested with, what they repeated back, five-second test results, changes made. -->
+
+## Open questions
+
+- [ ] 

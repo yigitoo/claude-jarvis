@@ -9,7 +9,7 @@ created: 2026-11-20
 
 # Launch plan: Shiftly private beta
 
-<!-- tier 3: invite-only beta. No public launch channels yet (see playbooks/marketing/launch.md). -->
+<!-- tier 3: invite-only beta. No public launch channels yet (see launch-planning). -->
 
 ## Goal and success metrics
 

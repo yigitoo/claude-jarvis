@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-check-daemon"
+description = "Enables the check_daemon command without any pre-configured scope."
+commands.allow = ["check_daemon"]
+
+[[permission]]
+identifier = "deny-check-daemon"
+description = "Denies the check_daemon command without any pre-configured scope."
+commands.deny = ["check_daemon"]

@@ -1,68 +1,84 @@
 ---
-id: {{id}}
-title: {{title}}
+id: {{ID}}
+title: "{{TITLE}}"
 status: draft
-author: 
-created: {{date}}
-prd: 
-reviewers: []
+date: {{DATE}}
 ---
 
-# {{id}}: {{title}}
-
 <!-- status: draft | in_review | accepted | rejected | superseded -->
+<!-- An RFC proposes a design that needs discussion before building. Decisions that come out of it are recorded as ADRs (templates/adr.md). -->
+<!-- Guidance: backend-architecture, api-design, plan-review -->
+
+# {{ID}}: {{TITLE}}
+
+| Field | Value |
+|---|---|
+| Author | {{ROLE}} |
+| Reviewers | <!-- PM, frontend, backend, security as relevant --> |
+| PRD | `docs/superskill/prd/{{SLUG}}.md` |
+| Related ADRs | <!-- ADR-xxxx --> |
 
 ## Summary
 
-Two or three sentences: what we will build and how.
+<!-- Two or three sentences: what you propose and why. -->
 
-## Motivation
+## Context and problem
 
-Problem and link to the PRD. What happens if we do nothing?
+<!-- What exists today, what forces the change, constraints from the PRD (numbers: load, latency, data size). -->
 
 ## Goals and non-goals
 
-- Goals: ...
-- Non-goals: ...
+- Goals:
+- Non-goals:
 
-## Design
+## Proposal
 
-### Architecture (C4 context/container level)
+<!-- The design. Use C4 levels as needed (context, container, component). Diagrams as mermaid. -->
 
-Diagram (mermaid) and short description of components and responsibilities.
+### Architecture
 
 ### Data model
 
-Entities, key fields, relationships, migrations (expand/contract plan).
+<!-- Entities, relationships, indexes, migrations (expand/contract). -->
 
-### API / events
+### API / interfaces
 
-Link to `docs/superskill/contracts/<slug>.openapi.yaml`; list new or changed operations.
+<!-- Endpoints or events; link the contract file. -->
 
 ### Failure modes and edge cases
 
-What can fail, how it is detected, how the system degrades.
+<!-- What happens on timeout, partial failure, retries, duplicates, concurrent updates. -->
 
 ### Security and privacy
 
-AuthN/AuthZ, data classification, threats (OWASP Top 10:2025 categories touched).
+<!-- AuthN/AuthZ, data exposure, threat notes (OWASP Top 10:2025). -->
 
 ### Observability
 
-Logs, metrics, traces, SLOs, alerts.
+<!-- Logs, metrics, traces, SLO impact, alerts. -->
 
 ## Alternatives considered
 
-Each with why it was not chosen.
+| Option | Why not |
+|---|---|
+| | |
 
-## Rollout and rollback
+## Rollout plan
 
-Flags, migration order, backfill, how to undo.
+<!-- Feature flags, migration order, backfill, rollback. -->
+
+## Testing strategy
+
+<!-- Unit, integration, contract, e2e; how to verify in production. -->
+
+## Cost and effort
+
+<!-- Rough size, infra cost, ongoing maintenance. -->
 
 ## Open questions
 
-- ...
+- [ ] 
 
-## Decisions
+## Decision
 
-Record resulting ADRs: ADR-xxxx.
+<!-- Filled when status changes: accepted/rejected, date, by whom, resulting ADR ids. -->

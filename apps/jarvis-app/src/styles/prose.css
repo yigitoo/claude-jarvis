@@ -1,0 +1,103 @@
+/* Rendered markdown (assistant results, brain pages). Reading-optimized, still compact. */
+.prose-jv {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.prose-jv > * + * {
+  margin-top: 0.75em;
+}
+.prose-jv h1,
+.prose-jv h2,
+.prose-jv h3,
+.prose-jv h4 {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  margin-top: 1.4em;
+}
+.prose-jv h1 {
+  font-size: 1.25em;
+  letter-spacing: -0.02em;
+}
+.prose-jv h2 {
+  font-size: 1.1em;
+}
+.prose-jv h3,
+.prose-jv h4 {
+  font-size: 1em;
+}
+.prose-jv > :first-child {
+  margin-top: 0;
+}
+.prose-jv a {
+  color: var(--fg);
+  text-decoration-color: var(--fg-subtle);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+.prose-jv ul,
+.prose-jv ol {
+  padding-left: 1.25em;
+}
+.prose-jv ul {
+  list-style: disc;
+}
+.prose-jv ol {
+  list-style: decimal;
+}
+.prose-jv li + li {
+  margin-top: 0.25em;
+}
+.prose-jv li::marker {
+  color: var(--fg-subtle);
+}
+.prose-jv code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: var(--surface-2);
+}
+.prose-jv pre {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  overflow-x: auto;
+}
+.prose-jv pre code {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: inherit;
+}
+.prose-jv blockquote {
+  border-left: 2px solid var(--border-strong);
+  padding-left: 12px;
+  color: var(--fg-muted);
+}
+.prose-jv hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+.prose-jv table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+}
+.prose-jv th,
+.prose-jv td {
+  border-bottom: 1px solid var(--border);
+  padding: 6px 8px;
+  text-align: left;
+}
+.prose-jv th {
+  font-weight: 600;
+  color: var(--fg-muted);
+}

@@ -1,0 +1,259 @@
+@import "tailwindcss";
+@import "./styles/motion.css";
+@import "./styles/prose.css";
+@import "./styles/desktop.css";
+
+/*
+ * Design tokens: the "instrument" system in the Ember palette. Every colour, size, radius and
+ * shadow lives here; components use only these.
+ *
+ * - Neutral surfaces: near-black with ivory, or warm paper (a tint of ember-50) with graphite.
+ * - Ember-400 is the signal: live state (the voice pill's lit dots, listening, running, the
+ *   approvals count, the focus ring). Ember-600 is danger only: high risk, stop, failure.
+ * - Primary actions are ink (the foreground colour), never ember: ember means "live", so it
+ *   stays rare enough to read. The only glow is a faint halo behind the voice pill.
+ * - Surfaces separate by tone, not borders. Hairlines only on floating pills and inputs.
+ * - System fonts only: a system grotesk for UI and display, ui-monospace for numbers, code and
+ *   instrument labels.
+ */
+:root {
+  color-scheme: light dark;
+  /* Brand: "Ember". The only hues in the product; everything else is neutral. */
+  --ember-900: #5a0104;
+  --ember-600: #fe0102;
+  --ember-400: #fd9503;
+  --ember-50: #fde9d6;
+  --paper: light-dark(oklch(0.968 0.018 66), oklch(0.17 0 0));
+
+  /* Neutrals: warm paper (a light tint of ember-50) with graphite; near-black with ivory. */
+  --bg: var(--paper);
+  --bg-deep: light-dark(oklch(0.958 0.019 66), oklch(0.148 0 0));
+  --surface: light-dark(oklch(0.992 0.006 70), oklch(0.215 0 0));
+  --surface-2: light-dark(oklch(0.942 0.018 66), oklch(0.252 0 0));
+  --surface-3: light-dark(oklch(0.91 0.022 64), oklch(0.3 0 0));
+  --border: light-dark(oklch(0.3 0.02 50 / 0.11), oklch(1 0 0 / 0.075));
+  --border-strong: light-dark(oklch(0.3 0.02 50 / 0.2), oklch(1 0 0 / 0.14));
+  --fg: light-dark(oklch(0.24 0.008 50), oklch(0.958 0.006 75));
+  --fg-muted: light-dark(oklch(0.46 0.012 50), oklch(0.745 0.006 75));
+  --fg-subtle: light-dark(oklch(0.53 0.012 50), oklch(0.6 0.005 75));
+
+  /* Signal (live: listening, running, approvals count, focus, the pill's lit dots): ember.
+     --signal for dots, rings, fills and icons; --signal-text where it is small text (AA 4.5:1). */
+  --signal: light-dark(#b85f00, var(--ember-400));
+  --signal-text: light-dark(#a35300, var(--ember-400));
+  --signal-fg: oklch(0.17 0 0);
+  --signal-soft: color-mix(in oklab, var(--signal) 14%, transparent);
+  /* Danger (high risk, recording, stop): signal red. Dots, icons and fills; text uses --danger-text. */
+  --danger: var(--ember-600);
+  --danger-text: light-dark(#c40002, #ff5a4f);
+  --danger-soft: color-mix(in oklab, var(--ember-600) 12%, transparent);
+  /* Medium risk: a desaturated ochre, never the signal. */
+  --ochre: light-dark(oklch(0.55 0.06 75), oklch(0.74 0.05 80));
+  /* Primary action (talk/send, Allow, Deny on high risk): ink on paper, ivory on near-black. */
+  --primary: var(--fg);
+  --primary-fg: var(--bg);
+  --scrim: light-dark(oklch(0.3 0.03 50 / 0.24), oklch(0.05 0 0 / 0.6));
+
+  /* Materials: a machined top-edge highlight, soft wide shadows only under floating things. */
+  --edge-light: light-dark(oklch(1 0 0 / 0.9), oklch(1 0 0 / 0.06));
+  --shadow-near: light-dark(oklch(0.35 0.04 50 / 0.08), oklch(0 0 0 / 0.35));
+  --shadow-far: light-dark(oklch(0.35 0.04 50 / 0.14), oklch(0 0 0 / 0.55));
+  --elevation-float: inset 0 1px 0 var(--edge-light), 0 0 0 1px var(--border), 0 2px 6px -2px var(--shadow-near), 0 16px 40px -16px var(--shadow-far);
+  --elevation-card: inset 0 1px 0 var(--edge-light), 0 1px 2px var(--shadow-near), 0 12px 28px -18px var(--shadow-far);
+  /* Folder card: the dark rounded card for artifacts and projects (#2b2b2b on dark). */
+  --folder: light-dark(oklch(0.992 0.006 70), oklch(0.27 0 0));
+
+  /* The one glow in the product: a faint ember halo behind the voice pill in voice mode. */
+  --voice-glow: radial-gradient(closest-side, color-mix(in oklab, var(--ember-400) 22%, transparent), color-mix(in oklab, var(--ember-900) 10%, transparent) 55%, transparent);
+
+  /* Charts get their own scoped data palette, led by the brand stops. */
+  --chart-1: light-dark(oklch(0.3 0.01 50), oklch(0.88 0.006 75));
+  --chart-2: light-dark(#b85f00, var(--ember-400));
+  --chart-3: light-dark(#8a0a0d, #ff6a5c);
+  --chart-4: light-dark(oklch(0.6 0.01 50), oklch(0.6 0.005 75));
+  --chart-5: light-dark(oklch(0.55 0.05 230), oklch(0.72 0.05 230));
+  --chart-6: light-dark(oklch(0.75 0.06 70), oklch(0.85 0.05 70));
+
+  /* Voice pill: near-black hardware in both themes (Hex's plate, rgb 17 17 20 at 0.94). The dots'
+     colours are drawn by pill/palette.ts: ember while you speak, cool for Jarvis, coral on failure.
+     A hairline of light inside the edge gathers into a glint on top; a dark seal outside it. */
+  --pill-bg: rgb(17 17 20 / 0.94);
+  --pill-rim: rgb(242 247 255 / 0.1);
+  --pill-glint: rgb(242 247 255 / 0.34);
+  --pill-depth: 0 0 0 0.5px rgb(0 0 0 / 0.46), 0 3px 7px -2px rgb(0 0 0 / 0.4), 0 10px 24px -8px rgb(0 0 0 / 0.5);
+  /* Dot-matrix mark: graphite on paper, ivory on near-black. */
+  --dot-on: var(--fg);
+  --dot-off: light-dark(oklch(0.3 0.02 50 / 0.13), oklch(1 0 0 / 0.1));
+
+  /* Body size: 17px on touch, 15px where a fine pointer means desktop density. */
+  --fs-body: 17px;
+  --lh-body: 26px;
+}
+@media (pointer: fine) {
+  :root {
+    --fs-body: 15px;
+    --lh-body: 23px;
+  }
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Inter, system-ui, Roboto, sans-serif;
+  /* Display grotesk for the one big moment (the greeting): SF Pro Display, Inter Display. */
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Display", Inter, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+
+  /* Type scale: 11 (instrument label) / 13 / 15 / body 17 (15 desktop) / 20 / 26 / 40 (display). */
+  --text-micro: 11px;
+  --text-micro--line-height: 14px;
+  --text-micro--letter-spacing: 0.12em;
+  --text-xs: 13px;
+  --text-xs--line-height: 18px;
+  --text-sm: 15px;
+  --text-sm--line-height: 21px;
+  --text-base: var(--fs-body);
+  --text-base--line-height: var(--lh-body);
+  --text-lg: 20px;
+  --text-lg--line-height: 26px;
+  --text-lg--letter-spacing: -0.015em;
+  --text-xl: 26px;
+  --text-xl--line-height: 32px;
+  --text-xl--letter-spacing: -0.02em;
+  --text-display: 40px;
+  --text-display--line-height: 42px;
+  --text-display--letter-spacing: -0.035em;
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-muted: var(--fg-muted);
+  --color-subtle: var(--fg-subtle);
+  --color-signal: var(--signal);
+  --color-signal-text: var(--signal-text);
+  --color-signal-fg: var(--signal-fg);
+  --color-signal-soft: var(--signal-soft);
+  --color-ochre: var(--ochre);
+  --color-danger: var(--danger);
+  --color-danger-text: var(--danger-text);
+  --color-folder: var(--folder);
+  --color-danger-soft: var(--danger-soft);
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-fg);
+
+  /* One radius scale: chips 6, buttons and rows 10, cards and fields 18, sheets and the
+     composer 24. Only icon buttons, the voice button and status dots are round. */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+
+  --shadow-float: var(--elevation-float);
+  --shadow-card: var(--elevation-card);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background: var(--bg-deep);
+  }
+  body {
+    @apply font-sans text-base text-fg;
+    /* A 2% luminance fall from top to bottom: depth without decoration. */
+    background: linear-gradient(to bottom, var(--bg), var(--bg-deep)) fixed;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+  }
+  :focus-visible {
+    outline: 2px solid var(--signal);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--signal-soft);
+  }
+  button,
+  [role="button"],
+  a,
+  select,
+  label {
+    touch-action: manipulation;
+  }
+}
+
+/* Press feedback: fires on pointer-down, short, no bounce. Purpose: feedback. */
+@utility pressable {
+  transition:
+    transform 140ms var(--ease-out),
+    background-color 120ms var(--ease-out),
+    color 120ms var(--ease-out),
+    opacity 120ms var(--ease-out);
+  &:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: scale(0.97);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:active:not(:disabled) {
+      transform: none;
+      opacity: 0.7;
+    }
+  }
+}
+
+/* Fine instrument label: 11px mono, wide tracking, low contrast. Never a big header. */
+@utility micro-label {
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  text-transform: uppercase;
+  color: var(--fg-subtle);
+}
+
+/* Scroll areas fade into the dock instead of being cut by it. */
+@utility fade-edges {
+  mask-image: linear-gradient(to bottom, transparent 0, black 12px, black calc(100% - 28px), transparent 100%);
+}
+
+@utility safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+@utility safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+@utility safe-x {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* Desktop layout at any width inside the desktop shell, or at >= 1024px anywhere. */
+@custom-variant wide {
+  @media (min-width: 1024px) {
+    @slot;
+  }
+  &:where([data-shell="desktop"] *) {
+    @slot;
+  }
+}
+
+/* Inside the desktop app only. */
+@custom-variant shell (&:where([data-shell="desktop"] *));
+/* macOS desktop app: the overlay titlebar puts the traffic lights in the top-left corner. */
+@custom-variant mac (&:where([data-shell="desktop"][data-platform="macos"] *));
+
+/* The native clear button ignores the theme (a blue glyph); Escape still clears the field. */
+input[type="search"]::-webkit-search-cancel-button {
+  appearance: none;
+}

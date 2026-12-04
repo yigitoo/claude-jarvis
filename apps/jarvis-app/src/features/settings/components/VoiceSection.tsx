@@ -1,0 +1,32 @@
+import { SelectPill } from "../../../shared/ui/SelectPill";
+import { Switch } from "../../../shared/ui/Switch";
+import { speechLang, updateSettings, useSettings, type VoiceLang } from "../store";
+import { SettingsGroup } from "./SettingsGroup";
+import { SpeakRepliesRows } from "./SpeakRepliesRows";
+import { SpeechEngineRow } from "./SpeechEngineRow";
+
+export function VoiceSection() {
+  const s = useSettings();
+  const langs: { value: VoiceLang; label: string }[] = [
+    { value: "auto", label: `Device (${speechLang({ voiceLang: "auto" })})` },
+    { value: "en-US", label: "English" },
+    { value: "tr-TR", label: "Türkçe" },
+  ];
+  return (
+    <SettingsGroup title="Voice">
+      <SpeechEngineRow />
+      <div className="flex min-h-14 items-center justify-between gap-4 py-2">
+        <p className="text-sm font-medium">Dictation language</p>
+        <SelectPill label="Dictation language" value={s.voiceLang} options={langs} onChange={(v) => updateSettings({ voiceLang: v as VoiceLang })} />
+      </div>
+      <Switch
+        checked={s.wakeWord}
+        onChange={(v) => updateSettings({ wakeWord: v })}
+        label="Hands-free “Jarvis”"
+        description="Listens while the app is open. Say “Jarvis, open Spotify” or “Jarvis, summarize today's commits”."
+      />
+      <SpeakRepliesRows />
+      <Switch checked={s.haptics} onChange={(v) => updateSettings({ haptics: v })} label="Haptics" description="Vibrate for new approvals, stronger for high risk (where supported)." />
+    </SettingsGroup>
+  );
+}

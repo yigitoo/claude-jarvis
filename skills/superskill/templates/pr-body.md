@@ -1,38 +1,56 @@
----
-title: {{title}}
-work_orders: []
-prd: 
----
+<!-- PR description. Title in Conventional Commits style: type(scope): summary  e.g. feat(projects): add cursor pagination
+Guidance: git-workflow, code-review, shipping-releases.
+The check record is the PR's evidence receipt: only list checks actually run on the final commit, with real results. -->
 
 ## Summary
 
-What this PR does and why, in 2-4 sentences.
+<!-- What changed and why, in 2-4 sentences. -->
 
-**Work orders:** WO-xxxx, **PRD:** docs/superskill/prd/<slug>.md, **Contract:** docs/superskill/contracts/<slug>.openapi.yaml
+## Links
+
+- Work order(s): <!-- {{ID}} -->
+- PRD: <!-- docs/superskill/prd/{{SLUG}}.md -->
+- Contract / ADR: <!-- -->
 
 ## Changes
 
-- ...
+- <!-- Grouped by area: backend, frontend, marketing, infra, docs -->
+
+## Acceptance criteria
+
+| # | Criterion | Verified by |
+|---|---|---|
+| 1 | | |
 
 ## Check record
 
-Every row is a command run on this branch's final commit, not a claim.
-
-| Check | Command | Result |
-|---|---|---|
-| Tests | `npm test` | e.g. 128 passed, 0 failed |
-| Lint / typecheck | `npm run lint && npm run typecheck` | clean |
-| Review panel | correctness, security, data, perf, UX/a11y | verdicts + fixes |
-| Accessibility | axe / keyboard pass | 0 violations |
-| Security | dependency audit, authz tests | ... |
-| Performance | Lighthouse / bench | LCP x s, INP x ms, CLS x |
-| Docs | README / changelog / API docs updated | yes / n.a. |
-
-## Risk and rollback
-
-- Risk level: low / medium / high - why
-- Rollback: revert this PR / disable flag `<name>` / migration down step
+| Check | Command | Result | When |
+|---|---|---|---|
+| Lint | `<command>` | pass / fail (details) | <!-- YYYY-MM-DD HH:MM, commit sha --> |
+| Typecheck | `<command>` | | |
+| Unit + integration tests | `<command>` | <!-- e.g. 142 passed, 0 failed --> | |
+| Contract tests | `<command>` | | |
+| E2E | `<command>` | | |
+| Accessibility | `<command>` | | |
+| Security / dependency audit | `<command>` | | |
+| Build | `<command>` | | |
+| Review panel | <!-- reviewers / lenses --> | <!-- approved, N auto-fixed, N asked --> | |
 
 ## Screenshots / recordings
 
-Before | After
+<!-- UI changes: before / after, mobile + desktop. -->
+
+## Risk and rollout
+
+- Risk level: <!-- low | medium | high, and why -->
+- Migrations: <!-- none | expand/contract steps -->
+- Feature flag: <!-- name, default -->
+- Rollback: <!-- how -->
+
+## Follow-ups
+
+- <!-- Out-of-scope items noticed, with ticket/WO ids -->
+
+## Reviewer notes
+
+<!-- Where to look first, known concerns, decisions that need a second opinion. -->

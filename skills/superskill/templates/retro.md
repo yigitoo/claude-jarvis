@@ -1,41 +1,54 @@
 ---
-title: {{title}}
-date: {{date}}
-scope: 
+title: "{{TITLE}}"
+date: {{DATE}}
+period: YYYY-MM-DD to YYYY-MM-DD
 ---
 
-# Retro: {{title}}
+<!-- Blameless retrospective after a release, launch, incident, or milestone. Focus on systems and process, not people.
+Guidance: shipping-releases, product-metrics. -->
 
-## Goals vs results
+# Retro: {{TITLE}}
 
-| Goal / metric | Target | Actual | Note |
+## Context
+
+<!-- What was attempted, scope, team/agents, links (PRD, launch plan, release notes). -->
+
+## Outcomes vs. goals
+
+| Goal / metric | Target | Actual | Notes |
 |---|---|---|---|
+| | | | |
 
-## Delivery (DORA-style, if measured)
+## Delivery facts
 
-Deployment frequency, change lead time, change fail rate, failed deployment recovery time, deployment rework rate
+| Measure | Value |
+|---|---|
+| Work orders planned / done | |
+| Review loops (avg / max) | |
+| Rulings made | |
+| Escaped bugs (found after release) | |
+| Deployment frequency / change lead time / change failure rate / failed deployment recovery time / deployment rework rate | <!-- DORA, if tracked --> |
 
 ## What went well (keep)
 
-- ...
+- 
 
-## What hurt (change)
+## What didn't (stop or change)
 
-- ...
+- 
 
-## Surprises / what we learned
+## Surprises and lessons
 
-- ...
+- 
 
-## Rulings that turned out wrong
+## Root causes (for anything that went wrong)
 
-- R-xx: what happened, what we'd do instead
+<!-- Ask why until you reach a process or system cause. -->
 
 ## Actions
 
-| Action | Owner | Due |
-|---|---|---|
+| Action | Owner | Due | Type (process, skill, tooling, product) |
+|---|---|---|---|
+| | | | |
 
-## Next bets
-
-- ...
+<!-- If a lesson should change how superskill works here, note the skill or template to update. "Delete what loses": remove steps that added no value. -->

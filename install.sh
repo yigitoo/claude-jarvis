@@ -1,97 +1,135 @@
 #!/usr/bin/env bash
-# superskill installer
-#   curl -fsSL https://raw.githubusercontent.com/yigitoo/superskill/main/install.sh | bash
-#   ... | bash -s -- --project              # into ./.claude/skills (commit it with your repo)
-#   ... | bash -s -- --agents               # also install the 4 role agents (frontend, backend, marketing, reviewer)
-#   ... | bash -s -- --dir ~/.agents/skills # any skills directory (Codex, other agents)
-#   ... | bash -s -- --ref v1.0.0           # a specific tag/branch
-#   ... | bash -s -- --uninstall            # remove the skill (and agents installed by --agents)
+# superskill installer - installs every skill of the pack (skills/*) side by side
+#   curl -fsSL https://raw.githubusercontent.com/yigitoo/claude-jarvis/main/install.sh | bash
+#   ... | bash -s -- --agents             # also install the 4 role subagents into ~/.claude/agents
+#   ... | bash -s -- --project            # into ./.claude/skills (+ ./.claude/agents with --agents)
+#   ... | bash -s -- --dir ~/.agents/skills   # any skills directory (Codex, other agents)
+#   ... | bash -s -- --ref v1.0.0         # a specific tag/branch
+#   ... | bash -s -- --uninstall          # remove (add --project/--dir if you used them)
+#   ./install.sh [flags]                  # from a local clone: installs the checked-out files
 set -euo pipefail
 
-REPO="yigitoo/superskill"
+REPO="yigitoo/claude-jarvis"
 NAME="superskill"
 REF="main"
 DEST="${HOME}/.claude/skills"
-AGENTS_DEST="${HOME}/.claude/agents"
 AGENTS=0
 UNINSTALL=0
+FORCE_REMOTE=0
+
+say() { echo "${NAME}: $*"; }
+die() { echo "${NAME}: $*" >&2; exit 1; }
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --project) DEST="$(pwd)/.claude/skills"; AGENTS_DEST="$(pwd)/.claude/agents" ;;
-    --dir) shift; [ $# -gt 0 ] || { echo "${NAME}: --dir needs a path" >&2; exit 1; }; DEST="${1/#\~/$HOME}" ;;
+    --project) DEST="$(pwd)/.claude/skills" ;;
+    --dir) shift; [ $# -gt 0 ] || die "--dir needs a path"; DEST="${1/#\~/$HOME}" ;;
+    --ref) shift; [ $# -gt 0 ] || die "--ref needs a tag or branch"; REF="$1"; FORCE_REMOTE=1 ;;
     --agents) AGENTS=1 ;;
-    --agents-dir) shift; [ $# -gt 0 ] || { echo "${NAME}: --agents-dir needs a path" >&2; exit 1; }; AGENTS_DEST="${1/#\~/$HOME}"; AGENTS=1 ;;
-    --ref) shift; [ $# -gt 0 ] || { echo "${NAME}: --ref needs a value" >&2; exit 1; }; REF="$1" ;;
+    --remote) FORCE_REMOTE=1 ;;
     --uninstall) UNINSTALL=1 ;;
     -h|--help)
       cat <<'EOF'
 superskill installer
-  --project          install into ./.claude/skills (and ./.claude/agents with --agents)
-  --dir <path>       install into any skills directory
-  --agents           also install the role agents (superskill-frontend/backend/marketing/reviewer)
-  --agents-dir <p>   where agents go (default ~/.claude/agents, or ./.claude/agents with --project)
-  --ref <ref>        tag or branch to install (default main)
-  --uninstall        remove what this installer added
+
+  --project        install into ./.claude/skills (and ./.claude/agents) instead of ~/.claude
+  --dir <path>     install into any skills directory (agents go to <path>/../agents)
+  --agents         also copy the role subagents (agents/superskill-*.md)
+  --ref <ref>      download a specific tag or branch (default: main)
+  --remote         download from GitHub even when run from a local clone
+  --uninstall      remove every pack skill (and superskill-*.md agents) from the chosen scope
 EOF
       exit 0 ;;
-    *) echo "${NAME}: unknown option $1 (try --help)" >&2; exit 1 ;;
+    *) die "unknown option $1 (try --help)" ;;
   esac
   shift
 done
 
 TARGET="${DEST}/${NAME}"
-AGENT_FILES="superskill-frontend.md superskill-backend.md superskill-marketing.md superskill-reviewer.md"
+AGENTS_DEST="$(dirname "$DEST")/agents"
+MARKER=".superskill-pack"   # written into every installed skill folder; uninstall removes only marked folders
 
 if [ "$UNINSTALL" = 1 ]; then
-  if [ -d "$TARGET" ]; then rm -rf "$TARGET"; echo "${NAME}: removed $TARGET"; else echo "${NAME}: nothing at $TARGET"; fi
-  for f in $AGENT_FILES; do
-    if [ -f "${AGENTS_DEST}/$f" ]; then rm -f "${AGENTS_DEST}/$f"; echo "${NAME}: removed ${AGENTS_DEST}/$f"; fi
+  gone=0
+  for d in "$DEST"/*/; do
+    [ -f "$d$MARKER" ] || continue
+    rm -rf "$d"; gone=$((gone + 1))
   done
+  say "removed $gone skill(s) from $DEST"
+  removed=0
+  for f in "$AGENTS_DEST"/superskill-*.md; do
+    [ -e "$f" ] || continue
+    rm -f "$f"; removed=$((removed + 1))
+  done
+  [ "$removed" -gt 0 ] && say "removed $removed agent(s) from $AGENTS_DEST"
   exit 0
 fi
 
-command -v tar >/dev/null || { echo "${NAME}: tar is required" >&2; exit 1; }
-TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
+# Source: the local clone this script lives in, or a GitHub tarball (curl | bash).
+SRC_ROOT=""
+SELF="${BASH_SOURCE[0]:-}"
+if [ "$FORCE_REMOTE" = 0 ] && [ -n "$SELF" ] && [ -f "$SELF" ]; then
+  here="$(cd "$(dirname "$SELF")" && pwd)"
+  [ -f "$here/skills/${NAME}/SKILL.md" ] && SRC_ROOT="$here"
+fi
 
-URL="https://codeload.github.com/${REPO}/tar.gz/${REF}"
-echo "${NAME}: downloading ${REPO}@${REF}"
-if command -v curl >/dev/null; then curl -fsSL "$URL" -o "$TMP/src.tgz"
-elif command -v wget >/dev/null; then wget -qO "$TMP/src.tgz" "$URL"
-else echo "${NAME}: curl or wget is required" >&2; exit 1; fi
+TMP=""
+cleanup() { [ -n "$TMP" ] && rm -rf "$TMP"; return 0; }
+trap cleanup EXIT
 
-tar -xzf "$TMP/src.tgz" -C "$TMP"
-SRC="$(find "$TMP" -maxdepth 4 -type d -path "*/skills/${NAME}" | head -1)"
-[ -n "$SRC" ] && [ -f "$SRC/SKILL.md" ] || { echo "${NAME}: SKILL.md not found in archive" >&2; exit 1; }
-REPO_ROOT="$(cd "$SRC/../.." && pwd)"
+if [ -n "$SRC_ROOT" ]; then
+  say "installing from local clone $SRC_ROOT"
+else
+  command -v tar >/dev/null || die "tar is required"
+  TMP="$(mktemp -d)"
+  URL="https://codeload.github.com/${REPO}/tar.gz/${REF}"
+  say "downloading ${REPO}@${REF}"
+  if command -v curl >/dev/null; then curl -fsSL "$URL" -o "$TMP/src.tgz"
+  elif command -v wget >/dev/null; then wget -qO "$TMP/src.tgz" "$URL"
+  else die "curl or wget is required"; fi
+  tar -xzf "$TMP/src.tgz" -C "$TMP"
+  SKILL_DIR="$(find "$TMP" -maxdepth 4 -type d -path "*/skills/${NAME}" | head -1)"
+  [ -n "$SKILL_DIR" ] || die "skills/${NAME} not found in archive"
+  SRC_ROOT="$(cd "$SKILL_DIR/../.." && pwd)"
+fi
+
+[ -f "$SRC_ROOT/skills/${NAME}/SKILL.md" ] || die "skills/${NAME}/SKILL.md not found in $SRC_ROOT"
 
 mkdir -p "$DEST"
-if [ -d "$TARGET" ]; then
-  echo "${NAME}: updating existing install at $TARGET"
-  rm -rf "$TARGET"
-fi
-cp -R "$SRC" "$TARGET"
-chmod +x "$TARGET"/scripts/*.mjs "$TARGET"/playbooks/frontend/ui-taste/scripts/* 2>/dev/null || true
-echo "${NAME}: installed skill to $TARGET"
+count=0
+for src in "$SRC_ROOT"/skills/*/; do
+  [ -f "${src}SKILL.md" ] || continue
+  skill="$(basename "$src")"
+  dest="$DEST/$skill"
+  if [ -d "$dest" ] && [ ! -f "$dest/$MARKER" ]; then
+    say "skipping $skill: $dest exists and was not installed by superskill (remove it to replace)"
+    continue
+  fi
+  rm -rf "$dest"
+  cp -R "$src" "$dest"
+  : > "$dest/$MARKER"
+  find "$dest" -type f \( -name '*.mjs' -o -name '*.sh' \) -exec chmod +x {} + 2>/dev/null || true
+  count=$((count + 1))
+done
+say "installed $count skill(s) to $DEST"
 
 if [ "$AGENTS" = 1 ]; then
-  mkdir -p "$AGENTS_DEST"
-  for f in $AGENT_FILES; do
-    [ -f "$REPO_ROOT/agents/$f" ] || { echo "${NAME}: agent $f missing from archive" >&2; exit 1; }
-    # Agents reference the skill through the plugin root; point them at this install instead.
-    sed "s|\${CLAUDE_PLUGIN_ROOT}/skills/superskill|${TARGET}|g" "$REPO_ROOT/agents/$f" > "${AGENTS_DEST}/$f"
-  done
-  echo "${NAME}: installed agents to $AGENTS_DEST"
-fi
-
-if ! command -v node >/dev/null; then
-  echo "${NAME}: note - Node.js 18+ is needed for the workspace scripts (the playbooks work without it)"
+  if ls "$SRC_ROOT"/agents/*.md >/dev/null 2>&1; then
+    mkdir -p "$AGENTS_DEST"
+    count=0
+    for f in "$SRC_ROOT"/agents/*.md; do
+      cp "$f" "$AGENTS_DEST/"; count=$((count + 1))
+    done
+    say "installed $count agent(s) to $AGENTS_DEST"
+  else
+    say "no agents/*.md found in source - skipped --agents"
+  fi
 fi
 
 echo
-echo "  Try it:  \"use superskill: I want to build <your idea>\""
-echo "  Setup:   node \"$TARGET/scripts/init.mjs\"          # in your project"
-echo "  Stack:   node \"$TARGET/scripts/detect-stack.mjs\""
-[ "$AGENTS" = 1 ] || echo "  Agents:  re-run with --agents to add the frontend/backend/marketing/reviewer subagents"
+echo "  Try it:   \"Using superskill, I have an idea: ...\""
+echo "  Init:     node \"$TARGET/scripts/init.mjs\"          # docs/superskill workspace in your project"
+echo "  Board:    node \"$TARGET/scripts/board.mjs\"         # work-order kanban"
+[ "$AGENTS" = 1 ] || echo "  Agents:   re-run with --agents to add the frontend/backend/marketing/reviewer subagents"
+echo "  Hooks:    the SessionStart reminder ships with the plugin: /plugin marketplace add ${REPO}"
 echo

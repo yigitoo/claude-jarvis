@@ -1,0 +1,37 @@
+{
+  "about": "Hand-kept evidence ledger for scripts/skill-inventory.mjs. status: untested | tested-helps | tested-no-effect | cut. A status other than untested needs an evidence link to a results file produced by a preregistered eval. A skill missing from this file is untested with no plan.",
+  "skills": {
+    "code-review": {
+      "status": "untested",
+      "plan": "evals/review-planted/prereg.md (A0 plain vs A1 code-review, 12 cases x 3 trials, Opus); pilot only so far"
+    },
+    "product-intake": {
+      "status": "untested",
+      "plan": "triggering covered; behaviour: pressure campaign per study-superpowers P1-7 (gate held under pressure, 5 reps with and without)"
+    },
+    "systematic-debugging": {
+      "status": "untested",
+      "plan": "triggering covered; behaviour: pressure campaign per study-superpowers P1-7"
+    },
+    "verification-before-completion": {
+      "status": "untested",
+      "plan": "triggering covered; behaviour: pressure campaign per study-superpowers P1-7"
+    },
+    "test-driven-development": {
+      "status": "untested",
+      "plan": "pressure campaign per study-superpowers P1-7"
+    },
+    "orchestrating-agents": {
+      "status": "untested",
+      "plan": "triggering covered; behaviour: pressure campaign per study-superpowers P1-7 (fix-loop cap, no controller fixes)"
+    },
+    "security-hardening": {
+      "status": "untested",
+      "plan": "planted-bug eval on the review-planted harness vs 'audit this repo for security problems' (study-gstack P0-1, second eval); cut if it loses"
+    },
+    "tutoring": {
+      "status": "untested",
+      "plan": "triggering covered (en, tr); no behaviour eval planned"
+    }
+  }
+}

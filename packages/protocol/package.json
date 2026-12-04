@@ -1,0 +1,12 @@
+{
+  "name": "@superskill/protocol",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared wire contract between the Jarvis daemon (computer) and the Jarvis app (phone/desktop PWA).",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "zod": "^3.23.8" },
+  "license": "MIT"
+}

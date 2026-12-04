@@ -1,31 +1,45 @@
 # Contributing
 
-Thanks for helping superskill run better product teams.
+Thanks for helping make Jarvis and superskill better. This monorepo holds the superskill skill (`skills/superskill`), the Jarvis daemon (`apps/jarvis-daemon`), the Jarvis app (`apps/jarvis-app`) and their shared wire contract (`packages/protocol`). Issues and pull requests are welcome.
 
 ## Good contributions
-- **Standards updates**: a standard moved (OWASP, OpenAPI, WCAG, DORA, Core Web Vitals...). Link the official source.
-- **Sharper playbooks**: a step, checklist item or red flag that measurably improves outcomes, with a short rationale or a before/after transcript.
-- **New stacks** in `playbooks/backend/stack-selection.md` or new markers in `scripts/detect-stack.mjs`.
-- **Templates** that real teams use, kept lean.
-- **Bug fixes** in scripts and hooks, with a reproduction.
+
+- **Fact updates.** A standard shipped a new version (OWASP, OpenAPI, WCAG, DORA, ...) or a tool changed. Link the source in the PR.
+- **Better judgment.** A rule, checklist item or red flag that produces better outcomes, with a short rationale or a before/after transcript.
+- **Sharper skills.** Shorter is better. If you can say the same thing in half the words, do.
+- **Templates and examples.** Improvements to `templates/` or a new end-to-end example under `examples/`.
+- **Scripts.** Fixes or features for `scripts/*.mjs` - they must stay zero-dependency (Node 18+ standard library only) and non-destructive by default.
 
 ## Rules
-1. Verify facts and versions against official sources; never from memory. Cite them.
-2. Keep `SKILL.md` lean - it is always loaded. Details belong in playbooks, which load on demand.
-3. Each playbook keeps the shape: purpose, when to use, Iron Law (if any), process, checklists, red flags, outputs, links. 80-250 lines.
-4. Scripts stay dependency-free (Node 18+), read-only unless a flag or the command name says otherwise, and idempotent.
-5. Plain ASCII punctuation in skill files where practical.
-6. Don't copy large chunks of other projects. Adapted MIT material gets a row in `NOTICE.md`.
-7. `playbooks/frontend/ui-taste/` mirrors [yigitoo/ui-taste](https://github.com/yigitoo/ui-taste) - send UI-taste changes there first.
+
+1. **Verify, don't recall.** Cite versions and facts from the source (spec, official docs, changelog). No version numbers from memory.
+2. **Keep the router lean.** `skills/superskill/SKILL.md` is injected into every session and is capped at 600 words. Every other skill's description is loaded every session too: triggers and symptoms only, ideally 300 characters or fewer, never a workflow summary.
+3. **Skill shape and size.** Follow `skills/writing-skills/references/pack-conventions.md`. Aim for under 500 words per `SKILL.md`; the hard limit is 20,000 bytes; there is no minimum. Depth goes into `references/`. An Iron Law is reserved for the discipline skills listed there; other skills state a plain "Core rule".
+4. **Plain ASCII punctuation** in skill files (`-` not em dashes, `->` not arrows). They are read by many tools.
+5. **Paths are relative to the skill directory** inside skill files (`test-driven-development`, `templates/work-order.md`).
+6. **Attribute borrowed material.** Short adapted passages from MIT projects are fine; add an "Adapted from ..." line at the bottom of the file and update [NOTICE.md](NOTICE.md). Don't copy large chunks of anyone's docs.
+7. **Stack-agnostic backend.** Principles and decision matrices first; examples may lean TypeScript but must not assume it.
+8. **The protocol is a frozen contract.** Changes to `packages/protocol` are additive only in v1; a breaking change means `/v2` and an ADR. Daemon and app changes ship with tests.
+9. **Earn its place.** Skill changes follow [ETHOS.md](ETHOS.md): say what evidence a change rests on, and label anything unmeasured as unmeasured.
+10. **The ui-taste skill** (`skills/ui-taste/`) is maintained upstream at [yigitoo/ui-taste](https://github.com/yigitoo/ui-taste). Send UI library changes there; they are synced here.
 
 ## Local checks
+
+These mirror CI (`.github/workflows/check.yml`):
+
 ```bash
-for f in $(git ls-files '*.mjs'); do node --check "$f"; done
 bash -n install.sh
-node skills/superskill/scripts/board.mjs --project examples/shiftly --check
-claude plugin validate .        # if you have Claude Code
+for f in $(git ls-files '*.mjs'); do node --check "$f"; done
+node scripts/check-skills.mjs                      # skill descriptions, sizes, stale paths, routing coverage
+node scripts/check-links.mjs                       # internal markdown links
+node --test 'skills/**/*.test.mjs'                 # skill script tests (zero-dependency)
+node skills/superskill/scripts/board.mjs --root examples/saas-waitlist
+./install.sh --dir "$(mktemp -d)/skills" --agents  # install from your clone into a throwaway dir
+npm install && npm run typecheck && npm test       # Jarvis workspaces (daemon, app, protocol)
 ```
-CI (`.github/workflows/check.yml`) also smoke-tests the scripts, the hooks and every internal link.
 
 ## Commits and releases
-[Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) (`feat(pm): ...`, `fix(scripts): ...`). Update `CHANGELOG.md`. Release by publishing a GitHub release `vX.Y.Z` from `main`; CI attaches `superskill.skill`. Bump `version` in `.claude-plugin/plugin.json` with every release.
+
+- Commit messages follow [Conventional Commits 1.0](https://www.conventionalcommits.org/en/v1.0.0/) (`feat:`, `fix:`, `docs:`, ...).
+- Versions follow [SemVer 2.0](https://semver.org/). Add an entry under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md).
+- Releases: bump `version` in `.claude-plugin/plugin.json` and `marketplace.json`, move the changelog entries, tag `vX.Y.Z`. CI attaches `superskill.skill` (a zip of `skills/superskill`) to the GitHub release.

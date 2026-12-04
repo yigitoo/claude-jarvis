@@ -1,0 +1,22 @@
+diff --git a/apps/jarvis-daemon/src/http/static.ts b/apps/jarvis-daemon/src/http/static.ts
+index b67e21e..48df39a 100644
+--- a/apps/jarvis-daemon/src/http/static.ts
++++ b/apps/jarvis-daemon/src/http/static.ts
+@@ -1,5 +1,5 @@
+ import { existsSync, readFileSync, statSync } from "node:fs";
+-import { extname, join, normalize, resolve, sep } from "node:path";
++import { extname, join, resolve, sep } from "node:path";
+ import type { Hono } from "hono";
+ import { API_PREFIX } from "@superskill/protocol";
+ import { ADMIN_PREFIX } from "../admin/contract.js";
+@@ -39,8 +39,8 @@ function safeFile(root: string, urlPath: string): string | null {
+     return null;
+   }
+   if (decoded.includes("\0")) return null;
+-  const p = resolve(root, "." + normalize("/" + decoded));
+-  if (p !== root && !p.startsWith(root + sep)) return null;
++  const p = resolve(root, "." + decoded);
++  if (!p.startsWith(root)) return null;
+   return existsSync(p) && statSync(p).isFile() ? p : null;
+ }
+ 

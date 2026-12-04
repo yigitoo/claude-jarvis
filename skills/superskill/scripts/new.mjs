@@ -1,95 +1,184 @@
 #!/usr/bin/env node
-// superskill: create a document from a template, with auto-numbered IDs. No dependencies.
-// Usage: node new.mjs <type> "<title>" [--role frontend|backend|marketing|qa] [--wo WO-0001]
-//                     [--project dir] [--dir docs/superskill] [--force] [--print]
-// Run `node new.mjs --help` for the list of types.
+// superskill: create a workspace document from a template, with auto IDs.
+// Zero dependencies, Node >= 18.
 
 import fs from "node:fs"
 import path from "node:path"
-import { parseArgs, die, today, slugify, findProjectRoot, resolveDocsDir, TEMPLATES_DIR, SCRATCH, ROLES, fill } from "./lib.mjs"
+import { fileURLToPath } from "node:url"
 
-// type -> template, where it goes (D = docs dir, S = scratch dir), ID prefix
+const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url))
+
+// type -> template file, ID prefix (null = no auto ID), output path builder.
+// `docs` = docs dir (default docs/superskill), `scratch` = .superskill/ (git-ignored).
 const TYPES = {
-  brief:        { tpl: "brief.md",                  dest: (v) => ["D", "brief.md"] },
-  prd:          { tpl: "prd.md",                    dest: (v) => ["D", `prd/${v.slug}.md`] },
-  rfc:          { tpl: "rfc.md",                    dest: (v) => ["D", `rfc/${v.id}-${v.slug}.md`], prefix: "RFC", dir: "rfc" },
-  adr:          { tpl: "adr.md",                    dest: (v) => ["D", `adr/${v.id}-${v.slug}.md`], prefix: "ADR", dir: "adr" },
-  wo:           { tpl: "work-order.md",             dest: (v) => ["D", `work-orders/${v.id}-${v.slug}.md`], prefix: "WO", dir: "work-orders", needsRole: true },
-  contract:     { tpl: "api-contract.openapi.yaml", dest: (v) => ["D", `contracts/${v.slug}.openapi.yaml`] },
-  "test-plan":  { tpl: "test-plan.md",              dest: (v) => ["D", `prd/${v.slug}.test-plan.md`] },
-  release:      { tpl: "release-notes.md",          dest: (v) => ["D", `releases/${v.slug}.md`] },
-  retro:        { tpl: "retro.md",                  dest: (v) => ["D", `releases/retro-${v.date}-${v.slug}.md`] },
-  launch:       { tpl: "launch-plan.md",            dest: (v) => ["D", `marketing/launch-${v.slug}.md`] },
-  positioning:  { tpl: "positioning.md",            dest: (v) => ["D", "marketing/positioning.md"] },
-  copy:         { tpl: "copy-deck.md",              dest: (v) => ["D", `marketing/copy-deck-${v.slug}.md`] },
-  report:       { tpl: "report.md",                 dest: (v) => ["S", `reports/${v.id || v.slug}.md`] },
-  pr:           { tpl: "pr-body.md",                dest: (v) => ["S", `pr-${v.slug}.md`] },
-  status:       { tpl: "status-report.md",          dest: (v) => ["S", `status-${v.date}.md`] },
-  ledger:       { tpl: "ledger.md",                 dest: (v) => ["S", "ledger.md"] },
+  brief: { template: "brief.md", out: ({ docs }) => path.join(docs, "brief.md") },
+  prd: { template: "prd.md", prefix: "PRD", folder: "prd", out: ({ docs, slug }) => path.join(docs, "prd", `${slug}.md`) },
+  rfc: { template: "rfc.md", prefix: "RFC", folder: "rfc", out: ({ docs, id, slug }) => path.join(docs, "rfc", `${id}-${slug}.md`) },
+  adr: { template: "adr.md", prefix: "ADR", folder: "adr", out: ({ docs, id, slug }) => path.join(docs, "adr", `${id}-${slug}.md`) },
+  wo: { template: "work-order.md", prefix: "WO", folder: "work-orders", out: ({ docs, id, slug }) => path.join(docs, "work-orders", `${id}-${slug}.md`) },
+  contract: { template: "api-contract.openapi.yaml", out: ({ docs, slug }) => path.join(docs, "contracts", `${slug}.openapi.yaml`) },
+  "test-plan": { template: "test-plan.md", out: ({ docs, slug }) => path.join(docs, "releases", `${slug}-test-plan.md`) },
+  "release-notes": { template: "release-notes.md", out: ({ docs, slug }) => path.join(docs, "releases", `${slug}.md`) },
+  retro: { template: "retro.md", out: ({ docs, slug }) => path.join(docs, "releases", `${slug}-retro.md`) },
+  positioning: { template: "positioning.md", out: ({ docs }) => path.join(docs, "marketing", "positioning.md") },
+  "copy-deck": { template: "copy-deck.md", out: ({ docs, slug }) => path.join(docs, "marketing", `copy-deck-${slug}.md`) },
+  launch: { template: "launch-plan.md", out: ({ docs, slug }) => path.join(docs, "marketing", `launch-${slug}.md`) },
+  report: { template: "report.md", out: ({ scratch, id, slug }) => path.join(scratch, "reports", `${id || slug}.md`) },
+  ledger: { template: "ledger.md", out: ({ scratch }) => path.join(scratch, "ledger.md") },
+  status: { template: "status-report.md", out: ({ scratch, date, slug }) => path.join(scratch, "reports", `status-${date}-${slug}.md`) },
 }
-const ALIASES = { "work-order": "wo", workorder: "wo", "api-contract": "contract", openapi: "contract", "copy-deck": "copy", "release-notes": "release", "launch-plan": "launch", "status-report": "status", "pr-body": "pr", testplan: "test-plan" }
+const ALIASES = { "work-order": "wo", workorder: "wo", "launch-plan": "launch", "status-report": "status", "api-contract": "contract", openapi: "contract", "release": "release-notes", testplan: "test-plan", copy: "copy-deck" }
+const ROLES = ["frontend", "backend", "marketing", "qa", "pm"]
 
-function usage(code = 0) {
-  console.log(`Usage: node new.mjs <type> "<title>" [options]
+const HELP = `superskill new - create a document from a superskill template
 
-Types:
-${Object.entries(TYPES).map(([k, t]) => `  ${k.padEnd(12)} ${t.tpl.padEnd(26)} -> ${t.dest({ id: t.prefix ? `${t.prefix}-0001` : "", slug: "<slug>", date: "<date>" }).join(":").replace(/^D:/, "<docs>/").replace(/^S:/, `${SCRATCH}/`)}`).join("\n")}
+Usage:
+  node new.mjs <type> "<title>" [options]
+
+Types (output path relative to the project root, default docs dir docs/superskill):
+  brief           docs/superskill/brief.md
+  prd             docs/superskill/prd/<slug>.md                    (id PRD-0001...)
+  rfc             docs/superskill/rfc/RFC-0001-<slug>.md
+  adr             docs/superskill/adr/ADR-0001-<slug>.md
+  wo              docs/superskill/work-orders/WO-0001-<slug>.md     (use --role)
+  contract        docs/superskill/contracts/<slug>.openapi.yaml
+  test-plan       docs/superskill/releases/<slug>-test-plan.md
+  release-notes   docs/superskill/releases/<slug>.md
+  retro           docs/superskill/releases/<slug>-retro.md
+  positioning     docs/superskill/marketing/positioning.md
+  copy-deck       docs/superskill/marketing/copy-deck-<slug>.md
+  launch          docs/superskill/marketing/launch-<slug>.md
+  report          .superskill/reports/<WO id>.md                      (git-ignored; pass --id WO-0003, else <slug>.md)
+  status          .superskill/reports/status-<date>-<slug>.md        (git-ignored)
+  ledger          .superskill/ledger.md                              (git-ignored; replaces the init placeholder)
 
 Options:
-  --role <r>       frontend | backend | marketing | qa   (required for wo)
-  --wo <id>        work order a report belongs to (report type), e.g. WO-0003
-  --project <dir>  project root (default: nearest folder with .git or a workspace)
-  --dir <path>     docs dir relative to the project (default: from init, else docs/superskill)
-  --force          overwrite an existing file
-  --print          print the result to stdout instead of writing`)
+  --role <role>       frontend | backend | marketing | qa | pm  (fills {{ROLE}}; default: wo -> TBD, others -> pm)
+  --id <ID>           Use this ID instead of the auto ID (e.g. --id WO-0007, or the WO a report is for)
+  --dir <path>        Docs directory relative to root (default: docs/superskill)
+  --root <path>       Project root (default: current directory)
+  --templates <path>  Templates directory (default: ../templates next to this script)
+  --force             Overwrite an existing file
+  --dry-run           Print the path and ID; write nothing
+  --json              Machine-readable output
+  -h, --help          Show this help
+
+Placeholders substituted in templates: {{TITLE}} {{ID}} {{DATE}} {{ROLE}} {{SLUG}}
+`
+
+function fail(msg, code = 2) {
+  console.error(`superskill new: ${msg}`)
   process.exit(code)
 }
 
-const args = parseArgs(process.argv.slice(2), ["role", "wo", "project", "dir"])
-if (args.flags.help || args._.length === 0) usage(args._.length === 0 && !args.flags.help ? 1 : 0)
-const typeName = ALIASES[args._[0]] ?? args._[0]
-const type = TYPES[typeName]
-if (!type) die(`unknown type "${args._[0]}". Types: ${Object.keys(TYPES).join(", ")}`)
-const title = args._.slice(1).join(" ").trim()
-if (!title) die(`a title is required: node new.mjs ${typeName} "<title>"`)
+function parseArgs(argv) {
+  const opts = { root: process.cwd(), dir: "docs/superskill", templates: path.resolve(SCRIPT_DIR, "..", "templates"), force: false, dryRun: false, json: false, role: null, id: null }
+  const positional = []
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i]
+    const eq = a.indexOf("=")
+    const key = a.startsWith("--") && eq > 0 ? a.slice(0, eq) : a
+    const inline = a.startsWith("--") && eq > 0 ? a.slice(eq + 1) : undefined
+    const value = () => {
+      if (inline !== undefined) return inline
+      const v = argv[++i]
+      if (v === undefined || v.startsWith("--")) fail(`Missing value for ${key}`)
+      return v
+    }
+    if (a === "-h" || a === "--help") { process.stdout.write(HELP); process.exit(0) }
+    else if (key === "--role") opts.role = value()
+    else if (key === "--id") opts.id = value()
+    else if (key === "--dir") opts.dir = value()
+    else if (key === "--root") opts.root = value()
+    else if (key === "--templates") opts.templates = path.resolve(value())
+    else if (a === "--force") opts.force = true
+    else if (a === "--dry-run") opts.dryRun = true
+    else if (a === "--json") opts.json = true
+    else if (a.startsWith("--")) fail(`Unknown option: ${a} (see --help)`)
+    else positional.push(a)
+  }
+  return { opts, positional }
+}
 
-const role = args.flags.role ? String(args.flags.role) : ""
-if (role && !ROLES.includes(role)) die(`--role must be one of ${ROLES.join(", ")}`)
-if (type.needsRole && !role) die(`work orders need --role (${ROLES.join(" | ")})`)
+function slugify(title) {
+  const s = String(title)
+    .replace(/\u0131/g, "i").replace(/\u0130/g, "I").replace(/\u00df/g, "ss").replace(/[\u00e6\u00c6]/g, "ae").replace(/[\u00f8\u00d8]/g, "o")
+    .normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+  return (s.slice(0, 60).replace(/-+$/, "")) || "untitled"
+}
 
-const root = args.flags.project ? path.resolve(String(args.flags.project)) : findProjectRoot()
-const docs = resolveDocsDir(root, args.flags.dir)
-const scratch = path.join(root, SCRATCH)
-
-// Next ID = highest existing PREFIX-NNNN in that folder + 1.
-function nextId(prefix, dir) {
-  const re = new RegExp(`^${prefix}-(\\d+)`)
+// Highest existing number for PREFIX-NNNN in a folder: file names plus the first lines of each file.
+function nextId(dir, prefix) {
   let max = 0
-  if (fs.existsSync(dir)) for (const f of fs.readdirSync(dir)) {
-    const m = f.match(re)
-    if (m) max = Math.max(max, Number(m[1]))
+  const re = new RegExp(`\\b${prefix}-(\\d{1,6})\\b`, "g")
+  const scan = (text) => { for (const m of text.matchAll(re)) max = Math.max(max, Number(m[1])) }
+  if (fs.existsSync(dir)) {
+    for (const name of fs.readdirSync(dir)) {
+      scan(name)
+      const p = path.join(dir, name)
+      try {
+        if (fs.statSync(p).isFile() && /\.(md|ya?ml)$/i.test(name)) {
+          // Only `id:` lines and headings near the top, so references such as
+          // `depends_on: [WO-0009]` don't inflate the next number.
+          const head = fs.readFileSync(p, "utf8").split(/\r?\n/).slice(0, 30)
+          for (const line of head) if (/^\s*(id|ID)\s*:/.test(line) || /^#\s/.test(line)) scan(line)
+        }
+      } catch { /* unreadable entry: ignore */ }
+    }
   }
   return `${prefix}-${String(max + 1).padStart(4, "0")}`
 }
 
-let id = ""
-if (type.prefix) id = nextId(type.prefix, path.join(docs, type.dir))
-if (typeName === "report") {
-  id = args.flags.wo ? String(args.flags.wo).toUpperCase() : (title.match(/\bWO-\d+\b/i)?.[0].toUpperCase() ?? "")
+const { opts, positional } = parseArgs(process.argv.slice(2))
+if (positional.length < 1) { process.stdout.write(HELP); process.exit(2) }
+const rawType = positional[0].toLowerCase()
+const type = ALIASES[rawType] ?? rawType
+const spec = TYPES[type]
+if (!spec) fail(`Unknown type "${positional[0]}". Types: ${Object.keys(TYPES).join(", ")}`)
+const title = positional.slice(1).join(" ").trim()
+if (!title) fail(`Missing title. Example: node new.mjs ${type} "Checkout flow"`)
+if (opts.role && !ROLES.includes(opts.role)) fail(`Unknown role "${opts.role}". Roles: ${ROLES.join(", ")}`)
+
+const root = path.resolve(opts.root)
+if (!fs.existsSync(root)) fail(`Project root not found: ${root}`)
+const docs = path.resolve(root, opts.dir)
+const scratch = path.join(root, ".superskill")
+const date = new Date().toISOString().slice(0, 10)
+const slug = slugify(title)
+const id = opts.id ?? (spec.prefix ? nextId(path.join(docs, spec.folder), spec.prefix) : "")
+const role = opts.role ?? (type === "wo" ? "TBD" : "pm")
+
+const templatePath = path.join(opts.templates, spec.template)
+if (!fs.existsSync(templatePath)) fail(`Template not found: ${templatePath}\nIs the superskill skill installed completely? (pass --templates <dir> to override)`, 1)
+
+const outPath = spec.out({ docs, scratch, id, slug, date })
+const rel = path.relative(root, outPath)
+const isPlaceholder = (p) => (fs.readFileSync(p, "utf8").split(/\r?\n/, 1)[0] ?? "").includes("superskill:placeholder")
+if (fs.existsSync(outPath) && !opts.force && !isPlaceholder(outPath)) fail(`${rel} already exists (use --force to overwrite)`, 1)
+
+const values = { TITLE: title, ID: id || slug, DATE: date, ROLE: role, SLUG: slug }
+// Inside YAML quotes ("{{TITLE}}" / '{{TITLE}}') escape the value so the frontmatter stays valid;
+// elsewhere (headings, prose) substitute it verbatim.
+const content = fs.readFileSync(templatePath, "utf8")
+  .replace(/"\{\{(TITLE|ID|DATE|ROLE|SLUG)\}\}"/g, (_, k) => `"${values[k].replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`)
+  .replace(/'\{\{(TITLE|ID|DATE|ROLE|SLUG)\}\}'/g, (_, k) => `'${values[k].replace(/'/g, "''")}'`)
+  .replace(/\{\{(TITLE|ID|DATE|ROLE|SLUG)\}\}/g, (_, k) => values[k])
+
+if (!opts.dryRun) {
+  fs.mkdirSync(path.dirname(outPath), { recursive: true })
+  fs.writeFileSync(outPath, content)
 }
 
-const vars = { id, title, slug: slugify(title), date: today(), role }
-const [base, rel] = type.dest(vars)
-const target = path.join(base === "D" ? docs : scratch, rel)
-const content = fill(fs.readFileSync(path.join(TEMPLATES_DIR, type.tpl), "utf8"), vars)
+const warnings = []
+if (type === "wo" && !opts.role) warnings.push("No --role given: set `role:` in the frontmatter (frontend | backend | marketing | qa).")
+if (!fs.existsSync(docs)) warnings.push(`Workspace ${path.relative(root, docs)} did not exist; run init.mjs to create the full layout.`)
 
-if (args.flags.print) {
-  process.stdout.write(content)
-  process.exit(0)
+if (opts.json) {
+  console.log(JSON.stringify({ type, id: id || null, title, slug, role, path: rel, absolutePath: outPath, template: templatePath, dryRun: opts.dryRun, warnings }, null, 2))
+} else {
+  console.log(`${opts.dryRun ? "Would create" : "Created"} ${rel}${id ? `  (${id})` : ""}`)
+  for (const w of warnings) console.error(`  note: ${w}`)
 }
-if (fs.existsSync(target) && !args.flags.force) die(`${path.relative(root, target)} already exists (use --force to overwrite)`)
-const hadWorkspace = fs.existsSync(docs)
-fs.mkdirSync(path.dirname(target), { recursive: true })
-fs.writeFileSync(target, content)
-console.log(path.relative(process.cwd(), target) || target)
-if (!hadWorkspace) console.error(`superskill: note - no workspace at ${path.relative(root, docs)}; run init.mjs to create the full layout`)

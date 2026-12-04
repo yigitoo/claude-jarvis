@@ -1,58 +1,56 @@
 # FAQ
 
-**What is superskill, in one sentence?**
-One agent skill that runs a whole product team: a PM lead that writes PRDs, API contracts and work orders, then directs frontend (with ui-taste), backend and marketing to industry standards, with TDD, independent review and verification gates.
+## Jarvis
 
-**Do I need the Claude Code plugin, or is the skill enough?**
-The skill is enough. Everything that matters - playbooks, templates, prompts, scripts - lives in `skills/superskill/`. The plugin adds conveniences: four ready-made role agents (`superskill-frontend`, `superskill-backend`, `superskill-marketing`, `superskill-reviewer`), a short SessionStart reminder, and the opt-in destructive-command guard. Without the plugin, the PM dispatches general-purpose agents with the role prompts in `prompts/`. Install options: [INSTALL.md](INSTALL.md).
+**What is the difference between Jarvis and superskill?**
+superskill is the method: one agent skill that runs a product studio inside your coding agent. Jarvis is the reach: a daemon on your computer and a phone app that send tasks to that agent, stream progress and route risky steps to you for approval. superskill works without Jarvis; Jarvis uses superskill in every workspace.
 
-**Does it work outside Claude Code - Cursor, Codex, other agents?**
-Yes. It is a standard `SKILL.md` skill, so any agent that loads skills can use it (for example via `npx skills add yigitoo/superskill`, or by copying the folder into the agent's skills directory). Agents without subagents run the same process inline: one model wears each hat in turn, with the same documents and gates. The plugin-specific parts (agents, hooks) are Claude Code only.
+**Does Jarvis expose my computer to the internet?**
+No. The daemon binds to 127.0.0.1. Your phone reaches it only over your own Tailscale tailnet (`tailscale serve`), with a per-device token from QR pairing. See the security model in [PLAN.md](PLAN.md).
 
-**Does it work in Claude.ai or Claude Desktop?**
-Yes, as an uploaded skill where your plan allows custom skills - download `superskill.skill` from the latest GitHub release. Scripts need a code-execution environment; the playbooks and templates work anywhere.
+**Which coding agents does Jarvis drive?**
+Claude Code, Codex CLI, Gemini CLI and OpenCode, through adapters - see [apps/jarvis-daemon/README.md](../apps/jarvis-daemon/README.md) for the current status of each.
 
-**How much context does it cost?**
-Little by default. Only `SKILL.md` (a router, about 150 lines) loads when the skill triggers. Playbooks, templates and prompts are opened on demand - a bug fix reads two playbooks, not thirty. The plugin's SessionStart hook adds a few lines, not the skill. See [PHILOSOPHY.md](PHILOSOPHY.md#keep-passive-context-small).
+## superskill
 
-**My backend is Go / Python / Rust / Java / Elixir. Does it still fit?**
-Yes - the backend is deliberately stack-agnostic. Playbooks are principles plus decision matrices (contract-first APIs, RFC 9457 errors, expand/contract migrations, OWASP Top 10:2025 mapped to ASVS 5.0, OpenTelemetry, SLOs). Examples lean TypeScript, but `detect-stack.mjs` recognises Node/TS, Go, Python, Rust, JVM, Elixir, Ruby, PHP and .NET projects, and your stack always wins. For greenfield projects, [stack-selection.md](../skills/superskill/playbooks/backend/stack-selection.md) helps you choose and record the choice in an ADR.
+**Is this one skill or many?**
+One. You install and invoke a single skill, `superskill`. Its `SKILL.md` is a short bootstrap; 46 sibling skills load on demand when their description matches. On Claude Code it is also packaged as a plugin that adds four role subagents and a SessionStart hook.
 
-**My frontend is not React.**
-The frontend playbook (architecture, data fetching from the contract, forms, WCAG 2.2 AA, Core Web Vitals budgets, testing) is framework-agnostic. The embedded ui-taste module is React/Next.js-first for library choices, but its taste, motion and review guidance applies everywhere.
+**Will it make my small tasks slow and bureaucratic?**
+No - that is what sizing is for. XS (one obvious change) gets no documents: fix, test, report. S gets a few lines in chat. The full PRD -> contract -> work orders pipeline is for M and L work. If it ever over-processes, say "this is XS" and it will drop the ceremony.
 
-**Do I have to write a PRD for everything?**
-No. Work is sized XS/S/M/L and ceremony scales with it: XS is "just do it and prove it", S is a short brief in chat, M gets a PRD-lite, L gets the full pipeline. You can always say "skip the PRD" - the PM will note it as a ruling and keep the evidence rules, which never scale down.
+**Do I need subagents?**
+No. With Claude Code subagents, each work order runs in a fresh agent with only the context it needs, and reviews are independent. Without them, one agent plays each role in turn using the same work orders, gates and evidence rules. The results are better with subagents, but the process is the same.
 
-**Will it keep asking me questions?**
-Mostly before Gate A (understanding the *why*), and then at the gates. Gate B batches every taste decision into one message of at most about seven items. After you approve a plan, the PM makes logged rulings instead of asking, and stops only for irreversible or destructive actions, security-sensitive actions, publishing/pushing/spending, or a plan that turned out to be broken.
+**How often will it interrupt me?**
+At three gates on M/L work: approve the PRD (A), approve the design and contract (B), approve the release (C). Between gates it makes logged rulings instead of asking. It always stops for destructive or irreversible actions, security-sensitive actions, and anything that publishes, pushes or spends money outside your workspace.
 
-**I already have a docs folder / my own ADRs / an OpenAPI spec.**
-Keep them. Existing specs become the contract and existing ADRs stay where they are. To put the superskill workspace somewhere else, run `node <skill-dir>/scripts/init.mjs --dir docs/product` once; the choice is saved in `.superskill/config.json` and `new.mjs` and `board.mjs` follow it.
+**What does it write into my repository?**
+`docs/superskill/` (brief, PRDs, RFCs, ADRs, contracts, work orders, marketing docs, release notes) - meant to be committed. `.superskill/` (ledger, reports, review packages) - scratch, added to `.gitignore` by `init.mjs`. If your project already has a docs layout, pass `--dir` or tell the PM where things go.
 
-**What gets committed and what does not?**
-`docs/superskill/` (brief, PRDs, RFCs, ADRs, contracts, work orders, marketing, releases) is the product's source of truth and is committed. `.superskill/` (ledger, agent reports, review packages, config) is scratch and is added to `.gitignore` by `init.mjs`.
+**Which stacks does the backend support?**
+It is stack-agnostic: principles, checklists and decision matrices (TypeScript/Node, Go, Python, Rust, Java/Kotlin, Elixir; relational and other databases; hosting options). Examples lean TypeScript where code helps. `detect-stack.mjs` reads your project so the agent follows what you already use. Its default for a new project is boring, well-known technology.
 
-**How do I turn the destructive-command guard on?**
-It is off by default. Turn it on with any of: the plugin option `destructive_guard` (`/plugin configure superskill@superskill`, or the `/config` panel), the environment variable `SUPERSKILL_GUARD=1`, or an empty file `.superskill/guard` in the project. When on, Bash commands such as recursive deletes outside scratch folders, force-pushes, `git reset --hard`, `DROP TABLE`, database resets, `terraform destroy` or `npm publish` get an "ask" decision with the reason, so you confirm them. It is pattern-based and best-effort; for a hard stop, add permission deny rules in your Claude Code settings.
+**Which frontend frameworks?**
+The architecture, accessibility, performance and testing guidance is framework-agnostic. The embedded ui-taste module is React-centric for component libraries (shadcn/ui, Radix, Motion, ...), but its taste, motion and review rules apply anywhere.
 
-**Can I use it together with superpowers, gstack or ui-taste?**
-Yes, but you rarely need to. superskill adapts the process ideas it borrows from [superpowers](https://github.com/obra/superpowers) and [gstack](https://github.com/garrytan/gstack) (credited in [NOTICE.md](../NOTICE.md)), and embeds [ui-taste](https://github.com/yigitoo/ui-taste) as its frontend design module. If you install them side by side, expect overlapping triggers; tell the agent which one leads ("use superskill") and it will route accordingly. The standalone ui-taste repo stays the place where ui-taste itself evolves.
+**Does the marketing part post things for me?**
+No. Marketing writes positioning, a copy deck, SEO and analytics plans and a launch plan with a T-minus checklist. Posting, emailing or spending is a publish action - the PM brings it to you.
 
-**Can I use it in Turkish (or any other language)?**
-Yes. Talk to the agent in Turkish; it will reply in Turkish. The playbooks are in English, and by default documents follow the language of the project - ask for "PRD'yi Turkce yaz" and it will. Keep code identifiers, copy-deck keys and commit messages consistent with your repo's conventions.
+**Can I use it with obra/superpowers or gstack installed?**
+Yes. superskill adapts their process ideas into a product-studio model, so for one task you usually want only one of them. If more than one triggers, tell the agent which to use. Credits and license texts: [NOTICE.md](../NOTICE.md).
 
-**How do the agents know what to build without me pasting everything?**
-Work orders are files that point at the PRD section, the frozen contract and the copy deck by path. A dispatched agent reads exactly what its work order names - nothing more - and reports back with a status (`DONE`, `DONE_WITH_CONCERNS`, `BLOCKED`, `NEEDS_CONTEXT`), files changed and command output as evidence.
+**How do I see the state of a project?**
+`node <skill-dir>/scripts/board.mjs` prints a kanban of work orders, flags unknown dependencies and cycles, and lists what is ready to start. `--json` for tooling. Or ask the PM for a status report.
 
-**What happens after a /clear or context compaction mid-build?**
-Nothing is lost. The PM keeps the ledger (`.superskill/ledger.md`) up to date after every state change and work-order statuses live in their frontmatter. On resume it reads the ledger, `git log` and `board.mjs`, and continues from the first unfinished work order.
+**What if a work order is wrong after the contract is frozen?**
+The implementer reports `NEEDS_CONTEXT` or `BLOCKED` instead of improvising. The PM makes a ruling (or, if it changes scope materially, brings it back to you), updates the work order and, if needed, the contract with a version note. See [WORKFLOW.md](WORKFLOW.md).
 
-**Can I use the board in CI?**
-Yes. `node <skill-dir>/scripts/board.mjs --check` exits 1 on unknown dependencies, cycles, duplicate IDs or invalid status/role/priority values; `--json` gives machine-readable output.
+**Does it work in Claude.ai / Claude Desktop?**
+Yes, upload `superskill.skill` from the releases page where your plan allows custom skills. Scripts run only where the environment can execute Node; the skills and templates work everywhere.
 
-**How do I update or uninstall?**
-Update by re-running the same install command (the installer replaces the existing copy), update the marketplace from the `/plugin` menu for the plugin, or `npx skills` for the skills CLI. Uninstall with the installer's `--uninstall` flag, `/plugin uninstall superskill`, or by deleting the `superskill` skill folder. Your project's `docs/superskill/` is never touched. Details: [INSTALL.md](INSTALL.md).
+**Can I use it commercially?**
+Yes. superskill is MIT. Adapted material from superpowers and gstack is MIT as well. UI libraries recommended by the frontend module keep their own licenses; the ui-taste licensing reference flags the ones with restrictions.
 
-**Something in a playbook is outdated or wrong.**
-Please open an issue or a PR - see [CONTRIBUTING.md](../CONTRIBUTING.md). Standards cited in the playbooks were verified when written, and the playbooks tell the agent to re-check current sources rather than trust memory.
+**The standards it cites look outdated.**
+Open an issue or PR with a link to the source - see [CONTRIBUTING.md](../CONTRIBUTING.md). The skills name versions on purpose so they can be checked.

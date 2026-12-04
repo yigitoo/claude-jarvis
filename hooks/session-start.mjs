@@ -1,27 +1,46 @@
 #!/usr/bin/env node
-// superskill SessionStart hook: a short reminder, not the whole skill (keep the context bill small).
+// superskill SessionStart hook: inject the full router skill (skills/superskill/SKILL.md).
+// The file is read relative to this script, so it works from a plugin install, a clone, and
+// after /clear or compaction (hooks.json matcher: startup|clear|compact).
+// Prints Claude Code hook JSON (hookSpecificOutput.additionalContext). No dependencies.
+
 import fs from "node:fs"
 import path from "node:path"
+import { fileURLToPath } from "node:url"
 
-let cwd = process.cwd()
+const here = path.dirname(fileURLToPath(import.meta.url))
+const skillDir = path.resolve(here, "..", "skills", "superskill")
+const skillFile = path.join(skillDir, "SKILL.md")
+
+let body
 try {
-  const input = JSON.parse(fs.readFileSync(0, "utf8") || "{}")
-  if (input.cwd) cwd = input.cwd
-} catch {}
+  body = fs.readFileSync(skillFile, "utf8").trimEnd()
+} catch {
+  body = [
+    "Error reading the superskill router (" + skillFile + ").",
+    "Before any response - including clarifying questions - invoke the `superskill:superskill` skill",
+    "if there is even a 1% chance a pack skill applies.",
+  ].join("\n")
+}
 
-let docsDir = "docs/superskill"
-try { docsDir = JSON.parse(fs.readFileSync(path.join(cwd, ".superskill", "config.json"), "utf8")).docsDir || docsDir } catch {}
-const hasWorkspace = fs.existsSync(path.join(cwd, docsDir))
-const hasLedger = fs.existsSync(path.join(cwd, ".superskill", "ledger.md"))
+const context = [
+  "<EXTREMELY_IMPORTANT>",
+  "You have the superskill skill pack.",
+  "",
+  "Below is the full content of your 'superskill:superskill' skill - your introduction to the pack. It is already",
+  "loaded; do not invoke it again. For every other skill, use the Skill tool.",
+  "Its `references/` paths are relative to: " + skillDir,
+  "Role subagents: superskill:superskill-frontend, superskill:superskill-backend, superskill:superskill-marketing,",
+  "superskill:superskill-reviewer.",
+  "",
+  body,
+  "</EXTREMELY_IMPORTANT>",
+].join("\n")
 
-const lines = [
-  "superskill is installed: a PM-led product studio (PM, Frontend with ui-taste, Backend, Marketing, QA).",
-  "For product or software work (build, feature, bug, API, UI, launch, positioning, review, ship), invoke the `superskill` skill first, size the work (XS/S/M/L), and route to the right playbook.",
-  "Rules: contracts before code; tests first; evidence before claims; after the user approves a plan, make logged rulings instead of stalling.",
-]
-if (hasWorkspace) lines.push(`This project has a superskill workspace at ${docsDir}/ - read its brief and PRDs before changing scope.`)
-if (hasLedger) lines.push("An orchestration ledger exists at .superskill/ledger.md - after a /clear or compaction, read it to recover the current phase, work orders and rulings.")
+const out = { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: context } }
 
-process.stdout.write(JSON.stringify({
-  hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: lines.join("\n") },
-}))
+try {
+  process.stdout.write(JSON.stringify(out) + "\n")
+} catch {
+  // stdout closed early by the host: nothing useful to do.
+}

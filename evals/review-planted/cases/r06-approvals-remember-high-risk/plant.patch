@@ -1,0 +1,14 @@
+diff --git a/apps/jarvis-daemon/src/approvals/approvals.ts b/apps/jarvis-daemon/src/approvals/approvals.ts
+index 587a75c..ba135df 100644
+--- a/apps/jarvis-daemon/src/approvals/approvals.ts
++++ b/apps/jarvis-daemon/src/approvals/approvals.ts
+@@ -93,8 +93,7 @@ export class ApprovalManager {
+     }
+     const allowed = body.decision === "allow";
+     const outcome: ApprovalOutcome = allowed ? { allowed } : { allowed, message: body.message?.trim() || DENY_DEFAULT };
+-    // High-risk approvals are never remembered: each one needs its own decision.
+-    const remember = allowed && body.remember && this.pending.get(id)?.approval.risk !== "high";
++    const remember = allowed && body.remember;
+     const approval = this.finish(id, allowed ? "allowed" : "denied", outcome, remember);
+     return approval ? { kind: "resolved", approval } : { kind: "not_found" };
+   }

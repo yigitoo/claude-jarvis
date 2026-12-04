@@ -1,44 +1,72 @@
 ---
-title: {{title}}
-created: {{date}}
-prd: 
-work_orders: []
+id: {{ID}}
+title: "{{TITLE}}"
+status: draft
+date: {{DATE}}
 ---
 
-# Test plan: {{title}}
+<!-- Test plan for a feature or release. Guidance: test-driven-development, browser-qa, verification-before-completion -->
+
+# Test plan: {{TITLE}}
+
+| Field | Value |
+|---|---|
+| PRD | `docs/superskill/prd/{{SLUG}}.md` |
+| Contract | `docs/superskill/contracts/{{SLUG}}.openapi.yaml` |
+| Work orders | <!-- WO-xxxx, WO-yyyy --> |
+| Environments | <!-- local, preview, staging, production smoke --> |
 
 ## Scope
 
-What is tested, what is not (and why).
+- In scope: 
+- Out of scope: 
 
-## Risks driving the plan
+## Risk areas
 
-| Risk | Where it would show | Test that catches it |
-|---|---|---|
+<!-- What is most likely to break or most costly if it breaks: money, data loss, auth, migrations, concurrency, third-party integrations. Test these hardest. -->
 
-## Levels
+## Test levels
 
-| Level | Tool | What | Owner |
+| Level | What | Tooling | Owner | Command |
+|---|---|---|---|---|
+| Unit | Domain logic, pure functions | | | |
+| Integration | DB, queues, external APIs (sandboxed) | | | |
+| Contract | Implementation matches the OpenAPI contract; FE mocks match | | | |
+| Component | UI components in isolation, states | | | |
+| End-to-end | Critical user journeys in a real browser | Playwright | | |
+| Accessibility | WCAG 2.2 AA: axe scan + keyboard + screen reader spot check | | | |
+| Performance | API p95, Core Web Vitals budgets | | | |
+| Security | AuthZ matrix, input validation, dependency audit | | | |
+
+## Traceability: acceptance criteria -> tests
+
+| Story / criterion | Test(s) | Level | Status |
 |---|---|---|---|
-| Unit | | Domain logic, pure functions | BE/FE |
-| Integration | | DB, queues, external APIs (with fakes) | BE |
-| Contract | | API responses match the OpenAPI contract | BE/FE |
-| Component | | UI states: empty, loading, error, success | FE |
-| E2E | Playwright | Critical user journeys | QA |
-| Accessibility | axe + keyboard pass | WCAG 2.2 AA | FE/QA |
-| Performance | Lighthouse / load test | Budgets from the PRD | FE/BE |
-| Security | | AuthZ per role, input validation, secrets | BE |
+| US-1 / AC-1 | | | not run |
 
-## Critical journeys (E2E)
+## Critical journeys (e2e)
 
-1. ...
+1. <!-- e.g. Visitor signs up -> verifies email -> creates first project -> sees it listed -->
 
-## Test data and environments
+## Edge and failure cases
 
-Seed data, accounts per role, feature flags, how to reset.
+- [ ] Empty states, max lengths, unicode, timezones
+- [ ] Network failure, timeouts, retries, duplicate submits (idempotency)
+- [ ] Permission denied / other tenant's data
+- [ ] Concurrent edits
+- [ ] Migration on production-like data; rollback
 
-## Exit criteria (Gate C)
+## Test data
 
-- [ ] All P0/P1 journeys pass on staging
-- [ ] No open critical/high bugs
-- [ ] Budgets met; a11y checks pass
+<!-- Fixtures, seeds, anonymized snapshots. No real PII. -->
+
+## Entry / exit criteria
+
+- Entry: contract frozen, environment ready, work orders in_review.
+- Exit: all P0 criteria pass, no open P0/P1 bugs, evidence recorded in the PR check record (templates/pr-body.md).
+
+## Results
+
+| Date | Run | Pass | Fail | Notes |
+|---|---|---|---|---|
+| | | | | |

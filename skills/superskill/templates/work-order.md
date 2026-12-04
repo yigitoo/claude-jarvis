@@ -1,64 +1,88 @@
 ---
-id: {{id}}
-title: {{title}}
-role: {{role}}
+id: {{ID}}
+title: "{{TITLE}}"
+role: {{ROLE}}
 status: todo
-priority: P2
+priority: P1
 size: S
 depends_on: []
-prd: 
-contract: 
-created: {{date}}
+prd: docs/superskill/prd/{{SLUG}}.md
+contract: docs/superskill/contracts/{{SLUG}}.openapi.yaml
+owner: unassigned
 ---
 
-# {{id}} - {{title}}
+<!--
+Frontmatter values:
+  role:       frontend | backend | marketing | qa
+  status:     todo | in_progress | in_review | done | blocked
+  priority:   P0 | P1 | P2 | P3
+  size:       XS | S | M | L   (an L work order should usually be split)
+  depends_on: YAML flow list of work-order ids, e.g. [] or [WO-0001, WO-0003]
+  prd:        path#section of the PRD this serves
+  contract:   path to the frozen contract (OpenAPI, event schema, or copy deck); "none" if not applicable
+  owner:      agent or person executing it
+Guidance: writing-plans. The executor follows the discipline contract in references/operating-model.md and reports with templates/report.md.
+-->
 
-<!-- status: todo | in_progress | review | done | blocked
-     role: frontend | backend | marketing | qa
-     priority: P0 (drop everything) .. P3 (nice to have)
-     size: XS | S | M | L  (an L work order should usually be split) -->
+# {{ID}}: {{TITLE}}
 
 ## Goal
 
-One sentence: the user-visible outcome when this is done.
+<!-- One sentence: the user-visible outcome when this is done. -->
 
 ## Why
 
-Link to the PRD section (and story) this serves: `docs/superskill/prd/<slug>.md#...`
+<!-- Link to the PRD section/story (e.g. US-2) and the reason it matters. -->
 
-## Contract and interfaces
+## Contract / Interfaces
 
-**Consumes** (must exist and is frozen before starting):
-- e.g. `GET /v1/projects` in `docs/superskill/contracts/<slug>.openapi.yaml`
-- e.g. copy keys `home.hero.*` in `docs/superskill/marketing/copy-deck-<slug>.md`
+### Consumes
 
-**Produces** (others depend on these exact names):
-- e.g. `src/features/projects/ProjectList.tsx`, event `project_created`
+<!-- Exact things this work relies on: endpoints (GET /v1/projects), types, events, copy keys (copy-deck: home.hero.*), env vars, outputs of depends_on work orders. -->
+- 
+
+### Produces
+
+<!-- Exact things this work creates for others: endpoints, exported types/functions, components, events, files, copy keys. Others will build against these - be precise. -->
+- 
+
+## Files
+
+<!-- Expected files to create or modify (paths). Not a hard limit, but touching others needs a reason in the report. -->
+- Create: 
+- Modify: 
+- Test: 
 
 ## Acceptance criteria
 
-- **Given** ..., **when** ..., **then** ...
-- **Given** ..., **when** ..., **then** ...
-- Error/empty/loading states: **given** ..., **when** ..., **then** ...
+<!-- Testable, in Given/When/Then. Include error and edge cases. Each maps to at least one test. -->
+1. **Given** <!-- context -->, **when** <!-- action -->, **then** <!-- observable result -->.
+2. **Given** ..., **when** ..., **then** ...
 
 ## Out of scope
 
-- Things that look related but are NOT part of this order (write them as follow-ups).
+<!-- What NOT to do here, even if tempting. Note it as a follow-up in the report instead. -->
+- 
 
 ## Definition of Done
 
-- [ ] All acceptance criteria covered by tests that failed first (TDD)
-- [ ] Lint, typecheck and full test suite pass (output pasted in the report)
-- [ ] Discipline checklist passed (a11y/perf for frontend, security for backend, claims/sources for marketing)
-- [ ] No changes outside the files/interfaces above without a PM ruling
-- [ ] Report filed with status DONE | DONE_WITH_CONCERNS | BLOCKED | NEEDS_CONTEXT
+- [ ] All acceptance criteria met and covered by tests written first (test-driven-development)
+- [ ] Contract honored exactly (no unapproved changes to Produces)
+- [ ] Lint, typecheck and full relevant test suite pass - output pasted in the report
+- [ ] No new warnings or console errors; no secrets committed
+- [ ] Accessibility / performance / security checks for this role done (see the role's skills)
+- [ ] Docs, changelog or copy deck updated if behavior changed
+- [ ] Report written with status, files changed, evidence (templates/report.md)
 
 ## Test plan
 
-- Unit: ...
-- Integration / contract: ...
-- E2E / manual QA: ...
+<!-- Which tests prove each criterion: unit / integration / contract / e2e / manual steps. Commands to run. -->
 
-## Notes for the implementer
+| Criterion | Test (type, file or command) |
+|---|---|
+| 1 | |
+| 2 | |
 
-Context, gotchas, files to read first, decisions already made (with ruling IDs).
+## Notes
+
+<!-- Hints, gotchas, links to ADRs, rulings that apply. -->

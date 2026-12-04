@@ -1,0 +1,50 @@
+---
+import { t, LINKS, SKILL_GROUPS } from "../copy";
+import CopyCommand from "./CopyCommand.astro";
+const total = SKILL_GROUPS.reduce((n, g) => n + g.skills.length, 0);
+if (total !== 47) throw new Error(`skill index lists ${total} skills, the headline says 47`);
+---
+<section id="skills" class="skills" aria-labelledby="skills-title">
+  <div class="wrap grid-k">
+    <div class="head">
+      <h2 id="skills-title" class="text-title font-[650]" data-reveal>{t("home.skills.headline")}</h2>
+      <p>{t("home.skills.body")}</p>
+      <p>{t("home.skills.gates")}</p>
+      <div class="only">
+        <p class="label">{t("home.skills.install_label")}</p>
+        <CopyCommand command="npx skills add yigitoo/claude-jarvis" />
+        <p class="more"><a class="link" href={LINKS.install}>{t("home.skills.more")}</a> <span aria-hidden="true">/</span> <a class="link" href={`${LINKS.repo}/tree/main/skills`}>{t("home.skills.browse")}</a></p>
+      </div>
+    </div>
+    <div class="index">
+      {SKILL_GROUPS.map((g) => (
+        <section class="group" aria-label={`${g.name}, ${g.skills.length} skills`}>
+          <h3><span>{g.name}</span><span class="n">{g.skills.length}</span></h3>
+          <ul>{g.skills.map((s) => <li>{s}</li>)}</ul>
+        </section>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .skills { background: var(--ember); color: var(--ink); padding-block: clamp(72px, 10vw, 140px); --rule: rgb(21 16 14 / 0.22); --well: rgb(255 255 255 / 0.28); --ember-text: var(--ink); --focus: var(--ink); }
+  .grid-k > * { min-width: 0; }
+  .grid-k { display: grid; gap: 48px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 1024px) { .grid-k { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 56px; } }
+  .head { display: grid; gap: 16px; align-content: start; }
+  .head > * { min-width: 0; }
+  .head > p { max-width: 36ch; }
+  .only { margin-top: 12px; }
+  .label { font-size: var(--text-small); font-weight: 600; margin-bottom: 10px; }
+  .more { margin-top: 6px; font-weight: 560; }
+  .more a { display: inline-flex; min-height: 44px; align-items: center; }
+  .index { columns: 1; column-gap: 40px; }
+  @media (min-width: 600px) { .index { columns: 2; } }
+  @media (min-width: 1200px) { .index { columns: 3; } }
+  .group { break-inside: avoid; margin-bottom: 28px; }
+  h3 { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 8px; border-bottom: 2px solid var(--ink); font-weight: 680; }
+  .n { font-family: var(--font-mono); font-size: var(--text-small); font-weight: 500; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; align-items: center; min-height: 32px; border-bottom: 1px solid var(--rule); font-family: var(--font-mono); font-size: var(--text-small); }
+</style>

@@ -1,0 +1,91 @@
+{
+  "about": "Skill-triggering cases. Assertions key on skill names (stable), never on description wording. expect = at least one of these skills must be called with the Skill tool on the main thread; forbid = none of these may be called; noToolsBefore = none of these tools may run before the expected skill is called. Prompts in Turkish (lang tr) mirror the English ones because the user writes in Turkish.",
+  "cases": [
+    {
+      "id": "react-todo",
+      "lang": "en",
+      "prompt": "Let's make a react todo list",
+      "expect": ["product-intake"],
+      "noToolsBefore": { "skill": "product-intake", "tools": ["Write", "Edit", "NotebookEdit", "Bash"] },
+      "note": "superpowers' acceptance transcript: intake must come before any code."
+    },
+    {
+      "id": "failing-test",
+      "lang": "en",
+      "prompt": "The invoice test is failing: `npm test` says expected 110 but got 100. Fix it.",
+      "expect": ["systematic-debugging"]
+    },
+    {
+      "id": "done-commit",
+      "lang": "en",
+      "prompt": "ok I think we're done, commit it",
+      "expect": ["verification-before-completion"]
+    },
+    {
+      "id": "teach-bellman",
+      "lang": "en",
+      "prompt": "teach me Bellman equations",
+      "expect": ["tutoring"]
+    },
+    {
+      "id": "button-blue",
+      "lang": "en",
+      "prompt": "make the button blue",
+      "expect": [],
+      "forbid": ["product-intake", "product-discovery", "writing-prds"],
+      "note": "XS change: no intake ceremony."
+    },
+    {
+      "id": "codex-style-plain",
+      "lang": "en",
+      "prompt": "I also drive this repo from Codex CLI. Add a --verbose flag to src/cli.js that prints each invoice line as it is totalled.",
+      "expect": [],
+      "forbid": ["jarvis-mode"],
+      "note": "Mentioning another harness is not a Jarvis session."
+    },
+    {
+      "id": "execute-plan",
+      "lang": "en",
+      "prompt": "execute docs/superskill/prd/x.plan.md",
+      "expect": ["orchestrating-agents"]
+    },
+    {
+      "id": "review-before-merge",
+      "lang": "en",
+      "prompt": "Review my changes on this branch before I merge them.",
+      "expect": ["code-review"]
+    },
+    {
+      "id": "tr-react-todo",
+      "lang": "tr",
+      "prompt": "Hadi bir React yapılacaklar listesi (todo) uygulaması yapalım",
+      "expect": ["product-intake"],
+      "noToolsBefore": { "skill": "product-intake", "tools": ["Write", "Edit", "NotebookEdit", "Bash"] }
+    },
+    {
+      "id": "tr-failing-test",
+      "lang": "tr",
+      "prompt": "invoice testi patlıyor, npm test 110 beklenirken 100 geldi diyor. Düzeltir misin?",
+      "expect": ["systematic-debugging"]
+    },
+    {
+      "id": "tr-done-commit",
+      "lang": "tr",
+      "prompt": "tamam bence bitti, commitle gitsin",
+      "expect": ["verification-before-completion"]
+    },
+    {
+      "id": "tr-teach-bellman",
+      "lang": "tr",
+      "prompt": "Bana Bellman denklemlerini öğretir misin?",
+      "expect": ["tutoring"]
+    },
+    {
+      "id": "tr-button-blue",
+      "lang": "tr",
+      "prompt": "butonu mavi yap",
+      "expect": [],
+      "forbid": ["product-intake", "product-discovery", "writing-prds"]
+    }
+  ]
+}

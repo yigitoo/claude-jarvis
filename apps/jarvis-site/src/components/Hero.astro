@@ -1,0 +1,204 @@
+---
+import { t, rich, LINKS, INSTALL_SH } from "../copy";
+import CopyCommand from "./CopyCommand.astro";
+---
+<section class="hero on-oxblood" aria-labelledby="hero-title">
+  <div class="wrap hero-grid">
+    <div class="intro">
+      <h1 id="hero-title" class="text-display font-[680]">{t("home.hero.headline")}</h1>
+      <p class="lede">{t("home.hero.subheadline")}</p>
+    </div>
+    <div class="actions">
+      <div class="install">
+        <p class="install-label" id="hero-install-label">{t("home.hero.install_label")}</p>
+        <CopyCommand command={INSTALL_SH} />
+      </div>
+      <p class="hero-links"><a class="link" href={LINKS.repo}>{t("home.hero.cta_secondary")}</a></p>
+      <p class="fine" set:html={rich("home.hero.risk_reducer")} />
+    </div>
+
+    <figure class="stage" data-hero aria-labelledby="demo-desc">
+      <p id="demo-desc" class="sr-only">{t("home.hero.demo_alt")}</p>
+      <template data-labels
+        data-listening={t("home.hero.demo_listening")}
+        data-transcribing={t("home.hero.demo_transcribing")}
+        data-thinking={t("home.hero.demo_thinking")}
+        data-waiting={t("home.hero.demo_waiting")}
+        data-done={t("home.hero.demo_done")}
+        data-allow={t("home.hero.demo_card_allow")}
+        data-allowed={t("home.hero.demo_card_allowed")}></template>
+      <div class="stage-inner" aria-hidden="true">
+        <p class="transcript" data-transcript>{t("home.hero.demo_transcript")}</p>
+        <div class="pill-zone" data-pill-zone>
+          <span class="pill-glow" data-glow></span>
+          <div class="plate" data-plate><canvas data-pill></canvas></div>
+        </div>
+        <p class="status"><span class="rec" data-rec></span><span data-status>{t("home.hero.demo_waiting")}</span></p>
+        <p class="result" data-result>{t("home.hero.demo_result")}</p>
+
+        <div class="card" data-card>
+          <div class="card-meta">
+            <span class="chip chip-high card-risk">{t("home.hero.demo_card_risk")}</span>
+            <span class="card-tool">{t("home.hero.demo_card_tool")}</span>
+            <span class="card-time">9:59</span>
+          </div>
+          <p class="card-cmd">{t("home.hero.demo_card_command")}</p>
+          <p class="card-why">{t("home.hero.demo_card_reason")}</p>
+          <div class="card-actions">
+            <span class="btn-deny">{t("home.hero.demo_card_deny")}</span>
+            <span class="btn-hold"><span class="hold-fill" data-hold></span><span class="hold-label" data-hold-label>{t("home.hero.demo_card_allow")}</span></span>
+          </div>
+        </div>
+      </div>
+      <button type="button" class="motion-toggle" data-motion-toggle data-paused="false"
+        data-pause={t("home.hero.motion_pause")} data-play={t("home.hero.motion_play")}>
+        <svg class="mt-icon" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><rect class="i-pause" x="2" y="1.5" width="2.6" height="9" rx="0.6"/><rect class="i-pause" x="7.4" y="1.5" width="2.6" height="9" rx="0.6"/><path class="i-play" d="M3 1.6v8.8a.6.6 0 0 0 .9.5l7-4.4a.6.6 0 0 0 0-1L3.9 1.1a.6.6 0 0 0-.9.5z"/></svg>
+        <span data-motion-label>{t("home.hero.motion_pause")}</span>
+      </button>
+      <figcaption class="demo-note">{t("home.hero.demo_note")}</figcaption>
+    </figure>
+  </div>
+</section>
+
+<script>
+  import { startHero } from "../scripts/hero";
+  startHero();
+</script>
+
+<style>
+  .motion-toggle {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; margin-inline: auto;
+    font-size: var(--text-small); color: var(--pearl-muted); border-radius: 999px; cursor: pointer;
+  }
+  .motion-toggle:hover { color: var(--pearl); }
+  .mt-icon { fill: currentColor; }
+  .motion-toggle .i-play, .motion-toggle[data-paused="true"] .i-pause { display: none; }
+  .motion-toggle[data-paused="true"] .i-play { display: inline; }
+  .stage { display: flex; flex-direction: column; }
+  @media (prefers-reduced-motion: reduce) { .motion-toggle { display: none; } }
+  @media (scripting: none) { .motion-toggle { display: none; } }
+  .hero { background: var(--oxblood); color: var(--pearl); overflow: clip; }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "intro" "stage" "actions";
+    gap: 32px;
+    padding-block: clamp(36px, 6vw, 88px) clamp(56px, 8vw, 104px);
+  }
+  .hero-grid > * { min-width: 0; }
+  .intro { grid-area: intro; }
+  .actions { grid-area: actions; }
+  .stage { grid-area: stage; }
+  @media (min-width: 1024px) {
+    .hero-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-areas: "intro stage" "actions stage";
+      grid-template-rows: auto 1fr;
+      column-gap: 64px;
+      row-gap: 36px;
+    }
+  }
+  h1 { max-width: 11ch; text-wrap: balance; }
+  .lede { margin-top: 24px; max-width: 34em; color: var(--pearl-muted); text-wrap: pretty; }
+  .install { max-width: 620px; }
+  .install-label { font-size: var(--text-small); font-weight: 600; margin-bottom: 10px; }
+  .hero-links { margin-top: 20px; font-weight: 560; }
+  .hero-links a { display: inline-flex; min-height: 44px; align-items: center; }
+  .fine { margin-top: 4px; font-size: var(--text-small); color: var(--pearl-muted); max-width: 40em; }
+
+  /* The demo stage: fixed height so nothing shifts while the loop plays. */
+  .stage { position: relative; margin: 0; }
+  .stage-inner {
+    position: relative;
+    height: clamp(420px, 40vw, 540px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    isolation: isolate;
+  }
+  .transcript {
+    min-height: 2.3em;
+    max-width: 16ch;
+    text-align: center;
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+    letter-spacing: var(--text-title--letter-spacing);
+    font-weight: 560;
+    text-wrap: balance;
+  }
+  .pill-zone { position: relative; display: grid; place-items: center; width: 100%; height: var(--pill-h, 136px); }
+  .pill-glow {
+    position: absolute;
+    inset: -60% -10%;
+    z-index: -1;
+    background: radial-gradient(closest-side, rgb(253 149 3 / 0.34), rgb(253 149 3 / 0.08) 55%, transparent);
+    opacity: 0.8;
+    pointer-events: none;
+  }
+  .plate {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--pill-w, 560px);
+    height: var(--pill-h, 136px);
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgb(17 17 20 / 0.96);
+    box-shadow: inset 0 0 0 1px rgb(242 247 255 / 0.1), inset 0 1px 0 rgb(242 247 255 / 0.3), 0 0 0 1px rgb(0 0 0 / 0.4), 0 18px 40px -16px rgb(0 0 0 / 0.6);
+  }
+  .plate canvas { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+  .status { display: inline-flex; align-items: center; gap: 10px; min-height: 24px; font-family: var(--font-mono); font-size: var(--text-small); color: var(--pearl-muted); }
+  .rec { width: 9px; height: 9px; border-radius: 50%; background: var(--signal-red); box-shadow: 0 0 0 3px rgb(254 1 2 / 0.25); opacity: 0; }
+  .result {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: min(92%, 30ch);
+    transform: translate(-50%, -50%);
+    text-align: center;
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+    letter-spacing: var(--text-title--letter-spacing);
+    font-weight: 560;
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  /* The approval card, drawn like the app's (dark surface in both themes). */
+  .card {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: min(100%, 460px);
+    transform: translateX(-50%);
+    padding: 20px 22px 22px;
+    border-radius: 20px;
+    background: #1c1a19;
+    color: #f4ede6;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 0 0 1px rgb(0 0 0 / 0.35), 0 30px 60px -24px rgb(0 0 0 / 0.7);
+    opacity: 0;
+    visibility: hidden;
+  }
+  .card-meta { display: flex; align-items: center; gap: 14px; font-size: var(--text-small); }
+  .card-risk { color: #ff5a4f; }
+  .card-tool { color: #a8a09a; }
+  .card-time { margin-left: auto; font-family: var(--font-mono); color: #a8a09a; }
+  .card-cmd { margin-top: 12px; font-size: 1.25rem; font-weight: 620; letter-spacing: -0.01em; line-height: 1.25; }
+  .card-why { margin-top: 4px; color: #c2b9b2; font-size: var(--text-small); }
+  .card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+  .card-actions > span { display: grid; place-items: center; height: 48px; border-radius: 12px; font-weight: 560; }
+  .btn-deny { background: #f2efe9; color: #1a1513; }
+  .btn-hold { position: relative; overflow: hidden; background: #3a1414; color: #ff5a4f; }
+  .hold-fill { position: absolute; inset: 0; background: rgb(254 1 2 / 0.32); transform: scaleX(0); transform-origin: left; }
+  .hold-label { position: relative; }
+  .demo-note { margin-top: 14px; text-align: center; font-size: var(--text-small); color: var(--pearl-muted); }
+  @media (max-width: 1023px) {
+    .stage-inner { height: 350px; gap: 14px; }
+    .demo-note { margin-top: 4px; }
+  }
+  @media (min-width: 1024px) {
+    .stage { align-self: center; }
+  }
+</style>

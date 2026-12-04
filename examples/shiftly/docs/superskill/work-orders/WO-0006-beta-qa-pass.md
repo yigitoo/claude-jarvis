@@ -43,4 +43,4 @@ Evidence that the full swap flow works in a real browser before the beta invite 
 
 ## Test plan
 
-- Follow playbooks/engineering/qa.md with Playwright on staging.
+- Follow browser-qa with Playwright on staging.

@@ -1,39 +1,37 @@
 ---
-id: {{id}}
-title: {{title}}
+id: {{ID}}
+title: "{{TITLE}}"
 status: proposed
-date: {{date}}
-deciders: 
-supersedes: 
-superseded_by: 
+date: {{DATE}}
 ---
 
-# {{id}}: {{title}}
+<!-- Architecture Decision Record, Michael Nygard format (Title, Status, Context, Decision, Consequences). -->
+<!-- status: proposed | accepted | deprecated | superseded by ADR-xxxx -->
+<!-- One decision per ADR. ADRs are immutable once accepted: to change a decision, write a new ADR that supersedes this one and update this status line only. -->
 
-<!-- Michael Nygard's ADR format. One decision per record. Never edit an accepted
-     ADR's decision - write a new ADR that supersedes it.
-     status: proposed | accepted | rejected | deprecated | superseded -->
+# {{ID}}: {{TITLE}}
 
 ## Status
 
-Proposed ({{date}})
+Proposed <!-- Accepted on YYYY-MM-DD | Deprecated | Superseded by [ADR-xxxx](ADR-xxxx-slug.md) -->
 
 ## Context
 
-What forces are at play: the problem, constraints (team, time, budget, scale numbers
-from the PRD), and the options considered.
-
-| Option | Pros | Cons |
-|---|---|---|
-| A | | |
-| B | | |
+<!-- The forces at play: technical, product, team, cost, deadlines. State facts neutrally. What problem requires a decision now? Link the PRD/RFC. -->
 
 ## Decision
 
-We will ... (active voice, one paragraph).
+<!-- Active voice, full sentences: "We will ..." -->
 
 ## Consequences
 
-- Positive: ...
-- Negative / costs accepted: ...
-- Follow-ups and how we would know this was wrong (revisit trigger): ...
+<!-- What becomes easier and what becomes harder. Positive, negative and neutral outcomes. Follow-up work, risks, what would make us revisit this decision. -->
+
+### Alternatives considered
+
+<!-- Optional: options rejected and why, in one line each. -->
+
+## Links
+
+- PRD / RFC: <!-- docs/superskill/prd/... -->
+- Supersedes / superseded by: <!-- -->

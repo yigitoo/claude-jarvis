@@ -1,0 +1,13 @@
+diff --git a/apps/jarvis-app/src/features/approvals/components/ApprovalCard.tsx b/apps/jarvis-app/src/features/approvals/components/ApprovalCard.tsx
+index c7c7b97..e339987 100644
+--- a/apps/jarvis-app/src/features/approvals/components/ApprovalCard.tsx
++++ b/apps/jarvis-app/src/features/approvals/components/ApprovalCard.tsx
+@@ -47,7 +47,7 @@ export function ApprovalCard({ approval, taskTitle, onNavigate }: { approval: Ap
+         </p>
+       ) : null}
+ 
+-      <ApprovalDecisions resolve={resolve} canRemember={approval.risk !== "high"} />
++      <ApprovalDecisions resolve={resolve} canRemember />
+     </article>
+   );
+ }

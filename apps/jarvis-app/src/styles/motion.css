@@ -1,0 +1,217 @@
+/* Motion: every animation states its purpose and has a reduced-motion fallback. */
+
+/* Running indicator: a ring that turns. Purpose: state. Reduced motion -> static, pulses opacity. */
+@keyframes jv-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes jv-breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes jv-caret {
+  50% {
+    opacity: 0;
+  }
+}
+.jv-spin {
+  animation: jv-spin 900ms linear infinite;
+}
+
+/* Dot-matrix loader: each dot lights in a diagonal wave. Purpose: state. */
+@keyframes jv-dot {
+  0%,
+  100% {
+    opacity: 0.22;
+  }
+  35% {
+    opacity: 1;
+  }
+}
+.jv-loader circle {
+  animation: jv-dot 900ms var(--ease-out) infinite;
+}
+
+/* The mark's signal dot breathes while Jarvis is reachable. Purpose: state (alive). */
+@keyframes jv-breathe-slow {
+  50% {
+    opacity: 0.35;
+  }
+}
+.jv-breathe {
+  animation: jv-breathe-slow 3.2s ease-in-out infinite;
+}
+.jv-caret-last > :last-child::after {
+  content: "";
+  display: inline-block;
+  width: 0.45em;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: var(--signal);
+  border-radius: 1px;
+  animation: jv-caret 1s steps(1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jv-spin {
+    animation: jv-breathe 1.6s ease-in-out infinite;
+  }
+  .jv-loader circle {
+    animation: none;
+    opacity: 0.6;
+  }
+  .jv-breathe {
+    animation: none;
+  }
+  .jv-caret-last > :last-child::after {
+    animation: none;
+  }
+}
+
+/* Native <dialog> sheet. Purpose: spatial (slides from the edge it lives on). */
+.jv-sheet {
+  margin: 0;
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow: hidden;
+}
+.jv-sheet::backdrop {
+  background: var(--scrim);
+  opacity: 0;
+  transition:
+    opacity 240ms var(--ease-out),
+    overlay 240ms allow-discrete,
+    display 240ms allow-discrete;
+}
+.jv-sheet[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  .jv-sheet[open]::backdrop {
+    opacity: 0;
+  }
+}
+.jv-sheet-panel {
+  transition:
+    transform 320ms var(--ease-drawer),
+    opacity 200ms var(--ease-out);
+}
+@starting-style {
+  .jv-sheet[open] .jv-sheet-panel {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+@media (min-width: 1024px) {
+  @starting-style {
+    .jv-sheet[open] .jv-sheet-panel {
+      transform: translateX(24px);
+      opacity: 0;
+    }
+  }
+}
+/* The navigation drawer lives on the left edge. */
+@starting-style {
+  .jv-sheet[open] .jv-sheet-panel[data-edge="left"] {
+    transform: translateX(-32px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  @starting-style {
+    .jv-sheet[open] .jv-sheet-panel {
+      transform: none;
+    }
+  }
+}
+
+
+/* Toast: purpose feedback. Rises 12px from its edge. */
+.jv-toast {
+  transition:
+    transform 240ms var(--ease-out),
+    opacity 200ms var(--ease-out);
+}
+@starting-style {
+  .jv-toast {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  @starting-style {
+    .jv-toast {
+      transform: none;
+    }
+  }
+}
+
+/*
+ * Voice pill plate. Its motion (width, scale, blur, opacity) is driven per frame by the
+ * scope's springs (pill/spring.ts), so it has no CSS transitions of its own. The ::after ring
+ * is the rim: a hairline of light inside the edge that gathers into a glint on the top.
+ */
+.jv-pill {
+  background: var(--pill-bg);
+  box-shadow: var(--pill-depth);
+  will-change: width, transform, opacity, filter;
+  -webkit-tap-highlight-color: transparent;
+}
+.jv-pill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 0.75px;
+  background: linear-gradient(to bottom, var(--pill-glint), var(--pill-rim) 38%, var(--pill-rim));
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* The composer's primary button morphs between the waveform and the send arrow. Purpose: state. */
+.jv-morph > * {
+  transition:
+    transform 160ms var(--ease-out),
+    opacity 120ms var(--ease-out);
+}
+.jv-morph > [data-on="false"] {
+  transform: scale(0.6) rotate(-30deg);
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jv-morph > [data-on="false"] {
+    transform: none;
+  }
+}
+
+/* Live transcript words settle in. Purpose: feedback. */
+.jv-rise {
+  transition:
+    transform 180ms var(--ease-out),
+    opacity 180ms var(--ease-out);
+}
+@starting-style {
+  .jv-rise {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  @starting-style {
+    .jv-rise {
+      transform: none;
+    }
+  }
+}
+

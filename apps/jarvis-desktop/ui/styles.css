@@ -1,0 +1,218 @@
+/*
+ * Onboarding page, in the Jarvis app's Ember system: warm paper (light) or near-black
+ * (dark), ink primary buttons, ember only for live signal (the connected dot, links, focus)
+ * and ember red for failure. System fonts, compact macOS controls.
+ * On macOS the window has sidebar vibrancy, so the page background stays transparent and
+ * surfaces are thin translucent fills over it. Elsewhere surfaces are opaque.
+ */
+:root {
+  color-scheme: light dark;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", Menlo, monospace;
+
+  /* Ember stops: the only hues. */
+  --ember-900: #5a0104;
+  --ember-600: #fe0102;
+  --ember-400: #fd9503;
+  --ember-50: #fde9d6;
+
+  --bg: #f8f0e7;
+  --fg: #2a241f;
+  --fg-muted: #6b6159;
+  --surface: #fefbf7;
+  --surface-inset: #f1e7dc;
+  --line: rgb(60 40 20 / 0.1);
+  --line-strong: rgb(60 40 20 / 0.18);
+  /* Signal: ember, darkened on paper so small text and links pass AA. */
+  --signal: #a35300;
+  --primary: var(--fg);
+  --primary-fg: #fefbf7;
+  --ok: #b85f00;
+  --warn: #8a6a2a;
+  --danger: #c40002;
+  --focus: rgb(184 95 0 / 0.4);
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --shadow-control: 0 0.5px 1px rgb(60 40 20 / 0.12), 0 0 0 0.5px rgb(60 40 20 / 0.1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101010;
+    --fg: #f3f0ec;
+    --fg-muted: #a8a39d;
+    --surface: #1c1c1c;
+    --surface-inset: #161616;
+    --line: rgb(255 255 255 / 0.075);
+    --line-strong: rgb(255 255 255 / 0.14);
+    --signal: var(--ember-400);
+    --primary: var(--fg);
+    --primary-fg: #101010;
+    --ok: var(--ember-400);
+    --warn: #c9b07a;
+    --danger: #ff5a4f;
+    --focus: rgb(253 149 3 / 0.45);
+    --shadow-control: 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 1px 1px rgb(0 0 0 / 0.3);
+  }
+}
+
+/* macOS: let the window's vibrancy show through. */
+:root[data-platform="macos"] {
+  --bg: transparent;
+  --surface: rgb(255 255 255 / 0.62);
+  --surface-inset: rgb(0 0 0 / 0.035);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-platform="macos"] {
+    --surface: rgb(255 255 255 / 0.055);
+    --surface-inset: rgb(0 0 0 / 0.18);
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font: 13px/1.45 var(--font);
+  -webkit-font-smoothing: antialiased;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+code, input, .selectable { -webkit-user-select: text; user-select: text; }
+
+.titlebar { position: fixed; inset: 0 0 auto 0; height: 52px; z-index: 1; }
+
+.page {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 88px 32px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.intro { display: flex; flex-direction: column; gap: 8px; }
+.app-icon { width: 64px; height: 64px; margin: 0 0 8px -6px; }
+h1 { margin: 0; font-size: 26px; line-height: 1.15; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
+.lead { margin: 0; font-size: 15px; line-height: 1.5; color: var(--fg-muted); max-width: 52ch; text-wrap: pretty; }
+
+/* Grouped rows, like System Settings. */
+.group {
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  box-shadow: 0 0 0 0.5px var(--line-strong);
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 40px;
+  padding: 8px 14px;
+}
+.row + .row { border-top: 0.5px solid var(--line); }
+.row-label { font-weight: 500; }
+.row-value { display: inline-flex; align-items: center; gap: 12px; min-width: 0; }
+.row-value code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-muted); }
+.row-form { flex-wrap: wrap; justify-content: flex-start; padding-block: 12px; }
+.row-form .field { flex: 1 1 240px; }
+.row-form .hint, .row-form .error { flex-basis: 100%; margin: 0; }
+
+.status { display: inline-flex; align-items: center; gap: 8px; color: var(--fg-muted); }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--fg-muted); }
+.status[data-state="ok"] .status-dot { background: var(--ok); }
+.status[data-state="offline"] .status-dot { background: var(--danger); }
+.status[data-state="checking"] .status-dot { animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.35; } }
+
+/* Numbered steps. */
+.steps { display: flex; flex-direction: column; gap: 24px; }
+.steps ol { margin: 0; padding: 0; list-style: none; counter-reset: step; display: flex; flex-direction: column; gap: 20px; }
+.steps li { counter-increment: step; position: relative; padding-left: 36px; display: flex; flex-direction: column; gap: 6px; }
+.steps li::before {
+  content: counter(step);
+  position: absolute; left: 0; top: 0;
+  width: 22px; height: 22px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
+  color: var(--fg-muted);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+h2 { margin: 0; font-size: 13px; line-height: 22px; font-weight: 600; }
+.steps p { margin: 0; color: var(--fg-muted); max-width: 60ch; }
+.hint { color: var(--fg-muted); font-size: 12px; }
+.error { margin: 0; color: var(--danger); font-size: 12px; }
+
+.mono { font-family: var(--mono); font-size: 12px; }
+p code.mono { padding: 1px 5px; border-radius: 4px; background: var(--surface-inset); color: var(--fg); }
+
+.command {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: fit-content;
+  min-width: 240px;
+  padding: 6px 6px 6px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-inset);
+  box-shadow: inset 0 0 0 0.5px var(--line);
+}
+.command code { font-size: 13px; }
+
+.actions { display: flex; align-items: center; gap: 16px; padding-left: 36px; }
+
+/* Controls: compact macOS push buttons. */
+.button {
+  appearance: none;
+  font: inherit; font-weight: 500;
+  height: 28px; padding: 0 14px;
+  border: 0; border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--fg);
+  box-shadow: var(--shadow-control);
+  transition: filter 120ms ease-out, transform 120ms ease-out;
+}
+.button.small { height: 24px; padding: 0 10px; font-size: 12px; }
+.button.primary { background: var(--primary); color: var(--primary-fg); box-shadow: none; }
+.button:active:not(:disabled) { filter: brightness(0.94); transform: scale(0.98); }
+.button:disabled { opacity: 0.45; }
+.button[aria-busy="true"] { opacity: 0.7; }
+
+.link {
+  appearance: none; border: 0; padding: 0; background: none;
+  font: inherit; color: var(--signal);
+  cursor: pointer;
+}
+.link:hover { text-decoration: underline; text-underline-offset: 2px; }
+
+.field {
+  appearance: none;
+  height: 28px; padding: 0 10px;
+  border: 0; border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--fg);
+  box-shadow: inset 0 0 0 0.5px var(--line-strong);
+  font-size: 13px;
+}
+.field.code {
+  width: 200px; height: 36px;
+  font-size: 18px; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.field.code::placeholder { color: var(--fg-muted); opacity: 0.45; }
+.pair-form { display: flex; gap: 8px; align-items: center; }
+.pair-form .button { height: 36px; padding: 0 20px; }
+
+:focus { outline: none; }
+:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus); }
+.field:focus-visible { box-shadow: inset 0 0 0 1px var(--signal), 0 0 0 3px var(--focus); }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+[hidden] { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .status[data-state="checking"] .status-dot { animation: none; }
+  .button { transition: none; }
+  .button:active:not(:disabled) { transform: none; }
+}

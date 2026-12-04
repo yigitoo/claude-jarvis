@@ -1,49 +1,61 @@
 ---
-work_order: {{id}}
-title: {{title}}
-role: {{role}}
+work_order: {{ID}}
+title: "{{TITLE}}"
+role: {{ROLE}}
 status: DONE
-date: {{date}}
+date: {{DATE}}
 ---
 
-# Report: {{id}} - {{title}}
-
 <!-- status: DONE | DONE_WITH_CONCERNS | BLOCKED | NEEDS_CONTEXT
-     A report is a claim. The reviewer will re-run the evidence. -->
+  DONE                - all acceptance criteria met, evidence below.
+  DONE_WITH_CONCERNS  - met, but something deserves the PM's attention (list under Concerns).
+  BLOCKED             - cannot proceed; say exactly what blocks and what would unblock.
+  NEEDS_CONTEXT       - a question only the PM/user can answer; ask it precisely.
+Saved to .superskill/reports/{{ID}}.md. Reviewers do not trust this report - they re-run the evidence. -->
 
-## Summary
+# Report: {{ID}} - {{TITLE}}
 
-What was done, in two or three sentences.
+## Status
 
-## Files changed
+**DONE** <!-- one of the four statuses -->
 
-- `path/to/file` - what changed
+```
+Failed or skipped: <each check that failed or was not run, or "none">
+Unverified: <each claim without fresh evidence, or "none">
+Also changed: <files or behavior outside the work order, or "none">
+```
+
+<!-- One or two sentences: what was done. -->
 
 ## Acceptance criteria
 
-| Criterion | Covered by (test / check) | Result |
-|---|---|---|
-| Given ... when ... then ... | `tests/...` | pass |
+| # | Criterion | Met? | Proof (test name / command / screenshot) |
+|---|---|---|---|
+| 1 | | yes | |
+
+## Files changed
+
+<!-- Paths with one-line purpose. Explain any file outside the work order's Files list. -->
+- `path/to/file` - 
 
 ## Evidence
 
-Commands run in this session, with the relevant output:
+<!-- Commands actually run in this session and their real output (trimmed). No "should pass". -->
 
 ```text
-$ <test command>
-<output: N passed, 0 failed>
-$ <lint / typecheck command>
+$ <command>
 <output>
 ```
 
-## Concerns (DONE_WITH_CONCERNS)
+## Concerns
 
-- ...
+<!-- Risks, shortcuts, assumptions, rulings you made, anything the reviewer should look at first. "None" if none. -->
 
-## Blocker or missing context (BLOCKED / NEEDS_CONTEXT)
+## Blockers / questions
 
-What is needed, from whom, and what was tried.
+<!-- For BLOCKED or NEEDS_CONTEXT: the exact blocker or question, what you tried, options you see with a recommendation. -->
 
-## Follow-ups (not done - out of scope)
+## Follow-ups
 
-- ...
+<!-- Out-of-scope work you noticed. Do not do it; list it for the PM. -->
+- 

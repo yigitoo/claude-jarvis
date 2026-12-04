@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-desktop-hide-hud"
+description = "Enables the desktop_hide_hud command without any pre-configured scope."
+commands.allow = ["desktop_hide_hud"]
+
+[[permission]]
+identifier = "deny-desktop-hide-hud"
+description = "Denies the desktop_hide_hud command without any pre-configured scope."
+commands.deny = ["desktop_hide_hud"]

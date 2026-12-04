@@ -1,7 +1,7 @@
 # Prompts to try
 
 Copy-paste these into Claude Code (or any agent with superskill installed). The mode in
-brackets is what the router in `SKILL.md` should pick.
+brackets is what the router (skill descriptions, with `skills/superskill/references/routing.md` as fallback) should pick.
 
 ## Full pipeline (L)
 

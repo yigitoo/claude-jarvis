@@ -1,78 +1,69 @@
 # Philosophy
 
-## The problem
+superskill - the studio inside Jarvis - is opinionated. This page explains the opinions, so you can tell when to follow them and when your project should overrule them (it always may - your instructions win over any skill).
 
-AI coding agents are fast and capable. Ask one to "build a SaaS" and it will start writing code within seconds. That speed is the problem. With no one asking *why*, no written scope, no contract between frontend and backend and no independent check, the result is the same every time: a demo that looks finished, a UI that guesses at an API that does not exist yet, tests written after the fact (or not at all), a landing page full of invented testimonials, and a confident "done" that nobody verified.
+## 1. A studio, not a code generator
 
-Real product teams solved this long ago, not with more talent but with **roles, documents and gates**. superskill gives your agent that structure.
+Software that people use is the product of several jobs: deciding what to build and why, building the parts people see, building the parts they don't, convincing someone it is worth their time, and checking all of it honestly. An AI agent left alone tends to collapse all five into "write code now". It is fast at the wrong thing.
 
-## Why a PM-led studio
+superskill splits the work back into roles - **PM, Frontend, Backend, Marketing, QA/Review** - and gives each its own skills and its own definition of done. Even when one agent plays every role, wearing the hats one at a time changes the questions it asks.
 
-One lead and four disciplines:
+## 2. The PM speaks for your intent
 
-```
-                PM (lead)
-   problem, scope, priorities, orders
-     /        |          |         \
-Frontend   Backend   Marketing   QA / Review
-```
+Disciplines do not invent scope. When the frontend wonders whether the form should also collect a name, it does not decide; it asks the PM, and the PM either knows (it is in the PRD) or asks you. This is the single most effective defense against scope creep and against features nobody asked for.
 
-The PM owns the *why* and the *what*. It turns an idea into a brief, a PRD with testable acceptance criteria, a frozen contract and a set of **work orders** - files, not chat messages, so they survive context loss and can be handed to any agent. The disciplines own the *how*: each follows its own playbook and reports back with evidence.
+The PM's first job is not to agree with you. Borrowing from gstack's *office hours*, intake looks for the better product inside the request: who is this really for, what has to be true in 30 days, what is the sharpest version. Then it lays out two or three approaches with a recommendation (from superpowers' *brainstorming*) and lets you choose.
 
-This split matters for agents more than for people. An agent that is both "the one who decides scope" and "the one who builds" will quietly expand scope whenever building gets interesting, and quietly shrink it whenever building gets hard. Separating the roles - even when one model wears every hat in turn - makes both moves visible.
+## 3. Orders are files
 
-## Principles
+Chat is a terrible place to keep a plan. It scrolls away, it gets compacted, and it cannot be handed to another agent. superskill writes the brief, PRD, contract, ADRs and **work orders** into `docs/superskill/`, committed with your code. Every work order carries its own goal, why, contract, acceptance criteria, out-of-scope list and test plan, so a fresh subagent with no history can execute it - and a human can audit it six months later.
 
-1. **Contracts before code.** Frontend and backend never build against each other's guesses. The API contract (OpenAPI), event schemas and the copy deck are frozen at Gate B; after that, both sides build in parallel and the frontend mocks from the contract. Changing a frozen contract is a PM decision, not a side effect.
+The scratch state of a run (ledger, reports, review packages) lives in a git-ignored `.superskill/`, so the orchestrator can recover after context loss without polluting your repository.
 
-2. **Evidence before claims.** No "done", "fixed" or "passing" without running the command that proves it in this session and showing the output. Implementer reports are claims; the reviewer reads the diff and re-runs the checks ("do not trust the report").
+## 4. Contracts before code
 
-3. **Tests first.** No production code without a failing test first. Not because tests are virtuous, but because a test written after the code tests what the code does, not what it should do.
+Frontend and backend that build against each other's guesses drift, and the drift is discovered at integration, the most expensive moment. superskill freezes an **OpenAPI contract** (plus event schemas and the marketing **copy deck**) at Gate B. From then on the frontend mocks from the contract while the backend implements it, in parallel. Changing a frozen contract is a ruling with a logged cost, not a silent edit.
 
-4. **Rulings, not stalls.** Once the user approves a plan, the PM decides ambiguities itself and logs them (`Ruling: what - why - cost if wrong`). It stops only for four things: irreversible or destructive actions, security-sensitive actions, publishing/pushing/spending outside the workspace, or a plan so broken that every path is a guess. You approve plans; you do not babysit execution.
+## 5. Evidence before claims
 
-5. **Ceremony scales with size.** A typo fix gets no PRD. Work is sized XS, S, M or L and the artifacts and gates scale with it. When unsure, pick the smaller size and upgrade if surprises appear. Process that does not earn its place gets skipped.
+"Done", "fixed" and "all tests pass" are claims. superskill requires the command that proves the claim to have run, in this session, with its output in the report (superpowers' *verification before completion*). The reviewer does not trust the implementer's report: it reads the diff and re-runs the checks. Release readiness (Gate C) is a checklist of evidence, not a feeling.
 
-6. **The user's rules win.** Your CLAUDE.md / AGENTS.md, your stack and your conventions beat superskill, which beats generic defaults.
+Related Iron Laws, each in its own skill:
 
-## Keep passive context small
+- **TDD** - no production code without a failing test first.
+- **Debugging** - no fix without a root cause; three failed fixes means question the architecture.
+- **Verification** - no completion claim without fresh evidence.
 
-Every line an agent must read before it does anything is a tax paid on every task. superskill keeps that bill low:
+## 6. Ceremony must earn its place
 
-- **One lean entry file.** `SKILL.md` is a router and an operating model: the org chart, sizing, pipeline, how orders work, a playbook index and a red-flags table. Nothing else.
-- **Everything else on demand.** 28 playbooks (plus the embedded ui-taste guide), 16 templates and 5 role prompts are opened only when the router points at them. A bug fix reads the debugging and TDD playbooks; it never loads the marketing ones.
-- **A short hook.** The plugin's SessionStart hook injects a few lines of reminder, not the skill.
-- **Files over memory.** Progress lives in the ledger and in git, not in the conversation, so a `/clear` or compaction costs nothing.
+Process is a cost. A typo fix with a PRD is theatre; a new product without one is a gamble. Every request is sized **XS / S / M / L** and gets exactly the artifacts and gates its size needs. When unsure between two sizes, pick the smaller and upgrade when surprises appear.
 
-## Taste is a discipline
+The same principle applies to the skill itself. gstack's ethos says to keep passive context small, measure, and delete what loses. The router `SKILL.md` stays under 600 words because it is injected into every session; the other skills load only when their description matches the task.
 
-"Make it look good" is not a requirement an agent can verify. superskill embeds [ui-taste](https://github.com/yigitoo/ui-taste) as the frontend's design judgment: which of 13 UI and motion libraries to use, a motion budget based on how often a user sees something, registers (tool, product, editorial, marketing, expressive), an "AI slop" detector and a ship/no-ship review checklist. The frontend playbook owns architecture, data flow, accessibility and performance; ui-taste owns every visual and motion decision. Neither duplicates the other.
+## 7. Gates for you, rulings for everything else
 
-## Marketing starts at discovery
+You decide at three gates: **A** (is this the right product?), **B** (is this the right design and plan?), **C** (is it ready to release?). Between gates the PM does not stall to ask permission for every ambiguity. It makes a **ruling** - `what - why - cost if wrong` - logs it, and moves on. It still stops for four things: irreversible or destructive actions, security-sensitive actions, publishing/pushing/spending outside the workspace, and plans so broken that every path is a guess.
 
-Marketing is usually bolted on at the end: "now write a landing page". By then the product has already been shaped without anyone asking who it is for and what they would use instead. In superskill, positioning starts in phase 1 (Discover) next to the PM's problem framing, because the answer to "who is this for and why is it better than the alternative" changes what gets built. Copy is delivered as a **copy deck** with stable keys that frontend work orders consume - a contract, like the API. And there is one hard rule: no invented logos, testimonials, user counts or metrics. Ever.
+This is what lets a run go from approved plan to release candidate without you babysitting it, while keeping every judgment call auditable.
 
-## What we borrowed
+## 8. Marketing starts at discovery
 
-superskill stands on two excellent MIT-licensed projects. Exact credits are in [NOTICE.md](../NOTICE.md).
+Positioning is product strategy: who it is for, what they use today, why this is different. Decided early, it sharpens the PRD and becomes the copy deck the frontend builds the landing page from. Decided at the end, it becomes "Revolutionize your workflow". superskill starts marketing at Discover and lands it at Launch with a plan, a channel list and metrics.
 
-From **[obra/superpowers](https://github.com/obra/superpowers)** (Jesse Vincent):
-- The "use the skill before you act" entry rules and red-flags rationalization tables.
-- Brainstorming as intake: look before you ask, one question at a time, propose 2-3 approaches with a recommendation.
-- Plans as files with interfaces and right-sized tasks; subagent-driven execution with a fresh implementer and a fresh reviewer per task, a ledger for compaction recovery, and a capped fix loop.
-- The Iron Laws of TDD, systematic debugging and verification-before-completion.
+## 9. Boring by default, standards by name
 
-From **[garrytan/gstack](https://github.com/garrytan/gstack)** (Garry Tan):
-- Office hours: challenge the premise and find the better product inside the request.
-- Multi-lens plan review (CEO/scope, design, engineering, devex) that brings only taste and scope calls to the user, in one approval.
-- The review panel with specialist lenses and AUTO-FIX / ASK classification; real-browser QA; the shipping "receipt" in the PR body; canary and retro.
-- The destructive-command guard and the ethos of measuring and keeping passive context small.
+The backend starts with the simplest architecture that meets the PRD's numbers - usually a modular monolith on a well-known database - and documents departures in ADRs. Where an industry standard exists, the skills name the current version instead of inventing a house rule: OWASP Top 10:2025 and ASVS 5.0, OpenAPI 3.1/3.2, RFC 9457 errors, WCAG 2.2 AA, Core Web Vitals, DORA, Conventional Commits, SemVer. Facts are verified against sources, not recalled.
 
-## What we did differently
+## 10. Taste is part of the job
 
-- **One skill, not a library of skills.** superpowers and gstack ship many skills or commands that you invoke by name. superskill is one entry point that routes to on-demand playbooks, so you never need to remember which skill applies - the PM decides.
-- **A product team, not only an engineering workflow.** PRDs, prioritization, metrics, positioning, copy, SEO, launch and growth are first-class, with the same document-and-gate discipline as the code.
-- **Stack-agnostic backend.** Decision matrices and principles (contract-first APIs, RFC 9457 errors, expand/contract migrations, OWASP Top 10:2025 mapped to ASVS 5.0, OpenTelemetry, SLOs, DORA) instead of one blessed stack. TypeScript-leaning examples, but Go, Python, Rust, JVM and Elixir projects are detected and respected.
-- **Work orders as the unit of delegation.** A frontmatter schema (`id`, `role`, `status`, `priority`, `size`, `depends_on`) that a zero-dependency script turns into a board, a ready-to-start list and a dependency check.
-- **Guard is opt-in.** The destructive-command hook is off by default and asks rather than blocks, so it never surprises a user who did not ask for it.
-- **Verified standards.** Versions and standards cited in the playbooks were checked against their sources when written, and the playbooks tell the agent to verify again rather than trust memory.
+A product that works but looks generic loses. The frontend discipline embeds [ui-taste](https://github.com/yigitoo/ui-taste): a motion budget, a register for each surface, the right library for each need, and a refusal to ship "AI slop" interfaces. Taste decisions come to you at Gate B as a short list of calls, not as a 40-question survey.
+
+## 11. Reach: the studio in your pocket
+
+Jarvis exists because good process should not require sitting at the terminal. The phone is for intent and decisions - a sentence to start, a tap at each gate, an approval for each risky step; the computer is for the work. The same rules hold: local-first (the daemon binds to loopback, the phone comes in over your tailnet), autonomy between gates, a human on every risk, and one shared Markdown brain so no assistant starts from zero. See [PLAN.md](PLAN.md).
+
+## What superskill is not
+
+- **Not a framework or runtime.** It is Markdown, templates and four small scripts. Nothing runs in your app.
+- **Not a replacement for your conventions.** Your CLAUDE.md / AGENTS.md, stack and docs layout win.
+- **Not autopilot for irreversible actions.** Deploying, publishing, spending and destructive commands always come back to you.

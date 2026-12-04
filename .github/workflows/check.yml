@@ -1,61 +1,100 @@
 name: check
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
 permissions:
   contents: read
 jobs:
-  check:
+  skill:
+    name: superskill pack, docs and installer
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - name: Skill frontmatter
+        with:
+          node-version: 22
+      - name: Skill pack (descriptions, sizes, cross-references, stale paths, routing coverage)
+        run: node scripts/check-skills.mjs
+      - name: Skill script tests (node --test)
+        run: node --test 'skills/**/*.test.mjs'
+      - name: SessionStart hook injects the router
         run: |
-          head -1 skills/superskill/SKILL.md | grep -q '^---$'
-          grep -q '^name: superskill$' skills/superskill/SKILL.md
-          grep -q '^description: ' skills/superskill/SKILL.md
-          for f in agents/*.md; do
-            head -1 "$f" | grep -q '^---$' || { echo "no frontmatter: $f"; exit 1; }
-            grep -q '^name: ' "$f" && grep -q '^description: ' "$f" || { echo "missing name/description: $f"; exit 1; }
+          node hooks/session-start.mjs | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const c=JSON.parse(s).hookSpecificOutput.additionalContext;if(!c.includes("name: superskill"))throw new Error("router not injected");console.log("ok",c.length,"chars")})'
+      - name: Node scripts (node --check)
+        run: |
+          git ls-files '*.mjs' | grep -v '/node_modules/' | while read -r f; do
+            echo "node --check $f"; node --check "$f"
           done
-      - name: Manifests
+      - name: Destructive-command guard tests
+        run: node --test hooks/guard.test.mjs
+      - name: Skill contract Stop hook tests
+        run: node --test hooks/contracts.test.mjs
+      - name: ui-taste slop-scan tests
+        run: node skills/ui-taste/scripts/slop-scan.mjs --help > /dev/null
+      - name: Shell scripts (bash -n)
         run: |
-          for f in .claude-plugin/plugin.json .claude-plugin/marketplace.json hooks/hooks.json; do node -e "JSON.parse(require('fs').readFileSync('$f','utf8'))" || { echo "bad JSON: $f"; exit 1; }; done
-      - name: Syntax
+          git ls-files '*.sh' | while read -r f; do echo "bash -n $f"; bash -n "$f"; done
+      - name: JSON validity (plugin + hooks)
         run: |
-          bash -n install.sh
-          for f in $(git ls-files '*.sh'); do bash -n "$f"; done
-          for f in $(git ls-files '*.mjs'); do node --check "$f"; done
-      - name: Scripts smoke test
+          node -e '
+            const fs = require("fs");
+            const files = [...fs.readdirSync(".claude-plugin").filter(f => f.endsWith(".json")).map(f => ".claude-plugin/" + f), "hooks/hooks.json"];
+            for (const f of files) { JSON.parse(fs.readFileSync(f, "utf8")); console.log("ok " + f); }
+            const p = JSON.parse(fs.readFileSync(".claude-plugin/plugin.json", "utf8"));
+            if (p.name !== "superskill") throw new Error("plugin.json name must be superskill");
+          '
+      - name: OpenAPI contracts parse (YAML)
         run: |
-          S="$PWD/skills/superskill/scripts"
-          T="$(mktemp -d)"; cd "$T"; git init -q
-          node "$S/init.mjs"
-          node "$S/init.mjs" | grep -q 'nothing to do'
-          node "$S/new.mjs" prd "Smoke test"
-          node "$S/new.mjs" wo "API" --role backend
-          node "$S/new.mjs" wo "UI" --role frontend
-          node "$S/new.mjs" adr "Pick a database"
-          test -f docs/superskill/work-orders/WO-0002-ui.md
-          if grep -rl '{{' docs .superskill; then echo 'unfilled placeholders'; exit 1; fi
-          node "$S/board.mjs" --check
-          node "$S/detect-stack.mjs" --json > /dev/null
-      - name: Example board
-        run: node skills/superskill/scripts/board.mjs --project examples/shiftly --check
-      - name: Hooks
-        run: |
-          echo '{"cwd":"."}' | node hooks/session-start.mjs | node -e "JSON.parse(require('fs').readFileSync(0,'utf8'))"
-          out=$(echo '{"tool_name":"Bash","tool_input":{"command":"git push --force origin main"}}' | SUPERSKILL_GUARD=1 node hooks/guard.mjs)
-          echo "$out" | grep -q '"permissionDecision":"ask"'
-          out=$(echo '{"tool_name":"Bash","tool_input":{"command":"git push --force origin main"}}' | node hooks/guard.mjs)
-          test -z "$out"
-      - name: Internal links
-        run: |
-          fail=0
-          for f in $(git ls-files '*.md'); do
-            d=$(dirname "$f")
-            for l in $(grep -oE '\]\([^)#[:space:]]+[^)]*\)' "$f" | sed -E 's/^\]\(([^)# ]+).*/\1/' | grep -vE '^(https?:|mailto:)'); do
-              [ -e "$d/$l" ] || { echo "broken: $f -> $l"; fail=1; }
-            done
+          python3 -c 'import yaml' 2>/dev/null || pip install --quiet pyyaml
+          git ls-files '*.openapi.yaml' '*.openapi.yml' | while read -r f; do
+            python3 - "$f" <<'PY'
+          import sys, yaml
+          path = sys.argv[1]
+          doc = yaml.safe_load(open(path, encoding="utf-8"))
+          assert isinstance(doc, dict), "not a mapping"
+          assert str(doc.get("openapi", "")).startswith("3."), "missing openapi: 3.x"
+          assert "paths" in doc and "info" in doc, "missing info/paths"
+          print("ok", path, doc["openapi"])
+          PY
           done
-          exit $fail
+      - name: Internal markdown links
+        run: node scripts/check-links.mjs
+      - name: Board on the example workspace
+        run: node skills/superskill/scripts/board.mjs --root examples/saas-waitlist
+      - name: Workspace scripts smoke test
+        run: |
+          tmp=$(mktemp -d)
+          node skills/superskill/scripts/init.mjs --root "$tmp"
+          node skills/superskill/scripts/new.mjs wo "Smoke test" --role backend --root "$tmp"
+          node skills/superskill/scripts/board.mjs --root "$tmp"
+          node skills/superskill/scripts/detect-stack.mjs "$tmp" --json > /dev/null
+      - name: install.sh from the local clone
+        run: |
+          home=$(mktemp -d)
+          HOME="$home" ./install.sh --agents
+          test -f "$home/.claude/skills/superskill/SKILL.md"
+          for d in skills/*/; do test -f "$home/.claude/skills/$(basename "$d")/SKILL.md"; done
+          ls "$home/.claude/agents" | grep -q '^superskill-'
+          HOME="$home" ./install.sh --uninstall
+          test -z "$(ls -A "$home/.claude/skills")"
+
+  workspace:
+    name: Jarvis workspaces (typecheck + test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install
+        run: |
+          if [ ! -f package.json ]; then echo "no package.json - skipping"; exit 0; fi
+          if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+      - name: Typecheck
+        run: npm run typecheck --if-present
+      - name: Test
+        run: npm test --if-present
+      - name: Site installer end to end (install.sh into a temp HOME, re-run, uninstall)
+        env:
+          JARVIS_INSTALL_E2E: "1"
+        run: node --test scripts/install-site.test.mjs

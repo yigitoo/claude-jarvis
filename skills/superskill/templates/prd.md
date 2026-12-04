@@ -1,74 +1,96 @@
 ---
-title: {{title}}
-slug: {{slug}}
+id: {{ID}}
+title: "{{TITLE}}"
 status: draft
-owner: PM
-created: {{date}}
-approved: 
-brief: docs/superskill/brief.md
-positioning: docs/superskill/marketing/positioning.md
+date: {{DATE}}
 ---
 
-# PRD: {{title}}
+<!-- status: draft | in_review | approved | superseded. Gate A = user approves this document. -->
+<!-- Guidance: writing-prds and product-metrics. Delete comments when filling in. -->
 
-<!-- status: draft | in_review | approved (Gate A) | shipped | archived -->
+# {{ID}}: {{TITLE}}
 
-## 1. Summary
+| Field | Value |
+|---|---|
+| Owner | PM |
+| Size | <!-- M or L --> |
+| Brief | `docs/superskill/brief.md` |
+| Positioning | `docs/superskill/marketing/positioning.md` |
+| Contract | `docs/superskill/contracts/{{SLUG}}.openapi.yaml` <!-- after Gate B --> |
 
-What we are building, for whom, and why now - three sentences.
+## 1. Problem
 
-## 2. Problem
+<!-- Who has the problem, what it costs them today, evidence (quotes, data, tickets). -->
 
-Evidence of the problem (quotes, data, tickets). Who has it, how often, what it costs.
+## 2. Goals
 
-## 3. Goals and non-goals
+<!-- Outcomes, not features. Each measurable. -->
+1. 
 
-- Goals (measurable): ...
-- Non-goals (explicitly not doing): ...
+## 3. Non-goals
 
-## 4. Users and jobs to be done
+<!-- Explicitly out of scope for this release, to prevent scope creep. -->
+- 
 
-- Primary user / ICP: ...
-- JTBD: When <situation>, I want to <motivation>, so I can <outcome>.
+## 4. Users and jobs
+
+<!-- Primary user / ICP and the Job To Be Done: "When [situation], I want to [motivation], so I can [outcome]." -->
 
 ## 5. User stories and acceptance criteria
 
-| ID | Story | Priority (MoSCoW) |
-|---|---|---|
-| US-1 | As a <user>, I want <capability> so that <benefit> | Must |
+<!-- One subsection per story. Priority: P0 (must ship) | P1 | P2. Acceptance in Given/When/Then, testable. -->
 
-**US-1 acceptance criteria**
-- Given ..., when ..., then ...
+### US-1: <!-- As a [user], I want [capability] so that [benefit] --> (P0)
+
+- **Given** <!-- context -->, **when** <!-- action -->, **then** <!-- observable result -->.
+- **Given** ..., **when** ..., **then** ... <!-- error / edge case -->
 
 ## 6. UX notes
 
-Key flows, states (empty, loading, error, success), accessibility (WCAG 2.2 AA), copy deck link.
+<!-- Key flows, screens, states (empty, loading, error, success), accessibility (WCAG 2.2 AA), links to mockups. -->
 
-## 7. Metrics
+## 7. Functional requirements
 
-- North Star / primary metric: definition (numerator, denominator, window)
-- HEART signals for this feature: ...
-- Guardrails (must not worsen): ...
-- Tracking plan: events to emit
+<!-- Behavior not obvious from the stories: rules, limits, permissions, data retention. -->
 
 ## 8. Non-functional requirements
 
-Performance budgets, availability/SLO, security and privacy, scale assumptions (numbers).
+| Area | Requirement |
+|---|---|
+| Performance | <!-- e.g. p95 API < 300 ms; Core Web Vitals "good" at p75 --> |
+| Availability | <!-- SLO --> |
+| Security / privacy | <!-- authz model, PII handling, compliance --> |
+| Accessibility | WCAG 2.2 AA |
+| i18n | <!-- locales --> |
 
-## 9. Risks and assumptions
+## 9. Metrics
 
-| Risk / assumption | Likelihood | Impact | Mitigation / test |
+<!-- Primary success metric, target, timeframe; guardrails; events required (see growth-experiments tracking plan). -->
+
+| Metric | Baseline | Target | Event(s) |
 |---|---|---|---|
+| | | | |
 
-## 10. Rollout
+## 10. Go-to-market
 
-Flags, beta cohort, migration, launch tier (see marketing/launch), rollback.
+<!-- Launch tier (T1/T2/T3), positioning delta, copy deck needed?, pricing impact. -->
 
-## 11. Open questions
+## 11. Dependencies and risks
 
-- ...
-
-## 12. Decision log
-
-| Date | Decision / ruling | Why | Cost if wrong |
+| Risk / dependency | Likelihood | Impact | Mitigation |
 |---|---|---|---|
+| | | | |
+
+## 12. Milestones
+
+<!-- Rough sequence; detailed plan lives in work orders. -->
+
+## 13. Open questions
+
+- [ ] 
+
+## Changelog
+
+| Date | Change | By |
+|---|---|---|
+| {{DATE}} | Created | PM |

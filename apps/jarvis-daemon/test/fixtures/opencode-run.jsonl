@@ -1,0 +1,4 @@
+{"type":"step_start","timestamp":1764842400000,"sessionID":"ses_abc123","part":{"id":"prt_1","type":"step-start"}}
+{"type":"tool_use","timestamp":1764842401000,"sessionID":"ses_abc123","part":{"id":"prt_2","callID":"call_1","type":"tool","tool":"bash","state":{"status":"completed","input":{"command":"ls"},"output":"README.md","title":"ls"}}}
+{"type":"text","timestamp":1764842402000,"sessionID":"ses_abc123","part":{"id":"prt_3","type":"text","text":"Two files.","time":{"start":1,"end":2}}}
+{"type":"step_finish","timestamp":1764842403000,"sessionID":"ses_abc123","part":{"id":"prt_4","type":"step-finish","tokens":{"input":900,"output":50},"cost":0.0012}}

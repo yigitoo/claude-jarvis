@@ -1,0 +1,86 @@
+---
+import { t, rich, type CopyKey } from "../copy";
+
+interface Screen { id: string; kind: "phone" | "desktop"; w: number; h: number }
+const SCREENS: Screen[] = [
+  { id: "approvals", kind: "phone", w: 786, h: 1318 },
+  { id: "reports", kind: "desktop", w: 2246, h: 1235 },
+  { id: "voice", kind: "phone", w: 786, h: 1318 },
+  { id: "brain", kind: "phone", w: 786, h: 1318 },
+  { id: "gestures", kind: "phone", w: 786, h: 1318 },
+];
+const k = (id: string, part: string) => `home.app.${id}_${part}` as CopyKey;
+---
+<section id="app" class="app" aria-labelledby="app-title">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="app-title" class="text-title font-[650]" data-reveal>{t("home.app.headline")}</h2>
+      <p class="sub" data-reveal>{t("home.app.body")}</p>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label={t("home.app.headline")} data-tabs>
+      {SCREENS.map((s, i) => (
+        <button class="tab" type="button" role="tab" id={`app-tab-${s.id}`} aria-controls={`app-panel-${s.id}`}
+          aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? 0 : -1}>{t(k("tab", s.id))}</button>
+      ))}
+    </div>
+
+    <div class="panels">
+      {SCREENS.map((s, i) => (
+        <div class={`panel panel-${s.kind}`} role="tabpanel" id={`app-panel-${s.id}`} aria-labelledby={`app-tab-${s.id}`} tabindex="0" hidden={i !== 0}>
+          <div class="copy">
+            <h3>{t(k(s.id, "title"))}</h3>
+            <p set:html={rich(k(s.id, "body"))} />
+          </div>
+          <figure class={`shot shot-${s.kind}`}>
+            <picture>
+              <source srcset={`/shots/${s.id}-dark.webp`} media="(prefers-color-scheme: dark)" />
+              <img src={`/shots/${s.id}-light.webp`} width={s.w} height={s.h} alt={t(k(s.id, "alt"))} loading={i === 0 ? "eager" : "lazy"} decoding="async" />
+            </picture>
+          </figure>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
+
+<noscript><style is:inline>#app [role="tabpanel"][hidden] { display: grid !important; } #app [role="tablist"] { display: none; }</style></noscript>
+
+<style>
+  /* The inverse field: pearl under the dark screens, ink under the light ones. */
+  .app { background: var(--inv-bg); color: var(--inv-fg); padding-block: clamp(72px, 10vw, 140px); --rule: var(--inv-rule); --focus: light-dark(var(--ember), var(--ink)); }
+  .head { display: grid; gap: 14px; max-width: 40rem; }
+  .sub { color: var(--inv-muted); }
+  .tabs {
+    display: flex;
+    gap: clamp(18px, 3vw, 36px);
+    margin-top: clamp(32px, 5vw, 56px);
+    border-bottom: 1px solid var(--inv-rule);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .panels { margin-top: clamp(28px, 4vw, 48px); }
+  .panel { display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); }
+  .panel[hidden] { display: none; }
+  .panel > * { min-width: 0; }
+  .copy h3 { font-weight: 650; font-size: var(--text-title); line-height: var(--text-title--line-height); letter-spacing: var(--text-title--letter-spacing); text-wrap: balance; }
+  .copy p { margin-top: 10px; color: var(--inv-muted); max-width: 34ch; }
+  .shot { margin: 0; justify-self: center; }
+  .shot img { display: block; width: 100%; height: auto; }
+  .shot-phone { width: min(100%, 400px); }
+  .shot-phone img { border-radius: 28px; box-shadow: 0 0 0 1px var(--inv-rule), 0 30px 60px -30px rgb(0 0 0 / 0.45); }
+  .shot-desktop { width: 100%; }
+  .shot-desktop img { border-radius: 12px; box-shadow: 0 0 0 1px var(--inv-rule), 0 30px 60px -30px rgb(0 0 0 / 0.45); }
+  .panel:focus-visible { outline-offset: 8px; }
+  @media (min-width: 1024px) {
+    .panels { min-height: 700px; }
+    .panel { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 56px; align-items: start; }
+    .copy { padding-top: 24px; }
+    .shot-phone { justify-self: start; margin-left: 12%; }
+    /* The desktop screen gets the full width, its copy in a row above it. */
+    .panel-desktop { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); row-gap: 32px; }
+    .panel-desktop .copy { padding-top: 0; grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); column-gap: 56px; align-items: end; }
+    .panel-desktop .copy p { margin: 0; max-width: 52ch; }
+    .panel-desktop .shot { grid-column: 1 / -1; }
+  }
+</style>

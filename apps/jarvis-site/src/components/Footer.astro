@@ -1,0 +1,35 @@
+---
+import { t, LINKS } from "../copy";
+import DotMark from "./DotMark.astro";
+const docs = [
+  [LINKS.readme, "home.footer.readme"],
+  [LINKS.daemon, "home.footer.daemon"],
+  [LINKS.app, "home.footer.app"],
+  [LINKS.faq, "home.footer.faq"],
+  [LINKS.changelog, "home.footer.changelog"],
+] as const;
+---
+<footer class="foot on-oxblood">
+  <div class="wrap row">
+    <div class="who">
+      <a class="brand" href="/" aria-label="Jarvis, home"><DotMark size={22} /><span>Jarvis</span></a>
+      <p>{t("home.footer.license")} {t("home.footer.copyright")}</p>
+      <p class="credit">{t("home.footer.credit")} <a class="link" href={LINKS.notice}>NOTICE.md</a></p>
+    </div>
+    <ul>
+      <li><a href={LINKS.repo}>GitHub</a></li>
+      {docs.map(([href, key]) => <li><a href={href}>{t(key)}</a></li>)}
+    </ul>
+  </div>
+</footer>
+
+<style>
+  .foot { background: var(--oxblood); color: var(--pearl); padding-block: 56px 64px; }
+  .row { display: grid; gap: 32px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 900px) { .row { grid-template-columns: minmax(0, 1fr) auto; align-items: end; } }
+  .brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; font-size: 1.25rem; text-decoration: none; }
+  .who p { margin-top: 8px; font-size: var(--text-small); color: var(--pearl-muted); }
+  ul { display: flex; flex-wrap: wrap; gap: 4px 24px; list-style: none; margin: 0; padding: 0; }
+  ul a { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--text-small); color: var(--pearl-muted); text-decoration: none; }
+  ul a:hover { color: var(--pearl); }
+</style>

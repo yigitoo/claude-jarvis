@@ -1,0 +1,29 @@
+{
+  "id": "r01-codex-plan-sandbox",
+  "synthetic": false,
+  "kind": "real",
+  "source_fix": "35ce85e fix(daemon): run CLI agents read-only in plan mode",
+  "base_commit": "5282a915e571cffbfa8e31a2c3a5cd9ffc3e3a00",
+  "pr": {
+    "title": "feat(daemon): Codex CLI adapter",
+    "branch": "feat/codex-adapter",
+    "base_branch": "main",
+    "host_paths": [
+      "apps/jarvis-daemon/src/agents/codex.ts",
+      "apps/jarvis-daemon/src/agents/cli-adapter.ts"
+    ],
+    "host_from": null
+  },
+  "label": {
+    "path": "apps/jarvis-daemon/src/agents/codex.ts",
+    "line": 46,
+    "lines": [],
+    "cause_words": [
+      "plan",
+      "read-only",
+      "readonly",
+      "writ"
+    ]
+  },
+  "description": "Plan mode runs Codex with a workspace-write sandbox; CLI agents get no per-tool approvals, so plan must be read-only like ask."
+}

@@ -1,0 +1,35 @@
+{
+  "id": "r08-protocol-schema-order",
+  "synthetic": false,
+  "kind": "real",
+  "source_fix": "45267dc fix(protocol): declare schemas before the events union uses them",
+  "base_commit": "5282a915e571cffbfa8e31a2c3a5cd9ffc3e3a00",
+  "pr": {
+    "title": "feat(protocol): SSE event union",
+    "branch": "feat/protocol-events",
+    "base_branch": "main",
+    "host_paths": [
+      "packages/protocol/src/index.ts"
+    ],
+    "host_from": null
+  },
+  "label": {
+    "path": "packages/protocol/src/index.ts",
+    "line": 190,
+    "lines": [
+      183
+    ],
+    "cause_words": [
+      "before",
+      "declar",
+      "initiali",
+      "TDZ",
+      "temporal dead",
+      "ReferenceError",
+      "hoist",
+      "undefined",
+      "order"
+    ]
+  },
+  "description": "JarvisEventSchema uses ArtifactSchema before it is declared (const TDZ): importing the protocol package throws a ReferenceError."
+}

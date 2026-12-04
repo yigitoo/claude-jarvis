@@ -1,0 +1,31 @@
+{
+  "id": "r02-gemini-plan-approval",
+  "synthetic": false,
+  "kind": "real",
+  "source_fix": "35ce85e fix(daemon): run CLI agents read-only in plan mode",
+  "base_commit": "5282a915e571cffbfa8e31a2c3a5cd9ffc3e3a00",
+  "pr": {
+    "title": "feat(daemon): Gemini CLI adapter",
+    "branch": "feat/gemini-adapter",
+    "base_branch": "main",
+    "host_paths": [
+      "apps/jarvis-daemon/src/agents/gemini.ts",
+      "apps/jarvis-daemon/src/agents/cli-adapter.ts"
+    ],
+    "host_from": null
+  },
+  "label": {
+    "path": "apps/jarvis-daemon/src/agents/gemini.ts",
+    "line": 12,
+    "lines": [],
+    "cause_words": [
+      "plan",
+      "read-only",
+      "readonly",
+      "writ",
+      "auto_edit",
+      "auto-edit"
+    ]
+  },
+  "description": "Jarvis plan mode maps to Gemini auto_edit (writes allowed) instead of Gemini's read-only plan mode."
+}

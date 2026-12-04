@@ -2,27 +2,27 @@
   "name": "superskill",
   "displayName": "superskill",
   "version": "1.0.0",
-  "description": "One skill that runs a whole product team: a PM lead that writes PRDs, API contracts and work orders and directs frontend (with ui-taste), backend and marketing agents to industry standards, with TDD, review panels and verification gates.",
+  "description": "One skill that runs a whole product studio: a PM lead turns ideas into PRDs, API contracts and work orders, then directs frontend (with ui-taste), backend, marketing and review agents to industry standards, with TDD, code review and verification gates.",
   "author": {
-    "name": "Yiğit Gümüş",
+    "name": "Yigit Gumus",
     "url": "https://github.com/yigitoo"
   },
-  "homepage": "https://github.com/yigitoo/superskill",
-  "repository": "https://github.com/yigitoo/superskill",
+  "homepage": "https://github.com/yigitoo/claude-jarvis",
+  "repository": "https://github.com/yigitoo/claude-jarvis",
   "license": "MIT",
-  "keywords": ["product-management", "prd", "frontend", "backend", "marketing", "tdd", "code-review", "agents", "skills", "ui-design"],
-  "agents": [
-    "./agents/superskill-frontend.md",
-    "./agents/superskill-backend.md",
-    "./agents/superskill-marketing.md",
-    "./agents/superskill-reviewer.md"
-  ],
-  "userConfig": {
-    "destructive_guard": {
-      "type": "boolean",
-      "title": "Destructive-command guard",
-      "description": "Ask before Bash commands that can destroy work or data (rm -rf outside scratch, force-push, git reset --hard, DROP TABLE, terraform destroy, ...). Off by default.",
-      "default": false
-    }
-  }
+  "keywords": [
+    "skills",
+    "product-management",
+    "prd",
+    "work-orders",
+    "frontend",
+    "backend",
+    "api-design",
+    "marketing",
+    "launch",
+    "tdd",
+    "code-review",
+    "subagents",
+    "ui-taste"
+  ]
 }
