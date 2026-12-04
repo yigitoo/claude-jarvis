@@ -106,8 +106,10 @@ export function startHero(): void {
     speaking = true;
     for (let i = 0; i < 100; i++) frame(1 / 60);
     gsap.set([transcript, card], { autoAlpha: 1 });
-    gsap.set(block, { y: Math.min(0, card.offsetTop - 14 - (status.parentElement!.offsetTop + status.parentElement!.offsetHeight)) });
-    if (transcript.offsetTop + Number(gsap.getProperty(zone, "y")) < 0) gsap.set(transcript, { autoAlpha: 0 });
+    const line = status.parentElement!;
+    const y = Math.min(0, card.offsetTop - 14 - (line.offsetTop + line.offsetHeight));
+    gsap.set(block, { y });
+    if (transcript.offsetTop + y < 0) gsap.set(transcript, { autoAlpha: 0 });
     setStatus(labels.waiting);
   }
 
