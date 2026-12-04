@@ -12,7 +12,7 @@
   },
   "scripts": {
     "build": "npm run build --workspaces --if-present",
-    "test": "node --test hooks/guard.test.mjs hooks/contracts.test.mjs && npm run test --workspaces --if-present",
+    "test": "node --test hooks/guard.test.mjs hooks/contracts.test.mjs scripts/install-site.test.mjs && npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test:skills": "node tests/skill-triggering/run.mjs",
     "test:skills:selftest": "node tests/skill-triggering/run.mjs --self-test",

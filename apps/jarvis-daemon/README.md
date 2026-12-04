@@ -59,7 +59,7 @@ Both run as you, never as root, and both bind loopback only.
 | `jarvis action add\|list\|remove` | Manages computer actions: open-app, open-url, open-path, media, and stored tasks. |
 | `jarvis brain search\|get\|add\|backlinks` | Works with the Markdown memory in `~/.jarvis/brain`. |
 | `jarvis mcp` | Runs a stdio MCP server exposing `brain_search`, `brain_get`, `brain_put`, `brain_backlinks` and `show_artifact`. |
-| `jarvis speech status \| download [model] \| test <file.wav>` | Local speech-to-text: shows engine and model state, downloads pinned models (whisper, VAD, Parakeet), or transcribes a WAV file. See [Local voice](#local-voice). |
+| `jarvis speech status \| download [model] \| test <file.wav> \| say "text"` | Local speech: shows engine and model state (speech-to-text and speech out), downloads pinned models (whisper, VAD, Parakeet), transcribes a WAV file, or speaks text with Kokoro (`--voice`, `--speed`, `--lang`, `--out file.wav`). See [Local voice](#local-voice). |
 | `jarvis config get\|set <key> <value>` | Reads or sets `name`, `port`, `publicUrl`, `defaultAgent`, `autoApproveMedium`, `model`, `maxTurns` or `approvalTimeoutMs`. |
 | `jarvis status` / `jarvis doctor` | Shows daemon state, or a health check that also lists the agent adapters. |
 
@@ -178,6 +178,52 @@ Then set `"provider": "parakeet"` (and `"language": "en"` if you only dictate En
 | `POST /v1/speech/models/:id/download` | Starts a pinned download (202 with progress); poll the status route. |
 
 All three need a device token like every other route; the CLI uses the same handlers through the local admin API. When `whisper-server` or the model is missing, the routes answer `503` with what to install or download.
+
+### Speech out: Kokoro-82M on MLX (opt-in, Apple Silicon)
+
+By default (`speech.tts.provider: "browser"`) the app speaks with the browser's Web Speech API (`speechSynthesis`). With `"kokoro-mlx"` the daemon speaks with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache-2.0) through [mlx-audio](https://github.com/Blaizzy/mlx-audio) (MIT). It runs mlx-audio's OpenAI-compatible `mlx_audio.server` as a child on 127.0.0.1, the same way as whisper-server: started on the first request, stopped after `speech.tts.idleMinutes` idle, restarted with backoff, with CORS narrowed (`MLX_AUDIO_ALLOWED_ORIGINS`) so web pages cannot call it.
+
+**Kokoro has no Turkish.** Its voices cover American and British English, Spanish, French, Hindi, Italian, Brazilian Portuguese, Japanese and Mandarin ([VOICES.md](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md)). A request in any other language answers `422 tts_language_unsupported`, and `GET /v1/speech/tts/status` lists the languages, so the app speaks Turkish with `speechSynthesis`.
+
+```sh
+uv tool install --prerelease=allow "mlx-audio[server]" --with misaki    # or: pip install "mlx-audio[server]" misaki
+brew install espeak-ng      # only for es/fr/hi/it/pt
+mlx_audio.tts.generate --model mlx-community/Kokoro-82M-bf16 --text "Hello" --voice bm_george --lang_code b   # downloads ~330 MB once
+```
+
+Then set `"tts": { "provider": "kokoro-mlx" }` in the `speech` object of `config.json` and check `jarvis speech status` (the "Speech out" lines say what is missing: not macOS arm64, mlx-audio or one of its modules missing, model not in the Hugging Face cache). Try it with `jarvis speech say "Good evening, sir." [--voice bm_george] [--speed 1] [--lang en] [--out file.wav]`.
+
+- **Config (`speech.tts`):** `provider` (`browser` default, `kokoro-mlx`, `off`), `voice` (default `bm_george`, a British male voice; `bm_fable`, `bm_lewis`, `bm_daniel`, `am_michael`, `af_heart`, ...), `speed` (0.5 to 2), `model` (default `mlx-community/Kokoro-82M-bf16`; `-8bit`, `-6bit`, `-4bit` also exist), `binaryPath`, `python`, `idleMinutes`.
+- **Lookup:** `speech.tts.binaryPath` (the `mlx_audio.server` executable), then `speech.tts.python` (run as `python -m mlx_audio.server`), then `$JARVIS_MLX_AUDIO_SERVER`, then `PATH`, `~/.local/bin` (where `uv tool install` puts it) and the Homebrew prefixes.
+- **Voices and languages:** a request in a language the configured voice does not speak uses that language's own voice (French: `ff_siwis`). Plain `en` follows the voice (a `b*` voice speaks British English).
+- **Setup:** `checkKokoroTts(config)` and `enableKokoroTts(config, {voice, speed})` in `src/speech/tts/setup.ts` report readiness without changing config, and switch it on.
+
+| Route | What it does |
+| --- | --- |
+| `GET /v1/speech/tts/status` | `{provider, ready, engine, state, voice, speed, languages, voices, detail, hint}`. |
+| `POST /v1/speech/tts` | JSON `{text (<= 1000 chars), voice?, speed?, lang?}` -> `audio/wav`. `503 tts_unavailable` when the provider is not `kokoro-mlx` or Kokoro cannot run, `422 tts_language_unsupported`, `502 tts_failed`. |
+
+## Jarvis persona
+
+Every agent run gets the Jarvis persona appended to its system prompt (before the mode rules): a calm, precise, dry-witted assistant that answers in the user's language, addresses the user by `user.name` (or "sir", in English only, when no name is set), never claims an action it did not take, and sends risky actions through the approval flow. The text is [src/persona/jarvis.md](src/persona/jarvis.md), read on every task.
+
+- **Override:** put your own text in `~/.jarvis/persona.md` (the Jarvis home), or point `persona.path` in `config.json` at a file (it wins). `{{address}}` becomes the line about the user's name. `persona.enabled: false` turns it off.
+- **Voice mode:** the part after `<!-- voice -->` is added only to tasks created with `source: "voice"`: one to three spoken sentences, no markdown, no code or paths read aloud, numbers said naturally, an offer to put details on screen. A user file without the marker keeps the built-in voice rules.
+
+## Voice conversation
+
+There is no separate chat subsystem: the app drives a spoken turn with the existing routes.
+
+1. **Hold to talk**, record WAV, release.
+2. **Transcribe:** `POST /v1/speech/transcriptions?language=auto` -> `{text, language}`.
+3. **Ask:** `POST /v1/tasks` with `{workspaceId, prompt: text, mode: "ask", source: "voice"}` (and `continueTaskId` of the previous turn to keep the conversation). `ask` is read-only, so a question never changes anything. Create a `build` task only when the user asks for work (or confirms the offer Jarvis makes in ask mode); approvals still apply.
+4. **Stream:** `GET /v1/events` (SSE) until `task.updated` shows a terminal status; `task.text` events carry the prose as it comes.
+5. **Speak:** take `speakableText(task.result)` (protocol helper: the summary before the first heading, without markdown or code), split it with `splitSpeechSentences`, and speak sentence by sentence:
+   - if `ttsSupportsLanguage(await GET /v1/speech/tts/status, lang)`, `POST /v1/speech/tts` with `{text: sentence, lang}` for each sentence, starting the next request while the current WAV plays, and play the WAVs in order from a queue;
+   - otherwise (Turkish, provider `browser`, Kokoro not ready, or any request failing) speak the same sentences with `speechSynthesis` (`SpeechSynthesisUtterance` with `lang` set, e.g. `tr-TR`). Provider `off` means stay silent.
+   - Stop the queue (and `speechSynthesis.cancel()`) when the user starts talking again.
+
+Use the transcription's `language` (or the app's language) as `lang`, so Turkish questions get Turkish answers from the persona and the browser voice.
 
 ## Security model
 

@@ -93,3 +93,7 @@ jobs:
         run: npm run typecheck --if-present
       - name: Test
         run: npm test --if-present
+      - name: Site installer end to end (install.sh into a temp HOME, re-run, uninstall)
+        env:
+          JARVIS_INSTALL_E2E: "1"
+        run: node --test scripts/install-site.test.mjs
