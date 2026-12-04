@@ -65,8 +65,7 @@ export abstract class CliAgentAdapter implements AgentAdapter {
   }
 
   /** Non-Claude CLIs get Jarvis context and attachment paths inline in the prompt. */
-  protected composePrompt(input: AgentRunInput): string {
-    const images = materializeAttachments(input.cwd, input.taskId, input.attachments);
+  protected composePrompt(input: AgentRunInput, images: string): string {
     const context = input.systemAppend.trim() ? `<jarvis_context>\n${input.systemAppend.trim()}\n</jarvis_context>\n\n` : "";
     return `${context}${images}${input.prompt}`;
   }
@@ -77,7 +76,12 @@ export abstract class CliAgentAdapter implements AgentAdapter {
       yield { kind: "result", ok: false, text: "", error: `${this.name} CLI (\`${this.binary}\`) is not installed or not on PATH.` };
       return;
     }
-    yield* this.spawnAndStream(this.command(input, bin, this.composePrompt(input)), input);
+    const attachments = materializeAttachments(input.cwd, input.taskId, input.attachments);
+    try {
+      yield* this.spawnAndStream(this.command(input, bin, this.composePrompt(input, attachments.preamble)), input);
+    } finally {
+      attachments.cleanup();
+    }
   }
 
   /** Parse recorded JSONL output (used by tests and by spawnAndStream). */

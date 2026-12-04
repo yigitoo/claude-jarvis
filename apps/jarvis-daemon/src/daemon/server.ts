@@ -1,6 +1,7 @@
 import { rmSync } from "node:fs";
 import { serve, type ServerType } from "@hono/node-server";
 import { rotateAdminSecret } from "../admin/secret.js";
+import { ConfigStore } from "../config/config.js";
 import { pathsFor } from "../config/paths.js";
 import { LOOPBACK_HOST } from "../constants.js";
 import { createApp } from "../http/app.js";
@@ -33,27 +34,43 @@ export interface DaemonInfo {
   startedAt: string;
 }
 
-function listen(fetch: (req: Request) => Response | Promise<Response>, host: string, port: number): Promise<{ server: ServerType; port: number }> {
+type FetchHandler = Parameters<typeof serve>[0]["fetch"];
+
+function listen(fetch: FetchHandler, host: string, port: number): Promise<{ server: ServerType; port: number }> {
   return new Promise((resolve, reject) => {
     const server = serve({ fetch, hostname: host, port }, (info) => resolve({ server, port: info.port }));
     server.once("error", reject);
   });
 }
 
-/** Start the daemon: container + HTTP server bound to 127.0.0.1 (or LAN when explicitly asked). */
+const NOT_READY = (): Response => new Response("Jarvis is starting", { status: 503, headers: { "retry-after": "1" } });
+
+/**
+ * Start the daemon: claim the port first, then rotate the admin secret and build the container.
+ * Binding first means a second `jarvis start` fails with EADDRINUSE before it can recover or
+ * start tasks, or rotate the secret, under a daemon that is still running.
+ */
 export async function startDaemon(o: StartOptions): Promise<RunningDaemon> {
   const log = o.log ?? ((l: string) => console.log(l));
-  const container = createContainer({ ...o, adminSecret: rotateAdminSecret(pathsFor(o.home).adminSecret) });
-  const cfg = container.config.get();
   const host = o.lan ? LAN_HOST : LOOPBACK_HOST;
-  const port = o.port ?? cfg.port;
+  // The real app is swapped in once the container exists; forward every argument (Hono's node
+  // server passes the incoming socket as env, which the admin loopback check reads).
+  let handle: FetchHandler = NOT_READY;
+  const { server, port: bound } = await listen((req, ...rest) => handle(req, ...rest), host, o.port ?? new ConfigStore(o.home).get().port);
+  let container: ReturnType<typeof createContainer>;
+  try {
+    container = createContainer({ ...o, adminSecret: rotateAdminSecret(pathsFor(o.home).adminSecret) });
+  } catch (err) {
+    await new Promise<void>((r) => server.close(() => r()));
+    throw err;
+  }
   let tailscaleUrl: string | null = null;
   void detectTailscaleUrl().then((u) => (tailscaleUrl = u));
   const app = createApp(container.deps, {
     port: () => bound,
     publicUrl: () => container.config.get().publicUrl ?? tailscaleUrl ?? loopbackUrl(bound),
   });
-  const { server, port: bound } = await listen(app.fetch, host, port);
+  handle = app.fetch;
   const info: DaemonInfo = { pid: process.pid, host, port: bound, startedAt: nowIso() };
   writeJson(container.config.paths.daemonInfo, info);
   log(`Jarvis daemon listening on http://${host === LAN_HOST ? "<all interfaces>" : host}:${bound}`);
