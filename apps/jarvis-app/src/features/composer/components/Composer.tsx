@@ -8,6 +8,7 @@ import { useVoiceHost } from "../../voice/voiceHost";
 import { stopVoice, voiceMode } from "../../voice/voiceMode";
 import { VoiceStage } from "../../voice/pill/VoiceStage";
 import { useComposer, type ComposerSubmit } from "../hooks/useComposer";
+import { useInlineDictation } from "../hooks/useInlineDictation";
 import { usePushToTalk } from "../hooks/usePushToTalk";
 import { sendOnEnter, useAutoGrow, useComposerAutoFocus } from "../hooks/useTextareaBehavior";
 import { AttachMenu } from "./AttachMenu";
@@ -78,7 +79,7 @@ export function Composer({ label, placeholder, onSubmit, disabled, disabledReaso
 
   // Inline dictation keeps the field; everything else spoken (talk, wake word, a voice task
   // running or a reply being read) puts the pill on stage here.
-  const dictatingInline = ptt.listening && !talking;
+  const dictatingInline = useInlineDictation(ptt.busy, talking, voice.phase);
   if (voice.phase !== "off" && !dictatingInline && !hasNativeVoicePill()) {
     const transcript = (voice.phase === "listening" || voice.phase === "transcribing") && talking ? [c.text, ptt.dictation.interim].filter(Boolean).join(" ") : undefined;
     return <VoiceStage mode={voice.phase} transcript={transcript} message={voice.message} onStop={stopVoice} />;
@@ -127,7 +128,7 @@ export function Composer({ label, placeholder, onSubmit, disabled, disabledReaso
           />
         </div>
       </div>
-      <ComposerStatus id={hintId} listening={dictatingInline} message={ptt.message} error={c.error} />
+      <ComposerStatus id={hintId} listening={dictatingInline && ptt.listening} transcribing={dictatingInline && ptt.dictation.state === "transcribing"} message={ptt.message} error={c.error} />
     </div>
   );
 }
