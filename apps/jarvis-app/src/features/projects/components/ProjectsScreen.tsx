@@ -37,7 +37,7 @@ export function ProjectsScreen() {
   const group = (title: string, items: Workspace[]) =>
     items.length ? (
       <section aria-label={title}>
-        <SectionHeader className="px-3">{title}</SectionHeader>
+        <SectionHeader className="px-3" count={items.length}>{title}</SectionHeader>
         <ul>
           {items.map((w) => (
             <li key={w.id}>

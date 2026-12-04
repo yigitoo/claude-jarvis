@@ -51,7 +51,7 @@ export function CommandPalette() {
           if (rows.length === 0) return null;
           return (
             <section key={group} aria-label={group}>
-              <SectionHeader className="px-3">{group}</SectionHeader>
+              <SectionHeader className="px-3" count={rows.length}>{group}</SectionHeader>
               <ul>
                 {rows.map((item) => (
                   <li key={item.id}>

@@ -21,7 +21,7 @@ export function ArtifactList({ artifacts, selectedId, onOpen }: { artifacts: Art
   const group = (title: string, list: Artifact[]) =>
     list.length ? (
       <section aria-label={title}>
-        <SectionHeader>{title}</SectionHeader>
+        <SectionHeader count={list.length}>{title}</SectionHeader>
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
           {list.map((a) => (
             <li key={a.id}>

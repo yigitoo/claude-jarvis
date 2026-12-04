@@ -15,7 +15,7 @@ export function TaskList({ workspaceId, onNavigate }: { workspaceId: string | nu
 
   return (
     <section aria-labelledby="recent-heading" className="flex flex-col">
-      <SectionHeader id="recent-heading" className="px-3">
+      <SectionHeader id="recent-heading" className="px-3" count={tasks.isSuccess ? items.length : undefined}>
         Recents
       </SectionHeader>
       {tasks.isError ? (
