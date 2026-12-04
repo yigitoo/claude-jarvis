@@ -66,6 +66,14 @@
 
   if (tabs.length) {
     tablist.hidden = false;
+    // Without JS the panels are plain sections; the tab roles only exist when tabs work.
+    tabs.forEach(function (tab) {
+      var panel = doc.getElementById(tab.getAttribute("aria-controls"));
+      if (!panel) return;
+      panel.setAttribute("role", "tabpanel");
+      panel.setAttribute("aria-labelledby", tab.id);
+      panel.tabIndex = 0;
+    });
     tabs.forEach(function (tab, i) {
       tab.addEventListener("click", function () { select(idOf(tab), false); });
       tab.addEventListener("keydown", function (e) {
@@ -81,8 +89,12 @@
       });
     });
 
-    var fromHash = (location.hash.match(/^#install-(macos|linux|windows|phone)$/) || [])[1];
-    select(fromHash || defaultTab, false);
+    var hashTab = function () { return (location.hash.match(/^#install-(macos|linux|windows|phone)$/) || [])[1]; };
+    select(hashTab() || defaultTab, false);
+    window.addEventListener("hashchange", function () {
+      var t = hashTab();
+      if (t) select(t, false);
+    });
 
     // In-page links such as "follow the Linux steps" switch tabs.
     doc.addEventListener("click", function (e) {
@@ -97,7 +109,7 @@
     if (detected && os) {
       detected.textContent = isPhone
         ? "You are on " + OS_LABEL[os] + ". Jarvis itself runs on a computer, so start there; the Phone tab covers your side."
-        : "Showing " + OS_LABEL[os] + ", detected from your browser. Pick another tab if that is wrong.";
+        : "Your browser says " + OS_LABEL[os] + ". Pick another tab if that is wrong.";
       detected.hidden = false;
     }
   }

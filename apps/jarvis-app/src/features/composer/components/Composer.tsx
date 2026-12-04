@@ -1,18 +1,23 @@
-import { useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { cx } from "../../../shared/lib/cx";
+import { hasNativeVoicePill } from "../../../shared/lib/desktopShell";
 import { speechLang, useSettings } from "../../settings/store";
 import { useVoiceCommandRouter } from "../../actions/hooks/useVoiceCommandRouter";
 import { attachmentsStore, clearAttachments } from "../../vision/attachmentsStore";
+import { useVoiceHost } from "../../voice/voiceHost";
+import { stopVoice, voiceMode } from "../../voice/voiceMode";
+import { VoiceStage } from "../../voice/pill/VoiceStage";
 import { useComposer, type ComposerSubmit } from "../hooks/useComposer";
 import { usePushToTalk } from "../hooks/usePushToTalk";
 import { sendOnEnter, useAutoGrow, useComposerAutoFocus } from "../hooks/useTextareaBehavior";
+import { AttachMenu } from "./AttachMenu";
 import { AttachmentTray } from "./AttachmentTray";
 import { ComposerStatus } from "./ComposerStatus";
 import { ComposerTextarea } from "./ComposerTextarea";
 import { MicButton } from "./MicButton";
-import { SendButton } from "./SendButton";
+import { VoiceSendButton } from "./VoiceSendButton";
 
-const MAX_HEIGHT = { full: 280, compact: 160 } as const;
+const MAX_HEIGHT = 200;
 
 export interface ComposerProps {
   label: string;
@@ -21,25 +26,33 @@ export interface ComposerProps {
   disabled?: boolean;
   disabledReason?: string;
   draftKey?: string;
-  toolbar?: ReactNode;
-  compact?: boolean;
   autoFocus?: boolean;
-  /** Include pending camera snapshots with the message. */
+  /** Include pending camera snapshots with the message (and offer the camera in "+"). */
   withAttachments?: boolean;
+  /** Open the command palette: from "+", or "/" typed into an empty field. */
+  onCommand?: () => void;
 }
 
-/** Text + push-to-talk composer. Enter sends on desktop; Cmd/Ctrl+Enter everywhere. */
-export function Composer({ label, placeholder, onSubmit, disabled, disabledReason, draftKey, toolbar, compact, autoFocus, withAttachments }: ComposerProps) {
+/**
+ * One rounded field: "+" | text | mic (dictation) | talk-or-send. "Talk to Jarvis" starts full
+ * voice mode: the composer condenses into the dot-matrix pill with the transcript above it,
+ * and finishing (tapping the pill) sends what was said. Enter sends on desktop.
+ */
+export function Composer({ label, placeholder, onSubmit, disabled, disabledReason, draftKey, autoFocus, withAttachments, onCommand }: ComposerProps) {
   const settings = useSettings();
   const routeVoice = useVoiceCommandRouter();
   const c = useComposer({ submit: onSubmit, draftKey, routeVoice });
   const ptt = usePushToTalk(speechLang(settings), c.addSpoken);
+  const voice = voiceMode.use();
+  const [talking, setTalking] = useState(false);
+  const wasListening = useRef(false);
   const taRef = useRef<HTMLTextAreaElement>(null);
   const inputId = useId();
   const hintId = useId();
-  const canSend = c.text.trim().length > 0 && !c.pending && !disabled;
-
-  useAutoGrow(taRef, c.text, compact ? MAX_HEIGHT.compact : MAX_HEIGHT.full);
+  const hasText = c.text.trim().length > 0;
+  const canSend = hasText && !c.pending && !disabled;
+  useVoiceHost();
+  useAutoGrow(taRef, c.text, MAX_HEIGHT);
   useComposerAutoFocus(taRef, autoFocus ?? false);
 
   async function send() {
@@ -50,34 +63,68 @@ export function Composer({ label, placeholder, onSubmit, disabled, disabledReaso
     if (sent && attachments.length) clearAttachments();
   }
 
+  // Full voice mode: when listening ends (the pill was tapped), send what was said.
+  // A refused or failed mic ends it without sending.
+  const micFailed = ptt.dictation.state === "denied" || ptt.dictation.state === "error";
+  useEffect(() => {
+    if (talking && (micFailed || (wasListening.current && !ptt.listening))) {
+      setTalking(false);
+      if (!micFailed) void send();
+    }
+    wasListening.current = ptt.listening;
+  });
+
+  // Inline dictation keeps the field; everything else spoken (talk, wake word, a voice task
+  // running or a reply being read) puts the pill on stage here.
+  const dictatingInline = ptt.listening && !talking;
+  if (voice.phase !== "off" && !dictatingInline && !hasNativeVoicePill()) {
+    const transcript = voice.phase === "listening" && talking ? [c.text, ptt.dictation.interim].filter(Boolean).join(" ") : undefined;
+    return <VoiceStage mode={voice.phase} transcript={transcript} onStop={stopVoice} />;
+  }
+
   return (
-    <div className="flex flex-col gap-2">
-      <div className={cx("rounded-lg border bg-surface transition-colors", ptt.listening ? "border-signal" : "border-line-strong focus-within:border-fg/40", disabled && "opacity-70")}>
+    <div className="flex flex-col gap-1.5">
+      <div className={cx("rounded-[28px] bg-surface p-1.5 shadow-float pointer-fine:rounded-[24px]", disabled && "opacity-70")}>
         {withAttachments ? <AttachmentTray /> : null}
-        <ComposerTextarea
-          ref={taRef}
-          id={inputId}
-          label={label}
-          value={c.text}
-          onChange={c.edit}
-          onKeyDown={(e) => sendOnEnter(e, () => void send())}
-          placeholder={disabled && disabledReason ? disabledReason : placeholder}
-          disabled={disabled}
-          compact={compact}
-          describedBy={hintId}
-        />
-        {ptt.listening && ptt.dictation.interim ? (
-          <p className="px-3.5 pb-1 text-base text-muted italic" aria-hidden="true">
+        {dictatingInline && ptt.dictation.interim ? (
+          <p className="px-3 pt-2 text-base text-muted" aria-hidden="true">
             {ptt.dictation.interim}
           </p>
         ) : null}
-        <div className="flex items-center gap-1.5 px-1.5 pb-1.5">
-          <div className="flex min-w-0 flex-1 items-center gap-1.5">{toolbar}</div>
+        <div className="flex items-end gap-1">
+          <AttachMenu photo={withAttachments ?? false} onCommand={onCommand} />
+          <ComposerTextarea
+            ref={taRef}
+            id={inputId}
+            label={label}
+            value={c.text}
+            onChange={c.edit}
+            onKeyDown={(e) => {
+              if (e.key === "/" && !c.text && onCommand) {
+                e.preventDefault();
+                return onCommand();
+              }
+              sendOnEnter(e, () => void send());
+            }}
+            placeholder={disabled && disabledReason ? disabledReason : placeholder}
+            disabled={disabled}
+            describedBy={hintId}
+          />
           <MicButton ptt={ptt} disabled={disabled} />
-          <SendButton onSend={() => void send()} disabled={!canSend} pending={c.pending} />
+          <VoiceSendButton
+            hasText={hasText}
+            canSend={canSend}
+            pending={c.pending}
+            disabled={disabled}
+            onSend={() => void send()}
+            onTalk={() => {
+              if (ptt.dictation.state !== "unsupported") setTalking(true);
+              ptt.begin();
+            }}
+          />
         </div>
       </div>
-      <ComposerStatus id={hintId} listening={ptt.listening} message={ptt.message} error={c.error} />
+      <ComposerStatus id={hintId} listening={dictatingInline} message={ptt.message} error={c.error} />
     </div>
   );
 }

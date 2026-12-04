@@ -14,7 +14,7 @@ export function ApprovalInput({ input }: { input: Approval["input"] }) {
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((v) => !v)}
-        className="mt-1 -ml-1 inline-flex min-h-9 items-center gap-1 rounded-sm px-1 text-sm text-muted hover:text-fg"
+        className="mt-1 -ml-1 inline-flex min-h-9 items-center gap-1 rounded-sm px-1 text-xs text-muted hover:text-fg"
       >
         <ChevronRight className={cx("size-3.5 transition-transform duration-150", open && "rotate-90")} aria-hidden="true" />
         Input
@@ -22,7 +22,7 @@ export function ApprovalInput({ input }: { input: Approval["input"] }) {
       <pre
         id={id}
         hidden={!open}
-        className="mt-1 max-h-56 overflow-auto rounded-md border border-line bg-surface-2 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap"
+        className="mt-1 max-h-56 overflow-auto rounded-md bg-surface-2 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap"
       >
         {JSON.stringify(input, null, 2)}
       </pre>

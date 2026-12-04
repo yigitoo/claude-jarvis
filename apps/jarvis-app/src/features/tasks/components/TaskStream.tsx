@@ -8,12 +8,12 @@ import { buildLog } from "../taskLog";
 import { isActive, statusLabel } from "../labels";
 import { CancelTaskButton } from "./CancelTaskButton";
 import { FollowUpComposer } from "./FollowUpComposer";
-import { PromptCard } from "./PromptCard";
-import { StatusPill } from "./StatusPill";
+import { PromptBubble } from "./PromptBubble";
+import { StatusGlyph } from "./StatusGlyph";
 import { TaskOutcome } from "./TaskOutcome";
 import { Transcript } from "./Transcript";
 
-/** Header, live transcript, pending approvals for this task, outcome, follow-up. */
+/** The thread: your request, Jarvis's stream, what needs you, the outcome, then follow-up. */
 export function TaskStream({ detail }: { detail: TaskDetail }) {
   const { task, events } = detail;
   const running = isActive(task.status);
@@ -28,21 +28,20 @@ export function TaskStream({ detail }: { detail: TaskDetail }) {
     <div className="flex h-full min-h-0 flex-col">
       <ScreenHeader
         title={task.title}
-        actions={
-          <>
-            <span className="hidden sm:inline-flex">
-              <StatusPill status={task.status} />
-            </span>
-            {running ? <CancelTaskButton taskId={task.id} /> : null}
-          </>
+        subtitle={statusLabel[task.status]}
+        icon={
+          <span className="hidden size-8 shrink-0 items-center justify-center rounded-md bg-surface-2 sm:inline-flex">
+            <StatusGlyph status={task.status} />
+          </span>
         }
+        actions={running ? <CancelTaskButton taskId={task.id} /> : null}
       />
       <p className="sr-only" role="status">
         Status: {statusLabel[task.status]}
       </p>
       <div ref={ref} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-[72ch] flex-col gap-6 px-4 py-5 wide:px-6">
-          <PromptCard task={task} />
+        <div className="mx-auto flex w-full max-w-[68ch] flex-col gap-6 px-5 pt-4 pb-8 wide:px-8">
+          <PromptBubble task={task} />
           <Transcript events={events} running={running} />
           {approvals.map((a) => (
             <ApprovalCard key={a.id} approval={a} />

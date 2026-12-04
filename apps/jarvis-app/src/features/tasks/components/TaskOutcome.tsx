@@ -17,14 +17,14 @@ export function TaskOutcome({ task, streamedText }: { task: Task; streamedText: 
       {task.status === "failed" ? <Notice tone="danger" title="This task failed">{task.error ?? "No details were reported."}</Notice> : null}
       {task.status === "cancelled" ? <p className="text-sm text-muted">Stopped. Anything already done on disk stays done.</p> : null}
       {showResult && task.result ? (
-        <section aria-label="Result" className="rounded-lg border border-line bg-surface p-4">
+        <section aria-label="Result">
           <Markdown source={task.result} />
         </section>
       ) : null}
       {task.usage ? <UsageFooter usage={task.usage} /> : null}
       {task.result && "speechSynthesis" in window ? (
         <div>
-          <Button size="sm" variant="ghost" className="-ml-2 text-muted" onClick={() => speak(markdownToSpeech(task.result ?? ""), speechLang(settings))}>
+          <Button size="sm" variant="ghost" className="-ml-3 text-muted" onClick={() => speak(markdownToSpeech(task.result ?? ""), speechLang(settings))}>
             <Volume2 className="size-4" strokeWidth={1.75} aria-hidden="true" />
             Read aloud
           </Button>

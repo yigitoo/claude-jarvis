@@ -11,32 +11,29 @@ import { RiskTag } from "./RiskTag";
 
 const URGENT_MS = 60_000;
 
-/** One approval: risk, tool, what it wants to do, and the three answers. */
+/** One approval: the most prominent card on screen. Risk, what it wants to run, the answers. */
 export function ApprovalCard({ approval, taskTitle, onNavigate }: { approval: Approval; taskTitle?: string; onNavigate?: () => void }) {
   const now = useNow();
   const resolve = useResolveApproval(approval.id);
   const left = Date.parse(approval.expiresAt) - now;
 
   return (
-    <article
-      aria-label={`${approval.tool}: ${approval.summary}`}
-      className={cx("rounded-lg border bg-surface p-4", approval.risk === "high" ? "border-danger/50" : "border-line")}
-    >
-      <div className="flex items-center gap-2">
+    <article aria-label={`${approval.tool}: ${approval.summary}`} className="rounded-lg bg-surface p-4 shadow-card pointer-fine:p-5">
+      <div className="flex items-center gap-3">
         <RiskTag risk={approval.risk} />
-        <span className="font-mono text-xs text-muted">{approval.tool}</span>
+        <span className="font-mono text-xs text-subtle">{approval.tool}</span>
         <span
-          className={cx("ml-auto font-mono text-xs tabular-nums", left < URGENT_MS ? "text-danger-text" : "text-muted")}
+          className={cx("ml-auto font-mono text-xs tabular-nums", left < URGENT_MS ? "text-danger-text" : "text-subtle")}
           aria-label={`Expires in ${countdown(left)}`}
         >
           {countdown(left)}
         </span>
       </div>
 
-      <p className="mt-2.5 text-base font-medium break-words">{approval.summary}</p>
+      <p className="mt-3 text-lg font-semibold break-words">{approval.summary}</p>
       {approval.reason ? <p className="mt-1 text-sm text-muted">{approval.reason}</p> : null}
       {taskTitle ? (
-        <Link href={`/t/${approval.taskId}`} onClick={onNavigate} className="mt-2 inline-flex min-h-8 items-center gap-1 text-sm text-muted hover:text-fg">
+        <Link href={`/t/${approval.taskId}`} onClick={onNavigate} className="mt-1.5 inline-flex min-h-8 max-w-full items-center gap-1 text-xs text-muted hover:text-fg">
           <span className="truncate">in {taskTitle}</span>
           <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />
         </Link>

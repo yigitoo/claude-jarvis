@@ -4,6 +4,7 @@ import { cx } from "../../../shared/lib/cx";
 
 type PushToTalk = ReturnType<typeof usePushToTalk>;
 
+/** Dictation into the field: tap to toggle, hold to talk. Lit with the signal while listening. */
 export function MicButton({ ptt, disabled }: { ptt: PushToTalk; disabled?: boolean }) {
   const { listening, dictation, handlers } = ptt;
   return (
@@ -16,16 +17,15 @@ export function MicButton({ ptt, disabled }: { ptt: PushToTalk; disabled?: boole
       aria-label={listening ? "Stop dictation" : "Dictate"}
       title={listening ? "Stop dictation" : "Dictate: tap, or hold to talk"}
       className={cx(
-        "pressable relative inline-flex size-11 shrink-0 items-center justify-center rounded-md pointer-fine:size-8",
-        listening ? "bg-signal text-signal-fg" : "text-muted hover:bg-surface-2 hover:text-fg",
+        "pressable inline-flex size-11 shrink-0 items-center justify-center rounded-full disabled:opacity-40 pointer-fine:size-9",
+        listening ? "bg-signal-soft text-signal" : "text-muted hover:bg-surface-2 hover:text-fg",
         dictation.state === "unsupported" && "opacity-50",
       )}
     >
-      {listening ? <span aria-hidden="true" className="absolute inset-0 rounded-md ring-2 ring-signal/40 motion-safe:animate-pulse" /> : null}
       {dictation.state === "denied" ? (
-        <MicOff className="size-5 pointer-fine:size-4" strokeWidth={1.75} aria-hidden="true" />
+        <MicOff className="size-5 pointer-fine:size-4.5" strokeWidth={1.75} aria-hidden="true" />
       ) : (
-        <Mic className="size-5 pointer-fine:size-4" strokeWidth={1.75} aria-hidden="true" />
+        <Mic className="size-5 pointer-fine:size-4.5" strokeWidth={1.75} aria-hidden="true" />
       )}
     </button>
   );

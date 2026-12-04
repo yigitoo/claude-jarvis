@@ -20,6 +20,13 @@ export function usePushToTalk(lang: string, onPhrase: (t: string) => void) {
     else dictation.start();
   };
 
+  /** Start listening (no toggle): the composer's "talk to Jarvis" button. */
+  const begin = () => {
+    if (dictation.state === "unsupported") return setNote(UNSUPPORTED_NOTE);
+    setNote(null);
+    if (!listening) dictation.start();
+  };
+
   const release = () => {
     if (listening && performance.now() - pressedAt.current > HOLD_THRESHOLD_MS) dictation.stop();
   };
@@ -37,5 +44,5 @@ export function usePushToTalk(lang: string, onPhrase: (t: string) => void) {
     },
   };
 
-  return { dictation, listening, message: note ?? dictation.error, handlers, stop: dictation.stop };
+  return { dictation, listening, message: note ?? dictation.error, handlers, begin, stop: dictation.stop };
 }

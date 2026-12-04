@@ -6,9 +6,9 @@ import { Skeleton } from "../../../shared/ui/Skeleton";
 import { Notice } from "../../../shared/ui/Notice";
 import { useActions } from "../hooks/useActions";
 import { useTriggerAction } from "../hooks/useTriggerAction";
-import { ActionTile } from "./ActionTile";
+import { ActionRow } from "./ActionRow";
 
-const SKELETON_TILES = 6;
+const SKELETON_ROWS = 5;
 
 export function ActionsScreen() {
   const actions = useActions();
@@ -17,35 +17,30 @@ export function ActionsScreen() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <ScreenHeader
-        title="Actions" backHref={null}
+        title="Actions"
         actions={
-          <Link href="/gestures" className="pressable inline-flex h-9 items-center gap-1.5 rounded-md border border-line-strong px-3 text-sm font-medium hover:bg-surface-2">
-            <Hand className="size-4" strokeWidth={1.75} aria-hidden="true" />
-            Gestures
+          <Link href="/gestures" aria-label="Gestures" className="pressable inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-sm text-muted hover:bg-surface-2 hover:text-fg pointer-fine:h-8">
+            <Hand className="size-4.5" strokeWidth={1.75} aria-hidden="true" />
+            <span className="hidden sm:inline">Gestures</span>
           </Link>
         }
       />
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-3xl px-4 py-4 wide:px-6">
-          <p className="max-w-prose text-sm text-muted">
-            Things your computer can do in one step. They're defined on the computer (<code className="font-mono">jarvis action add</code>); here you can run them by
-            tapping, by saying their phrase, or with a gesture.
+        <div className="mx-auto w-full max-w-2xl px-3 py-3 wide:px-6">
+          <p className="max-w-prose px-3 pb-3 text-sm text-muted">
+            One-step things your computer can do, defined there with <code className="font-mono text-xs">jarvis action add</code>. Tap one, say its phrase, or bind a gesture.
           </p>
-          {actions.isError ? (
-            <div className="mt-4">
-              <Notice tone="danger" title="Couldn't load actions">{actions.error.message}</Notice>
-            </div>
-          ) : null}
-          <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {actions.isError ? <Notice tone="danger" title="Couldn't load actions">{actions.error.message}</Notice> : null}
+          <ul className="flex flex-col">
             {actions.isPending
-              ? Array.from({ length: SKELETON_TILES }, (_, i) => (
-                  <li key={i}>
-                    <Skeleton className="h-20 rounded-lg" />
+              ? Array.from({ length: SKELETON_ROWS }, (_, i) => (
+                  <li key={i} className="px-3 py-2">
+                    <Skeleton className="h-10" />
                   </li>
                 ))
               : actions.data?.map((a) => (
                   <li key={a.id}>
-                    <ActionTile action={a} busy={run.isPending && run.variables?.action.id === a.id} onRun={() => trigger(a, "tap")} />
+                    <ActionRow action={a} detail busy={run.isPending && run.variables?.action.id === a.id} onRun={() => trigger(a, "tap")} />
                   </li>
                 ))}
           </ul>

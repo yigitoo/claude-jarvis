@@ -1,5 +1,4 @@
 import type { KeyboardEvent, Ref } from "react";
-import { cx } from "../../../shared/lib/cx";
 
 export interface ComposerTextareaProps {
   ref: Ref<HTMLTextAreaElement>;
@@ -10,11 +9,10 @@ export interface ComposerTextareaProps {
   onKeyDown: (e: KeyboardEvent<HTMLTextAreaElement>) => void;
   placeholder: string;
   disabled?: boolean;
-  compact?: boolean;
   describedBy: string;
 }
 
-export function ComposerTextarea({ ref, id, label, value, onChange, onKeyDown, placeholder, disabled, compact, describedBy }: ComposerTextareaProps) {
+export function ComposerTextarea({ ref, id, label, value, onChange, onKeyDown, placeholder, disabled, describedBy }: ComposerTextareaProps) {
   return (
     <>
       <label htmlFor={id} className="sr-only">
@@ -28,13 +26,10 @@ export function ComposerTextarea({ ref, id, label, value, onChange, onKeyDown, p
         onKeyDown={onKeyDown}
         placeholder={placeholder}
         disabled={disabled}
-        rows={compact ? 1 : 3}
+        rows={1}
         enterKeyHint="send"
         aria-describedby={describedBy}
-        className={cx(
-          "block w-full resize-none bg-transparent px-3.5 text-base outline-none placeholder:text-subtle disabled:cursor-not-allowed",
-          compact ? "min-h-11 py-2.5" : "min-h-24 pt-3 pb-1",
-        )}
+        className="block min-h-11 w-full min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-base outline-none placeholder:text-subtle disabled:cursor-not-allowed pointer-fine:min-h-9 pointer-fine:py-1.5"
       />
     </>
   );

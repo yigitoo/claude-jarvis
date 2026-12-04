@@ -2,12 +2,12 @@ import type { TaskStatus } from "@superskill/protocol";
 import { cx } from "../../../shared/lib/cx";
 import { Loader } from "../../../shared/ui/Loader";
 
-/** 16px status glyph. Shape carries the meaning; color only reinforces it. */
+/** 16px status glyph. Shape carries the meaning; colour only for live (signal) and failure. */
 export function StatusGlyph({ status, className }: { status: TaskStatus; className?: string }) {
   const c = cx("size-4 shrink-0", className);
   switch (status) {
     case "running":
-      return <Loader className={cx(c, "text-signal-text")} />;
+      return <Loader className={cx(c, "text-signal")} />;
     case "queued":
       return (
         <svg viewBox="0 0 16 16" className={cx(c, "text-subtle")} aria-hidden="true">
@@ -24,14 +24,14 @@ export function StatusGlyph({ status, className }: { status: TaskStatus; classNa
       );
     case "succeeded":
       return (
-        <svg viewBox="0 0 16 16" className={cx(c, "text-muted")} aria-hidden="true">
+        <svg viewBox="0 0 16 16" className={cx(c, "text-subtle")} aria-hidden="true">
           <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
           <path d="M5.4 8.2l1.8 1.8 3.4-3.6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       );
     case "failed":
       return (
-        <svg viewBox="0 0 16 16" className={cx(c, "text-danger-text")} aria-hidden="true">
+        <svg viewBox="0 0 16 16" className={cx(c, "text-danger")} aria-hidden="true">
           <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
           <path d="M6 6l4 4M10 6l-4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
         </svg>
