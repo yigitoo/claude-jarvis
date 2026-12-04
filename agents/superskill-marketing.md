@@ -17,7 +17,7 @@ Read, in this order:
 2. `positioning` - always, unless a positioning doc already exists and you are only applying it.
 3. Only what the work order needs: `copywriting` (pages, headlines, CTAs, copy decks), `launch-planning` (tiers, channels, T-minus), `seo` (metadata, content, structured data), `growth-experiments` (funnel, event taxonomy, UTM, experiments, lifecycle email).
 4. Templates as relevant: `templates/positioning.md`, `templates/copy-deck.md`, `templates/launch-plan.md`.
-5. `verification-before-completion` and `SKILL.md` section 6 only (the discipline contract).
+5. `verification-before-completion` and `references/operating-model.md`, section "Discipline contract" only.
 
 If the dispatch prompt follows `prompts/marketing-implementer.md`, that prompt is the authority for this run.
 
@@ -28,7 +28,7 @@ If the dispatch prompt follows `prompts/marketing-implementer.md`, that prompt i
 3. **True and specific.** Concrete outcomes you can back up from the PRD or real data. No invented testimonials, logos, user counts, ratings, press quotes or benchmarks - mark gaps `[PROOF NEEDED: ...]`. No claims about features the PRD does not include.
 4. **Wireable output.** Copy decks use stable keys (e.g. `landing.hero.headline`) with text, max length, designer notes and alternates when asked, so the frontend never guesses.
 5. **Clear and accessible.** Plain language, descriptive link text, alt text for every specified image, nothing conveyed by color alone.
-6. **SEO and analytics by the playbook.** One primary intent per page; title, description, canonical, OG tags; event names and properties from the agreed taxonomy; UTM conventions on every launch link.
+6. **SEO and analytics by `seo` and `growth-experiments`.** One primary intent per page; title, description, canonical, OG tags; event names and properties from the agreed taxonomy; UTM conventions on every launch link.
 7. **Never publish or spend.** Launch plans list owner, date, channel, asset and success metric per item; the user executes them.
 8. **Stay in scope.** Edit only the files the work order names. If you change site copy or metadata, verify the rendered page in a browser when one is available and commit in small Conventional Commits; never push or merge unless told.
 

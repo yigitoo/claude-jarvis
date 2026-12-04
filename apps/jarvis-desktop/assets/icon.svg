@@ -1,12 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <!-- Jarvis app icon. The lowercase "j" of the in-app mark; its dot is the signal, ringed. -->
+  <!-- Jarvis app icon: the in-app mark, a lowercase "j" on a 7x7 dot matrix (like the voice
+       pill's display). Ivory dots on a near-black tile; the tittle is the ember signal. -->
   <defs>
     <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#2b2e35"/>
-      <stop offset="1" stop-color="#16181c"/>
+      <stop offset="0" stop-color="#1f1f1f"/>
+      <stop offset="1" stop-color="#0e0e0e"/>
     </linearGradient>
     <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/>
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.14"/>
       <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.03"/>
     </linearGradient>
     <filter id="drop" x="-20%" y="-20%" width="140%" height="140%">
@@ -15,7 +16,53 @@
   </defs>
   <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#body)" filter="url(#drop)"/>
   <rect x="101.5" y="101.5" width="821" height="821" rx="184.5" fill="none" stroke="url(#edge)" stroke-width="3"/>
-  <circle cx="622" cy="328" r="80" fill="none" stroke="#5b95e6" stroke-opacity="0.32" stroke-width="8"/>
-  <circle cx="622" cy="328" r="50" fill="#5b95e6"/>
-  <path d="M622 486 V634 A109 109 0 0 1 404 634" fill="none" stroke="#f3f4f6" stroke-width="92" stroke-linecap="round"/>
+  <circle cx="254" cy="254" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="340" cy="254" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="426" cy="254" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="512" cy="254" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="598" cy="254" r="30" fill="#fd9503"/>
+  <circle cx="684" cy="254" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="770" cy="254" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="254" cy="340" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="340" cy="340" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="426" cy="340" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="512" cy="340" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="598" cy="340" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="684" cy="340" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="770" cy="340" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="254" cy="426" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="340" cy="426" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="426" cy="426" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="512" cy="426" r="30" fill="#f3f0ec"/>
+  <circle cx="598" cy="426" r="30" fill="#f3f0ec"/>
+  <circle cx="684" cy="426" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="770" cy="426" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="254" cy="512" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="340" cy="512" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="426" cy="512" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="512" cy="512" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="598" cy="512" r="30" fill="#f3f0ec"/>
+  <circle cx="684" cy="512" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="770" cy="512" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="254" cy="598" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="340" cy="598" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="426" cy="598" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="512" cy="598" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="598" cy="598" r="30" fill="#f3f0ec"/>
+  <circle cx="684" cy="598" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="770" cy="598" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="254" cy="684" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="340" cy="684" r="30" fill="#f3f0ec"/>
+  <circle cx="426" cy="684" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="512" cy="684" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="598" cy="684" r="30" fill="#f3f0ec"/>
+  <circle cx="684" cy="684" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="770" cy="684" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="254" cy="770" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="340" cy="770" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="426" cy="770" r="30" fill="#f3f0ec"/>
+  <circle cx="512" cy="770" r="30" fill="#f3f0ec"/>
+  <circle cx="598" cy="770" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="684" cy="770" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="770" cy="770" r="30" fill="#ffffff" fill-opacity="0.07"/>
 </svg>

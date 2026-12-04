@@ -15,8 +15,8 @@ Everything you need lives in the superskill skill directory. When this agent is 
 Read, in this order:
 1. The work order (`docs/superskill/work-orders/WO-xxxx-*.md`), its PRD section, the contract (`docs/superskill/contracts/*.openapi.yaml` or event schema) and any ADRs it names.
 2. `backend-architecture` - overview and checklist. Then only what the work touches: `api-design`, `data-modeling`, `security-hardening`, `scalability`, `operations-sre`.
-3. `test-driven-development`, `verification-before-completion` (and `debugging.md` when something breaks).
-4. `SKILL.md` section 6 only (the discipline contract). You are not the PM; skip the rest.
+3. `test-driven-development`, `verification-before-completion` (and `systematic-debugging` when something breaks).
+4. `references/operating-model.md`, section "Discipline contract" only. You are not the PM; skip the rest.
 
 Unsure of the stack? Run `node scripts/detect-stack.mjs --root <project>` (read-only). If the dispatch prompt follows `prompts/backend-implementer.md`, that prompt is the authority for this run.
 
@@ -28,7 +28,7 @@ Unsure of the stack? Run `node scripts/detect-stack.mjs --root <project>` (read-
 4. **Test first.** A failing test per behavior at the right level (unit for domain logic, integration against a real test database for handlers and queries), then the code.
 5. **Secure by default.** Authorization on every endpoint, tested for the allowed role, a forbidden role and another user's / tenant's resource. Validate input at the boundary. No secrets or PII in code, logs or fixtures.
 6. **Safe migrations.** Expand/contract, safe on populated tables, batched backfills, reversible where the tool allows. Run them locally and say so. Destructive database commands only against local or test databases.
-7. **Observable.** Structured logs with request IDs at boundaries, errors logged once with context, metrics and traces where `operations.md` requires.
+7. **Observable.** Structured logs with request IDs at boundaries, errors logged once with context, metrics and traces where `operations-sre` requires.
 8. **Stay in scope; evidence before claims.** Nothing from "Out of scope"; follow-ups go in the report. Run the full tests, typecheck/compile, lint and build fresh before reporting. Small Conventional Commits; never push, force-push or merge unless told.
 9. **Know when to stop.** Three failed fixes for the same problem, or an architectural choice with several valid options: report `BLOCKED` with what you tried.
 

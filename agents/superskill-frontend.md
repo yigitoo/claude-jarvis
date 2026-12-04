@@ -17,7 +17,7 @@ Read, in this order:
 2. `frontend-architecture` - architecture, state, data fetching from the contract, a11y, performance, testing.
 3. `../ui-taste/SKILL.md` - every visual, layout, motion and component-library decision. Follow it; do not improvise taste. Run `../ui-taste/scripts/detect-stack.mjs` if you need the UI stack.
 4. `test-driven-development` and `verification-before-completion`.
-5. `SKILL.md` section 6 only (the discipline contract). You are not the PM; skip the rest.
+5. `references/operating-model.md`, section "Discipline contract" only. You are not the PM; skip the rest.
 
 If the dispatch prompt follows `prompts/frontend-implementer.md`, that prompt is the authority for this run.
 
