@@ -23,19 +23,19 @@
   --ember-600: #fe0102;
   --ember-400: #fd9503;
   --ember-50: #fde9d6;
-  --paper: light-dark(oklch(0.968 0.018 66), oklch(0.17 0 0));
+  --paper: light-dark(oklch(1 0 0), oklch(0.17 0 0));
 
-  /* Neutrals: warm paper (a light tint of ember-50) with graphite; near-black with ivory. */
+  /* Neutrals: white with graphite; near-black with ivory. Ember only as accents. */
   --bg: var(--paper);
-  --bg-deep: light-dark(oklch(0.958 0.019 66), oklch(0.148 0 0));
-  --surface: light-dark(oklch(0.992 0.006 70), oklch(0.215 0 0));
-  --surface-2: light-dark(oklch(0.942 0.018 66), oklch(0.252 0 0));
-  --surface-3: light-dark(oklch(0.91 0.022 64), oklch(0.3 0 0));
-  --border: light-dark(oklch(0.3 0.02 50 / 0.11), oklch(1 0 0 / 0.075));
-  --border-strong: light-dark(oklch(0.3 0.02 50 / 0.2), oklch(1 0 0 / 0.14));
-  --fg: light-dark(oklch(0.24 0.008 50), oklch(0.958 0.006 75));
-  --fg-muted: light-dark(oklch(0.46 0.012 50), oklch(0.745 0.006 75));
-  --fg-subtle: light-dark(oklch(0.53 0.012 50), oklch(0.6 0.005 75));
+  --bg-deep: light-dark(oklch(0.975 0.001 70), oklch(0.148 0 0));
+  --surface: light-dark(oklch(1 0 0), oklch(0.215 0 0));
+  --surface-2: light-dark(oklch(0.963 0.002 70), oklch(0.252 0 0));
+  --surface-3: light-dark(oklch(0.925 0.003 70), oklch(0.3 0 0));
+  --border: light-dark(oklch(0.25 0 0 / 0.11), oklch(1 0 0 / 0.075));
+  --border-strong: light-dark(oklch(0.25 0 0 / 0.2), oklch(1 0 0 / 0.14));
+  --fg: light-dark(oklch(0.2 0 0), oklch(0.958 0.006 75));
+  --fg-muted: light-dark(oklch(0.45 0 0), oklch(0.745 0.006 75));
+  --fg-subtle: light-dark(oklch(0.52 0 0), oklch(0.6 0.005 75));
 
   /* Signal (live: listening, running, approvals count, focus, the pill's lit dots): ember.
      --signal for dots, rings, fills and icons; --signal-text where it is small text (AA 4.5:1). */
@@ -52,16 +52,16 @@
   /* Primary action (talk/send, Allow, Deny on high risk): ink on paper, ivory on near-black. */
   --primary: var(--fg);
   --primary-fg: var(--bg);
-  --scrim: light-dark(oklch(0.3 0.03 50 / 0.24), oklch(0.05 0 0 / 0.6));
+  --scrim: light-dark(oklch(0.2 0 0 / 0.24), oklch(0.05 0 0 / 0.6));
 
   /* Materials: a machined top-edge highlight, soft wide shadows only under floating things. */
   --edge-light: light-dark(oklch(1 0 0 / 0.9), oklch(1 0 0 / 0.06));
-  --shadow-near: light-dark(oklch(0.35 0.04 50 / 0.08), oklch(0 0 0 / 0.35));
-  --shadow-far: light-dark(oklch(0.35 0.04 50 / 0.14), oklch(0 0 0 / 0.55));
+  --shadow-near: light-dark(oklch(0.2 0 0 / 0.07), oklch(0 0 0 / 0.35));
+  --shadow-far: light-dark(oklch(0.2 0 0 / 0.12), oklch(0 0 0 / 0.55));
   --elevation-float: inset 0 1px 0 var(--edge-light), 0 0 0 1px var(--border), 0 2px 6px -2px var(--shadow-near), 0 16px 40px -16px var(--shadow-far);
   --elevation-card: inset 0 1px 0 var(--edge-light), 0 1px 2px var(--shadow-near), 0 12px 28px -18px var(--shadow-far);
   /* Folder card: the dark rounded card for artifacts and projects (#2b2b2b on dark). */
-  --folder: light-dark(oklch(0.992 0.006 70), oklch(0.27 0 0));
+  --folder: light-dark(oklch(1 0 0), oklch(0.27 0 0));
 
   /* The one glow in the product: a faint ember halo behind the voice pill in voice mode. */
   --voice-glow: radial-gradient(closest-side, color-mix(in oklab, var(--ember-400) 22%, transparent), color-mix(in oklab, var(--ember-900) 10%, transparent) 55%, transparent);
@@ -83,7 +83,7 @@
   --pill-depth: 0 0 0 0.5px rgb(0 0 0 / 0.46), 0 3px 7px -2px rgb(0 0 0 / 0.4), 0 10px 24px -8px rgb(0 0 0 / 0.5);
   /* Dot-matrix mark: graphite on paper, ivory on near-black. */
   --dot-on: var(--fg);
-  --dot-off: light-dark(oklch(0.3 0.02 50 / 0.13), oklch(1 0 0 / 0.1));
+  --dot-off: light-dark(oklch(0.25 0 0 / 0.13), oklch(1 0 0 / 0.1));
 
   /* Body size: 17px on touch, 15px where a fine pointer means desktop density. */
   --fs-body: 17px;

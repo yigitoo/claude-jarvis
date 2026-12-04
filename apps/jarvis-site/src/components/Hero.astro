@@ -77,7 +77,7 @@ import CopyCommand from "./CopyCommand.astro";
   .stage { display: flex; flex-direction: column; }
   @media (prefers-reduced-motion: reduce) { .motion-toggle { display: none; } }
   @media (scripting: none) { .motion-toggle { display: none; } }
-  .hero { background: var(--oxblood); color: var(--pearl); overflow: clip; }
+  .hero { background: var(--bg); color: var(--fg); overflow: clip; border-bottom: 1px solid var(--rule); }
   .hero-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -133,7 +133,7 @@ import CopyCommand from "./CopyCommand.astro";
     position: absolute;
     inset: -60% -10%;
     z-index: -1;
-    background: radial-gradient(closest-side, rgb(253 149 3 / 0.34), rgb(253 149 3 / 0.08) 55%, transparent);
+    background: radial-gradient(closest-side, rgb(253 149 3 / 0.16), transparent);
     opacity: 0.8;
     pointer-events: none;
   }
