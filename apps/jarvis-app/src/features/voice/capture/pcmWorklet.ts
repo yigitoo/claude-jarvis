@@ -54,13 +54,13 @@ class PcmProcessor extends AudioWorkletProcessor implements WorkletProcessor {
       this.chunk[this.chunkFill++] = samples[i] ?? 0;
       if (this.chunkFill < CHUNK_SAMPLES) continue;
       const pcm = toInt16(this.chunk);
-      this.port.postMessage({ type: "pcm", samples: pcm } satisfies CaptureMessage, [pcm.buffer]);
+      this.post({ type: "pcm", samples: pcm }, [pcm.buffer]);
       this.chunkFill = 0;
     }
   }
 
-  private post(message: CaptureMessage): void {
-    this.port.postMessage(message);
+  private post(message: CaptureMessage, transfer: Transferable[] = []): void {
+    this.port.postMessage(message, transfer);
   }
 }
 
