@@ -139,9 +139,10 @@
     align-items: center;
     padding: 12px 16px;
     font-size: var(--text-small);
-    white-space: nowrap;
-    overflow-x: auto;
-    scrollbar-width: thin;
+    line-height: 1.5;
+    /* Wraps at spaces (and anywhere on tiny screens) rather than scrolling out of sight. */
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
   .cmd > code .prompt { opacity: 0.55; margin-right: 0.75ch; user-select: none; }
   .cmd > button {
@@ -222,7 +223,3 @@
   :where(td) > code:only-child { background: none; padding: 0; white-space: normal; }
 }
 
-@media (max-width: 639px) {
-  /* Small screens: the command wraps instead of hiding its end. */
-  .cmd > code { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
-}
