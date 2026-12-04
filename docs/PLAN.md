@@ -7,7 +7,7 @@ Status: v1 plan, approved scope (Gate A) - 2026-12-04. Owner: PM (superskill). R
 **Ne yapiyoruz?** Gercek hayatta bir JARVIS. Telefonundan (sesle veya yaziyla) bilgisayarina is veriyorsun; bilgisayardaki Jarvis, kodlama ajanini (Claude Code, Codex, Gemini CLI, OpenCode - hangisini istersen) bir **urun studyosu** gibi calistiriyor: PM isi analiz ediyor, PRD ve API sozlesmesi yaziyor, is emirlerini Frontend (ui-taste ile, AI slop olmadan), Backend (guvenlik acigi birakmadan, olceklenebilir) ve Marketing'e dagitiyor, review ve testten gecirip ship ediyor ve lansmanini yapiyor. Riskli her adimda telefonuna onay karti dusuyor. Ogrendigi her sey Markdown "beyin"de (gbrain mantigi) tutuluyor ve tum asistanlar ayni hafizayi paylasiyor.
 
 **Dort parca:**
-1. `skills/superskill` - beyin/yontem: PM + FE + BE + Marketing + QA playbook'lari, sablonlar, scriptler. Tek basina da kurulabilir.
+1. `skills/superskill` - beyin/yontem: PM + FE + BE + Marketing + QA skill'leri (47 skill), sablonlar, scriptler. Tek basina da kurulabilir.
 2. `apps/jarvis-daemon` - bilgisayardaki servis: esleme (QR), cihaz token'i, gorev kuyrugu, ajan adapter'lari, onaylar, beyin + MCP sunucusu.
 3. `apps/jarvis-app` - telefona kurulan PWA: ses/yazi komut, canli akis, onaylar, beyin arama.
 4. `packages/protocol` - ikisinin arasindaki donmus sozlesme.
@@ -48,7 +48,7 @@ Anti-persona: teams wanting a hosted multi-tenant SaaS agent platform (not v1).
 - Backend: stack selection ("boring tech"), modular monolith first, contract-first OpenAPI + RFC 9457, data/migrations, **security** (OWASP Top 10:2025 + ASVS 5.0 + LLM Top 10), **threat modeling** (STRIDE), **scalability** (capacity math, load tests, resilience), operations (OTel, SLOs, DORA), AI features.
 - Marketing: positioning, copy deck (copy keys consumed by FE), launch, SEO, growth, content/social.
 - Templates (16), role prompts (5), scripts (`init`, `new`, `board`, `detect-stack`), Claude Code plugin (agents + hooks incl. opt-in destructive-command guard).
-- **Assistant-agnostic packaging:** Claude Code skill/plugin; `AGENTS.md` entry for Codex/OpenCode; Gemini CLI context file; Cursor rule pointer. Same playbooks, thin per-assistant shims.
+- **Assistant-agnostic packaging:** Claude Code skill/plugin; `AGENTS.md` entry for Codex/OpenCode; Gemini CLI context file; Cursor rule pointer. Same skills, thin per-assistant shims.
 
 ### P2 - Jarvis daemon (the hands)
 - Runs on the user's computer, `127.0.0.1:7777` only; remote access exclusively through `tailscale serve` (HTTPS). Never binds public interfaces by default.
@@ -82,7 +82,7 @@ Anti-persona: teams wanting a hosted multi-tenant SaaS agent platform (not v1).
 - Loads the same app from the local daemon (one UI codebase) and switches to a desktop layout; `.dmg` built by CI on macOS runners.
 
 ### Engineering standard (all Jarvis source)
-Clean Code, DRY, SOLID - enforced by `playbooks/engineering/clean-code.md`: protocol is the single source of truth for types, constants defined once, thin routes -> services -> adapters, registries for adapters/actions/renderers, injected dependencies, files under ~300 lines, strict TypeScript without `any`. A dedicated clean-code review pass runs before every release.
+Clean Code, DRY, SOLID - enforced by `clean-code`: protocol is the single source of truth for types, constants defined once, thin routes -> services -> adapters, registries for adapters/actions/renderers, injected dependencies, files under ~300 lines, strict TypeScript without `any`. A dedicated clean-code review pass runs before every release.
 
 ### P4 - Protocol (the contract)
 - `packages/protocol`: zod schemas + route table; additive-only changes in v1, breaking -> `/v2` + ADR.
@@ -132,7 +132,7 @@ Out of scope for v1: multi-user tenancy, end-to-end encryption beyond WireGuard/
 
 | Milestone | Scope | Exit criteria |
 |---|---|---|
-| **M0 Foundation** (this PR) | superskill complete (all playbooks, templates, prompts, scripts, plugin, hooks), ui-taste anti-slop upgrade, protocol v1, daemon + PWA first cut, docs, CI | CI green; scripts pass on fixture; daemon tests + app tests + build green; screenshots reviewed |
+| **M0 Foundation** (this PR) | superskill complete (all skills, templates, prompts, scripts, plugin, hooks), ui-taste anti-slop upgrade, protocol v1, daemon + PWA first cut, docs, CI | CI green; scripts pass on fixture; daemon tests + app tests + build green; screenshots reviewed |
 | **M1 Jarvis core** | Harden daemon (service install, doctor, crash recovery), PWA polish, end-to-end on a real phone over Tailscale, ADRs written | Yigit runs 10 real tasks from the phone in a week; zero auth bugs |
 | **M1.5 Senses + Mac** | Camera Look, gesture actions, live artifacts, Mac desktop app with HUD | Gesture opens an app on the Mac; a requested report appears live on phone and Mac |
 | **M2 Voice + notifications** | Web Push (iOS home-screen apps 16.4+), "Jarvis" voice replies (TTS), optional local STT on the daemon (whisper.cpp class, hex-style) for browsers without SpeechRecognition | Approve a risky step from the lock screen notification flow |
@@ -144,7 +144,7 @@ Out of scope for v1: multi-user tenancy, end-to-end encryption beyond WireGuard/
 
 | Lane | Work | Status |
 |---|---|---|
-| PM | 9 PM playbooks incl. plan-review, jarvis-mode | done / in progress |
+| PM | 10 PM skills incl. plan-review, jarvis-mode | done / in progress |
 | Engineering | tdd, debugging, verification, code-review, qa, git-workflow, performance | done / in progress |
 | Frontend | frontend.md, mobile.md, ui-taste anti-slop (separate repo, synced) | in progress |
 | Backend | backend, stack-selection, architecture, api-design, data, security, operations, scalability, threat-modeling, ai-features | in progress |

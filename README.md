@@ -35,13 +35,14 @@ Jarvis (on your computer):  picks up the task in ~/code/lineup -> superskill PM 
 
 Coding agents are strong, but they live in a terminal on one machine, they code before they understand, their UIs look like every other AI demo, and they leave security, scale and marketing to luck. The agent is not the bottleneck - **process, taste, guardrails, memory and reach** are. Jarvis supplies all five.
 
-It is one monorepo with four parts:
+It is one monorepo with five parts:
 
 | Part | What it does |
 |---|---|
-| **[`skills/superskill`](#the-superskill-skill)** - the method | One agent skill that runs a whole product team: a PM lead directs Frontend (with [ui-taste](https://github.com/yigitoo/ui-taste)), Backend, Marketing and QA through PRDs, API contracts, work orders and evidence gates. Works on its own - install it in any agent. |
+| **[`skills/`](#the-superskill-skill)** - the method | The superskill pack: 47 agent skills behind one router. A PM lead directs Frontend (with [ui-taste](https://github.com/yigitoo/ui-taste)), Backend, Marketing and QA through PRDs, API contracts, work orders and evidence gates - and the same pack tutors, checks math, reads papers, runs ML experiments and argues philosophy. Works on its own - install it in any agent. |
 | **[`apps/jarvis-daemon`](apps/jarvis-daemon/README.md)** - the hands | A local service on your computer. Runs Claude Code, Codex, Gemini CLI or OpenCode headless through adapters, queues tasks per workspace, classifies risk, asks for approvals, keeps a Markdown **brain** shared with every assistant over MCP. |
-| **[`apps/jarvis-app`](apps/jarvis-app/README.md)** - the voice | An installable PWA for phone and desktop: voice or text commands, live task stream, approval cards, brain search. |
+| **[`apps/jarvis-app`](apps/jarvis-app/README.md)** - the voice and eyes | An installable PWA for phone and desktop: voice or text commands with a wake word, live task stream, approval cards, brain search, camera with on-device hand-gesture bindings ("thumbs up -> open Spotify"), and a live artifact panel where reports, tables, charts and pages the agent makes appear instantly. |
+| **[`apps/jarvis-desktop`](apps/jarvis-desktop/README.md)** - the Mac face | A Tauri v2 shell for macOS (and Linux): native window, menu-bar HUD, global shortcut, notifications, launch at login. |
 | **`packages/protocol`** - the contract | The frozen wire contract (zod schemas + routes) between app and daemon. |
 
 **Assistant-agnostic:** the daemon treats agents as swappable workers, and the brain is reachable from any MCP client. **Local-first:** your code, tasks and brain stay on your machine; the phone reaches it over your own tailnet.
@@ -118,7 +119,7 @@ Full plan, decisions and roadmap: [docs/PLAN.md](docs/PLAN.md).
 
 AI coding agents can write code. What they lack is a **studio**: someone who asks *why* before *how*, writes down what "done" means, keeps the frontend and backend building against the same contract, refuses to call anything finished without proof, and remembers that someone has to *sell* the thing.
 
-- **One entry point, many disciplines.** You talk to one skill. Behind it, a PM routes work to frontend, backend, marketing and QA playbooks - loaded only when needed.
+- **One entry point, many disciplines.** You talk to one skill. Behind it, a router sends the task to the right one of 47 focused skills - PM, engineering, frontend, backend, marketing and learning - each loaded only when needed.
 - **Orders are files, not chat.** Every task is a work order with Given/When/Then acceptance criteria, a contract to build against and a Definition of Done. They survive context loss and can be handed to any agent.
 - **Contracts before code.** Frontend mocks from a frozen OpenAPI contract while backend implements it. No drift.
 - **Evidence before claims.** No "done", "fixed" or "passing" without the command output that proves it, in this session.
@@ -209,30 +210,31 @@ owner: superskill-frontend
 
 Every report ends with one status: **DONE**, **DONE_WITH_CONCERNS**, **BLOCKED** or **NEEDS_CONTEXT**. The reviewer does not trust the report - it reads the diff and re-runs the checks. Full lifecycle: [docs/WORKFLOW.md](docs/WORKFLOW.md).
 
-### What's inside
+### What's inside - a skill for everything
+
+`skills/` is a pack of 47 sibling skills in the [obra/superpowers](https://github.com/obra/superpowers) style: each is a folder with a `SKILL.md` (frontmatter `name` + a "Use when..." description), optional `references/`, `scripts/` and `templates/`. The `superskill` router names the one to open; `node scripts/check-skills.mjs` keeps the pack consistent in CI.
+
+| Area | Skills |
+|---|---|
+| Router | `superskill` - rules, sizing, pipeline, role table, red flags; shared `templates/`, `prompts/`, `scripts/` |
+| Product (PM) | `product-intake` · `product-discovery` · `writing-prds` · `prioritizing-work` · `writing-plans` · `plan-review` · `orchestrating-agents` · `shipping-releases` · `product-metrics` · `jarvis-mode` |
+| Engineering discipline | `test-driven-development` · `systematic-debugging` · `verification-before-completion` · `code-review` · `browser-qa` · `git-workflow` · `clean-code` · `performance-optimization` · `writing-skills` |
+| Frontend | `ui-taste` (anti-slop design engineering, slop-scan) · `frontend-architecture` · `mobile-and-pwa` |
+| Backend | `choosing-a-stack` · `backend-architecture` · `api-design` · `data-modeling` · `security-hardening` · `threat-modeling` · `scalability` · `operations-sre` · `building-ai-features` |
+| Marketing | `positioning` · `copywriting` · `launch-planning` · `seo` · `growth-experiments` · `content-and-social` |
+| Learning and thinking | `tutoring` (incl. accounting, stats, linear algebra, calculus, ML/RL foundations, Anki export) · `math-reasoning` · `reading-papers` · `ml-research` (runnable DQN) · `rapid-prototyping` · `deep-research` · `data-analysis` · `explaining-visually` (charts, diagrams, Jarvis artifacts) · `philosophical-dialogue` |
 
 ```text
-skills/superskill/
-├── SKILL.md                    # router, org chart, sizing, pipeline, orders, red flags
-├── playbooks/
-│   ├── pm/                     # intake · discovery · prd · prioritization · planning · plan-review
-│   │                           # orchestration · delivery · metrics
-│   ├── engineering/            # tdd · debugging · verification · code-review · qa · git-workflow
-│   ├── frontend/               # frontend.md + ui-taste/ (design-engineer taste, 13 UI libraries)
-│   ├── backend/                # backend · stack-selection · architecture · api-design · data
-│   │                           # security · operations
-│   └── marketing/              # positioning · copywriting · launch · seo · growth
-├── templates/                  # brief · prd · rfc · adr · work-order · report · api-contract.openapi.yaml
-│                               # test-plan · release-notes · pr-body · launch-plan · positioning
-│                               # copy-deck · status-report · ledger · retro
-├── prompts/                    # frontend/backend/marketing implementer · reviewer · plan-reviewer
-└── scripts/                    # init · new · board · detect-stack (Node, zero dependencies)
+skills/
+├── superskill/                 # router + templates/ · prompts/ · scripts/ (init · new · board · detect-stack)
+├── <skill>/SKILL.md            # one folder per skill, references/ and scripts/ where useful
 agents/                         # superskill-{frontend,backend,marketing,reviewer}.md subagents
-hooks/                          # SessionStart reminder; opt-in destructive-command guard
+hooks/                          # SessionStart router reminder; opt-in destructive-command guard
 .claude-plugin/                 # plugin.json + marketplace.json
+scripts/check-skills.mjs        # pack linter (frontmatter, names, links, router coverage)
 ```
 
-Progressive disclosure: the agent loads `SKILL.md` and pulls a playbook only when the task needs it. A bug fix reads two files, not forty.
+Progressive disclosure: the agent loads the router and pulls one skill only when the task needs it. A bug fix reads two files, not forty.
 
 In a project, superskill keeps its source of truth next to your code:
 
@@ -267,11 +269,11 @@ curl -fsSL https://raw.githubusercontent.com/yigitoo/jarvis/main/install.sh | ba
 **Manual**
 ```bash
 git clone --depth 1 https://github.com/yigitoo/jarvis.git
-cp -R jarvis/skills/superskill ~/.claude/skills/           # or .claude/skills/ in your repo
+cp -R jarvis/skills/* ~/.claude/skills/                    # or .claude/skills/ in your repo
 cp jarvis/agents/*.md ~/.claude/agents/                     # optional role subagents
 ```
 
-**Claude.ai / Claude Desktop** - download `superskill.skill` from the [latest release](https://github.com/yigitoo/jarvis/releases/latest) and upload it in Claude's skill settings (where your plan allows custom skills).
+**Claude.ai / Claude Desktop** - download `superskill-pack.zip` (or a single `<skill>.skill`) from the [latest release](https://github.com/yigitoo/jarvis/releases/latest) and upload it in Claude's skill settings (where your plan allows custom skills).
 
 Every option, Codex/Cursor paths, updating and uninstalling: [docs/INSTALL.md](docs/INSTALL.md). Then just work - the skill triggers on product and software work ("build", "ship", "plan", "launch", or a role name), or say *"Using superskill, ..."*.
 
@@ -292,7 +294,7 @@ node $S/detect-stack.mjs                          # frontend + backend stack rep
 
 ### Standards it follows
 
-The playbooks cite current, verified versions (checked December 2026):
+The skills cite current, verified versions (checked December 2026):
 
 | Area | Standard |
 |---|---|

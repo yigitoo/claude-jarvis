@@ -9,15 +9,15 @@ https://github.com/obra/superpowers
 | superpowers skill | Adapted into (paths under `skills/superskill/`) |
 |---|---|
 | `using-superpowers` | `SKILL.md` entry rules ("route before you act") and the red-flags rationalization tables |
-| `brainstorming` | `playbooks/pm/intake.md` - look before you ask, one question at a time, 2-3 approaches with a recommendation, short design doc, approval |
-| `writing-plans` | `playbooks/pm/planning.md` - plan header, right-sized tasks with files, interfaces and checkbox steps |
-| `subagent-driven-development` (+ its implementer and reviewer prompts) | `playbooks/pm/orchestration.md`, `prompts/*-implementer.md`, `prompts/reviewer.md` - fresh subagent per task, ledger, spec + quality review, capped fix loop, "do not trust the report", DONE / DONE_WITH_CONCERNS / BLOCKED / NEEDS_CONTEXT |
-| `dispatching-parallel-agents`, `executing-plans` | `playbooks/pm/orchestration.md` - parallel dispatch of independent work orders |
-| `test-driven-development` | `playbooks/engineering/tdd.md` - the Iron Law, red-green-refactor |
-| `systematic-debugging` | `playbooks/engineering/debugging.md` - root cause first, four phases, "three failed fixes: question the architecture" |
-| `verification-before-completion` | `playbooks/engineering/verification.md` - no completion claims without fresh evidence |
-| `requesting-code-review`, `receiving-code-review` | `playbooks/engineering/code-review.md` |
-| `using-git-worktrees`, `finishing-a-development-branch` | `playbooks/engineering/git-workflow.md` |
+| `brainstorming` | `product-intake` - look before you ask, one question at a time, 2-3 approaches with a recommendation, short design doc, approval |
+| `writing-plans` | `writing-plans` - plan header, right-sized tasks with files, interfaces and checkbox steps |
+| `subagent-driven-development` (+ its implementer and reviewer prompts) | `orchestrating-agents`, `prompts/*-implementer.md`, `prompts/reviewer.md` - fresh subagent per task, ledger, spec + quality review, capped fix loop, "do not trust the report", DONE / DONE_WITH_CONCERNS / BLOCKED / NEEDS_CONTEXT |
+| `dispatching-parallel-agents`, `executing-plans` | `orchestrating-agents` - parallel dispatch of independent work orders |
+| `test-driven-development` | `test-driven-development` - the Iron Law, red-green-refactor |
+| `systematic-debugging` | `systematic-debugging` - root cause first, four phases, "three failed fixes: question the architecture" |
+| `verification-before-completion` | `verification-before-completion` - no completion claims without fresh evidence |
+| `requesting-code-review`, `receiving-code-review` | `code-review` |
+| `using-git-worktrees`, `finishing-a-development-branch` | `git-workflow` |
 | plugin layout, SessionStart hook | `.claude-plugin/`, `hooks/` |
 
 ```text
@@ -50,11 +50,11 @@ https://github.com/garrytan/gstack
 
 | gstack skill / doc | Adapted into (paths under `skills/superskill/` unless noted) |
 |---|---|
-| `office-hours` | `playbooks/pm/intake.md`, `playbooks/pm/discovery.md` - challenge the premise, find the better product inside the request |
-| `autoplan`, `plan-ceo-review`, `plan-eng-review`, `plan-design-review`, `plan-devex-review` | `playbooks/pm/plan-review.md`, `prompts/plan-reviewer.md` - multi-lens plan review that brings only taste and scope calls to the user, wired into Gate B |
-| `review` (and the review panel) | `playbooks/engineering/code-review.md` - specialist lenses, AUTO-FIXED vs ASK classification |
-| `qa`, `qa-only` | `playbooks/engineering/qa.md` - real-browser QA, regression test per bug |
-| `ship`, `document-release`, `land-and-deploy`, `canary`, `benchmark`, `build-check`, `retro` | `playbooks/pm/delivery.md`, `playbooks/backend/operations.md`, `templates/pr-body.md` (evidence "receipt"), `templates/retro.md` |
+| `office-hours` | `product-intake`, `product-discovery` - challenge the premise, find the better product inside the request |
+| `autoplan`, `plan-ceo-review`, `plan-eng-review`, `plan-design-review`, `plan-devex-review` | `plan-review`, `prompts/plan-reviewer.md` - multi-lens plan review that brings only taste and scope calls to the user, wired into Gate B |
+| `review` (and the review panel) | `code-review` - specialist lenses, AUTO-FIXED vs ASK classification |
+| `qa`, `qa-only` | `browser-qa` - real-browser QA, regression test per bug |
+| `ship`, `document-release`, `land-and-deploy`, `canary`, `benchmark`, `build-check`, `retro` | `shipping-releases`, `operations-sre`, `templates/pr-body.md` (evidence "receipt"), `templates/retro.md` |
 | `careful`, `guard` | `hooks/` (repo root) - opt-in destructive-command guard |
 | `ETHOS.md` | `docs/PHILOSOPHY.md` - measure, delete what loses, keep passive context small |
 
@@ -88,7 +88,7 @@ SOFTWARE.
 
 https://github.com/yigitoo/ui-taste
 
-Embedded as `skills/superskill/playbooks/frontend/ui-taste/` (its `SKILL.md` renamed to `GUIDE.md`, frontmatter removed). Same author and license as superskill. ui-taste does not bundle or redistribute the code of the UI libraries it describes; those keep their own licenses - see `skills/superskill/playbooks/frontend/ui-taste/references/licensing.md`.
+Embedded as the sibling skill `skills/ui-taste/` (an exact copy of the upstream skill). Same author and license as superskill. ui-taste does not bundle or redistribute the code of the UI libraries it describes; those keep their own licenses - see `skills/ui-taste/references/licensing.md`.
 
 ## Ideas and inspiration (no code reused)
 
@@ -97,4 +97,4 @@ Embedded as `skills/superskill/playbooks/frontend/ui-taste/` (its `SKILL.md` ren
 
 ## Standards
 
-Standards cited in the playbooks (OWASP, OpenAPI, IETF RFCs, W3C WCAG, DORA, Conventional Commits, SemVer, Keep a Changelog and others) are referenced and summarized, not reproduced. They belong to their respective owners.
+Standards cited in the skills (OWASP, OpenAPI, IETF RFCs, W3C WCAG, DORA, Conventional Commits, SemVer, Keep a Changelog and others) are referenced and summarized, not reproduced. They belong to their respective owners.
