@@ -51,6 +51,11 @@ status: draft
 
 - [ ] <!-- Assumption to validate / question for the user -->
 
+## Assignment and Kill/Continue (M/L, required)
+
+Assignment: <!-- one real-world action --> by <!-- date -->, measured by <!-- number -->
+Kill/Continue: by <!-- date -->, if <!-- falsifiable test on behavior or money --> is not true, <!-- narrow | change direction | stop -->.
+
 ## Next step
 
 <!-- e.g. "Write PRD docs/superskill/prd/{{SLUG}}.md" or "Implement directly (S)". -->

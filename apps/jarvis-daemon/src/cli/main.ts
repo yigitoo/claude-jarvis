@@ -9,6 +9,7 @@ import { devicesCommand } from "./commands/devices.js";
 import { doctorCommand } from "./commands/doctor.js";
 import { mcpCommand } from "./commands/mcp.js";
 import { pairCommand } from "./commands/pair.js";
+import { speechCommand } from "./commands/speech.js";
 import { startCommand } from "./commands/start.js";
 import { statusCommand } from "./commands/status.js";
 import { workspaceCommand } from "./commands/workspace.js";
@@ -25,6 +26,7 @@ const COMMANDS: Record<string, CommandHandler> = {
   brain: brainCommand,
   mcp: mcpCommand,
   config: configCommand,
+  speech: speechCommand,
 };
 
 const HELP = `jarvis ${VERSION} - drive Claude Code (and other coding agents) on this computer from your phone
@@ -37,6 +39,7 @@ const HELP = `jarvis ${VERSION} - drive Claude Code (and other coding agents) on
   jarvis brain search|get|add|backlinks
   jarvis mcp                           stdio MCP server (brain + show_artifact) for any agent
   jarvis config get|set <key> <value>
+  jarvis speech status | download [model] | test <file.wav>   local speech-to-text (whisper.cpp)
   jarvis status | doctor
 
 Config dir: $JARVIS_HOME, ~/.jarvis or $XDG_CONFIG_HOME/jarvis`;

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { SpeechStatusSchema, TranscriptionResultSchema, type SpeechModel, type SpeechStatus, type TranscriptionQuery, type TranscriptionResult } from "@superskill/protocol";
+import { SpeechStatusSchema, TranscriptionQuerySchema, TranscriptionResultSchema, type SpeechModel, type SpeechStatus, type TranscriptionQuery, type TranscriptionResult } from "@superskill/protocol";
 import { AdminClient } from "../../admin/client.js";
 import { adminRoutes, adminSpeechDownloadPath } from "../../admin/contract.js";
 import { builtinAdapters } from "../../agents/index.js";
@@ -120,7 +120,7 @@ export const speechCommand: CommandHandler = async (args, { io, config }) => {
         const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { language: { type: "string" }, prompt: { type: "string" } } });
         const wav = new Uint8Array(readFileSync(requireArg(positionals, 0, USAGE)));
         const started = Date.now();
-        const r = await backend.transcribe(wav, { language: values.language, prompt: values.prompt });
+        const r = await backend.transcribe(wav, TranscriptionQuerySchema.parse({ language: values.language, prompt: values.prompt }));
         io.out(r.text);
         io.out(`(${r.engine}, language ${r.language ?? "unknown"}, audio ${r.durationMs} ms, took ${Date.now() - started} ms)`);
         return 0;
