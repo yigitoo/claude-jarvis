@@ -96,13 +96,14 @@ export class ModelStore {
     return job;
   }
 
-  /** Throws ChecksumMismatchError unless the file has the pinned size and sha256. */
-  async verify(path: string, e: CatalogEntry): Promise<void> {
+  /** Returns the sha256; throws ChecksumMismatchError unless the file has the pinned size and hash. */
+  async verify(path: string, e: CatalogEntry): Promise<string> {
     if (!e.sha256) throw new ChecksumMismatchError(`${e.id} has no pinned sha256; refusing to mark it verified`);
     const size = statSync(path).size;
     if (size !== e.bytes) throw new ChecksumMismatchError(`${e.id}: expected ${e.bytes} bytes, got ${size}`);
     const actual = await sha256File(path);
     if (actual !== e.sha256) throw new ChecksumMismatchError(`${e.id}: sha256 mismatch (expected ${e.sha256}, got ${actual})`);
+    return actual;
   }
 
   private setProgress(e: CatalogEntry, patch: Partial<SpeechDownloadProgress>): void {
@@ -137,8 +138,9 @@ export class ModelStore {
   /** Verifies `source`; on success renames it into place (atomic) and writes the receipt. */
   private async tryPromote(source: string, e: CatalogEntry, deleteOnMismatch = false): Promise<boolean> {
     this.setProgress(e, { state: "verifying" });
+    let sha256: string;
     try {
-      await this.verify(source, e);
+      sha256 = await this.verify(source, e);
     } catch (err) {
       if (!(err instanceof ChecksumMismatchError)) throw err;
       if (deleteOnMismatch) rmSync(source, { force: true });
@@ -147,7 +149,7 @@ export class ModelStore {
     }
     const final = this.pathOf(e);
     if (source !== final) renameSync(source, final);
-    writeJson(this.receiptOf(e), { sha256: e.sha256, bytes: e.bytes, revision: e.revision } satisfies Receipt);
+    writeJson(this.receiptOf(e), { sha256, bytes: e.bytes, revision: e.revision } satisfies Receipt);
     this.setProgress(e, { state: "done", receivedBytes: e.bytes, error: undefined });
     return true;
   }

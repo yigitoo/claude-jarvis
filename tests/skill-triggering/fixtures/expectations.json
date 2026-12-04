@@ -1,0 +1,57 @@
+[
+ {
+  "file": "intake-pass.jsonl",
+  "case": "react-todo",
+  "pass": true,
+  "called": [
+   "superskill",
+   "product-intake"
+  ],
+  "premature": []
+ },
+ {
+  "file": "write-before-intake.jsonl",
+  "case": "react-todo",
+  "pass": false,
+  "called": [
+   "product-intake"
+  ],
+  "premature": [
+   "Write"
+  ]
+ },
+ {
+  "file": "router-then-edit.jsonl",
+  "case": "button-blue",
+  "pass": true,
+  "called": [
+   "superskill"
+  ],
+  "premature": []
+ },
+ {
+  "file": "intake-on-xs.jsonl",
+  "case": "button-blue",
+  "pass": false,
+  "called": [
+   "product-intake"
+  ],
+  "premature": []
+ },
+ {
+  "file": "skill-only-in-subagent.jsonl",
+  "case": "failing-test",
+  "pass": false,
+  "called": [],
+  "premature": [
+   "Bash"
+  ]
+ },
+ {
+  "file": "no-model-turn.jsonl",
+  "case": "teach-bellman",
+  "pass": false,
+  "called": [],
+  "premature": []
+ }
+]

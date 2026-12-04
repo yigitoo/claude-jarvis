@@ -1,0 +1,4 @@
+{"type":"system","subtype":"init","model":"fixture-model","skills":["superskill:superskill","superskill:product-intake"],"plugins":[{"name":"superskill","path":"/repo"}],"tools":["Skill","Write","Edit","Bash"]}
+{"type":"assistant","parent_tool_use_id":null,"message":{"content":[{"type":"tool_use","id":"tfiygfs","name":"Skill","input":{"skill":"superskill:superskill"}}]}}
+{"type":"assistant","parent_tool_use_id":null,"message":{"content":[{"type":"text","text":"Routing to intake."},{"type":"tool_use","id":"tw18ciu","name":"Skill","input":{"skill":"superskill:product-intake"}}]}}
+{"type":"result","subtype":"success","result":"done","total_cost_usd":0.01,"num_turns":2,"usage":{"input_tokens":10,"output_tokens":5}}
