@@ -1,6 +1,7 @@
 ---
 name: code-review
 description: Use when a work order or task is implemented and needs review, before merging a branch or PR, when asked to review, audit or check code, when stuck and a fresh look would help, or when review feedback arrives that must be evaluated before acting on it.
+contract: "Readers dispatched:, Second model:, Verdict:"
 ---
 
 # Code Review
@@ -127,7 +128,7 @@ Each reader returns JSONL (one finding per line, or `NO FINDINGS`) plus its spec
 
 ```
 Review: WO-0007 (a1b2c3d..d4e5f6a)
-Panel: correctness+tests, security, adversarial (3 readers, 212 changed lines)
+Readers dispatched: 3 (correctness+tests, security, adversarial; 212 changed lines)
 Second model: unavailable (codex not installed; gemini not authenticated)
 Gate integrity: none detected (scanned 6 test hunks)
 Spec compliance: FAIL

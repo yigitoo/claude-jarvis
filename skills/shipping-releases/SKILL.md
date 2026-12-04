@@ -1,6 +1,7 @@
 ---
 name: shipping-releases
 description: Use when finished work is heading to users - "ship it", "release", "deploy", "open the PR", "merge", "cut a version", "write the changelog", "is it ready to launch", a post-deploy "is it healthy", "roll back" or "retro".
+contract: "Check record:"
 ---
 
 # Shipping Releases
