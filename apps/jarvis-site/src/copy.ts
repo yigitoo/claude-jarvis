@@ -120,7 +120,7 @@ export const copy = {
   "home.safety.folders_value": "Workspaces can only be added from the computer's own command line, never from the phone.",
   "home.safety.more": "Threat model and residual risks",
 
-  "home.skills.headline": "47 skills behind every task.",
+  "home.skills.headline": "63 skills behind every task.",
   "home.skills.body":
     "Jarvis tasks run with superskill, a skill pack that works like a small product team: it sizes the work, writes the brief and the plan, and builds against one contract. Nothing is called done without the output that proves it.",
   "home.skills.gates": "You decide at three gates: approve the brief, freeze the plan, ship the release.",
@@ -135,11 +135,12 @@ export const copy = {
   "home.install.tab_windows": "Windows",
   "home.install.windows_badge": "experimental",
   "home.install.steps_title": "What the script does",
-  "home.install.step_1": "Checks for Node.js 20 or newer, git and npm, and prints the fix if one is missing.",
+  "home.install.step_1": "Installs what is missing: Node.js 20+ into `~/.jarvis/node` (checksum verified, nothing system-wide), git, and the Claude Code CLI.",
+  "home.install.step_win_1": "Checks for Node.js 20 or newer, git and npm, and prints the fix if one is missing.",
   "home.install.step_2": "Clones Jarvis into `~/.jarvis/app`, or updates it.",
   "home.install.step_3": "Installs dependencies and builds the daemon and the phone app.",
-  "home.install.step_4": "Adds a `jarvis` command in `~/.local/bin`.",
-  "home.install.step_5": "Runs `jarvis setup`. No sudo, and it refuses to run as root. Run it again to upgrade.",
+  "home.install.step_4": "Adds a `jarvis` command in `~/.local/bin` and puts it on your PATH.",
+  "home.install.step_5": "Runs `jarvis setup`. Never runs as root; sudo only for git on Linux. Run it again to upgrade.",
   "home.install.step_win_2": "Clones Jarvis into `%LOCALAPPDATA%\\Jarvis\\app`, or updates it.",
   "home.install.step_win_4": "Writes `jarvis.cmd` and, if you agree, adds it to your user PATH.",
   "home.install.step_win_5": "Runs `jarvis setup`. No administrator rights, no execution-policy change.",
@@ -148,6 +149,7 @@ export const copy = {
   "home.install.flags_title": "Options, after `| sh -s --`",
   "home.install.flag_yes": "take the defaults, ask nothing",
   "home.install.flag_no_onboard": "install only, skip setup",
+  "home.install.flag_no_deps": "report missing tools instead of installing them",
   "home.install.flag_ref": "install a specific version",
   "home.install.flag_uninstall": "remove it; asks before deleting your config",
   "home.install.flags_windows": "On Windows the same options are environment variables, for example `$env:JARVIS_YES='1'`.",
@@ -197,7 +199,7 @@ export const LINKS = {
   hex: "https://github.com/anomalyco/hex",
 } as const;
 
-/** The 47 skills of the pack, grouped as in the README. */
+/** Every skill of the pack, grouped as in the README (test/site.test.ts checks the folders). */
 export const SKILL_GROUPS: ReadonlyArray<{ name: string; skills: readonly string[] }> = [
   { name: "Router", skills: ["superskill"] },
   {
@@ -209,6 +211,10 @@ export const SKILL_GROUPS: ReadonlyArray<{ name: string; skills: readonly string
     skills: ["test-driven-development", "systematic-debugging", "verification-before-completion", "code-review", "browser-qa", "git-workflow", "clean-code", "performance-optimization", "writing-skills"],
   },
   { name: "Frontend", skills: ["ui-taste", "frontend-architecture", "mobile-and-pwa"] },
+  {
+    name: "Design and motion",
+    skills: ["design-engineering", "apple-design", "learn-taste", "pick-ui-library", "prototype", "break-ui", "fix-layout-shift", "animate", "choreograph", "gestures", "animation-vocabulary", "animation-performance", "find-animation-opportunities", "review-animations", "improve-animations", "remove-animations"],
+  },
   {
     name: "Backend",
     skills: ["choosing-a-stack", "backend-architecture", "api-design", "data-modeling", "security-hardening", "threat-modeling", "scalability", "operations-sre", "building-ai-features"],

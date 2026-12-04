@@ -1,0 +1,52 @@
+---
+import Docs from "../../layouts/Docs.astro";
+import CopyCommand from "../../components/CopyCommand.astro";
+import { DOC_GROUPS } from "../../docs/sources";
+import { INSTALL_SH } from "../../copy";
+---
+<Docs slug="" title="Jarvis docs" summary="Run a coding agent on your own computer and drive it from your phone. Start with the install, then pick what you need.">
+  <section class="start">
+    <p class="label">Install on macOS or Linux</p>
+    <CopyCommand command={INSTALL_SH} />
+    <p class="hint">Installs whatever is missing, then walks you through setup. <a class="link" href="/docs/getting-started">Getting started</a></p>
+  </section>
+
+  {DOC_GROUPS.map((g) => (
+    <section class="group" aria-labelledby={`g-${g.title}`}>
+      <h2 id={`g-${g.title}`}>{g.title}</h2>
+      <ul>
+        {g.pages.map((p) => (
+          <li>
+            <a href={`/docs/${p.slug}`}>
+              <span class="t">{p.title}</span>
+              <span class="s">{p.summary}</span>
+              <span class="arrow" aria-hidden="true">→</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</Docs>
+
+<script>
+  import { initCopyButtons } from "../../scripts/copy-button";
+  initCopyButtons({ done: "Copied", failed: "Select and copy", announce: "Copied to the clipboard", failedAnnounce: "Copy failed; the text is selected" });
+</script>
+
+<style>
+  .start { margin-top: 32px; max-width: 640px; }
+  .label { font-size: var(--text-small); font-weight: 600; margin-bottom: 10px; }
+  .hint { margin-top: 12px; font-size: var(--text-small); color: var(--fg-muted); }
+  .group { margin-top: 56px; }
+  .group h2 { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-muted); font-weight: 500; }
+  ul { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 720px) { ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  ul a { position: relative; display: flex; flex-direction: column; gap: 4px; height: 100%; padding: 18px 44px 18px 20px; border: 1px solid var(--rule); border-radius: 14px; text-decoration: none; transition: border-color 160ms ease-out, background-color 160ms ease-out; }
+  ul a:hover { border-color: color-mix(in srgb, var(--fg) 28%, transparent); background: var(--well); }
+  .t { font-weight: 650; }
+  .s { font-size: var(--text-small); color: var(--fg-muted); line-height: 1.5; }
+  .arrow { position: absolute; right: 18px; top: 18px; color: var(--fg-muted); transition: transform 160ms ease-out, color 160ms ease-out; }
+  ul a:hover .arrow { transform: translateX(3px); color: var(--ember-text); }
+  @media (prefers-reduced-motion: reduce) { ul a:hover .arrow { transform: none; } }
+</style>

@@ -1,0 +1,144 @@
+---
+import Docs from "../../layouts/Docs.astro";
+import "../../styles/prose.css";
+import { ALL_DOCS, isGenerated, type DocSource, type GeneratedDoc } from "../../docs/sources";
+import { readRepoFile, readSkills, renderMarkdown, type Heading } from "../../docs/render";
+import { GROUPS as CLI_GROUPS } from "../../../../jarvis-daemon/src/cli/help.ts";
+import CopyCommand from "../../components/CopyCommand.astro";
+
+export function getStaticPaths() {
+  return ALL_DOCS.map((doc) => ({ params: { slug: doc.slug }, props: { doc } }));
+}
+
+const { doc } = Astro.props as { doc: DocSource | GeneratedDoc };
+let html = "";
+let headings: Heading[] = [];
+const generated = isGenerated(doc) ? doc.generated : null;
+const cmdId = (name: string) => `jarvis-${name}`;
+const skills = generated === "skills" ? readSkills() : [];
+
+if (!isGenerated(doc)) {
+  ({ html, headings } = renderMarkdown(readRepoFile(doc.file), doc.file));
+} else if (generated === "cli") {
+  headings = CLI_GROUPS.map((g) => ({ depth: 2 as const, text: g.title, id: g.title.toLowerCase().replace(/\s+/g, "-") }));
+}
+---
+<Docs slug={doc.slug} title={doc.title} summary={doc.summary} headings={headings} source={isGenerated(doc) ? (generated === "cli" ? "apps/jarvis-daemon/src/cli/help.ts" : undefined) : doc.file}>
+  {!isGenerated(doc) && <article class="prose" set:html={html} />}
+
+  {generated === "cli" && (
+    <article class="prose cli">
+      <p>Built from the CLI's own help table, so it always matches <code>jarvis help</code> for the version on <code>main</code>. Run <code>jarvis &lt;command&gt; -h</code> for the same detail in your terminal.</p>
+      <ul class="cli-index">
+        {CLI_GROUPS.flatMap((g) => g.commands).map((c) => <li><a href={`#${cmdId(c.name)}`}><code>{c.name}</code></a></li>)}
+      </ul>
+      {CLI_GROUPS.map((g) => (
+        <section>
+          <h2 id={g.title.toLowerCase().replace(/\s+/g, "-")}>{g.title}</h2>
+          {g.commands.map((c) => (
+            <div class="cmd-doc" id={cmdId(c.name)}>
+              <h3><code>jarvis {c.name}</code>{c.args && <span class="args"> {c.args}</span>}</h3>
+              <p class="lead">{c.summary.charAt(0).toUpperCase() + c.summary.slice(1)}.</p>
+              {c.subs && (
+                <div class="table-wrap"><table>
+                  <thead><tr><th>Subcommand</th><th>What it does</th></tr></thead>
+                  <tbody>{c.subs.map(([n, a, s]) => <tr><td><code>{`${c.name} ${n}${a ? ` ${a}` : ""}`}</code></td><td>{s}</td></tr>)}</tbody>
+                </table></div>
+              )}
+              {c.options && (
+                <div class="table-wrap"><table>
+                  <thead><tr><th>Option</th><th>Meaning</th></tr></thead>
+                  <tbody>{c.options.map(([o, m]) => <tr><td><code>{o}</code></td><td>{m}</td></tr>)}</tbody>
+                </table></div>
+              )}
+              {c.notes?.map((n) => <p class="note">{n}</p>)}
+              {c.examples && <pre><code>{c.examples.map((e) => `$ ${e}`).join("\n")}</code></pre>}
+            </div>
+          ))}
+        </section>
+      ))}
+    </article>
+  )}
+
+  {generated === "skills" && (
+    <article class="prose skills">
+      <p>{skills.length} skills, read from <code>skills/&lt;name&gt;/SKILL.md</code> on every deploy. An agent loads one when its description matches the task. Install the pack into any agent that reads <code>SKILL.md</code>:</p>
+      <CopyCommand command="npx skills add yigitoo/claude-jarvis" />
+      <label class="filter"><span class="sr-only">Filter skills</span><input type="search" placeholder={`Filter ${skills.length} skills`} data-skill-filter autocomplete="off" /></label>
+      <ul class="skill-list" data-skill-list>
+        {skills.map((s) => (
+          <li data-skill={`${s.name} ${s.description}`.toLowerCase()}>
+            <a href={`https://github.com/yigitoo/claude-jarvis/tree/main/skills/${s.name}`}><code>{s.name}</code></a>
+            <p>{s.description}</p>
+          </li>
+        ))}
+      </ul>
+      <p class="empty" data-skill-empty hidden>No skill matches that.</p>
+    </article>
+  )}
+</Docs>
+
+<script>
+  import { initCopyButtons } from "../../scripts/copy-button";
+  initCopyButtons({ done: "Copied", failed: "Select and copy", announce: "Copied to the clipboard", failedAnnounce: "Copy failed; the text is selected" });
+
+  // A copy button on every code block.
+  for (const pre of document.querySelectorAll<HTMLPreElement>(".prose pre")) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "copy";
+    b.textContent = "Copy";
+    b.addEventListener("click", async () => {
+      const text = (pre.querySelector("code")?.textContent ?? "").replace(/^\$ /gm, "");
+      try {
+        await navigator.clipboard.writeText(text);
+        b.textContent = "Copied";
+      } catch {
+        b.textContent = "Select it";
+      }
+      b.dataset.done = "";
+      setTimeout(() => { b.textContent = "Copy"; delete b.dataset.done; }, 1600);
+    });
+    pre.append(b);
+  }
+
+  // Skill filter.
+  const input = document.querySelector<HTMLInputElement>("[data-skill-filter]");
+  if (input) {
+    const items = [...document.querySelectorAll<HTMLElement>("[data-skill]")];
+    const empty = document.querySelector<HTMLElement>("[data-skill-empty]");
+    input.addEventListener("input", () => {
+      const q = input.value.trim().toLowerCase();
+      let shown = 0;
+      for (const li of items) {
+        const hit = !q || li.dataset.skill!.includes(q);
+        li.hidden = !hit;
+        if (hit) shown++;
+      }
+      if (empty) empty.hidden = shown > 0;
+    });
+  }
+</script>
+
+<style>
+  .cli-index { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; }
+  .cli-index li { margin: 0; }
+  .cli-index a { display: inline-flex; text-decoration: none; }
+  .cli-index a code { padding: 4px 10px; }
+  .cmd-doc { margin-top: 2em; scroll-margin-top: 88px; }
+  .cmd-doc h3 { margin-top: 0; }
+  .cmd-doc h3 code { font-size: 1rem; background: none; border: 0; padding: 0; }
+  .cmd-doc .args { font-family: var(--font-mono); font-size: 0.875rem; font-weight: 450; color: var(--fg-muted); }
+  .cmd-doc .lead { margin-top: 0.4em; }
+  .cmd-doc .note { color: var(--fg-muted); font-size: 0.9375rem; }
+  .filter { display: block; margin-top: 28px; }
+  .filter input { width: 100%; min-height: 48px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--rule); background: var(--well); color: var(--fg); font: inherit; }
+  .filter input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .skill-list { list-style: none !important; padding: 0 !important; margin-top: 16px; border-top: 1px solid var(--rule); }
+  .skill-list li { margin: 0; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+  .skill-list li[hidden] { display: none; }
+  .skill-list a { text-decoration: none; }
+  .skill-list a code { font-size: 0.875rem; font-weight: 600; }
+  .skill-list p { margin-top: 4px; color: var(--fg-muted); font-size: 0.9375rem; line-height: 1.55; }
+  .empty { color: var(--fg-muted); }
+</style>

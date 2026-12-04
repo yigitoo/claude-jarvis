@@ -166,7 +166,7 @@ Every string on the page. Text is the shipped text; Chars is checked against the
 | `home.safety.folders_label` | Folders | 7 |
 | `home.safety.folders_value` | Workspaces can only be added from the computer's own command line, never from the phone. | 88 |
 | `home.safety.more` | Threat model and residual risks | 31 |
-| `home.skills.headline` | 47 skills behind every task. | 28 |
+| `home.skills.headline` | 63 skills behind every task. | 28 |
 | `home.skills.body` | Jarvis tasks run with superskill, a skill pack that works like a small product team: it sizes the work, writes the brief and the plan, and builds against one contract. Nothing is called done without the output that proves it. | 225 |
 | `home.skills.gates` | You decide at three gates: approve the brief, freeze the plan, ship the release. | 80 |
 | `home.skills.install_label` | Only want the skills? Any agent that reads SKILL.md: | 52 |
@@ -179,11 +179,12 @@ Every string on the page. Text is the shipped text; Chars is checked against the
 | `home.install.tab_windows` | Windows | 7 |
 | `home.install.windows_badge` | experimental | 12 |
 | `home.install.steps_title` | What the script does | 20 |
-| `home.install.step_1` | Checks for Node.js 20 or newer, git and npm, and prints the fix if one is missing. | 82 |
+| `home.install.step_1` | Installs what is missing: Node.js 20+ into `~/.jarvis/node` (checksum verified, nothing system-wide), git, and the Claude Code CLI. | 131 |
+| `home.install.step_win_1` | Checks for Node.js 20 or newer, git and npm, and prints the fix if one is missing. | 82 |
 | `home.install.step_2` | Clones Jarvis into `~/.jarvis/app`, or updates it. | 50 |
 | `home.install.step_3` | Installs dependencies and builds the daemon and the phone app. | 62 |
-| `home.install.step_4` | Adds a `jarvis` command in `~/.local/bin`. | 42 |
-| `home.install.step_5` | Runs `jarvis setup`. No sudo, and it refuses to run as root. Run it again to upgrade. | 85 |
+| `home.install.step_4` | Adds a `jarvis` command in `~/.local/bin` and puts it on your PATH. | 67 |
+| `home.install.step_5` | Runs `jarvis setup`. Never runs as root; sudo only for git on Linux. Run it again to upgrade. | 93 |
 | `home.install.step_win_2` | Clones Jarvis into `%LOCALAPPDATA%\Jarvis\app`, or updates it. | 62 |
 | `home.install.step_win_4` | Writes `jarvis.cmd` and, if you agree, adds it to your user PATH. | 65 |
 | `home.install.step_win_5` | Runs `jarvis setup`. No administrator rights, no execution-policy change. | 73 |
@@ -192,6 +193,7 @@ Every string on the page. Text is the shipped text; Chars is checked against the
 | `home.install.flags_title` | Options, after `\| sh -s --` | 27 |
 | `home.install.flag_yes` | take the defaults, ask nothing | 30 |
 | `home.install.flag_no_onboard` | install only, skip setup | 24 |
+| `home.install.flag_no_deps` | report missing tools instead of installing them | 47 |
 | `home.install.flag_ref` | install a specific version | 26 |
 | `home.install.flag_uninstall` | remove it; asks before deleting your config | 43 |
 | `home.install.flags_windows` | On Windows the same options are environment variables, for example `$env:JARVIS_YES='1'`. | 89 |

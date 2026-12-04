@@ -1,0 +1,162 @@
+---
+import Base from "./Base.astro";
+import Nav from "../components/Nav.astro";
+import Footer from "../components/Footer.astro";
+import { DOC_GROUPS, ALL_DOCS } from "../docs/sources";
+import type { Heading } from "../docs/render";
+
+interface Props {
+  slug: string;
+  title: string;
+  summary: string;
+  headings?: Heading[];
+  /** Repository file the page is built from, for the "Edit" link. */
+  source?: string;
+}
+const { slug, title, summary, headings = [], source } = Astro.props;
+const index = ALL_DOCS.findIndex((d) => d.slug === slug);
+const prev = index > 0 ? ALL_DOCS[index - 1] : undefined;
+const next = index >= 0 && index < ALL_DOCS.length - 1 ? ALL_DOCS[index + 1] : undefined;
+const editUrl = source ? `https://github.com/yigitoo/claude-jarvis/edit/main/${source}` : undefined;
+const toc = headings.filter((h) => h.depth === 2);
+---
+<Base title={slug ? `${title} - Jarvis docs` : title} description={summary} path={slug ? `/docs/${slug}` : "/docs"}>
+  <Nav />
+  <div class="wrap docs">
+    <aside class="side" aria-label="Docs">
+      <details class="side-mobile">
+        <summary>Docs menu <span class="here">{title}</span></summary>
+        <nav aria-label="Docs pages">
+          <a href="/docs" aria-current={slug === "" ? "page" : undefined}>Overview</a>
+          {DOC_GROUPS.map((g) => (
+            <div class="group">
+              <p>{g.title}</p>
+              {g.pages.map((p) => <a href={`/docs/${p.slug}`} aria-current={p.slug === slug ? "page" : undefined}>{p.title}</a>)}
+            </div>
+          ))}
+        </nav>
+      </details>
+      <nav class="side-desktop" aria-label="Docs pages">
+        <a href="/docs" aria-current={slug === "" ? "page" : undefined}>Overview</a>
+        {DOC_GROUPS.map((g) => (
+          <div class="group">
+            <p>{g.title}</p>
+            {g.pages.map((p) => <a href={`/docs/${p.slug}`} aria-current={p.slug === slug ? "page" : undefined}>{p.title}</a>)}
+          </div>
+        ))}
+      </nav>
+    </aside>
+
+    <main id="main" class="body">
+      <header class="head">
+        <h1>{title}</h1>
+        <p class="summary">{summary}</p>
+      </header>
+      <slot />
+      {(prev || next || editUrl) && (
+        <footer class="pager">
+          {editUrl && <a class="edit" href={editUrl}>Edit this page on GitHub</a>}
+          <div class="pn">
+            {prev ? <a class="prev" href={`/docs/${prev.slug}`}><span>Previous</span>{prev.title}</a> : <span />}
+            {next ? <a class="next" href={`/docs/${next.slug}`}><span>Next</span>{next.title}</a> : <span />}
+          </div>
+        </footer>
+      )}
+    </main>
+
+    {toc.length > 2 && (
+      <nav class="toc" aria-label="On this page">
+        <p>On this page</p>
+        {toc.map((h) => <a href={`#${h.id}`}>{h.text}</a>)}
+      </nav>
+    )}
+  </div>
+  <Footer />
+</Base>
+
+<style>
+  .docs {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0 56px;
+    padding-block: 32px 96px;
+  }
+  @media (min-width: 900px) {
+    .docs { grid-template-columns: 220px minmax(0, 1fr); padding-block: 56px 120px; }
+  }
+  @media (min-width: 1280px) {
+    .docs { grid-template-columns: 220px minmax(0, 1fr) 200px; }
+  }
+  .docs > * { min-width: 0; }
+
+  /* Sidebar: sticky on desktop, a disclosure on phones. */
+  .side .side-desktop { display: none; }
+  @media (min-width: 900px) {
+    .side-mobile { display: none; }
+    .side .side-desktop { display: flex; flex-direction: column; position: sticky; top: 92px; max-height: calc(100dvh - 120px); overflow-y: auto; }
+  }
+  .side nav { gap: 2px; }
+  .side nav, .group { display: flex; flex-direction: column; }
+  .group { margin-top: 24px; gap: 2px; }
+  .group p { margin: 0 0 6px; padding-left: 12px; font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-muted); }
+  .side a {
+    display: flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 8px;
+    font-size: var(--text-small);
+    color: var(--fg-muted);
+    text-decoration: none;
+    transition: background-color 140ms ease-out, color 140ms ease-out;
+  }
+  .side a:hover { color: var(--fg); background: var(--well); }
+  .side a[aria-current="page"] { color: var(--fg); background: var(--well); font-weight: 600; box-shadow: inset 2px 0 0 var(--ember); }
+  .side-mobile { margin-bottom: 28px; border: 1px solid var(--rule); border-radius: 12px; }
+  .side-mobile summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 0 16px; font-weight: 600; cursor: pointer; list-style: none; }
+  .side-mobile summary::-webkit-details-marker { display: none; }
+  .side-mobile .here { font-weight: 450; color: var(--fg-muted); font-size: var(--text-small); }
+  .side-mobile nav { padding: 0 8px 12px; }
+
+  .head { padding-bottom: 28px; margin-bottom: 8px; border-bottom: 1px solid var(--rule); }
+  h1 { font-size: var(--text-title); line-height: var(--text-title--line-height); letter-spacing: var(--text-title--letter-spacing); font-weight: 650; text-wrap: balance; }
+  .summary { margin-top: 12px; color: var(--fg-muted); max-width: 60ch; }
+
+  .toc { display: none; }
+  @media (min-width: 1280px) {
+    .toc { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 92px; align-self: start; max-height: calc(100dvh - 120px); overflow-y: auto; }
+  }
+  .toc p { margin: 0 0 8px; font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-muted); }
+  .toc a { padding: 5px 0; font-size: 0.8125rem; line-height: 1.35; color: var(--fg-muted); text-decoration: none; }
+  .toc a:hover, .toc a[data-active] { color: var(--fg); }
+
+  .pager { margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--rule); display: grid; gap: 24px; }
+  .edit { font-size: var(--text-small); color: var(--fg-muted); text-decoration: underline; text-underline-offset: 0.2em; }
+  .pn { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .pn a { display: flex; flex-direction: column; gap: 2px; padding: 16px 18px; border: 1px solid var(--rule); border-radius: 12px; text-decoration: none; font-weight: 600; transition: border-color 140ms ease-out, background-color 140ms ease-out; }
+  .pn a:hover { border-color: color-mix(in srgb, var(--fg) 30%, transparent); background: var(--well); }
+  .pn a span { font-size: var(--text-small); font-weight: 450; color: var(--fg-muted); }
+  .pn .next { text-align: right; grid-column: 2; }
+</style>
+
+<script>
+  // Highlight the section being read in "On this page".
+  const links = [...document.querySelectorAll<HTMLAnchorElement>(".toc a")];
+  if (links.length && "IntersectionObserver" in window) {
+    const byId = new Map(links.map((a) => [a.hash.slice(1), a]));
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          for (const a of links) a.removeAttribute("data-active");
+          byId.get(e.target.id)?.setAttribute("data-active", "");
+        }
+      },
+      { rootMargin: "-80px 0px -70% 0px" },
+    );
+    for (const id of byId.keys()) {
+      const el = document.getElementById(id);
+      if (el) io.observe(el);
+    }
+  }
+</script>

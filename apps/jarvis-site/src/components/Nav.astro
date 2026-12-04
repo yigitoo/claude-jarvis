@@ -2,10 +2,10 @@
 import { t, LINKS } from "../copy";
 import DotMark from "./DotMark.astro";
 const links = [
-  { href: "#how", key: "home.nav.how" },
-  { href: "#app", key: "home.nav.app" },
-  { href: "#safety", key: "home.nav.safety" },
-  { href: "#skills", key: "home.nav.skills" },
+  { href: "/#how", key: "home.nav.how" },
+  { href: "/#app", key: "home.nav.app" },
+  { href: "/#safety", key: "home.nav.safety" },
+  { href: "/#skills", key: "home.nav.skills" },
 ] as const;
 ---
 <header class="nav on-oxblood">
@@ -17,8 +17,9 @@ const links = [
     <nav aria-label="Primary">
       <ul>
         {links.map((l) => <li class="nav-opt"><a href={l.href}>{t(l.key)}</a></li>)}
+        <li><a href="/docs">Docs</a></li>
         <li><a href={LINKS.repo}>{t("home.nav.github")}</a></li>
-        <li><a class="nav-install" href="#install">{t("home.nav.install")}</a></li>
+        <li><a class="nav-install" href="/#install">{t("home.nav.install")}</a></li>
       </ul>
     </nav>
   </div>

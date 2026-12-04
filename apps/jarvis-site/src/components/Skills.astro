@@ -2,7 +2,8 @@
 import { t, LINKS, SKILL_GROUPS } from "../copy";
 import CopyCommand from "./CopyCommand.astro";
 const total = SKILL_GROUPS.reduce((n, g) => n + g.skills.length, 0);
-if (total !== 47) throw new Error(`skill index lists ${total} skills, the headline says 47`);
+const claimed = Number.parseInt(t("home.skills.headline"), 10);
+if (total !== claimed) throw new Error(`skill index lists ${total} skills, the headline says ${claimed}`);
 ---
 <section id="skills" class="skills" aria-labelledby="skills-title">
   <div class="wrap grid-k">

@@ -17,6 +17,12 @@ on:
       - "site/install.ps1"
       - "skills/*/SKILL.md"
       - "docs/superskill/site/copy-deck.md"
+      # /docs is built from these on every deploy (apps/jarvis-site/src/docs/sources.ts).
+      - "docs/*.md"
+      - "docs/jarvis/*.md"
+      - "apps/*/README.md"
+      - "CHANGELOG.md"
+      - "apps/jarvis-daemon/src/cli/help.ts"
       - ".github/workflows/site.yml"
   pull_request:
     paths:
@@ -26,6 +32,12 @@ on:
       - "site/install.ps1"
       - "skills/*/SKILL.md"
       - "docs/superskill/site/copy-deck.md"
+      # /docs is built from these on every deploy (apps/jarvis-site/src/docs/sources.ts).
+      - "docs/*.md"
+      - "docs/jarvis/*.md"
+      - "apps/*/README.md"
+      - "CHANGELOG.md"
+      - "apps/jarvis-daemon/src/cli/help.ts"
       - ".github/workflows/site.yml"
   workflow_dispatch:
 

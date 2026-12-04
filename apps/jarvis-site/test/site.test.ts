@@ -37,14 +37,13 @@ describe("copy deck", () => {
 });
 
 describe("skills index", () => {
-  test("lists every skill folder in skills/ exactly once (47)", () => {
+  test("lists every skill folder in skills/ exactly once", () => {
     const folders = readdirSync(join(ROOT, "skills"), { withFileTypes: true })
       .filter((d) => d.isDirectory() && existsSync(join(ROOT, "skills", d.name, "SKILL.md")))
       .map((d) => d.name)
       .sort();
     const listed = SKILL_GROUPS.flatMap((g) => g.skills).sort();
     expect(listed).toEqual(folders);
-    expect(listed.length).toBe(47);
   });
 });
 

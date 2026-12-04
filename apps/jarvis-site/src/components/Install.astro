@@ -5,12 +5,13 @@ import CopyCommand from "./CopyCommand.astro";
 const OSES = [
   { id: "macos", cmd: INSTALL_SH, script: "/install.sh", prompt: "$", read: "home.install.read_sh", steps: ["step_1", "step_2", "step_3", "step_4", "step_5"] },
   { id: "linux", cmd: INSTALL_SH, script: "/install.sh", prompt: "$", read: "home.install.read_sh", steps: ["step_1", "step_2", "step_3", "step_4", "step_5"] },
-  { id: "windows", cmd: INSTALL_PS1, script: "/install.ps1", prompt: "PS>", read: "home.install.read_ps1", steps: ["step_1", "step_win_2", "step_3", "step_win_4", "step_win_5"] },
+  { id: "windows", cmd: INSTALL_PS1, script: "/install.ps1", prompt: "PS>", read: "home.install.read_ps1", steps: ["step_win_1", "step_win_2", "step_3", "step_win_4", "step_win_5"] },
 ] as const;
 const k = (s: string) => `home.install.${s}` as CopyKey;
 const FLAGS = [
   ["--yes", "flag_yes"],
   ["--no-onboard", "flag_no_onboard"],
+  ["--no-install-deps", "flag_no_deps"],
   ["--ref <tag>", "flag_ref"],
   ["--uninstall", "flag_uninstall"],
 ] as const;

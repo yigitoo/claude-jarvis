@@ -159,6 +159,12 @@
   }
   .cmd > button:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
   .cmd > button[data-state="done"] { color: var(--ember-text); }
+  /* The whole block copies on click. Purpose: feedback (press, then the "Copied" state). */
+  .cmd[data-copy-root] { cursor: copy; transition: border-color 160ms ease-out, transform 120ms ease-out; }
+  .cmd[data-copy-root]:hover { border-color: color-mix(in srgb, currentColor 28%, transparent); }
+  .cmd[data-copy-root]:active { transform: scale(0.99); }
+  .cmd[data-copy-root][data-state="done"] { border-color: var(--ember); }
+  @media (prefers-reduced-motion: reduce) { .cmd[data-copy-root]:active { transform: none; } }
 
   /* Former oxblood fields (hero, nav, footer, 404) are plain page fields now. */
   .on-oxblood { --oxblood: var(--bg); --pearl: var(--fg); }
