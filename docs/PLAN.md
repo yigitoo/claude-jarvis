@@ -66,6 +66,24 @@ Anti-persona: teams wanting a hosted multi-tenant SaaS agent platform (not v1).
 - Pair screen (QR deep link + manual code), command composer (push-to-talk via Web Speech API, TR + EN), mode + agent picker, live task view (markdown, tool timeline, usage), follow-ups, cancel, approvals sheet with countdown + haptics, brain search, settings/devices.
 - Design bar: tool-grade (Linear/Things/Raycast class), one accent, real type scale, dark mode, 44px targets, reduced-motion aware. Must pass ui-taste rubric >= 4/5 on every dimension and `slop-scan`.
 
+### P5 - Senses and hands (vision, gestures, actions)
+- **Look:** camera snapshot (phone or Mac webcam) attached to a task; the agent sees what you show it.
+- **Gestures:** MediaPipe Gesture Recognizer runs on-device in the app (frames never leave the device); a held gesture (Open_Palm, Closed_Fist, Pointing_Up, Thumb_Up/Down, Victory, ILoveYou) triggers a bound action.
+- **Actions:** computer-defined only (`jarvis action add`): open app, open URL, open path in a workspace, run a stored task, media keys. Voice phrases ("Spotify'i ac") and gestures map to them; the phone can never create arbitrary commands.
+- **Wake word:** opt-in hands-free mode - "Jarvis, ..." starts a command.
+
+### P6 - Live artifacts ("make me a report and show it")
+- The agent publishes markdown, tables, Vega-Lite charts or self-contained HTML reports through the `show_artifact` MCP tool; the daemon versions them and every open app re-renders instantly (`artifact.updated`).
+- HTML runs in `<iframe sandbox="allow-scripts">` with a no-network CSP - reports can be rich but cannot reach the token or the internet.
+- Modular layout: task stream | artifact split on desktop, full-screen sheet on phone; pin, focus, delete.
+
+### P7 - Jarvis for Mac (desktop)
+- Tauri v2 app: translucent vibrancy window with inset traffic lights, menubar tray, Option+Space HUD (Spotlight-style command bar), native notifications for approvals and finished tasks, camera/mic permissions, autostart, single instance.
+- Loads the same app from the local daemon (one UI codebase) and switches to a desktop layout; `.dmg` built by CI on macOS runners.
+
+### Engineering standard (all Jarvis source)
+Clean Code, DRY, SOLID - enforced by `playbooks/engineering/clean-code.md`: protocol is the single source of truth for types, constants defined once, thin routes -> services -> adapters, registries for adapters/actions/renderers, injected dependencies, files under ~300 lines, strict TypeScript without `any`. A dedicated clean-code review pass runs before every release.
+
 ### P4 - Protocol (the contract)
 - `packages/protocol`: zod schemas + route table; additive-only changes in v1, breaking -> `/v2` + ADR.
 
@@ -116,6 +134,7 @@ Out of scope for v1: multi-user tenancy, end-to-end encryption beyond WireGuard/
 |---|---|---|
 | **M0 Foundation** (this PR) | superskill complete (all playbooks, templates, prompts, scripts, plugin, hooks), ui-taste anti-slop upgrade, protocol v1, daemon + PWA first cut, docs, CI | CI green; scripts pass on fixture; daemon tests + app tests + build green; screenshots reviewed |
 | **M1 Jarvis core** | Harden daemon (service install, doctor, crash recovery), PWA polish, end-to-end on a real phone over Tailscale, ADRs written | Yigit runs 10 real tasks from the phone in a week; zero auth bugs |
+| **M1.5 Senses + Mac** | Camera Look, gesture actions, live artifacts, Mac desktop app with HUD | Gesture opens an app on the Mac; a requested report appears live on phone and Mac |
 | **M2 Voice + notifications** | Web Push (iOS home-screen apps 16.4+), "Jarvis" voice replies (TTS), optional local STT on the daemon (whisper.cpp class, hex-style) for browsers without SpeechRecognition | Approve a risky step from the lock screen notification flow |
 | **M3 Multi-agent + brain** | Codex/Gemini/OpenCode adapters hardened, brain auto-linking, `jarvis mcp` in Claude Code + Codex + Cursor docs, per-assistant shims for superskill | Same decision found from two different assistants |
 | **M4 Native + studio** | Expo app (share sheet, widgets, better push), studio board view of work orders (`board.mjs --json` over the API), multi-workspace dashboard | App store TestFlight build |
