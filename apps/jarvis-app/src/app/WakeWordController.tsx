@@ -5,6 +5,7 @@ import { toast } from "../shared/toast/toast";
 import { speechLang, useSettings } from "../features/settings/store";
 import { useWakeWord } from "../features/voice/useWakeWord";
 import { wakeState } from "../features/voice/wakeStore";
+import { useListeningSignal } from "../features/voice/useListeningSignal";
 import { useVoiceCommandRouter } from "../features/actions/hooks/useVoiceCommandRouter";
 import { useCreateTask } from "../features/tasks/hooks/useTasks";
 
@@ -28,5 +29,7 @@ export function WakeWordController() {
 
   const state = useWakeWord(settings.wakeWord, speechLang(settings), onCommand);
   useEffect(() => wakeState.set(state), [state]);
+  // "Jarvis" heard: the pill shows until the command is sent or the recognizer restarts.
+  useListeningSignal(state === "heard");
   return null;
 }

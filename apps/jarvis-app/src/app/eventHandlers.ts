@@ -5,6 +5,7 @@ import { approvalHapticsHandler } from "../features/approvals/hapticsHandler";
 import { artifactsEventHandler } from "../features/artifacts/cache";
 import { actionsEventHandler } from "../features/actions/actionsEventHandler";
 import { speakResultsHandler } from "../features/voice/speakResultsHandler";
+import { voiceModeEventHandler } from "../features/voice/voiceMode";
 import { desktopNotifyHandler } from "../features/desktop/notifyHandler";
 import { queryKeys } from "../shared/api/queryKeys";
 
@@ -16,6 +17,8 @@ export const eventHandlers: readonly EventHandler[] = [
   artifactsEventHandler,
   actionsEventHandler,
   speakResultsHandler,
+  // After speakResultsHandler: a spoken result moves the pill to "replying" before the task ends it.
+  voiceModeEventHandler,
   desktopNotifyHandler,
 ];
 

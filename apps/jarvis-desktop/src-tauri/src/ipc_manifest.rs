@@ -19,4 +19,5 @@ pub const BRIDGE_COMMANDS: &[&str] = &[
     "desktop_hide_hud",
     "desktop_show_main",
     "desktop_state",
+    "desktop_set_voice_state",
 ];

@@ -1,8 +1,9 @@
-//! Window construction and the behaviour shared by the main window and the HUD.
+//! Window construction and the behaviour shared by the main window, the HUD and the voice pill.
 
 pub mod chrome;
 pub mod hud;
 pub mod main_window;
+pub mod voice_pill;
 
 use tauri::{AppHandle, Manager, Runtime, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_opener::OpenerExt;
@@ -16,7 +17,7 @@ use crate::{
 };
 
 /// Labels of windows that load daemon pages (and so get the bridge).
-pub const BRIDGE_WINDOWS: &[&str] = &[main_window::LABEL, hud::LABEL];
+pub const BRIDGE_WINDOWS: &[&str] = &[main_window::LABEL, hud::LABEL, voice_pill::LABEL];
 
 /// A window builder for pages that may show daemon content: bridge script + navigation guard.
 pub fn bridged_builder<'a, R: Runtime>(

@@ -29,6 +29,7 @@
     hideHud: function () { return invoke("desktop_hide_hud"); },
     showMain: function (path) { return invoke("desktop_show_main", { path: path == null ? null : String(path) }); },
     getState: function () { return invoke("desktop_state"); },
+    setVoiceState: function (state) { return invoke("desktop_set_voice_state", { voiceState: String(state) }); },
     on: function (name, callback) {
       var listener = function (e) { callback(e.detail); };
       window.addEventListener(EVENT_PREFIX + name, listener);

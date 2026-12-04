@@ -58,6 +58,7 @@ mod tests {
             Navigation::Allow
         );
         assert_eq!(decide_str("http://127.0.0.1:7777/hud"), Navigation::Allow);
+        assert_eq!(decide_str("http://127.0.0.1:7777/voice"), Navigation::Allow);
     }
 
     #[test]

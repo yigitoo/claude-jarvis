@@ -7,6 +7,7 @@ import { LiveProvider } from "../features/live/LiveProvider";
 import { pendingPairCode } from "../features/auth/pairHash";
 import { PairScreen } from "../features/auth/components/PairScreen";
 import { HudScreen } from "../features/hud/components/HudScreen";
+import { isVoicePillRoute, VoicePillScreen } from "../features/voice/pill/VoicePillScreen";
 import { eventHandlers, resyncHandlers } from "./eventHandlers";
 import { makeQueryClient } from "./queryClient";
 import { Shell } from "./Shell";
@@ -15,6 +16,10 @@ export function App() {
   const [qc] = useState(makeQueryClient);
   const cred = credentials.use();
   const [repair, setRepair] = useState(() => pendingPairCode() !== null);
+  const [pillOnly] = useState(isVoicePillRoute);
+
+  // The desktop pill window: no pairing, no event stream, just the pill.
+  if (pillOnly) return <VoicePillScreen />;
 
   if (!cred || repair) {
     return (

@@ -33,6 +33,29 @@ pub fn main_window<'a, R: Runtime, M: tauri::Manager<R>>(
     builder
 }
 
+/// The voice pill: frameless, transparent, shadowless (the page draws its own edge), above
+/// other windows on every space, never focused, out of the taskbar. A first click still
+/// reaches the page so the pill can be tapped to stop.
+pub fn voice_pill_window<'a, R: Runtime, M: tauri::Manager<R>>(
+    builder: WebviewWindowBuilder<'a, R, M>,
+) -> WebviewWindowBuilder<'a, R, M> {
+    let builder = builder
+        .decorations(false)
+        .transparent(true)
+        .shadow(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .resizable(false)
+        .maximizable(false)
+        .minimizable(false)
+        .visible_on_all_workspaces(true)
+        .focused(false)
+        .focusable(false);
+    #[cfg(target_os = "macos")]
+    let builder = builder.accept_first_mouse(true);
+    builder
+}
+
 pub fn hud_window<'a, R: Runtime, M: tauri::Manager<R>>(
     builder: WebviewWindowBuilder<'a, R, M>,
 ) -> WebviewWindowBuilder<'a, R, M> {

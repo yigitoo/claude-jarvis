@@ -3,6 +3,7 @@ import type { CreateTaskRequest } from "@superskill/protocol";
 import { api } from "../../../shared/api";
 import { queryKeys } from "../../../shared/api/queryKeys";
 import { upsertTask } from "../cache";
+import { dispatchVoice } from "../../voice/voiceMode";
 
 const TASK_PAGE_SIZE = 30;
 const TASK_STALE_MS = 5_000;
@@ -22,7 +23,11 @@ export function useCreateTask() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ req, idempotencyKey }: { req: NewTask; idempotencyKey: string }) => api.createTask(req, idempotencyKey),
-    onSuccess: (task) => upsertTask(qc, task),
+    onSuccess: (task, { req }) => {
+      upsertTask(qc, task);
+      // A spoken request: the voice pill shows "thinking" until this task finishes.
+      if (req.source === "voice") dispatchVoice({ type: "submitted", taskId: task.id });
+    },
   });
 }
 

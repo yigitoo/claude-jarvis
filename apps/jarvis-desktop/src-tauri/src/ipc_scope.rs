@@ -3,7 +3,7 @@
 //!   onboarding    -> the bundled page in the main window (local origin): onboarding commands
 //!                    plus the two core permissions it uses (status events, window dragging).
 //!   daemon-bridge -> pages from the configured daemon origin, and no other remote origin,
-//!                    in the main window and the HUD: the bridge commands only.
+//!                    in the main window, the HUD and the voice pill: the bridge commands only.
 //!
 //! The daemon address is user-configurable, which is why grants are built at startup.
 

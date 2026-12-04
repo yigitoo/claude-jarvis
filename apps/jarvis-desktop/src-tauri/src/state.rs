@@ -8,6 +8,8 @@ use std::sync::{
 use crate::{
     config::{ConfigError, ConfigStore, DaemonOrigin, DesktopConfig},
     daemon::DaemonStatus,
+    voice::{self, VoiceState, VoiceStatus},
+    windows::voice_pill,
 };
 
 /// What the main window is currently showing.
@@ -26,6 +28,7 @@ pub struct AppState {
     view: Mutex<MainView>,
     listening_paused: AtomicBool,
     pending_approvals: AtomicU32,
+    voice: Mutex<VoiceStatus>,
 }
 
 /// A poisoned lock only means another thread panicked mid-update; the data is still usable.
@@ -43,6 +46,7 @@ impl AppState {
             view: Mutex::new(MainView::Onboarding),
             listening_paused: AtomicBool::new(false),
             pending_approvals: AtomicU32::new(0),
+            voice: Mutex::new(VoiceStatus::default()),
         }
     }
 
@@ -99,5 +103,18 @@ impl AppState {
 
     pub fn set_pending_approvals(&self, count: u32) {
         self.pending_approvals.store(count, Ordering::Relaxed);
+    }
+
+    pub fn voice_state(&self) -> VoiceState {
+        lock(&self.voice).state
+    }
+
+    /// Applies a voice state request from window `from`; returns the new state if it changed.
+    pub fn request_voice_state(&self, from: &str, requested: VoiceState) -> Option<VoiceState> {
+        let mut guard = lock(&self.voice);
+        let next = voice::transition(&guard, from, voice_pill::LABEL, requested)?;
+        let state = next.state;
+        *guard = next;
+        Some(state)
     }
 }

@@ -11,6 +11,7 @@ import { useCreateTask } from "../../tasks/hooks/useTasks";
 import { useHudBridge } from "../../desktop/hooks/useHudBridge";
 import { MainLink } from "../../desktop/components/MainLink";
 import { useTransparentPage } from "../hooks/useTransparentPage";
+import { VoicePillOverlay } from "../../voice/pill/VoicePillOverlay";
 import { LastResult } from "./LastResult";
 
 const HUD_DRAFT_KEY = "jarvis.draft.hud";
@@ -60,6 +61,7 @@ export function HudScreen() {
         }}
       />
       <LastResult workspaceId={workspaceId} />
+      <VoicePillOverlay />
     </div>
   );
 }

@@ -1,14 +1,16 @@
 //! Commands for the daemon-served web app, called through `window.__JARVIS_DESKTOP__`.
 
 use serde::Serialize;
-use tauri::{AppHandle, Runtime, State};
+use tauri::{AppHandle, Runtime, State, WebviewWindow};
 
 use super::CommandResult;
 use crate::{
+    bridge::{self, BridgeEvent},
     notifications::{self, NotificationRequest},
     state::AppState,
     tray,
-    windows::{hud, main_window},
+    voice::VoiceState,
+    windows::{hud, main_window, voice_pill, BRIDGE_WINDOWS},
 };
 
 #[derive(Serialize)]
@@ -16,6 +18,7 @@ use crate::{
 pub struct DesktopState {
     listening_paused: bool,
     pending_approvals: u32,
+    voice_state: VoiceState,
 }
 
 #[tauri::command]
@@ -71,5 +74,28 @@ pub fn desktop_state(state: State<'_, AppState>) -> DesktopState {
     DesktopState {
         listening_paused: state.listening_paused(),
         pending_approvals: state.pending_approvals(),
+        voice_state: state.voice_state(),
     }
+}
+
+/// Voice mode from a page (`setVoiceState`): shows or hides the pill window and tells the other
+/// bridge windows. Unknown states are rejected by deserialization.
+#[tauri::command]
+pub fn desktop_set_voice_state<R: Runtime>(
+    app: AppHandle<R>,
+    webview_window: WebviewWindow<R>,
+    state: State<'_, AppState>,
+    voice_state: VoiceState,
+) {
+    let from = webview_window.label();
+    let Some(next) = state.request_voice_state(from, voice_state) else {
+        return;
+    };
+    voice_pill::apply(&app, next);
+    let others: Vec<&str> = BRIDGE_WINDOWS
+        .iter()
+        .copied()
+        .filter(|label| *label != from)
+        .collect();
+    bridge::dispatch(&app, &others, BridgeEvent::VoiceState { state: next });
 }

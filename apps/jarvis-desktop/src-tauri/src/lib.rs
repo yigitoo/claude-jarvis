@@ -16,6 +16,7 @@ mod setup;
 mod shortcuts;
 mod state;
 mod tray;
+mod voice;
 mod watcher;
 mod windows;
 
@@ -35,7 +36,7 @@ pub fn run() {
         )
         .plugin(
             tauri_plugin_window_state::Builder::default()
-                .with_denylist(&[windows::hud::LABEL])
+                .with_denylist(&[windows::hud::LABEL, windows::voice_pill::LABEL])
                 .build(),
         )
         .plugin(tauri_plugin_notification::init())
@@ -62,6 +63,7 @@ pub fn run() {
             commands::bridge::desktop_hide_hud,
             commands::bridge::desktop_show_main,
             commands::bridge::desktop_state,
+            commands::bridge::desktop_set_voice_state,
         ])
         .setup(|app| setup::run(app.handle()).map_err(Into::into))
         .build(tauri::generate_context!());

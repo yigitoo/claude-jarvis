@@ -1,8 +1,8 @@
 // Type-only: the contract lives in apps/jarvis-desktop (single source of truth); it also
 // declares `window.__JARVIS_DESKTOP__`. Erased at build time, so no runtime coupling.
-import type { JarvisDesktopBridge } from "@jarvis-desktop/bridge";
+import type { JarvisDesktopBridge, VoiceState } from "@jarvis-desktop/bridge";
 
-export type { JarvisDesktopBridge };
+export type { JarvisDesktopBridge, VoiceState };
 
 /** The desktop app's bridge, or undefined in a browser / installed PWA. */
 export const desktopBridge = (): JarvisDesktopBridge | undefined =>
@@ -13,6 +13,12 @@ export const isDesktopShell = (): boolean => desktopBridge() !== undefined;
 
 /** True only in the desktop app's floating HUD window. */
 export const isHudWindow = (): boolean => desktopBridge()?.window === "hud";
+
+/** True only in the desktop app's voice pill window (route /voice). */
+export const isVoicePillWindow = (): boolean => desktopBridge()?.window === "voice";
+
+/** The desktop app draws the voice pill in its own window (newer apps; feature-detected). */
+export const hasNativeVoicePill = (): boolean => typeof desktopBridge()?.setVoiceState === "function";
 
 /**
  * Bridge calls are fire-and-forget: the app must keep working if the native side refuses

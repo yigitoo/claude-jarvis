@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createRecognition, GENERIC_RECOGNITION_ERROR, isRecognitionSupported, readResults, RECOGNITION_ERRORS, type Recognition } from "./recognition";
 import { micOwner } from "./micLock";
+import { useListeningSignal } from "./useListeningSignal";
+import { onVoiceStop } from "./voiceMode";
 
 export type MicState = "unsupported" | "idle" | "listening" | "denied" | "error";
 
@@ -25,6 +27,9 @@ export function useDictation(lang: string, onFinal: (text: string) => void): Dic
   onFinalRef.current = onFinal;
 
   useEffect(() => () => rec.current?.abort(), []);
+  // Tapping the voice pill stops dictation like the mic button does.
+  useEffect(() => onVoiceStop(() => rec.current?.stop()), []);
+  useListeningSignal(state === "listening");
 
   const fail = useCallback((code: string) => {
     if (code === "aborted") return;

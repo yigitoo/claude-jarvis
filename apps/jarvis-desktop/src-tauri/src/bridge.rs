@@ -4,7 +4,7 @@ use serde::Serialize;
 use serde_json::{json, Value};
 use tauri::{AppHandle, Manager, Runtime};
 
-use crate::config::DaemonOrigin;
+use crate::{config::DaemonOrigin, voice::VoiceState};
 
 const TEMPLATE: &str = include_str!("bridge.js");
 
@@ -19,6 +19,8 @@ pub enum BridgeEvent {
     Listening { paused: bool },
     /// The HUD was just shown; focus its input.
     HudShown,
+    /// Voice mode changed in another window, or the pill was clicked (`Off`).
+    VoiceState { state: VoiceState },
 }
 
 impl BridgeEvent {
@@ -28,12 +30,14 @@ impl BridgeEvent {
             Self::Approvals => "approvals",
             Self::Listening { .. } => "listening",
             Self::HudShown => "hud-shown",
+            Self::VoiceState { .. } => "voice-state",
         }
     }
 
     fn detail(self) -> Value {
         match self {
             Self::Listening { paused } => json!({ "paused": paused }),
+            Self::VoiceState { state } => json!({ "state": state }),
             _ => Value::Null,
         }
     }
