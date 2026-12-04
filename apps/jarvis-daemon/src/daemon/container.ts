@@ -24,7 +24,7 @@ import { DeviceStore } from "../security/devices.js";
 import { PairingManager } from "../security/pairing.js";
 import { RateLimiter } from "../security/ratelimit.js";
 import { IdempotencyStore } from "../tasks/idempotency.js";
-import { createSpeechService, daemonVocabulary, type SpeechOverrides } from "../speech/create.js";
+import { createSpeechService, createTtsService, daemonVocabulary, type SpeechOverrides } from "../speech/create.js";
 import { PermissionGate } from "../tasks/permission-gate.js";
 import { TaskService } from "../tasks/task-service.js";
 import { TaskStore } from "../tasks/task-store.js";
@@ -101,6 +101,7 @@ export function createContainer(o: ContainerOptions): Container {
   const devices = new DeviceStore(p.devices, { clock });
   const streams = new StreamRegistry();
   const speech = createSpeechService(config, daemonVocabulary(config, brain, agents), o.speech);
+  const tts = createTtsService(config, o.speech);
   const deps: HttpDeps = {
     version: VERSION,
     config,
@@ -118,6 +119,7 @@ export function createContainer(o: ContainerOptions): Container {
     actions,
     gestures: new GestureStore(p.gestures, (id) => actions.exists(id)),
     speech,
+    tts,
     audit: new AuditLog(p.audit, clock),
     adminSecret: o.adminSecret ?? null,
     appDir: config.get().appDir ?? defaultAppDir(),
@@ -132,7 +134,7 @@ export function createContainer(o: ContainerOptions): Container {
       streams.closeAll();
       approvals.shutdown();
       await taskService.shutdown();
-      await speech.dispose();
+      await Promise.all([speech.dispose(), tts.dispose()]);
       devices.flush();
     },
   };

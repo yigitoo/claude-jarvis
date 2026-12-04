@@ -11,6 +11,7 @@ import type { DeviceStore } from "../security/devices.js";
 import type { PairingManager } from "../security/pairing.js";
 import type { RateLimiter } from "../security/ratelimit.js";
 import type { SpeechService } from "../speech/speech-service.js";
+import type { TtsService } from "../speech/tts/tts-service.js";
 import type { IdempotencyStore } from "../tasks/idempotency.js";
 import type { TaskService } from "../tasks/task-service.js";
 
@@ -32,6 +33,8 @@ export interface HttpDeps {
   actions: ActionService;
   gestures: GestureStore;
   speech: SpeechService;
+  /** Speech out (text-to-speech). */
+  tts: TtsService;
   audit: AuditLog;
   /** Local admin secret for CLI -> daemon calls (null disables admin routes). */
   adminSecret: string | null;

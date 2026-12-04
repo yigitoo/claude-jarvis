@@ -1,13 +1,16 @@
+import { homedir } from "node:os";
 import type { AgentRegistry } from "../agents/registry.js";
 import type { BrainStore } from "../brain/brain-store.js";
 import type { ConfigStore } from "../config/config.js";
-import { findTranscribeCli, findWhisperServer, HOMEBREW_BIN_DIRS } from "./binary.js";
+import { findMlxAudioServer, findTranscribeCli, findWhisperServer, HOMEBREW_BIN_DIRS, userBinDirs, type MlxAudioLauncher } from "./binary.js";
 import { ModelCatalog } from "./catalog.js";
 import { ModelStore, type Fetcher } from "./model-store.js";
 import { defaultHexDiscoveryPath, HexEngine } from "./providers/hex.js";
 import { ParakeetEngine } from "./providers/parakeet.js";
 import { hexSelected, SpeechService } from "./speech-service.js";
 import type { VocabularySources } from "./vocabulary.js";
+import { KokoroMlxSynth } from "./tts/kokoro-mlx.js";
+import { TtsService } from "./tts/tts-service.js";
 import { WhisperServerEngine } from "./whisper-server-engine.js";
 
 const MINUTE_MS = 60_000;
@@ -19,6 +22,8 @@ export interface SpeechOverrides {
   /** Environment used to search PATH for whisper-server and transcribe-cli. */
   lookupEnv?: NodeJS.ProcessEnv;
   binaryDirs?: readonly string[];
+  /** Text-to-speech seams: platform ("darwin-arm64"), Python module probe, and the child/cache environment. */
+  tts?: { platform?: () => string; probe?: (launcher: MlxAudioLauncher) => Promise<string | null>; env?: NodeJS.ProcessEnv };
 }
 
 /** Vocabulary from what the daemon knows: workspaces, brain project pages, agents, user terms. */
@@ -61,4 +66,20 @@ export function createSpeechService(config: ConfigStore, vocabulary: () => Vocab
     },
   });
   return new SpeechService({ config: cfg, store, whisper, hex, parakeet, vocabulary });
+}
+
+/** Speech out: Kokoro-82M through mlx-audio (opt-in), behind the provider switch in speech.tts. */
+export function createTtsService(config: ConfigStore, o: SpeechOverrides = {}): TtsService {
+  const cfg = () => config.get().speech.tts;
+  const kokoro = new KokoroMlxSynth({
+    enabled: () => cfg().provider === "kokoro-mlx",
+    launcher: () =>
+      findMlxAudioServer({ binaryPath: cfg().binaryPath, python: cfg().python, env: o.lookupEnv, extraDirs: o.binaryDirs ?? [...userBinDirs(homedir()), ...HOMEBREW_BIN_DIRS] }),
+    model: () => cfg().model,
+    idleMs: () => cfg().idleMinutes * MINUTE_MS,
+    platform: o.tts?.platform,
+    probe: o.tts?.probe,
+    env: o.tts?.env,
+  });
+  return new TtsService(cfg, kokoro);
 }
