@@ -65,7 +65,8 @@ The unit tests cover:
 - the approvals reducer
 - the task log fold
 - voice phrase matching (Turkish diacritics), the wake word, gesture holds and table sorting
-- the voice pill's dot maths, the voice mode state machine, the shared mic stream and the pill overlay
+- the voice pill's look (silence draws a resting braid, the voice widens it, transcribing irons it flat, done clears from the middle, failure is coral), its springs and auto level, the voice mode state machine, the shared mic stream and the pill overlay
+- speech engine selection, the daemon engine (WAV upload, mis-taps, errors), the WAV encoder and the 16 kHz downsampler
 - the composer's idempotency behaviour
 - the desktop notification handler
 - the approval card, as a component test
@@ -100,26 +101,38 @@ When the bridge is present:
 - `notify()` fires for new approvals and finished tasks. It runs from the main window only, so the HUD never doubles a notification.
 - `on("command")` focuses the composer, `on("approvals")` opens the approvals sheet, and `on("listening")` pauses or resumes the wake word.
 - `/hud` is a compact composer with the last result and the pending count on a transparent background. It uses `hideHud()` and `showMain(path)`, and focuses the composer on `hud-shown`.
-- Voice mode changes go to `setVoiceState(state)` (feature-detected; older desktop apps lack it), and the desktop app shows its own pill window at `/voice`. That page needs no pairing; it reads the state from `getState()` and `on("voice-state")` and measures the microphone itself.
+- Voice mode changes go to `setVoiceState(state)` (feature-detected; older desktop apps lack it), and the desktop app shows its own pill window at `/voice`. That page needs no pairing; it reads the state from `getState()` and `on("voice-state")`, draws the compact 136x32 pill and measures the microphone itself.
 
 ## Voice pill
 
-While voice mode is on, a small near-black pill with a 48x7 dot-matrix sits at the top centre of the screen (below the safe area). Tapping it stops voice mode.
+While voice mode is on, a near-black pill shows a dot scope: a braided pair of oscilloscope traces that follow the voice, ported from Hex's Dot scope (MIT, see `NOTICE.md`). In the app it sits above the composer at 220x52 (43x9 dots); the desktop app's overlay under the menu bar is a compact 136x32 (53x11 dots). Tapping it stops voice mode (in talk mode: finishes and sends).
 
-| State | When | Look |
+| Phase | When | Look |
 |---|---|---|
-| listening | dictation is on, or "Jarvis" was heard | the centre row is a dim line; speech becomes a symmetric waveform from the mic |
-| thinking | a voice task is running | a soft sweep travels left to right along the centre rows |
-| replying | a result is being spoken | a smooth synthetic waveform (speech synthesis can't be measured) |
+| listening | dictation is on, or "Jarvis" was heard | warm ember; a resting braid that breathes, widened by your voice, with its history travelling outward |
+| transcribing | released; the computer is writing it down | cool; the plate narrows and the braid irons flat under a sweeping beam |
+| thinking | a voice task is running | cool; the braid keeps turning and light flows through it |
+| replying | a result is being spoken | cool; the braid follows a synthetic voice (speech synthesis can't be measured) |
+| done | dictation, a task or a reply finished | the field clears from the middle out as the plate fades (about 0.45 s) |
+| failed | the mic or transcription failed | coral, with the reason under the pill (about 1.6 s) |
 
 How it fits together (`features/voice/`):
 
-- `voiceMode.ts` is the state machine (pure reducer plus a small store). Dictation, the wake word, voice task creation, task events and `speak()` feed it.
-- `pill/dotGrid.ts` is the pure maths (spectrum to column levels, smoothing, the sweep and reply waveforms, dot brightness). `pill/pillRenderer.ts` draws it to a canvas at the device pixel ratio. `pill/useMicLevels.ts` runs a Web Audio analyser on `micStream.ts`, the page's one shared mic stream, opened only while listening. `pill/VoicePill.tsx` runs the frame loop without React renders.
-- The loop stops while the page is hidden. With reduced motion each state is one still frame.
+- `voiceMode.ts` is the state machine (pure reducer plus a small store; done and failed settle to off on a timer). Dictation, the wake word, voice task creation, task events and `speak()` feed it.
+- `pill/scope.ts` is the simulation: a fixed 240 Hz step, two voices with envelope and kick, braided helix traces, a 0.6 s phosphor tail, and a (brightness, freshness) pair per dot. `pill/autoLevel.ts` follows the speaker's peak (40 ms attack, 3 s release) over the room, with a 16 dB minimum span and a -60 dBFS floor, so quiet and loud mics look alike. `pill/spring.ts` springs the plate's width, scale, blur and opacity (0.30 s, 0.15 bounce; a 0.16 s fade with reduced motion).
+- `pill/pillRenderer.ts` draws two-tone dots (base colour burning toward the core colour while the sound is fresh) on a canvas; `pill/palette.ts` picks the temperature. The plate, rim and top glint are CSS (`.jv-pill`).
+- `pcmCapture.ts` is the page's one capture graph: an AudioWorklet on `micStream.ts`'s shared stream emits 16 kHz mono PCM and a loudness meter. The pill reads the meter (`pill/useMicMeter.ts`); the daemon speech engine records the PCM.
+- `pill/VoicePill.tsx` runs the frame loop without React renders. The loop stops while the page is hidden; reduced motion holds a still braid.
 - In the desktop app the page draws no pill; the native pill window does.
 
-WKWebView may not have the Web Speech API. In that case the microphone controls explain that and typing keeps working.
+## Speech engines
+
+`engine.ts` is one interface over two engines. Dictation and push-to-talk prefer the first that works:
+
+1. **daemon**: when `GET /v1/speech/status` says ready, the app records 16 kHz PCM, sends it as WAV to `POST /v1/speech/transcriptions`, and the computer transcribes it locally (whisper.cpp). The text arrives once, after a short "transcribing" step. This works in the desktop webview and offline.
+2. **web-speech**: the browser's recognizer (`recognition.ts`), with live words. Some browsers send audio to their vendor's cloud.
+
+The hands-free wake word still uses Web Speech. Settings > Voice shows which engine is in use and why. Inside the desktop app, microphone errors point at System Settings, not browser site settings.
 
 ## Security and privacy
 
@@ -131,7 +144,7 @@ WKWebView may not have the Web Speech API. In that case the microphone controls 
 - **HTML reports** render in `<iframe sandbox="allow-scripts" srcdoc>`, never with `allow-same-origin`. The HTML is fetched with the bearer token, and the app wraps it in a CSP meta tag (`default-src 'none'`), so a report has no network access and can't reach the token.
 - **Charts** are Vega-Lite rendered with the SVG renderer and the CSP-safe expression interpreter. Remote `data.url` is refused.
 - **Idempotency.** Every `POST /v1/tasks` carries an `Idempotency-Key`. The key stays the same while the draft is unchanged, so retrying after a network error never starts a task twice.
-- **Voice.** Speech recognition is the browser's. Some browsers, such as Chrome and Safari, send audio to their vendor's cloud. Speaking results aloud (`speechSynthesis`) is off by default. The hands-free "Jarvis" wake word is opt-in and pauses when the page is hidden.
+- **Voice.** When the computer's speech-to-text is ready, dictation audio goes only to your own computer and is transcribed there. Otherwise speech recognition is the browser's, and some browsers, such as Chrome and Safari, send audio to their vendor's cloud. The wake word always uses the browser's. Speaking results aloud (`speechSynthesis`) is off by default. The hands-free "Jarvis" wake word is opt-in and pauses when the page is hidden.
 - **Camera.** The camera is off by default and stops when the page is hidden. Gesture recognition runs on the device (MediaPipe wasm). Frames never leave the device. Only a snapshot that you explicitly attach is sent, at most 1568 px on the long side.
 
 ## Design principles
