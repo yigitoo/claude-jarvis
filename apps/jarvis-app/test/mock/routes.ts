@@ -6,7 +6,7 @@ import {
 } from "@superskill/protocol";
 import { iso } from "./clock.ts";
 import { brainPages } from "./content.ts";
-import { json, noContent, problem, type Ctx } from "./http.ts";
+import { compileRoutes, json, noContent, problem, type Ctx } from "./http.ts";
 import { resolveApproval, runTask } from "./scenario.ts";
 import type { MockState } from "./state.ts";
 
@@ -128,9 +128,4 @@ const handlers: Record<RouteName, Handler> = {
 };
 
 /** Compile the protocol route table into matchers (same source of truth as the app). */
-export const table = (Object.keys(routes) as RouteName[]).map((name) => {
-  const [method, template = ""] = routes[name].split(" ");
-  const keys: string[] = [];
-  const pattern = new RegExp(`^${template.replace(/:(\w+)/g, (_m, k: string) => (keys.push(k), "([^/]+)"))}$`);
-  return { name, method, pattern, keys, handler: handlers[name] };
-});
+export const table = compileRoutes(routes, handlers);

@@ -4,6 +4,7 @@ import { extname, join, normalize, resolve } from "node:path";
 import { MockState } from "./state.ts";
 import { seed } from "./seed.ts";
 import { table } from "./routes.ts";
+import { speechTable } from "./speech.ts";
 import { problem, readBody, type Ctx } from "./http.ts";
 
 /**
@@ -15,6 +16,7 @@ const PORT = Number(args.get("port") || 7777);
 const STATIC = args.get("static") ? resolve(args.get("static") as string) : null;
 const HEARTBEAT_MS = 15_000;
 const PUBLIC = new Set(["health", "pair"]);
+const ROUTES = [...table, ...speechTable];
 const MIME: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2", ".wasm": "application/wasm", ".task": "application/octet-stream", ".map": "application/json" };
 
 const state = new MockState();
@@ -48,7 +50,7 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", `http://${req.headers.host}`);
   const ctx: Ctx = { req, res, url, params: {}, body: undefined, deviceId: null };
   try {
-    const route = table.find((r) => r.method === req.method && r.pattern.test(url.pathname));
+    const route = ROUTES.find((r) => r.method === req.method && r.pattern.test(url.pathname));
     if (!route) {
       if (req.method === "GET" && !url.pathname.startsWith("/v1/") && (await serveStatic(url.pathname, res))) return;
       return problem(ctx, 404, "Not found");

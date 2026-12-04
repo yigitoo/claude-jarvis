@@ -27,9 +27,22 @@ export function noContent(ctx: Ctx): void {
   ctx.res.end();
 }
 
+/** JSON bodies are parsed; anything else (a WAV upload) is returned as the raw Buffer. */
 export async function readBody(req: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
   for await (const c of req) chunks.push(c as Buffer);
-  const raw = Buffer.concat(chunks).toString("utf8");
-  return raw ? JSON.parse(raw) : undefined;
+  const raw = Buffer.concat(chunks);
+  if (!raw.length) return undefined;
+  const type = req.headers["content-type"]?.split(";")[0]?.trim() ?? "application/json";
+  return type === "application/json" ? JSON.parse(raw.toString("utf8")) : raw;
+}
+
+/** Compiles a protocol route table ("METHOD /path/:param") and its handlers into matchers. */
+export function compileRoutes<N extends string, H>(routes: Record<N, string>, handlers: Record<N, H>) {
+  return (Object.keys(routes) as N[]).map((name) => {
+    const [method, template = ""] = routes[name].split(" ");
+    const keys: string[] = [];
+    const pattern = new RegExp(`^${template.replace(/:(\w+)/g, (_m, k: string) => (keys.push(k), "([^/]+)"))}$`);
+    return { name, method, pattern, keys, handler: handlers[name] };
+  });
 }

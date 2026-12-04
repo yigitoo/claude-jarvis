@@ -85,7 +85,7 @@ export class HexEngine implements SpeechEngine {
 
   /** The discovery record of a healthy Hex, or a reason why there is none. */
   private async connect(): Promise<Discovery | string> {
-    if (!this.o.enabled()) return "disabled (set speech.hex.enabled to true)";
+    if (!this.o.enabled()) return 'disabled (set speech.provider to "hex")';
     const d = this.discover();
     if (!d) return `not running (no ${this.o.discoveryPath()})`;
     if (!(await this.healthy(d))) return `not healthy or not API ${HEX_API_VERSION}`;

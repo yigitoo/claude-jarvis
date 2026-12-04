@@ -25,6 +25,8 @@ export class MockState {
   actions: Action[] = [];
   gestures: GestureBinding[] = [];
   idempotency = new Map<string, string>();
+  /** Local speech-to-text is ready (MOCK_SPEECH=off turns it off). */
+  speechReady = process.env.MOCK_SPEECH !== "off";
   private counter = 100;
 
   nextId(prefix: string): string {

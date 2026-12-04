@@ -9,24 +9,30 @@ import { parseWav } from "./wav.js";
 
 export type SpeechConfig = Config["speech"];
 
+/** Hex is tried when chosen as the provider or through the older speech.hex.enabled switch. */
+export const hexSelected = (cfg: SpeechConfig): boolean => cfg.provider === "hex" || cfg.hex.enabled;
+
 export interface SpeechServiceDeps {
   config: () => SpeechConfig;
   store: ModelStore;
   whisper: SpeechEngine;
   hex: SpeechEngine;
+  parakeet: SpeechEngine;
   vocabulary: () => VocabularySources;
 }
 
 /**
- * Facade the HTTP routes and the CLI use. Routes a request to Hex (when opted in and able)
- * and otherwise to whisper-server, adds the vocabulary prompt, and reports model state.
+ * Facade the HTTP routes and the CLI use. Routes a request to the opted-in provider (Parakeet
+ * or Hex) when it can take it, and otherwise to whisper-server; adds the vocabulary prompt and
+ * reports model state.
  */
 export class SpeechService {
   constructor(private readonly d: SpeechServiceDeps) {}
 
   /** Engines in preference order. */
   private engines(): SpeechEngine[] {
-    return this.d.config().hex.enabled ? [this.d.hex, this.d.whisper] : [this.d.whisper];
+    const cfg = this.d.config();
+    return [...(cfg.provider === "parakeet" ? [this.d.parakeet] : []), ...(hexSelected(cfg) ? [this.d.hex] : []), this.d.whisper];
   }
 
   async transcribe(wav: Uint8Array, query: TranscriptionQuery = {}, signal?: AbortSignal): Promise<TranscriptionResult> {
@@ -79,7 +85,7 @@ export class SpeechService {
         multilingual: e.multilingual,
         installed: s.isInstalled(e.id),
         verified: s.isVerified(e.id),
-        selected: e.id === cfg.model || e.id === cfg.vadModel,
+        selected: e.id === cfg.model || e.id === cfg.vadModel || (cfg.provider === "parakeet" && e.id === cfg.parakeet.model),
         ...(download ? { download } : {}),
       };
     });
@@ -94,6 +100,6 @@ export class SpeechService {
   }
 
   async dispose(): Promise<void> {
-    await Promise.all([this.d.whisper.dispose(), this.d.hex.dispose()]);
+    await Promise.all([this.d.whisper.dispose(), this.d.hex.dispose(), this.d.parakeet.dispose()]);
   }
 }
