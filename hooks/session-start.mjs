@@ -4,11 +4,12 @@
 
 const context = [
   "<superskill>",
-  "The superskill plugin is installed. For product or software work - new apps, features, MVPs, bugs, refactors,",
-  "APIs, UI, launches, positioning, growth - invoke the `superskill` skill first: it sizes the work (XS/S/M/L),",
-  "picks the playbook, and runs the PM-led pipeline (brief -> PRD -> contract -> work orders -> build -> verify -> launch).",
+  "The superskill skill pack is installed. Before any response - including clarifying questions - invoke the",
+  "`superskill:superskill` router skill if there is even a small chance a pack skill applies: product and software work",
+  "(ideas, features, bugs, APIs, UI, security, scale, launches, growth) and also learning, math, papers, ML/RL",
+  "experiments, research, data analysis, prototyping and deep discussion. The router names the exact skill to open.",
   "Role subagents: superskill:superskill-frontend, superskill:superskill-backend, superskill:superskill-marketing,",
-  "superskill:superskill-reviewer. Skip the skill for quick questions that are not product or code work.",
+  "superskill:superskill-reviewer.",
   "</superskill>",
 ].join("\n")
 
