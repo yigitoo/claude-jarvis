@@ -1,0 +1,61 @@
+name: check
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Skill frontmatter
+        run: |
+          head -1 skills/superskill/SKILL.md | grep -q '^---$'
+          grep -q '^name: superskill$' skills/superskill/SKILL.md
+          grep -q '^description: ' skills/superskill/SKILL.md
+          for f in agents/*.md; do
+            head -1 "$f" | grep -q '^---$' || { echo "no frontmatter: $f"; exit 1; }
+            grep -q '^name: ' "$f" && grep -q '^description: ' "$f" || { echo "missing name/description: $f"; exit 1; }
+          done
+      - name: Manifests
+        run: |
+          for f in .claude-plugin/plugin.json .claude-plugin/marketplace.json hooks/hooks.json; do node -e "JSON.parse(require('fs').readFileSync('$f','utf8'))" || { echo "bad JSON: $f"; exit 1; }; done
+      - name: Syntax
+        run: |
+          bash -n install.sh
+          for f in $(git ls-files '*.sh'); do bash -n "$f"; done
+          for f in $(git ls-files '*.mjs'); do node --check "$f"; done
+      - name: Scripts smoke test
+        run: |
+          S="$PWD/skills/superskill/scripts"
+          T="$(mktemp -d)"; cd "$T"; git init -q
+          node "$S/init.mjs"
+          node "$S/init.mjs" | grep -q 'nothing to do'
+          node "$S/new.mjs" prd "Smoke test"
+          node "$S/new.mjs" wo "API" --role backend
+          node "$S/new.mjs" wo "UI" --role frontend
+          node "$S/new.mjs" adr "Pick a database"
+          test -f docs/superskill/work-orders/WO-0002-ui.md
+          if grep -rl '{{' docs .superskill; then echo 'unfilled placeholders'; exit 1; fi
+          node "$S/board.mjs" --check
+          node "$S/detect-stack.mjs" --json > /dev/null
+      - name: Example board
+        run: node skills/superskill/scripts/board.mjs --project examples/shiftly --check
+      - name: Hooks
+        run: |
+          echo '{"cwd":"."}' | node hooks/session-start.mjs | node -e "JSON.parse(require('fs').readFileSync(0,'utf8'))"
+          out=$(echo '{"tool_name":"Bash","tool_input":{"command":"git push --force origin main"}}' | SUPERSKILL_GUARD=1 node hooks/guard.mjs)
+          echo "$out" | grep -q '"permissionDecision":"ask"'
+          out=$(echo '{"tool_name":"Bash","tool_input":{"command":"git push --force origin main"}}' | node hooks/guard.mjs)
+          test -z "$out"
+      - name: Internal links
+        run: |
+          fail=0
+          for f in $(git ls-files '*.md'); do
+            d=$(dirname "$f")
+            for l in $(grep -oE '\]\([^)#[:space:]]+[^)]*\)' "$f" | sed -E 's/^\]\(([^)# ]+).*/\1/' | grep -vE '^(https?:|mailto:)'); do
+              [ -e "$d/$l" ] || { echo "broken: $f -> $l"; fail=1; }
+            done
+          done
+          exit $fail

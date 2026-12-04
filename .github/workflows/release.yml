@@ -1,0 +1,30 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Validate skill
+        run: |
+          head -1 skills/superskill/SKILL.md | grep -q '^---$'
+          grep -q '^name: superskill$' skills/superskill/SKILL.md
+          bash -n install.sh
+          for f in $(git ls-files '*.mjs'); do node --check "$f"; done
+      - name: Package
+        run: |
+          cp LICENSE NOTICE.md skills/superskill/
+          cd skills && zip -r ../superskill.skill superskill
+      - name: Attach to release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.release.tag_name || github.ref_name }}
+          files: superskill.skill
