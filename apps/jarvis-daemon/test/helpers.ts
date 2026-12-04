@@ -1,9 +1,11 @@
-import { mkdtempSync, mkdirSync, rmSync } from "node:fs";
+import { chmodSync, copyFileSync, mkdtempSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { JarvisEvent } from "@superskill/protocol";
 import type { z, ZodTypeAny } from "zod";
 import type { AgentAdapter, AgentDetection, AgentEvent, AgentRunInput } from "../src/agents/types.js";
+import { encodeWav } from "../src/speech/wav.js";
 import type { Clock } from "../src/util/clock.js";
 
 export function tmpDir(prefix = "jarvis-test-"): { dir: string; cleanup: () => void } {
@@ -102,3 +104,14 @@ export async function openSse(url: string, headers: Record<string, string>): Pro
 export async function body<S extends ZodTypeAny>(res: Response | Promise<Response>, schema: S): Promise<z.infer<S>> {
   return schema.parse(await (await res).json()) as z.infer<S>;
 }
+
+/** Copies the fake whisper-server into `dir` as an executable (git may not keep the mode). */
+export function fakeWhisperServer(dir: string): string {
+  const target = join(dir, "whisper-server");
+  copyFileSync(fileURLToPath(new URL("./fixtures/fake-whisper-server.mjs", import.meta.url)), target);
+  chmodSync(target, 0o755);
+  return target;
+}
+
+/** One second of 16 kHz mono silence as WAV. */
+export const silenceWav = (): Uint8Array => encodeWav(new Int16Array(16_000));
