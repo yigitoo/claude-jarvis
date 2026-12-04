@@ -10,7 +10,7 @@ import {
   SPEECH_IDLE_MINUTES_DEFAULT,
 } from "../constants.js";
 import { CLAUDE_CODE_AGENT_ID } from "../agents/types.js";
-import { DEFAULT_VAD_MODEL_ID, DEFAULT_WHISPER_MODEL_ID } from "../speech/catalog.js";
+import { DEFAULT_PARAKEET_MODEL_ID, DEFAULT_VAD_MODEL_ID, DEFAULT_WHISPER_MODEL_ID } from "../speech/catalog.js";
 
 export const WorkspaceConfigSchema = z.object({
   id: IdSchema,
@@ -78,7 +78,22 @@ export const ConfigSchema = z.object({
       idleMinutes: z.number().min(0.1).max(24 * 60).default(SPEECH_IDLE_MINUTES_DEFAULT),
       /** Extra words for the Whisper prompt (names, jargon) on top of workspace, project and agent names. */
       vocabulary: z.array(z.string().min(1).max(80)).max(200).default([]),
-      /** Opt-in: use an installed, running Hex app's local API first (falls back to whisper-server). */
+      /**
+       * Preferred engine. "whisper" (default) = whisper-server only; "parakeet" = NVIDIA Parakeet via
+       * transcribe.cpp first (English only); "hex" = a running Hex app first. Every choice falls back
+       * to whisper-server when the preferred engine cannot take a request.
+       */
+      provider: z.enum(["whisper", "parakeet", "hex"]).default("whisper"),
+      /** Parakeet provider (used when speech.provider is "parakeet"). */
+      parakeet: z
+        .object({
+          /** Catalog id of the Parakeet GGUF (`jarvis speech download <id>`). */
+          model: z.string().min(1).default(DEFAULT_PARAKEET_MODEL_ID),
+          /** Explicit transcribe-cli path; null = $JARVIS_TRANSCRIBE_CLI, PATH, then the Homebrew prefixes. */
+          binaryPath: z.string().min(1).nullable().default(null),
+        })
+        .default({}),
+      /** Opt-in: use an installed, running Hex app's local API first (falls back to whisper-server). Same as speech.provider "hex". */
       hex: z
         .object({
           enabled: z.boolean().default(false),
