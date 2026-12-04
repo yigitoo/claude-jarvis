@@ -1,5 +1,6 @@
 import { primeAudio } from "../tts/audioOut";
 import { speaker } from "../tts/speaker";
+import { micOwner } from "../micLock";
 import { wakeState } from "../wakeStore";
 
 /**
@@ -11,7 +12,11 @@ export function beginVoiceTurn(): void {
   primeAudio();
 }
 
-// "Jarvis, ..." heard while Jarvis talks interrupts it too.
+// Any other way into the mic in this window (a talk key driving the engine directly) barges in
+// too, as does "Jarvis, ..." heard while Jarvis talks.
+micOwner.subscribe(() => {
+  if (micOwner.get() === "dictation") speaker.cancel();
+});
 wakeState.subscribe(() => {
   if (wakeState.get() === "heard") speaker.cancel();
 });
