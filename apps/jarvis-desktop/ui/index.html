@@ -18,7 +18,14 @@
         <p id="lead" class="lead">Looking for the Jarvis service on this computer.</p>
       </header>
 
-      <section class="group" aria-label="Connection">
+      <section id="state-browser" class="steps" hidden>
+        <div class="actions flush">
+          <a class="button primary" id="open-web-app" href="http://127.0.0.1:7777/">Open Jarvis in this browser</a>
+          <span class="hint">Or open the Jarvis app from your Applications folder.</span>
+        </div>
+      </section>
+
+      <section class="group" id="connection" aria-label="Connection">
         <div class="row">
           <span class="row-label">Jarvis service</span>
           <span class="status" id="status" data-state="checking">

@@ -1,5 +1,7 @@
 //! The main window: bundled onboarding page until the daemon answers, then the daemon's web app.
 
+use std::sync::OnceLock;
+
 use tauri::{AppHandle, Manager, Runtime, WebviewUrl, WebviewWindow, WindowEvent};
 use url::Url;
 
@@ -9,6 +11,9 @@ use crate::state::{AppState, MainView};
 pub const LABEL: &str = "main";
 const TITLE: &str = "Jarvis";
 const ONBOARDING_PAGE: &str = "index.html";
+/// Where the onboarding page was first loaded from: tauri://localhost in a bundle, the
+/// `tauri dev` server (http://127.0.0.1:1430) in development. Going back must reuse it.
+static ONBOARDING_URL: OnceLock<Url> = OnceLock::new();
 const DEFAULT_SIZE: (f64, f64) = (1180.0, 780.0);
 /// Below this the web app's desktop layout (sidebar + content) stops fitting.
 const MIN_SIZE: (f64, f64) = (760.0, 520.0);
@@ -20,6 +25,9 @@ pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<WebviewWindow<R>>
         .min_inner_size(MIN_SIZE.0, MIN_SIZE.1)
         .center();
     let window = chrome::main_window(builder).build()?;
+    if let Ok(url) = window.url() {
+        let _ = ONBOARDING_URL.set(url);
+    }
     hide_instead_of_close(&window);
     Ok(window)
 }
@@ -62,10 +70,12 @@ pub fn show_daemon<R: Runtime>(app: &AppHandle<R>) {
 pub fn show_onboarding<R: Runtime>(app: &AppHandle<R>) {
     let Some(window) = get(app) else { return };
     // The bundled page's URL is whatever Tauri served first; rebuild it from the current one.
-    let url = window
-        .url()
-        .ok()
-        .and_then(|current| onboarding_url(&current));
+    let url = ONBOARDING_URL.get().cloned().or_else(|| {
+        window
+            .url()
+            .ok()
+            .and_then(|current| onboarding_url(&current))
+    });
     match url {
         Some(url) => navigate(app, url, MainView::Onboarding),
         None => log::warn!("cannot resolve onboarding page URL"),

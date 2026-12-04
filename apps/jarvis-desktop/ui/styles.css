@@ -160,6 +160,8 @@ p code.mono { padding: 1px 5px; border-radius: 4px; background: var(--surface-in
 }
 .command code { font-size: 13px; }
 
+.actions.flush { padding-left: 0; }
+a.button { display: inline-flex; align-items: center; text-decoration: none; }
 .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding-left: 36px; }
 
 /* Pairing: one primary card, the code flow behind a disclosure, skip as a quiet line. */

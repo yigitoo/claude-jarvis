@@ -14,7 +14,8 @@
     "bundle": "tauri build",
     "icons": "node scripts/icons.mjs",
     "check:rust": "cargo check --manifest-path src-tauri/Cargo.toml",
-    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml"
+    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
+    "install:mac": "sh scripts/install-mac.sh"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0"

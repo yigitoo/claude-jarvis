@@ -6,8 +6,8 @@
 import { busy, byId, setError, show } from "./dom";
 import { errorMessage, ipc } from "./ipc";
 
-/** packages/protocol PairRequestSchema minimum; the Rust side validates fully. */
-const MIN_CODE_CHARS = 6;
+/** `jarvis pair` issues 8 letters and digits; more cannot be typed. */
+const CODE_CHARS = 8;
 /** Grouping shown while typing, e.g. ABCD-2345 for the daemon's 8-character codes. */
 const GROUP = 4;
 const ALLOWED = /[^A-Z0-9]/g;
@@ -15,7 +15,7 @@ const ALLOWED = /[^A-Z0-9]/g;
 let localPairing = false;
 
 function compact(raw: string): string {
-  return raw.toUpperCase().replace(ALLOWED, "");
+  return raw.toUpperCase().replace(ALLOWED, "").slice(0, CODE_CHARS);
 }
 
 function grouped(code: string): string {
@@ -57,14 +57,14 @@ export function setupPairing(options: { local: boolean; placeName: string }): vo
   input.addEventListener("input", () => {
     const code = compact(input.value);
     input.value = grouped(code);
-    submit.disabled = code.length < MIN_CODE_CHARS;
+    submit.disabled = code.length !== CODE_CHARS;
     setError(error, null);
   });
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const code = compact(input.value);
-    if (code.length < MIN_CODE_CHARS) return;
+    if (code.length !== CODE_CHARS) return;
     void busy(submit, () => ipc.pair(code)).catch((err: unknown) => {
       setError(error, errorMessage(err));
       input.focus();
