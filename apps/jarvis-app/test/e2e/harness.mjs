@@ -43,3 +43,35 @@ export async function pairedContext(browser, options = {}, settings = {}) {
   );
   return ctx;
 }
+
+/**
+ * Stand-in for apps/jarvis-desktop's injected bridge (contract: bridge-types.ts there).
+ * Calls are recorded on window.__bridgeCalls so tests can assert on them.
+ */
+export async function withDesktopBridge(ctx, windowName = "main") {
+  await ctx.addInitScript((win) => {
+    const calls = [];
+    window.__bridgeCalls = calls;
+    const record = (name) => (...args) => {
+      calls.push([name, ...args]);
+      return Promise.resolve();
+    };
+    window.__JARVIS_DESKTOP__ = {
+      version: 1,
+      platform: "macos",
+      window: win,
+      appVersion: "0.1.0",
+      notify: record("notify"),
+      setPendingApprovals: record("setPendingApprovals"),
+      hideHud: record("hideHud"),
+      showMain: record("showMain"),
+      getState: () => Promise.resolve({ listeningPaused: false, pendingApprovals: 0 }),
+      on: (name, cb) => {
+        const listener = (e) => cb(e.detail);
+        window.addEventListener(`jarvis-desktop:${name}`, listener);
+        return () => window.removeEventListener(`jarvis-desktop:${name}`, listener);
+      },
+    };
+  }, windowName);
+  return ctx;
+}

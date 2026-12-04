@@ -13,7 +13,7 @@ reward clipping, CNN. See ../references/deep-rl.md for those Atari details.
 
 Usage:
   python -m venv .venv && .venv/bin/pip install torch gymnasium   # CPU wheels are enough
-  .venv/bin/python dqn-minimal.py --total-steps 50000 --seed 1 --log runs/dqn_seed1.jsonl
+  .venv/bin/python dqn-minimal.py --seed 1 --log runs/dqn_seed1.jsonl
 
 Verified run (2026-12-04, torch 2.15.0+cpu, gymnasium 1.4.0, numpy 2.5.5, Python 3.13, 4 CPU cores):
   see RESULTS at the bottom of this file.
@@ -39,17 +39,17 @@ import torch.nn.functional as F
 class Config:
     env_id: str = "CartPole-v1"
     seed: int = 1
-    total_steps: int = 50_000
+    total_steps: int = 100_000
     buffer_size: int = 50_000
     batch_size: int = 128
     gamma: float = 0.99
-    lr: float = 1e-3
+    lr: float = 1e-4
     learning_starts: int = 1_000      # fill buffer with random-ish data before updating
     train_every: int = 1              # env steps per gradient update
     target_update: int = 500          # env steps between hard target-network copies
     eps_start: float = 1.0
     eps_end: float = 0.05
-    eps_decay_steps: int = 10_000     # linear anneal length
+    eps_decay_steps: int = 20_000     # linear anneal length
     grad_clip: float = 10.0
     hidden: int = 128
     double: int = 1                   # 1 = Double DQN target (van Hasselt et al. 2016), 0 = vanilla DQN

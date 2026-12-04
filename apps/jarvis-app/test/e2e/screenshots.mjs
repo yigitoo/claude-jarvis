@@ -2,7 +2,7 @@
 // Usage: npm run build && node test/e2e/screenshots.mjs [outDir]
 import { mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { APP_DIR, chromium, devices, pairedContext, startMock } from "./harness.mjs";
+import { APP_DIR, chromium, devices, pairedContext, startMock, withDesktopBridge } from "./harness.mjs";
 
 const OUT = resolve(process.argv[2] ?? join(APP_DIR, "..", "..", "docs", "jarvis", "screenshots"));
 const phone = { ...devices["iPhone 15"] };
@@ -55,12 +55,25 @@ async function shootPair(browser, baseUrl, scheme) {
   }
 }
 
-async function shootHud(browser, baseUrl, scheme) {
-  const ctx = await pairedContext(browser, { viewport: { width: 440, height: 320 }, deviceScaleFactor: 2, colorScheme: scheme });
-  const page = await ctx.newPage();
-  await page.goto(`${baseUrl}/#/hud`);
+/** The desktop app: macOS main window (narrow, drag strip) and the HUD opened at /hud. */
+async function shootDesktopApp(browser, baseUrl, scheme) {
+  const main = await withDesktopBridge(await pairedContext(browser, { viewport: { width: 900, height: 640 }, deviceScaleFactor: 2, colorScheme: scheme }));
+  const page = await main.newPage();
+  await page.goto(`${baseUrl}/#/t/t_report`);
   await page.waitForLoadState("load");
-  await page.screenshot({ path: join(OUT, `desktop-hud-${scheme}.png`), omitBackground: false });
+  await page.waitForTimeout(SETTLE_MS);
+  await page.screenshot({ path: join(OUT, `mac-main-${scheme}.png`) });
+  await main.close();
+  await shootHud(browser, baseUrl, scheme);
+}
+
+async function shootHud(browser, baseUrl, scheme) {
+  const ctx = await withDesktopBridge(await pairedContext(browser, { viewport: { width: 440, height: 320 }, deviceScaleFactor: 2, colorScheme: scheme }), "hud");
+  const page = await ctx.newPage();
+  await page.goto(`${baseUrl}/hud`);
+  await page.waitForLoadState("load");
+  await page.waitForTimeout(SETTLE_MS);
+  await page.screenshot({ path: join(OUT, `mac-hud-${scheme}.png`) });
   await ctx.close();
 }
 
@@ -71,7 +84,7 @@ const only = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
 try {
   for (const scheme of (process.env.SCHEMES ?? "dark,light").split(",")) {
     if (!only || only.test("pair")) await shootPair(browser, mock.baseUrl, scheme);
-    if (!only || only.test("hud")) await shootHud(browser, mock.baseUrl, scheme);
+    if (!only || only.test("hud")) await shootDesktopApp(browser, mock.baseUrl, scheme);
     for (const s of shots) if (!only || only.test(`${s[2]}-${s[0]}`)) await shoot(browser, mock.baseUrl, scheme, s);
   }
   console.log(`screenshots: ${OUT}`);

@@ -111,6 +111,20 @@ Reply: approve | approve with changes (uc1=yes) | revise <what>
 
 On approval: mark the contract frozen (front matter and ledger), set work orders to `todo`/ready, ledger line `Gate B: approved 2026-12-04 - plan docs/superskill/prd/invoice-reminders.plan.md`, then `orchestrating-agents`. Contract changes after Gate B are change requests: a PM ruling if additive and backward compatible, user approval if breaking.
 
+## Worked example - good vs bad finding handling
+
+Eng lens finds: the daily reminder job and the Stripe webhook can both touch an invoice at the same moment; if the webhook marks it paid after the job loaded it but before the send, the client gets a reminder for a paid invoice (a PRD anti-goal).
+
+<Bad>
+"Eng review: looks solid overall. A few small concerns about concurrency, but it's probably unlikely in practice. Approve?"
+The finding is unlocated, dismissed as "unlikely" with no mechanism, has no decision-log row, and is folded into a vague approval request.
+</Bad>
+
+<Good>
+Decision log row: `5 | eng | Paid-mid-run race: job loads invoice, webhook marks paid, job sends | mechanical | WO-0002: re-check status inside the send transaction (SELECT ... FOR UPDATE) and skip if paid; test "paid mid-run is skipped" pauses the job after load, runs the webhook, resumes | Anti-goal: reminder after payment | Accept as rare`.
+WO-0002 gets the new acceptance criterion and test step. Gate B brief: "Critical gaps fixed: 1 (paid-mid-run race)". No question to the user - it is mechanical.
+</Good>
+
 ## Common rationalizations
 
 | Excuse | Reality |

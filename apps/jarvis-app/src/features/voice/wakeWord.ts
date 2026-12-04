@@ -2,7 +2,7 @@ import { normalizeSpoken } from "../../shared/lib/text";
 
 /** Common recognizer spellings of "Jarvis" in English and Turkish (after normalization). */
 export const WAKE_WORDS = ["jarvis", "carvis", "cervis", "jarvisi", "jarves", "jervis", "harvis"] as const;
-const LEADING_FILLERS = new Set(["hey", "hi", "ok", "okay", "hey", "hay"]);
+const LEADING_FILLERS = new Set(["hey", "hi", "ok", "okay", "hay"]);
 
 /**
  * If the utterance starts with the wake word, return the command after it ("" when the

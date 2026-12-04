@@ -150,6 +150,23 @@ Decide the path **before** deploy and write it in the PR: flag off (fastest) -> 
 
 Within a week of release (or each L milestone): `node ../superskill/scripts/new.mjs retro "<version>"` -> `docs/superskill/releases/<version>-retro.md`. Outcome, delivery facts, what worked / what hurt, shortcut debt, **at most three actions with owners and dates**. Guide and fact-gathering commands: `references/retro.md`.
 
+## Worked example - good vs bad
+
+User: "Looks done, ship it."
+
+<Bad>
+"All tests passed earlier and the review was clean, so I merged to main and tagged v2.0.0. Deploy should be going out now!"
+Evidence from memory, merge and tag without a go for each, a major bump with no breaking change, "should be going out" instead of a confirmed running version, no baseline, no rollback line.
+</Bad>
+
+<Good>
+"Running Gate C now. [runs the suite, types, build, contract tests, e2e, axe, audit]
+Gate C - 15/16 passed with output in the record; 1 failed: p95 on the overdue list is 410 ms against a 300 ms budget - fix is an index, about an hour.
+Proposed version 1.4.0 (minor: new feature, no breaking change). Rollback: flag invoice_reminders off.
+Reply: go after the index fix | waive the perf item | hold."
+Then, after the user's go: PR with the check record, merge after CI is green on the final commit, deploy, confirm the running commit, baseline-relative canary report.
+</Good>
+
 ## Common rationalizations
 
 | Excuse | Reality |

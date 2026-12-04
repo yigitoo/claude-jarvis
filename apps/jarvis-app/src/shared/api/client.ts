@@ -8,6 +8,7 @@ import {
   ApprovalSchema,
   ArtifactContentSchema,
   ArtifactSchema,
+  BrainPageDetailSchema,
   BrainPageSchema,
   CreateTaskRequestSchema,
   DeviceSchema,
@@ -24,9 +25,11 @@ import {
   type Approval,
   type GestureBinding,
   type TaskStatus,
+  PatchArtifactRequestSchema,
+  type PatchArtifactRequest,
 } from "@superskill/protocol";
 import { createHttp, type HttpOptions } from "./http";
-import { BrainPageDetailSchema, GestureBindingsSchema, PatchArtifactRequestSchema, type PatchArtifactRequest } from "./schemas";
+import { GestureBindingsSchema } from "./schemas";
 
 export interface ListTasksParams {
   workspaceId?: string;

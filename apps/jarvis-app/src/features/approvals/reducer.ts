@@ -1,6 +1,5 @@
-import type { Approval, JarvisEvent, TaskStatus } from "@superskill/protocol";
-
-const FINISHED: ReadonlySet<TaskStatus> = new Set(["succeeded", "failed", "cancelled"]);
+import type { Approval, JarvisEvent } from "@superskill/protocol";
+import { isActive } from "../tasks/labels";
 
 /**
  * Pending approvals, keyed by id. Pure reducer so it is testable and can be fed both
@@ -26,6 +25,19 @@ function upsert(state: ApprovalsState, a: Approval): ApprovalsState {
   return { byId: { ...state.byId, [a.id]: a } };
 }
 
+/** Mark matching pending approvals expired; returns the same state if nothing matched. */
+function expireWhere(state: ApprovalsState, match: (a: Approval) => boolean): ApprovalsState {
+  let changed = false;
+  const byId = { ...state.byId };
+  for (const a of Object.values(byId)) {
+    if (a.status === "pending" && match(a)) {
+      byId[a.id] = { ...a, status: "expired" };
+      changed = true;
+    }
+  }
+  return changed ? { byId } : state;
+}
+
 export function approvalsReducer(state: ApprovalsState, action: ApprovalsAction): ApprovalsState {
   switch (action.type) {
     case "snapshot": {
@@ -40,33 +52,14 @@ export function approvalsReducer(state: ApprovalsState, action: ApprovalsAction)
     case "event": {
       const e = action.event;
       if (e.type === "approval.requested" || e.type === "approval.resolved") return upsert(state, e.approval);
-      if (e.type === "task.updated" && FINISHED.has(e.task.status)) {
-        // A finished task can't be waiting on anything.
-        let changed = false;
-        const byId = { ...state.byId };
-        for (const a of Object.values(byId)) {
-          if (a.taskId === e.task.id && a.status === "pending") {
-            byId[a.id] = { ...a, status: "expired" };
-            changed = true;
-          }
-        }
-        return changed ? { byId } : state;
-      }
+      // A finished task can't be waiting on anything.
+      if (e.type === "task.updated" && !isActive(e.task.status)) return expireWhere(state, (a) => a.taskId === e.task.id);
       return state;
     }
     case "resolved_locally":
       return upsert(state, action.approval);
-    case "expire": {
-      let changed = false;
-      const byId = { ...state.byId };
-      for (const a of Object.values(byId)) {
-        if (a.status === "pending" && Date.parse(a.expiresAt) <= action.now) {
-          byId[a.id] = { ...a, status: "expired" };
-          changed = true;
-        }
-      }
-      return changed ? { byId } : state;
-    }
+    case "expire":
+      return expireWhere(state, (a) => Date.parse(a.expiresAt) <= action.now);
   }
 }
 

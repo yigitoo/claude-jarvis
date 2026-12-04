@@ -135,7 +135,11 @@ curl -s https://example.com/sitemap.xml | grep -o '<loc>[^<]*' | sed 's/<loc>//'
   t=$(printf '%s' "$html" | grep -o '<title>[^<]*' | head -1 | sed 's/<title>//')
   c=$(printf '%s' "$html" | grep -o 'rel="canonical" href="[^"]*' | sed 's/.*href="//')
   printf '%s\t%s\t%s\n' "$u" "$t" "$c"
-done | sort -t$'\t' -k2 | uniq -D -f1   # prints URLs with duplicate titles
+done > seo-audit.tsv
+# URLs sharing a title with another URL
+awk -F'\t' '{n[$2]++; r[NR]=$0; t[NR]=$2} END {for (i=1;i<=NR;i++) if (n[t[i]]>1) print r[i]}' seo-audit.tsv
+# URLs whose canonical is not themselves
+awk -F'\t' '$1 != $3' seo-audit.tsv
 ```
 
 Plus: Lighthouse SEO audit per key template, Search Console Pages (indexing) report, a site crawler for broken links and orphan pages.

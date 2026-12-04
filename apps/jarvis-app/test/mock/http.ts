@@ -11,8 +11,8 @@ export interface Ctx {
 }
 
 /** Responses are validated against the protocol schema: the mock can't drift from the contract. */
-export function json(ctx: Ctx, schema: ZodTypeAny | null, data: unknown, status = 200): void {
-  const body = schema ? schema.parse(data) : data;
+export function json(ctx: Ctx, schema: ZodTypeAny, data: unknown, status = 200): void {
+  const body = schema.parse(data);
   ctx.res.writeHead(status, { "Content-Type": "application/json" });
   ctx.res.end(JSON.stringify(body));
 }

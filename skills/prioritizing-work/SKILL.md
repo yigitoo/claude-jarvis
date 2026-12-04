@@ -115,6 +115,31 @@ Calls I made: offline "mark as paid" is a Must because without it paid clients g
 Approve this order?
 ```
 
+## Worked example - good vs bad
+
+User: "We have 12 ideas in the backlog and two weeks. What first?"
+
+<Bad>
+"Here's my prioritized list: 1. Team spaces (high impact) 2. Dark mode (users love it) 3. CSV import 4. API ... 12. Slack bot. Let me know if you want changes!"
+No method, no sources, no capacity, no cut line, nothing pushed out, "users love it" is not evidence, and the order silently changes scope without asking.
+</Bad>
+
+<Good>
+"Method: RICE (12 comparable items, ticket and usage data exist). Capacity: about 6 person-weeks including review, QA and docs.
+
+| # | Item | RICE | Source of reach | Effort |
+|---|---|---|---|---|
+| 1 | CSV import | 960 | 43 tickets/qtr x accounts | 1 |
+| 2 | Payment links | 267 | assumption #1 untested (50%) | 3 |
+| 3 | Dark mode | 400 | settings survey n=212 | 1 |
+--- cut line (5 pw used) ---
+| 4 | Team spaces | 75 | 3 interviews | 4 |
+
+Override: Payment links above Dark mode despite a lower score - it tests the riskiest assumption; if it fails, three Later items die with it.
+Pushed out: Team spaces (needs discovery first - confidence 50%), API v2, Slack bot.
+Approve this order?"
+</Good>
+
 ## Common rationalizations
 
 | Excuse | Reality |

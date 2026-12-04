@@ -1,7 +1,7 @@
 import { z } from "zod";
 import {
-  ActionSchema, ApprovalSchema, ArtifactContentSchema, ArtifactSchema, BrainPageSchema, CreateTaskRequestSchema, DeviceSchema,
-  GestureBindingSchema, HealthSchema, PairRequestSchema, PairResponseSchema, ResolveApprovalRequestSchema, RunActionRequestSchema,
+  ActionSchema, ApprovalSchema, ArtifactContentSchema, ArtifactSchema, BrainPageDetailSchema, BrainPageSchema, CreateTaskRequestSchema, DeviceSchema,
+  GestureBindingSchema, HealthSchema, PairRequestSchema, PatchArtifactRequestSchema, PairResponseSchema, ResolveApprovalRequestSchema, RunActionRequestSchema,
   RunActionResponseSchema, TaskDetailSchema, TaskPageSchema, TaskSchema, WorkspaceSchema, routes, type Task,
 } from "@superskill/protocol";
 import { iso } from "./clock.ts";
@@ -81,7 +81,7 @@ const handlers: Record<RouteName, Handler> = {
     if (!page) return problem(c, 404, "No such page");
     const markdown = brainPages[slug as keyof typeof brainPages].markdown;
     const backlinks = Object.entries(brainPages).filter(([k, p]) => k !== slug && p.markdown.includes(`[[${slug}]]`)).map(([k]) => k);
-    json(c, null, { page, markdown, backlinks });
+    json(c, BrainPageDetailSchema, { page, markdown, backlinks });
   },
   listActions: (s, c) => json(c, z.array(ActionSchema), s.actions),
   runAction: (s, c) => {
@@ -114,7 +114,7 @@ const handlers: Record<RouteName, Handler> = {
   patchArtifact: (s, c) => {
     const rec = s.artifacts.get(c.params.id ?? "");
     if (!rec) return problem(c, 404, "No such artifact");
-    const patch = z.object({ pinned: z.boolean().optional() }).parse(c.body);
+    const patch = PatchArtifactRequestSchema.parse(c.body);
     rec.artifact = { ...rec.artifact, ...patch, updatedAt: iso() };
     s.emit({ type: "artifact.updated", artifact: rec.artifact });
     json(c, ArtifactSchema, rec.artifact);

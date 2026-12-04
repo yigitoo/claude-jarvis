@@ -116,11 +116,10 @@ Work order: "`POST /invites/:token/accept` returns 410 with problem type `invite
 **RED**
 
 ```ts
-// test/invites.accept.test.ts
+// src/invites/accept.test.ts
 import { describe, expect, test } from 'vitest';
-import { buildApp } from '../src/app';
-import { createInvite } from './factories';
-import { fixedClock } from './clock';
+import { buildApp } from '../app';
+import { createInvite, fixedClock } from '../testing';
 
 describe('POST /invites/:token/accept', () => {
   test('rejects an expired invite with 410 invite-expired', async () => {
@@ -144,8 +143,8 @@ The break it catches: removing or inverting the expiry check. The clock is injec
 **VERIFY RED**
 
 ```
-$ npx vitest run test/invites.accept.test.ts
- FAIL  test/invites.accept.test.ts > rejects an expired invite with 410 invite-expired
+$ npx vitest run src/invites/accept.test.ts
+ FAIL  src/invites/accept.test.ts > rejects an expired invite with 410 invite-expired
 AssertionError: expected 200 to be 410
 ```
 
