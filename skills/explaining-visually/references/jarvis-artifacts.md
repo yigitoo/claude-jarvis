@@ -20,7 +20,7 @@ Returns `{ id, version, kind, title }`. Every open app re-renders on the `artifa
 
 | Kind | Content | Rendering | Limits that bite |
 |---|---|---|---|
-| `markdown` | Markdown string | GFM via `marked`, sanitized with DOMPurify | No images (`img` forbidden), no inline `style`, no forms, no SVG, no math rendering, no Mermaid rendering. Tables, lists, code blocks, links work. `[[slug]]` wikilinks are not converted in artifacts |
+| `markdown` | Markdown string | GFM via `marked`, sanitized with DOMPurify | No images (`img` forbidden), no inline `style`, no forms, no SVG, no math rendering, no Mermaid rendering. Tables, lists, code blocks, links work; `[[slug]]` wikilinks become in-app brain links (e.g. to the learner page) |
 | `table` | `{columns: string[], rows: (string\|number\|null)[][]}` | Sortable table, numbers formatted to at most 2 decimals | Rectangular rows; numbers as numbers |
 | `chart` | Vega-Lite v5 spec object | `vega-embed`, SVG renderer, CSP-safe expression interpreter, app theme applied, `width: "container"` by default | No `url` anywhere in the spec (daemon rejects it, app loader refuses it). Inline `values` or `sequence` generators only |
 | `html` | Complete self-contained HTML string | Served from `GET /v1/artifacts/:id/view` and shown in `<iframe sandbox="allow-scripts">` with CSP `default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'` | See the sandbox list below |
