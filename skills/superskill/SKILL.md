@@ -1,6 +1,6 @@
 ---
 name: superskill
-description: Use at the start of any conversation or task - product and software work (ideas, apps, features, bugs, APIs, UI, launches), learning and studying (any subject, exams, papers, math, ML/RL), research, prototyping, analysis or deep discussion. Establishes how to find and use the superskill pack - a PM-led product studio plus tutor and research partner - before any response, including clarifying questions.
+description: Use when starting any conversation or task - product and software work, learning and studying, research, prototyping, analysis or deep discussion - before any response or action, including clarifying questions.
 ---
 
 # superskill

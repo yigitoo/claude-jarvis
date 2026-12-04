@@ -1,6 +1,6 @@
 ---
 name: scalability
-description: Use when a PRD states volume, latency, availability or cost targets, before a launch or campaign that can spike traffic, when p95/p99 latency, DB connections, queue age or cost per request drift, when a dependency outage cascades, or when someone proposes sharding, read replicas, multi-region, autoscaling, "add a cache/queue" or "rewrite for scale" - gives capacity math, load-test discipline, the database scaling ladder, resilience patterns and per-tier readiness checklists.
+description: Use when a PRD states volume, latency, availability or cost targets, before a launch or campaign that can spike traffic, when p95/p99, DB connections, queue age or cost per request drift, or when someone proposes sharding, replicas, multi-region, "add a cache" or "rewrite for scale".
 ---
 
 # Scalability

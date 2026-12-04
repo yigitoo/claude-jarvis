@@ -1,6 +1,6 @@
 ---
 name: frontend-architecture
-description: Use when building or reviewing any web frontend screen, route or app - wiring data from an API contract, choosing where state lives, building forms, handling loading/empty/error states, meeting Core Web Vitals or WCAG 2.2 AA, writing component or e2e tests, or adding i18n. Also when you notice fetched data copied into a global store, hand-typed API types, missing error states, flaky UI tests or "works on my laptop" performance claims. Gives the engineering rules for how the UI works; pairs with ui-taste for how it looks.
+description: Use when building or reviewing a web frontend screen, route or app - wiring API data, choosing where state lives, forms, loading, empty and error states, Core Web Vitals, WCAG 2.2 AA, UI tests, i18n - or when you see fetched data in a global store, hand-typed API types or flaky UI tests.
 ---
 
 # Frontend Architecture

@@ -1,6 +1,6 @@
 ---
 name: prioritizing-work
-description: Use when there are more candidate features, stories, bugs or ideas than capacity and an order or cut is needed - "what should we build first", "prioritize the backlog", "roadmap", "MVP scope", "what can we cut", "too much for this release", MoSCoW-ing PRD stories, or choosing between competing work orders. Gives method selection (RICE, MoSCoW, Kano, cost of delay / CD3, Now-Next-Later), the vertical MVP cut, an ordered list with a cut line, and what each yes pushed out.
+description: Use when there are more features, stories, bugs or ideas than capacity - "what should we build first", "prioritize the backlog", "roadmap", "MVP scope", "what can we cut", "too much for this release" - or when choosing between competing work orders.
 ---
 
 # Prioritizing Work

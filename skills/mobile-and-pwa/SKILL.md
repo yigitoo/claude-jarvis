@@ -1,6 +1,6 @@
 ---
 name: mobile-and-pwa
-description: Use when a product must work on phones - the PRD mentions "app", "install", "home screen", "push notifications", "offline", "App Store" or "Play Store"; when choosing between a PWA, Expo/React Native or native; when adding a manifest, service worker, Web Push or deep links; when mobile layout breaks (safe areas, keyboard covering inputs, 100vh jumps); or before an app store submission. Gives the platform decision, mobile UX rules, PWA/Expo checklists and store release gates.
+description: Use when a product must work on phones - "app", "install", "home screen", "push notifications", "offline", App Store or Play Store - when choosing PWA vs Expo vs native, adding a manifest, service worker or deep links, or when mobile layout breaks (safe areas, keyboard, 100vh).
 ---
 
 # Mobile and PWA

@@ -1,6 +1,6 @@
 ---
 name: product-metrics
-description: Use when deciding how to tell whether a product or feature worked, or when reading numbers after launch - "what should we measure", "North Star", "KPIs", "success metric", "activation", "retention", "funnel", "tracking plan", "analytics events", "did the launch work", "metrics went up/down, why", writing the metrics section of a PRD, or a weekly/quarterly metrics review. Gives the metric stack (North Star, inputs, feature metrics, guardrails), HEART and AARRR, baselines-targets-dates-decision rules, an instrumentation plan with owned events and tests, and the review cadence that turns numbers into iterate/expand/hold/kill decisions.
+description: Use when deciding how to tell whether a product or feature worked, or reading numbers after launch - "what should we measure", "North Star", "KPIs", "activation", "retention", "did the launch work", "metrics went down, why" - or when writing a PRD metrics section.
 ---
 
 # Product Metrics

@@ -1,6 +1,6 @@
 ---
 name: writing-plans
-description: Use when an approved PRD (Gate A) and a contract or design exist and the work must be broken into executable units before anyone codes - "plan the implementation", "break this into tasks", "create work orders", "what are the steps", M/L work before Gate B, or any multi-step change that more than one agent or session will execute. Gives the plan header with Global Constraints and Review Focus, file map, right-sized work orders with exact files, interfaces, Given/When/Then acceptance and bite-sized TDD steps with complete code and commands, dependency lanes checked with board.mjs, and the plan self-review.
+description: Use when an approved PRD and a contract or design exist and the work must be broken into executable units before anyone codes - "plan the implementation", "break this into tasks", "create work orders" - for M/L work after Gate A, or a change several agents or sessions will execute.
 ---
 
 # Writing Plans

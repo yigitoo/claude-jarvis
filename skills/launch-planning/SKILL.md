@@ -1,6 +1,6 @@
 ---
 name: launch-planning
-description: Use when the user says "launch", "announce", "go live", "Product Hunt", "Show HN", "press", "waitlist email" or "release announcement"; when a release is ready and nobody has planned who will hear about it; when picking a launch date or channels; or when tempted to post before the signup path and analytics are verified. Gives launch tiers, the story and asset list, channel rules (Product Hunt and Show HN verified against their official guidance), a dated T-minus checklist, a day-of runbook and the post-launch loop.
+description: Use when the user says "launch", "announce", "go live", "Product Hunt", "Show HN", "press" or "waitlist email", when a release is ready and nobody planned who will hear about it, or when tempted to post before the signup path and analytics are verified.
 ---
 
 # Launch Planning

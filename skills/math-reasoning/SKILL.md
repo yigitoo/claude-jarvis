@@ -1,6 +1,6 @@
 ---
 name: math-reasoning
-description: Use when solving, checking, deriving or explaining any mathematical result - equations, integrals, limits, series, proofs, probability, linear algebra, optimization, statistics, ML math such as gradients or Bellman equations - or when a numeric answer will be shown to a user, a learner, a report or code; also when the user says "solve", "prove", "derive", "show that", "is this right", "check my answer", "coz", "ispatla", "turet".
+description: Use when solving, checking, deriving or explaining a mathematical result - equations, integrals, proofs, probability, linear algebra, statistics, ML math - when a number will be shown to a user or learner, or on "solve", "prove", "derive", "check my answer", "coz", "ispatla".
 ---
 
 # Math Reasoning

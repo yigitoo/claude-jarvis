@@ -1,6 +1,6 @@
 ---
 name: backend-architecture
-description: Use when implementing or designing any backend work order (API, database, auth, jobs, integrations, server code), when deciding modules vs services, sync vs async, queues, caching or event publishing, when someone says "microservices", "add Redis", "publish an event after saving", "split this out", or when an architecture decision needs an ADR or C4 diagram - gives the modular-monolith defaults, outbox and caching rules, failure-mode walk-through and the per-work-order backend checklist.
+description: Use when implementing or designing backend work (API, database, auth, jobs, integrations), deciding modules vs services, sync vs async, queues or caching, or when someone says "microservices", "add Redis", "publish an event after saving" or "split this out".
 ---
 
 # Backend Architecture

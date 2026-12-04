@@ -1,14 +1,16 @@
 import { hostname } from "node:os";
 import { z } from "zod";
-import { ActionSchema, AgentIdSchema, MediaCommandSchema, CreateTaskRequestSchema, IdSchema, TaskModeSchema } from "@superskill/protocol";
+import { ActionSchema, AgentIdSchema, MediaCommandSchema, CreateTaskRequestSchema, IdSchema, SpeechLanguageSchema, TaskModeSchema } from "@superskill/protocol";
 import {
   APPROVAL_TIMEOUT_MS,
   BRAIN_CONTEXT_CHARS,
   BRAIN_CONTEXT_PAGES,
   DEFAULT_MAX_TURNS,
   DEFAULT_PORT,
+  SPEECH_IDLE_MINUTES_DEFAULT,
 } from "../constants.js";
 import { CLAUDE_CODE_AGENT_ID } from "../agents/types.js";
+import { DEFAULT_VAD_MODEL_ID, DEFAULT_WHISPER_MODEL_ID } from "../speech/catalog.js";
 
 export const WorkspaceConfigSchema = z.object({
   id: IdSchema,
@@ -58,6 +60,34 @@ export const ConfigSchema = z.object({
       enabled: z.boolean().default(true),
       contextChars: z.number().int().min(0).max(20_000).default(BRAIN_CONTEXT_CHARS),
       contextPages: z.number().int().min(0).max(20).default(BRAIN_CONTEXT_PAGES),
+    })
+    .default({}),
+  /** Local speech-to-text. Audio never leaves this computer. */
+  speech: z
+    .object({
+      enabled: z.boolean().default(true),
+      /** Catalog id of the whisper model (`jarvis speech status` lists them). */
+      model: z.string().min(1).default(DEFAULT_WHISPER_MODEL_ID),
+      /** Silero VAD catalog id; null disables --vad. */
+      vadModel: z.string().min(1).nullable().default(DEFAULT_VAD_MODEL_ID),
+      /** Default language hint ("auto", "en", "tr"); a request's ?language= wins. */
+      language: SpeechLanguageSchema.default("auto"),
+      /** Explicit whisper-server path; null = search PATH and the Homebrew prefixes. */
+      binaryPath: z.string().min(1).nullable().default(null),
+      /** Stop the warm whisper-server after this many idle minutes. */
+      idleMinutes: z.number().min(0.1).max(24 * 60).default(SPEECH_IDLE_MINUTES_DEFAULT),
+      /** Extra words for the Whisper prompt (names, jargon) on top of workspace, project and agent names. */
+      vocabulary: z.array(z.string().min(1).max(80)).max(200).default([]),
+      /** Opt-in: use an installed, running Hex app's local API first (falls back to whisper-server). */
+      hex: z
+        .object({
+          enabled: z.boolean().default(false),
+          /** Hex model id; must be prepared in Hex. */
+          model: z.string().min(1).default("whisper_large_v3_turbo"),
+          /** Override the discovery file (default: Hex's data folder / local-api.json). */
+          discoveryPath: z.string().min(1).nullable().default(null),
+        })
+        .default({}),
     })
     .default({}),
   agents: z.object({ gemini: z.object({ sandbox: z.boolean().default(false) }).default({}) }).default({}),

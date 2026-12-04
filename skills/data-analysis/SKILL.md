@@ -1,6 +1,6 @@
 ---
 name: data-analysis
-description: Use when the user shares a CSV, Parquet, JSON, spreadsheet export or database table and asks "what does this data say", "analyze this", "find insights", "why did X drop", "is this difference significant", "compare groups", "A/B test results", wants EDA, a chart or dashboard from data, or wants to analyze experiment logs or metrics - including results produced by ml-research runs.
+description: Use when the user shares a CSV, spreadsheet, JSON export or table and asks "what does this data say", "why did X drop" or "is this significant", wants A/B test results, EDA or a chart from data, or wants to analyze experiment logs or metrics.
 ---
 
 # Data Analysis

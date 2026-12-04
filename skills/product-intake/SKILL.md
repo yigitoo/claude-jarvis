@@ -1,6 +1,6 @@
 ---
 name: product-intake
-description: Use when a request arrives to build, add, change or plan something and any of who it is for, why now, what done looks like, or how it should be built is not yet settled - "build me", "add a feature", "I have an idea", "make an app for", "can we have", a one-line voice prompt, a vague spec or a handoff doc. Gives the one-question-at-a-time conversation, premise challenge, approach selection and the approved written design that gates all building.
+description: Use when a request arrives to build, add, change or plan something and who it is for, why now, what done looks like or how to build it is not settled - "build me", "add a feature", "I have an idea", "make an app for", a one-line voice prompt, a vague spec or a handoff doc.
 ---
 
 # Product Intake

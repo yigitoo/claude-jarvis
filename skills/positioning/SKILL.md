@@ -1,6 +1,6 @@
 ---
 name: positioning
-description: Use when a product or feature will be marketed and nobody has written down who it is for, what they would use instead, and why it wins - before any landing page, tagline, pitch, launch post, pricing page or SEO plan; when asked "how should we describe this", "who is this for", "what's our angle"; when copy feels generic or interchangeable with competitors; when entering a new segment; or when messaging is not converting. Gives a 10-step method from competitive alternatives to a validated messaging house.
+description: Use when a product or feature will be marketed and nobody has written who it is for, what they use instead and why it wins - before a landing page, tagline, pitch or launch post, when asked "who is this for" or "what's our angle", or when copy feels interchangeable with competitors.
 ---
 
 # Positioning

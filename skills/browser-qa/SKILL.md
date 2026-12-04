@@ -1,6 +1,6 @@
 ---
 name: browser-qa
-description: Use when a user-facing flow changed and must be checked in a real browser, before release readiness (Gate C) for work with UI, when someone reports "it's broken on the site", when asked to QA, smoke-test, dogfood or audit an app, or when an API/CLI needs the same end-to-end exploratory pass without a UI.
+description: Use when a user-facing flow changed and must be checked in a real browser, before release readiness for work with UI, when someone reports "it's broken on the site", or when asked to QA, smoke-test or dogfood an app or API.
 ---
 
 # Browser QA

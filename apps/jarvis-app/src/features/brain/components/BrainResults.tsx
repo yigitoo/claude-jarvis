@@ -9,19 +9,21 @@ import { BrainResultRow } from "./BrainResultRow";
 
 const TICK_MS = 60_000;
 
-/** Results for a non-empty query, with loading, error and no-match states. */
-export function BrainResults({ query, results }: { query: string; results: UseQueryResult<BrainPage[]> }) {
+/** Results for a query, with loading, error and no-match states, under a counted header. */
+export function BrainResults({ query, results, title = "Results", emptyTitle }: { query: string; results: UseQueryResult<BrainPage[]>; title?: string; emptyTitle?: string }) {
   const now = useNow(TICK_MS);
   return (
     <div aria-live="polite">
-      <SectionHeader className="px-3">Results</SectionHeader>
+      <SectionHeader className="px-3" count={results.data?.length}>
+        {title}
+      </SectionHeader>
       {results.isPending ? <Skeleton className="h-40 rounded-lg" /> : null}
       {results.isError ? (
         <Notice tone="danger" title="Search failed">
           {results.error.message}
         </Notice>
       ) : null}
-      {results.data?.length === 0 ? <EmptyState title={`Nothing matches "${query}"`}>Try a project, a person, or a word from a decision.</EmptyState> : null}
+      {results.data?.length === 0 ? <EmptyState title={emptyTitle ?? `Nothing matches "${query}"`}>Try a project, a person, or a word from a decision.</EmptyState> : null}
       <ul className="flex flex-col">
         {results.data?.map((p) => (
           <li key={p.slug}>

@@ -1,6 +1,6 @@
 ---
 name: philosophical-dialogue
-description: Use when the user wants to think through a deep or contested question rather than look up a fact - ethics, mind and consciousness, AI minds, free will, knowledge, the self, meaning, God, politics, a thought experiment - or says "what do you think about", "challenge my view", "play devil's advocate", "is this argument valid", "Socratic", "felsefe", "tartisalim", "sence"; also when discussing a philosophy course text or a primary source by a philosopher.
+description: Use when the user wants to think through a deep or contested question - ethics, mind, AI minds, free will, knowledge, meaning, a thought experiment - or says "what do you think about", "challenge my view", "devil's advocate", "is this argument valid", "felsefe", "tartisalim".
 ---
 
 # Philosophical Dialogue

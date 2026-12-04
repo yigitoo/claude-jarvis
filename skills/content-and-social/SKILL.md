@@ -1,6 +1,6 @@
 ---
 name: content-and-social
-description: Use when the product needs an audience between launches - build-in-public posts, X/LinkedIn/Threads posts and threads, demo GIFs and short videos, a public changelog, newsletters, Reddit/Discord/forum participation, an editorial calendar - or when asked "how do people hear about this?", "write some posts", "give me 30 posts for the month", or when drafts read as generic AI filler. Gives cadence, per-platform formats, changelog-as-marketing, community etiquette, the repurposing pyramid, an anti-slop pass and measurement by signups, not likes.
+description: Use when the product needs an audience between launches - build-in-public posts, X/LinkedIn/Threads threads, demo videos, a public changelog, newsletters, community posts - when asked "write some posts" or "how do people hear about this?", or when drafts read as generic AI filler.
 ---
 
 # Content and Social

@@ -1,6 +1,6 @@
 ---
 name: jarvis-mode
-description: Use when the task arrived through the Jarvis daemon (a Jarvis context block or <jarvis_context> tag, mode ask/plan/build, a phone or voice prompt, approval cards, brain_* or show_artifact tools present), when nobody can answer a mid-task question, or when running superskill in Codex, Gemini CLI, OpenCode or Cursor instead of Claude Code. Gives mode rules as the daemon enforces them, autonomy inside approved scope, approvals instead of questions, NEEDS_CONTEXT with one question, workspace boundaries, the shared brain (brain_search, brain_get, brain_put, brain_backlinks), live artifacts (show_artifact), and the spoken summary plus Digest the daemon files.
+description: Use when the task arrived through the Jarvis daemon - a Jarvis context block or <jarvis_context> tag, a mode of ask, plan or build, a phone or voice prompt, approval cards, or brain_* or show_artifact tools present.
 ---
 
 # Jarvis Mode

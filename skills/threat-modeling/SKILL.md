@@ -1,6 +1,6 @@
 ---
 name: threat-modeling
-description: Use when designing an M/L feature that touches auth, money, personal data, files, admin, webhooks, third parties, AI tools or a new trust boundary, at Gate B before a contract freezes, before any public launch (pre-launch security gate), when asked "what could go wrong / how could this be abused / is this safe to ship", or when a vulnerability report arrives - gives the DFD + STRIDE + abuse-case method, attack-surface review, security test plan, release gate and disclosure response.
+description: Use when designing M/L work that touches auth, money, personal data, files, admin, webhooks, third parties, AI tools or a new trust boundary, before a contract freezes or a public launch, when asked "how could this be abused" or "is this safe to ship", or when a vulnerability report arrives.
 ---
 
 # Threat Modeling and Security Testing

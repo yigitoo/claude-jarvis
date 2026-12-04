@@ -1,6 +1,6 @@
 ---
 name: security-hardening
-description: Use when building or reviewing anything that touches authentication, sessions, tokens, permissions, tenants, user input, file uploads, outbound URLs, secrets, dependencies, CI pipelines, webhooks, admin features or LLM features, when a security scanner reports findings, before any release, or when the user asks for a secure, hardened or "no vulnerability left open" system - gives the OWASP Top 10:2025, ASVS 5.0 and OWASP LLM Top 10 2025 rulebook with concrete checks, code fixes and tests.
+description: Use when building or reviewing anything touching authentication, sessions, tokens, permissions, tenants, user input, uploads, outbound URLs, secrets, dependencies, CI, webhooks or LLM features, when a scanner reports findings, before a release, or when asked for a secure or hardened system.
 ---
 
 # Security Hardening

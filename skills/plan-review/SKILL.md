@@ -1,6 +1,6 @@
 ---
 name: plan-review
-description: Use when a plan, work orders and contract exist but nothing has been built yet and they need a hard look before Gate B - "review the plan", "is this plan good", "sanity check the architecture", "ready to build?", after writing-plans on M/L work, or when a plan changes materially mid-build. Gives up to four sequential review lenses (CEO/scope, design, developer experience, engineering last), a mechanical/taste/user-challenge classification for every finding, a decision log, and a single Gate B approval brief.
+description: Use when a plan, work orders and contract exist but nothing is built yet - "review the plan", "sanity check the architecture", "ready to build?" - after writing-plans on M/L work before Gate B, or when a plan changes materially mid-build.
 ---
 
 # Plan Review

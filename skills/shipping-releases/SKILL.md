@@ -1,6 +1,6 @@
 ---
 name: shipping-releases
-description: Use when finished work is heading to users - "ship it", "release", "deploy", "open the PR", "merge", "cut a version", "write the changelog / release notes", "is it ready to launch", post-deploy "is it healthy", "roll back", or "retro". Gives Gate C release readiness with a fresh-evidence check record, the PR body, SemVer plus Keep a Changelog plus Conventional Commits, release notes and docs sweep, deploy with progressive exposure, baseline-relative canary checks, rollback paths, post-launch learning and a blameless retro with owned actions.
+description: Use when finished work is heading to users - "ship it", "release", "deploy", "open the PR", "merge", "cut a version", "write the changelog", "is it ready to launch", a post-deploy "is it healthy", "roll back" or "retro".
 ---
 
 # Shipping Releases

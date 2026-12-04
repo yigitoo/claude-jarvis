@@ -1,6 +1,6 @@
 ---
 name: reading-papers
-description: Use when the user shares an arXiv link, PDF, paper title or DOI, asks "explain this paper", "is this paper any good", "what is the contribution", "walk me through the math", "can we reproduce this", wants a paper reviewed or critiqued like a NeurIPS/ICLR reviewer, wants a literature map around a paper, or is studying AI/ML research and needs a paper taught at their level.
+description: Use when the user shares an arXiv link, PDF, paper title or DOI, asks "explain this paper", "is this paper any good" or "can we reproduce this", wants a paper critiqued like a conference reviewer, or is studying ML research and needs a paper taught at their level.
 ---
 
 # Reading Papers

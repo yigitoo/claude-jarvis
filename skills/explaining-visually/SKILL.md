@@ -1,6 +1,6 @@
 ---
 name: explaining-visually
-description: Use when an idea would be clearer seen than read - "show me", "draw", "visualize", "diagram", "chart", "plot", "make an explainer", "goster", "ciz", "gorsellestir" - when explaining a structure, process, state machine, distribution, function, comparison or parameter dependence; when a tutoring explanation is not landing in words; or when output should appear on the user's phone or Mac through Jarvis show_artifact (markdown, table, chart, html).
+description: Use when an idea would be clearer seen than read - "show me", "draw", "visualize", "diagram", "chart", "goster", "ciz" - when explaining a structure, process, distribution or comparison, when a verbal explanation is not landing, or when output should appear through Jarvis show_artifact.
 ---
 
 # Explaining Visually

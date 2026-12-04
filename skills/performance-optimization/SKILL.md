@@ -1,6 +1,6 @@
 ---
 name: performance-optimization
-description: Use when a page, endpoint, query, job or build is slow or over a performance budget (Core Web Vitals, p95 latency, bundle size, memory, cost), when users or metrics report slowness, before a launch that changes load or page weight, when reviewing a change on a hot path, or when someone proposes a cache, a rewrite or a "quick optimization" without numbers.
+description: Use when a page, endpoint, query, job or build is slow or over budget (Core Web Vitals, p95, bundle size, memory, cost), when users report slowness, before a launch that changes load, or when someone proposes a cache, a rewrite or a "quick optimization" without numbers.
 ---
 
 # Performance Optimization

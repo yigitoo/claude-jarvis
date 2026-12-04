@@ -1,6 +1,6 @@
 ---
 name: choosing-a-stack
-description: Use when starting a new project or service, when someone asks "what should I build this with?", "which language/framework/database/host?", "should we use Mongo/Kubernetes/Rust/serverless?", when a PRD requirement seems to exceed the current stack, or when a second language, database or infrastructure component is being proposed - gives defaults, decision matrices and the ADR discipline for stack choices.
+description: Use when starting a new project or service, when asked "what should I build this with?" or "should we use Mongo/Kubernetes/Rust/serverless?", when a requirement seems to exceed the current stack, or when a second language, database or infrastructure component is proposed.
 ---
 
 # Choosing a Stack

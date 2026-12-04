@@ -1,6 +1,6 @@
 ---
 name: building-ai-features
-description: Use when a product feature uses a language model - chat, summarize, extract, classify, draft, search over your own data (RAG), agents or tool/function calling, MCP servers - or when choosing a model, writing or changing a prompt, building evals or an LLM-as-judge, when answers are wrong, hallucinated, slow or expensive, or when someone says "the demo worked, ship it" - gives the eval-first process, prompt/tool/RAG design, guardrails, cost and latency budgets, and LLM observability.
+description: Use when a product feature calls a language model - chat, summarize, extract, classify, RAG, agents, tool calling, MCP servers - when choosing a model, changing a prompt or building evals, or when answers are wrong, hallucinated, slow or expensive, or someone says "the demo worked, ship it".
 ---
 
 # Building AI Features

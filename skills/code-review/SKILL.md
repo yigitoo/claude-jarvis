@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: Use when a work order or task is implemented and needs review, before merging a branch or PR, when asked to "review", "audit" or "check" code, when stuck and a fresh look would help, or when receiving review feedback (from a reviewer agent, a human, or GitHub comments) that must be evaluated before acting on it.
+description: Use when a work order or task is implemented and needs review, before merging a branch or PR, when asked to review, audit or check code, when stuck and a fresh look would help, or when review feedback arrives that must be evaluated before acting on it.
 ---
 
 # Code Review

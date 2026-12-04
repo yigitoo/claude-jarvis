@@ -1,6 +1,6 @@
 ---
 name: api-design
-description: Use when designing or changing an HTTP endpoint, REST resource, webhook or public API, writing or freezing an OpenAPI contract (Gate B), choosing status codes, error formats, pagination, idempotency, versioning, deprecation or rate-limit headers, giving the frontend a mock server, or when a client and server disagree about a response shape - gives contract-first process, conventions with current standards, and contract-test wiring.
+description: Use when designing or changing an HTTP endpoint, REST resource, webhook or public API, writing or freezing an OpenAPI contract, choosing status codes, errors, pagination, idempotency or versioning, or when a client and server disagree about a response shape.
 ---
 
 # API Design

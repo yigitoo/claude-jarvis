@@ -1,6 +1,6 @@
 ---
 name: orchestrating-agents
-description: Use when executing an approved plan or set of work orders - "build it", "execute the plan", "run the work orders", "implement WO-0004", resuming after compaction or in a new session, or when 2+ independent tasks (failing test files, separate subsystems, FE/BE/marketing lanes) could be worked on in parallel. Gives the controller loop - fresh implementer per work order with an explicit model choice, independent spec-then-quality review of every diff, capped fix loop with a breaker, a ledger that survives context loss, logged rulings instead of stalls, parallel-lane rules, and the final whole-branch review.
+description: Use when executing an approved plan or work orders - "build it", "execute the plan", "implement WO-0004", resuming after compaction or in a new session - or when 2+ independent tasks (failing test files, separate subsystems, FE/BE/marketing lanes) could run in parallel.
 ---
 
 # Orchestrating Agents

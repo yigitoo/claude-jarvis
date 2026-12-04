@@ -3,19 +3,27 @@ import { useDebounced } from "../../../shared/hooks/useDebounced";
 import { ScreenHeader } from "../../../shared/ui/ScreenHeader";
 import { EmptyState } from "../../../shared/ui/EmptyState";
 import { Notice } from "../../../shared/ui/Notice";
-import { useHealth } from "../../computer/hooks/useComputer";
+import { useHealth, useWorkspaces } from "../../computer/hooks/useComputer";
+import { useSettings } from "../../settings/store";
 import { useBrainSearch } from "../hooks/useBrain";
 import { BrainResults } from "./BrainResults";
 import { BrainSearchField } from "./BrainSearchField";
 
 const SEARCH_DEBOUNCE_MS = 200;
 
-/** Search the shared memory every agent reads and writes. */
+/**
+ * Search the shared memory every agent reads and writes. With no query it is not empty when
+ * there are pages: it lists what the brain knows about the current workspace.
+ */
 export function BrainScreen() {
   const [q, setQ] = useState("");
   const query = useDebounced(q.trim(), SEARCH_DEBOUNCE_MS);
-  const results = useBrainSearch(query);
   const brain = useHealth().data?.brain;
+  const { workspaceId } = useSettings();
+  const workspace = useWorkspaces().data?.find((w) => w.id === workspaceId);
+  const landing = brain?.enabled && brain.pages > 0 ? (workspace?.name ?? "") : "";
+  const shown = query || landing;
+  const results = useBrainSearch(shown);
   const subtitle = brain ? `${brain.pages} pages of shared memory` : "Shared memory";
 
   return (
@@ -26,13 +34,17 @@ export function BrainScreen() {
           <BrainSearchField value={q} onChange={setQ} busy={results.isFetching} />
           {brain && !brain.enabled ? (
             <Notice title="The brain is off on this computer">
-              Turn it on with <code className="font-mono">jarvis brain enable</code>.
+              Set <code className="font-mono">brain.enabled</code> to <code className="font-mono">true</code> in <code className="font-mono">~/.jarvis/config.json</code> (or in
+              the folder <code className="font-mono">JARVIS_HOME</code> points to). The daemon picks it up without a restart.
             </Notice>
           ) : null}
-          {query ? (
-            <BrainResults query={query} results={results} />
+          {shown ? (
+            <BrainResults query={shown} results={results} title={query ? "Results" : `About ${landing}`} emptyTitle={query ? undefined : `${brain?.pages ?? 0} pages, none about ${landing} yet. Search above.`} />
           ) : (
-            <EmptyState title="Search shared memory">Finished tasks leave a short digest here: decisions, files touched, follow-ups. Every agent reads and writes it.</EmptyState>
+            <EmptyState title="Nothing in the brain yet">
+              Finished tasks leave a short digest here: decisions, files touched, follow-ups. Agents add pages with <code className="font-mono">jarvis brain add</code> or the{" "}
+              <code className="font-mono">jarvis mcp</code> server.
+            </EmptyState>
           )}
         </div>
       </div>

@@ -1,6 +1,6 @@
 ---
 name: writing-prds
-description: Use when an approved intake design or discovery brief must become a binding scope document before any contract, plan or code - "write the PRD", "spec this feature", "define requirements", "user stories", "acceptance criteria", M or L work heading to Gate A, or a change to an existing product that needs its scope pinned. Gives full PRD vs PRD-lite, outcome goals with non-goals and anti-goals, vertical user stories with testable Given/When/Then criteria, numeric non-functional requirements, metrics and the Gate A approval message.
+description: Use when an approved intake design or discovery brief must become a binding scope document before any contract, plan or code - "write the PRD", "spec this feature", "user stories", "acceptance criteria" - or when M/L work is heading to Gate A.
 ---
 
 # Writing PRDs

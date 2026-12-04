@@ -1,6 +1,6 @@
 ---
 name: operations-sre
-description: Use when setting up CI/CD, environments, deploys or feature flags for a project, before the first production release (Gate C), when adding a user-facing critical path that needs logs/metrics/traces, SLOs or alerts, when choosing a deploy or rollback strategy, during or after a production incident, when writing runbooks or postmortems, or when reviewing delivery health with DORA metrics - gives OpenTelemetry observability, SLO burn-rate alerting, pipeline and deploy defaults, and incident discipline.
+description: Use when setting up CI/CD, environments, deploys or feature flags, before the first production release, when a critical path needs logs, metrics, traces, SLOs or alerts, when choosing a rollback strategy, during or after an incident, or when writing runbooks or postmortems.
 ---
 
 # Operations and SRE

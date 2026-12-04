@@ -1,6 +1,6 @@
 ---
 name: ml-research
-description: Use when training or evaluating a neural network or RL agent, reproducing a paper result, comparing two models or algorithms, tuning hyperparameters, when a loss is NaN/flat/diverging or an RL agent is not learning, when deciding how many seeds or how much compute an experiment needs, or when the user is learning deep RL (DQN, PPO, SAC) and wants to implement it.
+description: Use when training or evaluating a neural network or RL agent, reproducing a paper result, comparing models, tuning hyperparameters, when a loss is NaN, flat or diverging or an agent is not learning, or when the user is learning deep RL (DQN, PPO, SAC).
 ---
 
 # ML Research

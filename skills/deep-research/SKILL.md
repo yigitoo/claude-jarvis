@@ -1,6 +1,6 @@
 ---
 name: deep-research
-description: Use when a question needs several sources to answer well - "research X", "what's the state of the art in", "compare A vs B vs C", "is it true that", "what does the evidence say", literature reviews, market or technology landscapes, choosing between tools or approaches, fact-checking a claim, or any answer that must cite sources and say how confident it is.
+description: Use when a question needs several sources - "research X", "state of the art in", "compare A vs B vs C", "is it true that", literature reviews, market or technology landscapes, fact-checking - or when an answer must cite sources and state its confidence.
 ---
 
 # Deep Research

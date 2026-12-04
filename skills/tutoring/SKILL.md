@@ -1,6 +1,6 @@
 ---
 name: tutoring
-description: Use when the user wants to learn, study, understand or review a subject rather than just get an answer - "teach me", "explain X to me", "I don't get", "I have an exam on", "quiz me", "help with my homework", "make flashcards", "ogret", "anlat", "sinavim var", "calisalim" - including accounting classes, probability and statistics, linear algebra, calculus and the path to deep reinforcement learning, or when an explanation is not landing and the learner's level is unknown.
+description: Use when the user wants to learn, study or understand a subject rather than just get an answer - "teach me", "I don't get", "I have an exam on", "quiz me", homework, flashcards, "ogret", "anlat", "sinavim var" - or when an explanation is not landing and the learner's level is unknown.
 ---
 
 # Tutoring

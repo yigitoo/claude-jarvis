@@ -1,6 +1,6 @@
 ---
 name: seo
-description: Use when building or changing any public, indexable page (landing, pricing, docs, blog, changelog, comparison or programmatic pages); when organic search is a goal in the PRD; before a launch or a URL/domain/framework migration; when pages are not indexed, rank for the wrong query, show the wrong title or lose traffic; when adding robots.txt, sitemaps, canonicals, hreflang or JSON-LD; or when someone proposes generating thousands of pages. Gives technical, on-page, structured-data, content and international SEO rules plus measurement.
+description: Use when building or changing a public, indexable page, when organic search is a PRD goal, before a URL, domain or framework migration, when pages are not indexed or lose traffic, adding robots.txt, sitemaps, canonicals, hreflang or JSON-LD, or when someone proposes thousands of generated pages.
 ---
 
 # SEO

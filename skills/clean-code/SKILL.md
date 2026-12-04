@@ -1,6 +1,6 @@
 ---
 name: clean-code
-description: Use when writing or changing source code in any work order, during the refactor step of TDD, when self-reviewing before reporting DONE, when reviewing for maintainability, or when you notice duplicated types or constants, fat route handlers, repeated switch statements on the same kind, deep nesting, god files, `any`, or I/O calls buried in business logic.
+description: Use when writing or changing source code, during the TDD refactor step, when self-reviewing before reporting DONE, or when you notice duplicated types or constants, fat route handlers, repeated switches on the same kind, deep nesting, god files, `any`, or I/O buried in business logic.
 ---
 
 # Clean Code (DRY, SOLID, no spaghetti)

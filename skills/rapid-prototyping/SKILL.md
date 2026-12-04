@@ -1,6 +1,6 @@
 ---
 name: rapid-prototyping
-description: Use when the user says "spike", "prototype", "quick demo", "proof of concept", "can we even do X", "try this idea", "hack something together", "mock up a UI", "test this API", "play with this model", wants to explore an idea in a notebook, or is deciding whether an idea is worth building properly - and when a prototype is about to be promoted into a real product.
+description: Use when the user says "spike", "prototype", "quick demo", "proof of concept", "can we even do X", "hack something together" or "mock up a UI", wants to explore an idea in a notebook, or when a prototype is about to be promoted into a real product.
 ---
 
 # Rapid Prototyping

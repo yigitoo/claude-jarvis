@@ -1,6 +1,6 @@
 ---
 name: copywriting
-description: Use when writing or reviewing any user-facing words - landing pages, hero headlines, pricing pages, onboarding and empty states, error messages, emails, app store listings, launch posts, ads, CTAs, meta titles - or when copy sounds generic, hype-heavy or "AI-written", when a frontend component contains hard-coded marketing strings, or when someone asks for "a better headline". Gives the copy-deck contract with stable copy keys, a landing-page structure, headline method, proof and objection rules, and an anti-slop pass.
+description: Use when writing or reviewing user-facing words - landing pages, headlines, pricing, onboarding, empty states, errors, emails, store listings, CTAs - when copy sounds generic, hype-heavy or AI-written, or when a component hard-codes marketing strings.
 ---
 
 # Copywriting

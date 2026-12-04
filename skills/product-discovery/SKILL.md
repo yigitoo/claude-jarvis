@@ -1,6 +1,6 @@
 ---
 name: product-discovery
-description: Use when deciding whether something is worth building or what to build first - a new product, MVP, big bet, "is this worth it", "what should we build", "who is this for", "validate the idea", or an approved L-size intake that needs problem, users, competitors and assumptions worked out before a PRD. Gives the problem statement, named user and ICP, jobs to be done, ranked demand evidence, alternatives table, riskiest-assumption map with cheap falsifiable tests, and the brief that the PRD, positioning and metrics read.
+description: Use when deciding whether something is worth building or what to build first - a new product, MVP or big bet, "is this worth it", "who is this for", "validate the idea" - or when an approved L-size intake needs problem, users, competitors and assumptions worked out before a PRD.
 ---
 
 # Product Discovery

@@ -1,6 +1,6 @@
 ---
 name: data-modeling
-description: Use when designing tables or a schema, writing or reviewing a migration, adding a column/index/constraint to a live table, building a list/search/filter query, deciding transactions or isolation, multi-tenancy, soft delete, retention, audit, backups/PITR or PII handling, or when a query is slow, a race causes duplicates, or someone wants to "just rename the column" - gives modeling rules, expand/contract migrations, indexing and tenancy discipline (PostgreSQL-first).
+description: Use when designing tables or a schema, writing a migration, adding a column, index or constraint to a live table, deciding transactions, tenancy, soft delete, retention or PII handling, or when a query is slow, a race causes duplicates, or someone wants to "just rename the column".
 ---
 
 # Data Modeling

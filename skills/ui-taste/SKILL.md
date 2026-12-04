@@ -1,6 +1,6 @@
 ---
 name: ui-taste
-description: Use when building, restyling, animating, polishing or reviewing UI in React/Next.js - landing pages, dashboards, components, forms, toasts, drawers, command palettes, page transitions, scroll effects, micro-interactions - or when asked for a "professional", "premium", "less generic", "more alive" or "not AI-looking" interface. Picks and wires the right tool from 13 libraries (shadcn/ui, Radix, Base UI, coss/Origin UI, Motion, GSAP, AutoAnimate, Animate UI, Motion Primitives, Magic UI, React Bits, Sonner, Vaul, cmdk) and enforces design and motion judgment - direction before pixels (brief + tokens), an anti-slop catalog and scanner, and a scored screenshot self-critique before anything is called done.
+description: Use when building, restyling, animating, polishing or reviewing UI in React/Next.js - landing pages, dashboards, components, forms, toasts, drawers, command palettes, transitions, micro-interactions - or when asked for a "professional", "premium", "less generic" or "not AI-looking" interface.
 ---
 
 # UI Taste

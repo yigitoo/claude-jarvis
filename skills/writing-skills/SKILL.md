@@ -1,6 +1,6 @@
 ---
 name: writing-skills
-description: Use when creating a new skill for the superskill pack, editing or extending an existing skill, splitting a skill into references, fixing a skill that agents ignore, skip or misapply, or checking that a skill works before it ships - including "make a skill for X", "turn this playbook into a skill", "agents keep skipping step Y".
+description: Use when creating a skill for the superskill pack, editing or splitting an existing skill, fixing a skill that agents ignore, skip or misapply, or checking that a skill works before it ships - "make a skill for X", "agents keep skipping step Y".
 ---
 
 # Writing Skills
