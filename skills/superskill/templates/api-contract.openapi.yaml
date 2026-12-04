@@ -1,0 +1,282 @@
+# {{TITLE}} - API contract
+# Contract-first: frontend mocks from this file, backend implements it. Frozen at Gate B.
+# Guidance: playbooks/backend/api-design.md. Replace the example "projects" resource with your own.
+# OpenAPI 3.1.0 is used for broad tooling support; 3.2.0 is also published - switch if your tooling supports it.
+# Validate: npx @redocly/cli lint {{SLUG}}.openapi.yaml   (or your preferred linter)
+openapi: 3.1.0
+info:
+  title: "{{TITLE}}"
+  version: 0.1.0
+  description: |
+    Contract {{ID}} ({{DATE}}).
+    Errors use RFC 9457 Problem Details (application/problem+json).
+    Lists use opaque cursor pagination. Unsafe POSTs accept an Idempotency-Key header.
+servers:
+  - url: http://localhost:3000/v1
+    description: Local
+  - url: https://api.example.com/v1
+    description: Production
+security:
+  - bearerAuth: []
+tags:
+  - name: projects
+    description: Example resource - replace.
+paths:
+  /projects:
+    get:
+      operationId: listProjects
+      summary: List projects
+      tags: [projects]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: A page of projects.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createProject
+      summary: Create a project
+      tags: [projects]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectCreate"
+      responses:
+        "201":
+          description: Created.
+          headers:
+            Location:
+              description: URL of the new project.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableContent"
+        default:
+          $ref: "#/components/responses/Problem"
+  /projects/{projectId}:
+    parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getProject
+      summary: Get a project
+      tags: [projects]
+      responses:
+        "200":
+          description: The project.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Problem"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque cursor from a previous page's next_cursor. Omit for the first page.
+      schema:
+        type: string
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Page size.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: |
+        Client-generated unique key (e.g. a UUID). Retrying a request with the same key
+        returns the original result instead of performing the operation twice.
+        Reusing a key with a different body returns 422.
+      schema:
+        type: string
+        maxLength: 255
+  schemas:
+    Project:
+      type: object
+      required: [id, name, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          readOnly: true
+          examples: ["prj_01HZX3K8Q9"]
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: ["string", "null"]
+          maxLength: 2000
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+    ProjectCreate:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: ["string", "null"]
+          maxLength: 2000
+    ProjectPage:
+      type: object
+      required: [data, next_cursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Project"
+        next_cursor:
+          type: ["string", "null"]
+          description: Cursor for the next page; null when there are no more results.
+    Problem:
+      type: object
+      description: RFC 9457 Problem Details. Extension members are allowed.
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          default: about:blank
+          description: URI identifying the problem type.
+        title:
+          type: string
+          description: Short, human-readable summary of the problem type.
+        status:
+          type: integer
+          minimum: 100
+          maximum: 599
+          description: HTTP status code generated by the origin server.
+        detail:
+          type: string
+          description: Human-readable explanation specific to this occurrence.
+        instance:
+          type: string
+          format: uri-reference
+          description: URI identifying this specific occurrence.
+        errors:
+          type: array
+          description: Extension - field-level validation errors.
+          items:
+            type: object
+            required: [pointer, detail]
+            properties:
+              pointer:
+                type: string
+                description: JSON Pointer to the offending field (e.g. /name).
+              detail:
+                type: string
+      additionalProperties: true
+  responses:
+    Problem:
+      description: Unexpected error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    BadRequest:
+      description: Malformed request.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Unauthorized:
+      description: Missing or invalid credentials.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    NotFound:
+      description: Resource not found (or not visible to the caller).
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Conflict:
+      description: Conflicts with current state (e.g. duplicate name).
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    UnprocessableContent:
+      description: Validation failed, or Idempotency-Key reused with a different body.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            validation:
+              value:
+                type: https://api.example.com/problems/validation
+                title: Validation failed
+                status: 422
+                detail: One or more fields are invalid.
+                errors:
+                  - pointer: /name
+                    detail: must not be empty
+    TooManyRequests:
+      description: Rate limit exceeded.
+      headers:
+        Retry-After:
+          description: Seconds to wait before retrying.
+          schema:
+            type: integer
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"

@@ -1,0 +1,56 @@
+---
+title: "{{TITLE}}"
+date: {{DATE}}
+status: draft
+---
+
+# Brief: {{TITLE}}
+
+<!-- Output of playbooks/pm/intake.md. Keep it to one page. For S-sized work, 5-10 lines in chat is enough. -->
+
+## The ask (in the user's words)
+
+<!-- Quote or paraphrase the original request. -->
+
+## Why
+
+<!-- The real problem or opportunity behind the ask. Who hurts today, and how do we know? -->
+
+## Who
+
+<!-- Primary user / ICP. Secondary users. Who is explicitly NOT the target. -->
+
+## Desired outcome
+
+<!-- What is different for the user when this is done? How will we know (metric or observable signal)? -->
+
+## Approaches considered
+
+| Option | Summary | Pros | Cons |
+|---|---|---|---|
+| A (recommended) | | | |
+| B | | | |
+| C | | | |
+
+**Recommendation:** <!-- Option and one-sentence reason. -->
+
+## Scope
+
+- In: <!-- -->
+- Out: <!-- -->
+
+## Size
+
+<!-- XS | S | M | L - and the signals that put it there (SKILL.md section 3). -->
+
+## Constraints
+
+<!-- Stack, deadlines, budget, compliance, existing conventions (CLAUDE.md / AGENTS.md). -->
+
+## Assumptions and open questions
+
+- [ ] <!-- Assumption to validate / question for the user -->
+
+## Next step
+
+<!-- e.g. "Write PRD docs/superskill/prd/{{SLUG}}.md" or "Implement directly (S)". -->
