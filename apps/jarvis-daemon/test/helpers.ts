@@ -1,4 +1,4 @@
-import { chmodSync, copyFileSync, mkdtempSync, mkdirSync, rmSync } from "node:fs";
+import { chmodSync, copyFileSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -115,3 +115,21 @@ export function fakeWhisperServer(dir: string): string {
 
 /** One second of 16 kHz mono silence as WAV. */
 export const silenceWav = (): Uint8Array => encodeWav(new Int16Array(16_000));
+
+/** Copies the fake mlx_audio.server into `dir` as an executable. */
+export function fakeMlxAudioServer(dir: string): string {
+  const target = join(dir, "mlx_audio.server");
+  copyFileSync(fileURLToPath(new URL("./fixtures/fake-mlx-audio-server.mjs", import.meta.url)), target);
+  chmodSync(target, 0o755);
+  return target;
+}
+
+/** A Hugging Face cache under `dir` holding a snapshot of `repo` (config.json and weights). */
+export function fakeHfCache(dir: string, repo: string): string {
+  const cache = join(dir, "hf-cache");
+  const snap = join(cache, `models--${repo.replace("/", "--")}`, "snapshots", "0123abcd");
+  mkdirSync(snap, { recursive: true });
+  writeFileSync(join(snap, "config.json"), "{}");
+  writeFileSync(join(snap, "kokoro-v1_0.safetensors"), "weights");
+  return cache;
+}
