@@ -1,9 +1,9 @@
 ---
 import { t } from "../copy";
-interface Props { command: string; label?: string; prompt?: string; id?: string }
-const { command, label, prompt = "$", id } = Astro.props;
+interface Props { command: string; prompt?: string; id?: string }
+const { command, prompt = "$", id } = Astro.props;
 ---
 <div class="cmd" data-copy-root>
-  <code id={id} aria-label={label}><span class="prompt" aria-hidden="true">{prompt}</span><span data-copy-text>{command}</span></code>
+  <code id={id}><span class="prompt" aria-hidden="true">{prompt}</span><span data-copy-text>{command}</span></code>
   <button type="button" data-copy aria-label={`${t("home.copy.button")}: ${command}`}>{t("home.copy.button")}</button>
 </div>
