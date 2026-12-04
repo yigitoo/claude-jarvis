@@ -24,6 +24,7 @@ import { DeviceStore } from "../security/devices.js";
 import { PairingManager } from "../security/pairing.js";
 import { RateLimiter } from "../security/ratelimit.js";
 import { IdempotencyStore } from "../tasks/idempotency.js";
+import { createSpeechService, daemonVocabulary, type SpeechOverrides } from "../speech/create.js";
 import { PermissionGate } from "../tasks/permission-gate.js";
 import { TaskService } from "../tasks/task-service.js";
 import { TaskStore } from "../tasks/task-store.js";
@@ -39,6 +40,8 @@ export interface ContainerOptions {
   clock?: Clock;
   adminSecret?: string | null;
   heartbeatMs?: number;
+  /** Speech test seams (catalog, fetcher, binary lookup). */
+  speech?: SpeechOverrides;
 }
 
 /** Default PWA location: apps/jarvis-app/dist next to this package (works from src/ and dist/). */
@@ -97,6 +100,7 @@ export function createContainer(o: ContainerOptions): Container {
   const actions = new ActionService(config, runners, bus);
   const devices = new DeviceStore(p.devices, { clock });
   const streams = new StreamRegistry();
+  const speech = createSpeechService(config, daemonVocabulary(config, brain, agents), o.speech);
   const deps: HttpDeps = {
     version: VERSION,
     config,
@@ -113,6 +117,7 @@ export function createContainer(o: ContainerOptions): Container {
     artifacts,
     actions,
     gestures: new GestureStore(p.gestures, (id) => actions.exists(id)),
+    speech,
     audit: new AuditLog(p.audit, clock),
     adminSecret: o.adminSecret ?? null,
     appDir: config.get().appDir ?? defaultAppDir(),
@@ -127,6 +132,7 @@ export function createContainer(o: ContainerOptions): Container {
       streams.closeAll();
       approvals.shutdown();
       await taskService.shutdown();
+      await speech.dispose();
       devices.flush();
     },
   };
