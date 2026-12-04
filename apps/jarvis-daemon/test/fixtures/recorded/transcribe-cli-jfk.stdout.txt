@@ -1,0 +1,12 @@
+audio: audio/jfk.wav
+  samples:    176000
+  duration:   11.000 s
+  sample rate 16000 Hz mono float32
+model: home/models/parakeet-unified-en-0.6b-Q4_K_M.gguf -> ok
+  backend:    CPU
+  name:       Parakeet Unified EN 0.6B
+  license:    other
+  max audio:  unbounded (whole clip in one pass)
+run: ok
+text: And so, my fellow Americans, ask not what your country can do for you. Ask what you can do for your country.
+  realtime:   20x (551.1 ms for 11.0 s)

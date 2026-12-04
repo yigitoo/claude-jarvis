@@ -144,6 +144,7 @@ jarvis speech test clip.wav --language tr
 - **Binary lookup:** `speech.binaryPath`, then `PATH`, then `/opt/homebrew/bin`, `/usr/local/bin` and `/home/linuxbrew/.linuxbrew/bin`, under the names `whisper-server` and `whisper.cpp-server`.
 - **Models:** a pinned catalog (Hugging Face revision, size, sha256) in `src/speech/catalog.ts`: `large-v3-turbo-q5_0` (default), `small-q5_1` (lighter) and `silero-v5.1.2` (VAD, passed as `--vad`). Downloads resume from `<file>.partial`, are checked against the pinned sha256 and moved into `models/` atomically. A file whose hash does not match is deleted and never used.
 - **Vocabulary:** workspace names, brain `projects/` page titles, agent names and `speech.vocabulary` go into the Whisper prompt, so names are spelled right.
+- **Language:** whisper-server gets `auto` or the primary subtag (`en-US` is sent as `en`; whisper-server does not know region tags and decodes garbage with them). A request that names a language reports that language; with `auto` the result's `language` is the one whisper-server decoded in. Jarvis sends `no_language_probabilities`, which skips a second detection pass. On a CPU-only machine, `auto` costs a detection pass: in a real run on 4 x86 cores, large-v3-turbo took about 36 s for a 7 s clip with `auto` and 18 s with `language=tr`, so set `speech.language` when you speak one language. See [the real run](../../docs/jarvis/speech-real-run-2026-12-04.md).
 - **Provider:** `speech.provider` picks the engine tried first: `whisper` (default), `parakeet` or `hex`. Whatever you pick, a request it cannot take goes to whisper-server.
 - **Hex (opt-in):** with `speech.provider: "hex"` (or the older `speech.hex.enabled`), a running [Hex](https://github.com/anomalyco/hex) app is tried first through its local API (`local-api.json` in Hex's data folder). If Hex is busy, has no model loaded or holds another model, the request falls back to whisper-server.
 - **Config:** edit the `speech` object in `config.json`: `enabled`, `provider`, `model`, `vadModel`, `language` (`auto`, `tr`, `en`, ...), `binaryPath`, `idleMinutes`, `vocabulary`, `parakeet.{model,binaryPath}`, `hex.{enabled,model,discoveryPath}`.
@@ -169,6 +170,7 @@ Then set `"provider": "parakeet"` (and `"language": "en"` if you only dictate En
 - **Models:** `parakeet-unified-en-q8_0` (default) and `parakeet-unified-en-q4_k_m`, pinned to `handy-computer/parakeet-unified-en-0.6b-gguf` (transcribe.cpp's own GGUF port, the same Q8_0 file Hex ships).
 - **Vocabulary:** the Whisper prompt is not passed to Parakeet.
 - **Errors:** a missing binary or model falls back to whisper-server; a run that fails or times out is reported as `speech_failed`.
+- **Tested for real:** on Linux x64 (CPU) with transcribe.cpp @ `5700f127` and the Q4_K_M GGUF, a 7 s clip took about 0.7 s end to end through the daemon. The argv and the stdout parsing are checked against a recorded run (`test/fixtures/recorded/`). macOS Metal has not been run.
 - **Licenses:** the weights are under the NVIDIA Open Model License, transcribe.cpp under MIT. See [NOTICE.md](../../NOTICE.md).
 
 | Route | What it does |

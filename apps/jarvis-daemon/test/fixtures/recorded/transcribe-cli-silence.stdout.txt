@@ -1,0 +1,12 @@
+audio: audio/silence.wav
+  samples:    48000
+  duration:   3.000 s
+  sample rate 16000 Hz mono float32
+model: home/models/parakeet-unified-en-0.6b-Q4_K_M.gguf -> ok
+  backend:    CPU
+  name:       Parakeet Unified EN 0.6B
+  license:    other
+  max audio:  unbounded (whole clip in one pass)
+run: ok
+text: (empty)
+  realtime:   19x (160.1 ms for 3.0 s)

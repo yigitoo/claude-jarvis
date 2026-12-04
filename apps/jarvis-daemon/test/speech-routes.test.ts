@@ -146,7 +146,7 @@ describe("speech routes: download and transcribe end to end", () => {
     expect(readFileSync(join(pathsFor(join(dir, "home")).modelsDir, "ggml-tiny.bin"))).toEqual(WEIGHTS);
 
     const r = await body(wav(silenceWav(), {}, "/v1/speech/transcriptions?language=tr&prompt=deploy%20notes"), TranscriptionResultSchema);
-    expect(r).toMatchObject({ engine: "whisper-server", language: "en", durationMs: 1000 });
+    expect(r).toMatchObject({ engine: "whisper-server", language: "tr", durationMs: 1000 });
     expect(r.text).toContain("lang=tr");
     expect(r.text).toContain("prompt=Kubernetes, Jarvis, Proj, Fake Claude. deploy notes");
   });

@@ -118,6 +118,18 @@ describe("transcribe-cli output parsing", () => {
     expect(parseTranscribeCliOutput("")).toEqual({ status: null, text: null });
   });
 
+  // Recorded stdout of a real transcribe-cli (anomalyco/transcribe.cpp @ 5700f127, CPU build,
+  // parakeet-unified-en-0.6b-Q4_K_M.gguf) run with exactly transcribeCliArgs("...", "en", ...);
+  // see docs/jarvis/speech-real-run-2026-12-04.md.
+  it("parses the recorded stdout of a real transcribe-cli run", () => {
+    const recorded = (name: string): string => readFileSync(new URL(`./fixtures/recorded/${name}`, import.meta.url), "utf8");
+    expect(parseTranscribeCliOutput(recorded("transcribe-cli-jfk.stdout.txt"))).toEqual({
+      status: "ok",
+      text: "And so, my fellow Americans, ask not what your country can do for you. Ask what you can do for your country.",
+    });
+    expect(parseTranscribeCliOutput(recorded("transcribe-cli-silence.stdout.txt"))).toEqual({ status: "ok", text: "" });
+  });
+
   it("builds quiet, plain-text argv with the language hint and an output file", () => {
     expect(transcribeCliArgs("/m.gguf", "en", "/t/a.wav", "/t/o.txt")).toEqual(["-q", "-m", "/m.gguf", "-l", "en", "--timestamps", "none", "-o", "/t/o.txt", "/t/a.wav"]);
   });

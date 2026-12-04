@@ -28,9 +28,16 @@ createServer((req, res) => {
     req.on("data", (c) => chunks.push(c));
     req.on("end", () => {
       const body = Buffer.concat(chunks).toString("latin1");
-      const text = ` fake transcript|lang=${field(body, "language")}|prompt=${field(body, "prompt")}|wav=${body.includes("RIFF")} `;
+      // Like whisper-server v1.9.6: each segment followed by "\n", `language` is the full name of
+      // the decoded language, language_probabilities only without no_language_probabilities.
+      const lang = field(body, "language");
+      const nlp = field(body, "no_language_probabilities");
+      const text = ` fake transcript|lang=${lang}|prompt=${field(body, "prompt")}|nlp=${nlp}|wav=${body.includes("RIFF")}\n`;
+      const names = { en: "english", tr: "turkish" };
+      const json = { text, language: names[lang] ?? "english", segments: [{ id: 0, text: text.trimEnd() }] };
+      if (nlp !== "true") json.language_probabilities = { en: 0.9, tr: 0.1 };
       res.writeHead(200, { "content-type": "application/json" });
-      res.end(JSON.stringify({ text, language: "english", language_probabilities: { en: 0.9, tr: 0.1 } }));
+      res.end(JSON.stringify(json));
     });
     return;
   }

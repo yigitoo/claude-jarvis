@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { ServiceError } from "../src/errors.js";
 import { findWhisperServer } from "../src/speech/binary.js";
-import { WhisperServerEngine, type WhisperServerOptions } from "../src/speech/whisper-server-engine.js";
+import { inferenceLanguage, inferenceText, whisperLanguageCode, whisperRequestLanguage, WhisperServerEngine, type InferenceJson, type WhisperServerOptions } from "../src/speech/whisper-server-engine.js";
 import { fakeWhisperServer, silenceWav, tmpDir } from "./helpers.js";
 
 const cleanups: Array<() => void | Promise<void>> = [];
@@ -60,8 +60,8 @@ describe("WhisperServerEngine lifecycle", () => {
     expect(spawns()).toHaveLength(0);
 
     const r = await engine.transcribe(silenceWav(), { language: "tr", prompt: "Jarvis, Proj" });
-    expect(r.text).toBe("fake transcript|lang=tr|prompt=Jarvis, Proj|wav=true");
-    expect(r.language).toBe("en"); // argmax of language_probabilities
+    expect(r.text).toBe("fake transcript|lang=tr|prompt=Jarvis, Proj|nlp=true|wav=true");
+    expect(r.language).toBe("tr"); // the requested language, not a detection pass
     expect((await engine.status()).state).toBe("ready");
 
     const [first] = spawns();
@@ -165,5 +165,58 @@ describe("findWhisperServer", () => {
     expect(findWhisperServer({ configured: null, env: { PATH: t.dir }, extraDirs: [] })).toBe(bin);
     expect(findWhisperServer({ configured: null, env: { PATH: "" }, extraDirs: [t.dir] })).toBe(bin);
     expect(findWhisperServer({ configured: null, env: { PATH: "" }, extraDirs: [] })).toBeNull();
+  });
+});
+
+/**
+ * verbose_json recorded from a real whisper-server (whisper.cpp v1.9.6, ggml-small-q5_1, Silero VAD
+ * v5.1.2) on 2026-12-04; the clips are espeak-ng speech. See docs/jarvis/speech-real-run-2026-12-04.md.
+ */
+const recorded = (name: string): InferenceJson => JSON.parse(readFileSync(new URL(`./fixtures/recorded/${name}`, import.meta.url), "utf8")) as InferenceJson;
+
+describe("whisper-server verbose_json (recorded from a real run)", () => {
+  it("reports the requested language, not the detection pass's top guess", () => {
+    const tr = recorded("whisper-server-tr-language-tr.json");
+    // The real server decoded in Turkish but its separate detection pass ranked Hungarian first.
+    expect(tr.language).toBe("turkish");
+    const top = Object.entries(tr.language_probabilities ?? {}).sort((a, b) => b[1] - a[1])[0]?.[0];
+    expect(top).toBe("hu");
+    expect(inferenceLanguage(tr, "tr")).toBe("tr");
+  });
+
+  it("maps the decoded language name to a code for auto, including names outside the old short list", () => {
+    expect(inferenceLanguage(recorded("whisper-server-tr-language-auto.json"), "auto")).toBe("hu");
+    expect(inferenceLanguage(recorded("whisper-server-jfk-no-language-probabilities.json"), undefined)).toBe("en");
+    expect(whisperLanguageCode("haitian creole")).toBe("ht");
+    expect(whisperLanguageCode("cantonese")).toBe("yue");
+    expect(whisperLanguageCode("unknown")).toBeNull();
+    expect(inferenceLanguage({ language_probabilities: { en: 0.2, tr: 0.7 } }, "auto")).toBe("tr");
+  });
+
+  it("joins segments without the newlines whisper-server puts after each one", () => {
+    const tr = recorded("whisper-server-tr-language-tr.json");
+    expect(tr.text).toContain("\n");
+    expect(inferenceText(tr)).toBe("Merhaba, bug\u00fcn hava \u00e7ok g\u00fczel. L\u00fctfen projeyi a\u00e7 ve tezledi \u00e7al\u0131\u015ft\u0131r.");
+    // A segment boundary inside a word ("l\u00e9\ngy") must not become "l\u00e9 gy".
+    expect(inferenceText(recorded("whisper-server-tr-language-auto.json"))).toContain("l\u00e9gy a l\u0151sd\u00f6r.");
+    expect(inferenceText(recorded("whisper-server-jfk-no-language-probabilities.json"))).toBe(
+      "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country.",
+    );
+  });
+
+  it("sends whisper-server the primary language subtag, which is all it understands", async () => {
+    expect(whisperRequestLanguage("en-US")).toBe("en");
+    expect(whisperRequestLanguage("TR")).toBe("tr");
+    expect(whisperRequestLanguage("auto")).toBe("auto");
+    expect(whisperRequestLanguage(undefined)).toBeUndefined();
+    const { engine } = setup();
+    const r = await engine.transcribe(silenceWav(), { language: "en-US" });
+    expect(r.text).toContain("lang=en|");
+    expect(r.language).toBe("en");
+  });
+
+  it("asks whisper-server to skip the language-probability pass", async () => {
+    const { engine } = setup();
+    expect((await engine.transcribe(silenceWav(), { language: "auto" })).text).toContain("nlp=true");
   });
 });

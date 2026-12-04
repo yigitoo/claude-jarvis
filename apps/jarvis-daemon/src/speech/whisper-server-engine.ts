@@ -22,22 +22,68 @@ export interface WhisperServerOptions {
 const HEALTH_PATH = "/health";
 const INFERENCE_PATH = "/inference";
 
-/** whisper-server reports full names ("english"); map the common ones when probabilities are off. */
-const LANGUAGE_CODES: Record<string, string> = { english: "en", turkish: "tr", german: "de", french: "fr", spanish: "es", italian: "it", portuguese: "pt", dutch: "nl", russian: "ru", arabic: "ar", chinese: "zh", japanese: "ja", korean: "ko" };
+/**
+ * whisper-server's verbose_json `language` is the full name of the language it decoded in
+ * (whisper_lang_str_full). Code -> name pairs from g_lang in whisper.cpp src/whisper.cpp (v1.9.6).
+ */
+const WHISPER_LANGUAGES =
+  "en:english zh:chinese de:german es:spanish ru:russian ko:korean fr:french ja:japanese pt:portuguese tr:turkish pl:polish ca:catalan nl:dutch ar:arabic sv:swedish it:italian id:indonesian hi:hindi fi:finnish vi:vietnamese he:hebrew uk:ukrainian el:greek ms:malay cs:czech ro:romanian da:danish hu:hungarian ta:tamil no:norwegian th:thai ur:urdu hr:croatian bg:bulgarian lt:lithuanian la:latin mi:maori ml:malayalam cy:welsh sk:slovak te:telugu fa:persian lv:latvian bn:bengali sr:serbian az:azerbaijani sl:slovenian kn:kannada et:estonian mk:macedonian br:breton eu:basque is:icelandic hy:armenian ne:nepali mn:mongolian bs:bosnian kk:kazakh sq:albanian sw:swahili gl:galician mr:marathi pa:punjabi si:sinhala km:khmer sn:shona yo:yoruba so:somali af:afrikaans oc:occitan ka:georgian be:belarusian tg:tajik sd:sindhi gu:gujarati am:amharic yi:yiddish lo:lao uz:uzbek fo:faroese ht:haitian_creole ps:pashto tk:turkmen nn:nynorsk mt:maltese sa:sanskrit lb:luxembourgish my:myanmar bo:tibetan tl:tagalog mg:malagasy as:assamese tt:tatar haw:hawaiian ln:lingala ha:hausa ba:bashkir jw:javanese su:sundanese yue:cantonese";
+const LANGUAGE_CODES: Record<string, string> = Object.fromEntries(
+  WHISPER_LANGUAGES.split(" ").map((pair) => {
+    const [code, name] = pair.split(":") as [string, string];
+    return [name.replace("_", " "), code];
+  }),
+);
 
-interface InferenceJson {
+export interface InferenceJson {
   text?: string;
   language?: string;
   language_probabilities?: Record<string, number>;
+  segments?: Array<{ text?: string }>;
   error?: string;
 }
 
-function languageOf(json: InferenceJson, requested: string | undefined): string | null {
+/**
+ * The `language` form field for whisper-server: "auto", or the primary subtag in lower case
+ * ("en-US" -> "en"). whisper-server checks the language only at startup; a per-request value it
+ * does not know (such as "en-US") is decoded with no valid language, which in a real run returned
+ * mixed-script garbage after 64 s instead of the English transcript.
+ */
+export function whisperRequestLanguage(language: string | undefined): string | undefined {
+  if (!language) return undefined;
+  return language === "auto" ? "auto" : language.split("-")[0]!.toLowerCase();
+}
+
+/** Code for a whisper-server language name ("turkish" -> "tr"); codes pass through; null for unknown. */
+export function whisperLanguageCode(name: string | undefined): string | null {
+  const n = name?.trim().toLowerCase();
+  if (!n || n === "unknown") return null;
+  return LANGUAGE_CODES[n] ?? (n.length <= 3 ? n : null);
+}
+
+/**
+ * Language of a transcript. A request that names a language is decoded in that language, so it
+ * is reported as-is: whisper-server's `language_probabilities` come from a separate detection pass
+ * and can name another language (a Turkish clip decoded with language=tr scored "hu" highest in a
+ * real run). For "auto", the `language` field is the language it decoded in; the probabilities
+ * are only a fallback for builds that do not report it.
+ */
+export function inferenceLanguage(json: InferenceJson, requested: string | undefined): string | null {
+  const lang = whisperRequestLanguage(requested);
+  if (lang && lang !== "auto") return lang;
+  const decoded = whisperLanguageCode(json.language);
+  if (decoded) return decoded;
   const probs = Object.entries(json.language_probabilities ?? {});
-  if (probs.length) return probs.reduce((best, cur) => (cur[1] > best[1] ? cur : best))[0];
-  const name = json.language?.toLowerCase();
-  if (name && name !== "unknown") return name.length <= 3 ? name : (LANGUAGE_CODES[name] ?? name);
-  return requested && requested !== "auto" ? requested : null;
+  return probs.length ? probs.reduce((best, cur) => (cur[1] > best[1] ? cur : best))[0] : null;
+}
+
+/**
+ * Transcript text. whisper-server writes every segment followed by "\n" (output_str in
+ * examples/server/server.cpp), and segments can end mid-word ("lé\ngy"); a segment that starts a
+ * new word carries its own leading space. Dropping the newlines rebuilds the running text.
+ */
+export function inferenceText(json: InferenceJson): string {
+  return (json.text ?? "").replace(/\r?\n/g, "").trim();
 }
 
 /** whisper-server arguments: loopback only, the model, and Silero VAD when available. */
@@ -97,7 +143,11 @@ export class WhisperServerEngine implements SpeechEngine {
         form.append("file", new Blob([wav], { type: "audio/wav" }), "audio.wav");
         form.append("response_format", "verbose_json");
         form.append("temperature", "0");
-        if (options.language) form.append("language", options.language);
+        // Skips a second language-detection pass whisper-server otherwise runs on every request
+        // (about 40% of the request time on CPU in a real run); `language` still names the decoded language.
+        form.append("no_language_probabilities", "true");
+        const language = whisperRequestLanguage(options.language);
+        if (language) form.append("language", language);
         if (options.prompt) form.append("prompt", options.prompt);
         const signals = [AbortSignal.timeout(SPEECH_INFERENCE_TIMEOUT_MS), ...(options.signal ? [options.signal] : [])];
         const res = await fetch(base + INFERENCE_PATH, { method: "POST", body: form, signal: AbortSignal.any(signals) });
@@ -105,7 +155,7 @@ export class WhisperServerEngine implements SpeechEngine {
         if (!res.ok) throw speechFailed(`whisper-server answered HTTP ${res.status}: ${raw.slice(0, 200)}`);
         const json = JSON.parse(raw) as InferenceJson;
         if (json.error) throw speechFailed(`whisper-server: ${json.error}`);
-        return { text: (json.text ?? "").trim(), language: languageOf(json, options.language) };
+        return { text: inferenceText(json), language: inferenceLanguage(json, options.language) };
       });
     } catch (err) {
       if (err instanceof ServiceError) throw err;
