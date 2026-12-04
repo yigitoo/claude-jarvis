@@ -1,9 +1,9 @@
 import type { Hono } from "hono";
-import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import { CreateTaskRequestSchema, IDEMPOTENCY_KEY_HEADER, IdSchema, TaskStatusSchema } from "@superskill/protocol";
 import { BODY_LIMIT_TASK_BYTES, TASK_PAGE_DEFAULT, TASK_PAGE_MAX } from "../../constants.js";
 import { ProblemCode, ServiceError, errorMessage } from "../../errors.js";
+import { limitBody } from "../body-limit.js";
 import { IdempotencyStore } from "../../tasks/idempotency.js";
 import type { HttpDeps } from "../deps.js";
 import { problem } from "../problem.js";
@@ -23,11 +23,7 @@ export function registerTasks(app: Hono<AppEnv>, d: HttpDeps): void {
   app.on(list.method, list.path, (c) => c.json(d.tasks.list(query(c, ListQuerySchema))));
 
   const create = routeOf("createTask");
-  const limit = bodyLimit({
-    maxSize: BODY_LIMIT_TASK_BYTES,
-    onError: (c) => problem(c, 413, ProblemCode.payloadTooLarge, "Request too large"),
-  });
-  app.on(create.method, create.path, limit, async (c) => {
+  app.on(create.method, create.path, limitBody(BODY_LIMIT_TASK_BYTES), async (c) => {
     const body = await jsonBody(c, CreateTaskRequestSchema);
     const device = c.get("device");
     const key = c.req.header(IDEMPOTENCY_KEY_HEADER);

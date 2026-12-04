@@ -382,6 +382,8 @@ export const speechRoutes = {
 export const SPEECH_UPLOAD_MAX_BYTES = 25 * 1024 * 1024;
 
 export const SpeechEngineIdSchema = z.enum(["whisper-server", "hex"]);
+/** Catalog model id, e.g. "large-v3-turbo-q5_0" or "silero-v5.1.2". */
+export const SpeechModelIdSchema = z.string().min(1).max(64).regex(/^[A-Za-z0-9._-]+$/);
 export type SpeechEngineId = z.infer<typeof SpeechEngineIdSchema>;
 
 /** BCP-47-ish language hint ("en", "tr", "pt-BR") or "auto" for detection. */
@@ -406,7 +408,7 @@ export type TranscriptionResult = z.infer<typeof TranscriptionResultSchema>;
 
 export const SpeechDownloadStateSchema = z.enum(["idle", "downloading", "verifying", "done", "failed"]);
 export const SpeechDownloadProgressSchema = z.object({
-  modelId: z.string(),
+  modelId: SpeechModelIdSchema,
   state: SpeechDownloadStateSchema,
   receivedBytes: z.number().int().nonnegative(),
   totalBytes: z.number().int().nonnegative(),
@@ -415,7 +417,7 @@ export const SpeechDownloadProgressSchema = z.object({
 export type SpeechDownloadProgress = z.infer<typeof SpeechDownloadProgressSchema>;
 
 export const SpeechModelSchema = z.object({
-  id: z.string(),
+  id: SpeechModelIdSchema,
   name: z.string(),
   /** "whisper" = transcription weights, "vad" = Silero voice activity detector. */
   kind: z.enum(["whisper", "vad"]),
