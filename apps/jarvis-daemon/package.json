@@ -31,7 +31,7 @@
     "@anthropic-ai/sdk": "^1.17.0",
     "@types/node": "^22.20.7",
     "@types/qrcode-terminal": "^0.12.2",
-    "tsup": "^8.5.0",
+    "tsup": "^9.0.0",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "vitest": "^4.0.0"
