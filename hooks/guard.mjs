@@ -112,7 +112,8 @@ export function lex(src) {
     for (const doc of pendingDocs.splice(0)) {
       const lines = []
       while (i < src.length) {
-        const nl = src.indexOf("\n", i) < 0 ? src.length : src.indexOf("\n", i)
+        const found = src.indexOf("\n", i)
+        const nl = found < 0 ? src.length : found
         const line = src.slice(i, nl)
         i = nl + 1
         if ((doc.strip ? line.replace(/^\t+/, "") : line) === doc.delim) break
@@ -485,7 +486,8 @@ const RULES = {
   rm: (args, st) => {
     const o = opts(args)
     if (o.long.has("no-preserve-root")) return [deny("rm --no-preserve-root", "deletes the filesystem root")]
-    return deleteFindings("rm", o.operands, o.has("r", "recursive") || o.short.has("R"), st)
+    const recursive = o.has("r", "recursive") || o.short.has("R")
+    return deleteFindings(recursive ? "rm -r" : "rm", o.operands, recursive, st)
   },
   unlink: (args, st) => deleteFindings("unlink", opts(args).operands, false, st),
   shred: (args, st) => {
