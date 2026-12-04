@@ -1,94 +1,28 @@
 import { existsSync, statSync } from "node:fs";
-import { homedir, hostname } from "node:os";
-import { basename, join, resolve } from "node:path";
-import { z } from "zod";
-import { AgentIdSchema, IdSchema, type AgentId } from "@superskill/protocol";
-import { ensureDir, readJson, slugify, writeJson } from "./util.js";
+import { homedir } from "node:os";
+import { basename, resolve } from "node:path";
+import { ensureDir, readJson, writeJson } from "../util/fs.js";
+import { slugify } from "../util/text.js";
+import { pathsFor, resolveJarvisHome, type Paths } from "./paths.js";
+import { ActionConfigSchema, ConfigSchema, type ActionConfig, type Config, type WorkspaceConfig } from "./schema.js";
 
-export const DEFAULT_PORT = 7777;
+export class ConfigError extends Error {
+  override name = "ConfigError";
+}
+
+const MISSING_MTIME = -2;
+
+/** Unique id from a base slug, avoiding ids already taken. */
+function uniqueId(base: string, taken: (id: string) => boolean): string {
+  let id = base;
+  for (let i = 2; taken(id); i++) id = `${base}-${i}`;
+  return id;
+}
 
 /**
- * Config dir resolution:
- *   1. $JARVIS_HOME
- *   2. ~/.jarvis if it already exists (classic dotdir)
- *   3. $XDG_CONFIG_HOME/jarvis if XDG_CONFIG_HOME is set
- *   4. ~/.jarvis
- */
-export function resolveJarvisHome(env: NodeJS.ProcessEnv = process.env): string {
-  if (env.JARVIS_HOME) return resolve(env.JARVIS_HOME);
-  const dot = join(homedir(), ".jarvis");
-  if (existsSync(dot)) return dot;
-  if (env.XDG_CONFIG_HOME) return join(env.XDG_CONFIG_HOME, "jarvis");
-  return dot;
-}
-
-export interface Paths {
-  home: string;
-  config: string;
-  devices: string;
-  tasksDir: string;
-  idempotency: string;
-  audit: string;
-  adminSecret: string;
-  daemonInfo: string;
-  brainDir: string;
-}
-
-export function pathsFor(home: string): Paths {
-  return {
-    home,
-    config: join(home, "config.json"),
-    devices: join(home, "devices.json"),
-    tasksDir: join(home, "tasks"),
-    idempotency: join(home, "idempotency.json"),
-    audit: join(home, "audit.jsonl"),
-    adminSecret: join(home, "admin.secret"),
-    daemonInfo: join(home, "daemon.json"),
-    brainDir: join(home, "brain"),
-  };
-}
-
-export const WorkspaceConfigSchema = z.object({
-  id: IdSchema,
-  name: z.string().min(1).max(120),
-  path: z.string().min(1),
-});
-export type WorkspaceConfig = z.infer<typeof WorkspaceConfigSchema>;
-
-export const ConfigSchema = z.object({
-  name: z.string().min(1).max(64).default(() => hostname().split(".")[0] || "computer"),
-  port: z.number().int().min(1).max(65535).default(DEFAULT_PORT),
-  /** Base URL the phone uses, e.g. https://mybox.tail1234.ts.net (from `tailscale serve`). */
-  publicUrl: z.string().url().nullable().default(null),
-  workspaces: z.array(WorkspaceConfigSchema).default([]),
-  defaultAgent: AgentIdSchema.default("claude-code"),
-  /** Auto-approve medium-risk tool calls in build mode (edits inside the workspace, test/build/lint). */
-  autoApproveMedium: z.boolean().default(false),
-  approvalTimeoutMs: z.number().int().min(10_000).max(3_600_000).default(10 * 60 * 1000),
-  /** Optional Claude model id or alias; unset = Claude Code's own default. */
-  model: z.string().min(1).nullable().default(null),
-  maxTurns: z.number().int().min(1).max(1000).default(200),
-  brain: z
-    .object({
-      enabled: z.boolean().default(true),
-      /** Max characters of brain context injected into a new task. */
-      contextChars: z.number().int().min(0).max(20_000).default(4000),
-      contextPages: z.number().int().min(0).max(20).default(3),
-    })
-    .default({}),
-  agents: z
-    .object({
-      gemini: z.object({ sandbox: z.boolean().default(false) }).default({}),
-    })
-    .default({}),
-  /** Override where the built PWA lives (defaults to ../jarvis-app/dist next to the daemon). */
-  appDir: z.string().nullable().default(null),
-});
-export type Config = z.infer<typeof ConfigSchema>;
-
-/**
- * Config store. Re-reads config.json when its mtime changes so that
- * `jarvis workspace add` on the CLI is picked up by a running daemon.
+ * config.json store. Re-reads the file when its mtime changes so CLI edits
+ * (`jarvis workspace add`, `jarvis action add`) reach a running daemon.
+ * Workspaces and actions can only be changed here, never through the HTTP API.
  */
 export class ConfigStore {
   readonly paths: Paths;
@@ -106,17 +40,12 @@ export class ConfigStore {
   }
 
   get(): Config {
-    let m = -2;
-    try {
-      m = statSync(this.paths.config).mtimeMs;
-    } catch {
-      /* missing -> defaults */
-    }
+    const m = existsSync(this.paths.config) ? statSync(this.paths.config).mtimeMs : MISSING_MTIME;
     if (this.cached && m === this.mtime) return this.cached;
-    const raw = readJson<unknown>(this.paths.config, {});
-    const parsed = ConfigSchema.safeParse(raw);
+    const parsed = ConfigSchema.safeParse(readJson<unknown>(this.paths.config, {}));
     if (!parsed.success) {
-      throw new Error(`Invalid ${this.paths.config}: ${parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`);
+      const issues = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
+      throw new ConfigError(`Invalid ${this.paths.config}: ${issues}`);
     }
     this.cached = parsed.data;
     this.mtime = m;
@@ -127,49 +56,70 @@ export class ConfigStore {
     ensureDir(this.paths.home);
     writeJson(this.paths.config, ConfigSchema.parse(cfg));
     this.cached = null;
-    this.mtime = -1;
   }
 
-  update(fn: (cfg: Config) => Config | void): Config {
+  update(fn: (cfg: Config) => void): Config {
     const cur = structuredClone(this.get());
-    const next = fn(cur) ?? cur;
-    this.save(next);
+    fn(cur);
+    this.save(cur);
     return this.get();
-  }
-
-  /** CLI-only: workspaces can never be added through the HTTP API. */
-  addWorkspace(path: string, name?: string): WorkspaceConfig {
-    const abs = resolve(path);
-    if (!existsSync(abs) || !statSync(abs).isDirectory()) throw new Error(`Not a directory: ${abs}`);
-    if (abs === resolve(homedir()) || abs === "/") throw new Error("Refusing to add your home directory or / as a workspace; pick a project folder.");
-    let added!: WorkspaceConfig;
-    this.update((cfg) => {
-      if (cfg.workspaces.some((w) => resolve(w.path) === abs)) throw new Error(`Already a workspace: ${abs}`);
-      const base = slugify(name ?? basename(abs), 40);
-      let id = base;
-      for (let i = 2; cfg.workspaces.some((w) => w.id === id); i++) id = `${base}-${i}`;
-      added = { id, name: name ?? basename(abs), path: abs };
-      cfg.workspaces.push(added);
-    });
-    return added;
-  }
-
-  removeWorkspace(idOrPath: string): WorkspaceConfig {
-    let removed: WorkspaceConfig | undefined;
-    this.update((cfg) => {
-      const abs = resolve(idOrPath);
-      const idx = cfg.workspaces.findIndex((w) => w.id === idOrPath || resolve(w.path) === abs);
-      if (idx < 0) throw new Error(`No such workspace: ${idOrPath}`);
-      removed = cfg.workspaces.splice(idx, 1)[0];
-    });
-    return removed!;
   }
 
   workspace(id: string): WorkspaceConfig | undefined {
     return this.get().workspaces.find((w) => w.id === id);
   }
 
-  defaultAgent(): AgentId {
-    return this.get().defaultAgent;
+  addWorkspace(path: string, name?: string): WorkspaceConfig {
+    const abs = resolve(path);
+    if (!existsSync(abs) || !statSync(abs).isDirectory()) throw new ConfigError(`Not a directory: ${abs}`);
+    if (abs === resolve(homedir()) || abs === resolve("/")) throw new ConfigError("Refusing to add your home directory or / as a workspace; pick a project folder.");
+    let added: WorkspaceConfig | undefined;
+    this.update((cfg) => {
+      if (cfg.workspaces.some((w) => resolve(w.path) === abs)) throw new ConfigError(`Already a workspace: ${abs}`);
+      const id = uniqueId(slugify(name ?? basename(abs), 40), (x) => cfg.workspaces.some((w) => w.id === x));
+      added = { id, name: name ?? basename(abs), path: abs };
+      cfg.workspaces.push(added);
+    });
+    return added!;
+  }
+
+  removeWorkspace(idOrPath: string): WorkspaceConfig {
+    let removed: WorkspaceConfig | undefined;
+    this.update((cfg) => {
+      const idx = cfg.workspaces.findIndex((w) => w.id === idOrPath || resolve(w.path) === resolve(idOrPath));
+      if (idx < 0) throw new ConfigError(`No such workspace: ${idOrPath}`);
+      removed = cfg.workspaces.splice(idx, 1)[0];
+    });
+    return removed!;
+  }
+
+  action(id: string): ActionConfig | undefined {
+    return this.get().actions.find((a) => a.id === id);
+  }
+
+  addAction(input: Omit<ActionConfig, "id"> & { id?: string }): ActionConfig {
+    let added: ActionConfig | undefined;
+    this.update((cfg) => {
+      const id = input.id ?? uniqueId(slugify(input.name, 40), (x) => cfg.actions.some((a) => a.id === x));
+      if (cfg.actions.some((a) => a.id === id)) throw new ConfigError(`Action id already exists: ${id}`);
+      const parsed = ActionConfigSchema.safeParse({ ...input, id });
+      if (!parsed.success) throw new ConfigError(parsed.error.issues.map((i) => i.message).join("; "));
+      if (parsed.data.task && !cfg.workspaces.some((w) => w.id === parsed.data.task?.workspaceId)) {
+        throw new ConfigError(`Unknown workspace: ${parsed.data.task.workspaceId}`);
+      }
+      added = parsed.data;
+      cfg.actions.push(added);
+    });
+    return added!;
+  }
+
+  removeAction(id: string): ActionConfig {
+    let removed: ActionConfig | undefined;
+    this.update((cfg) => {
+      const idx = cfg.actions.findIndex((a) => a.id === id);
+      if (idx < 0) throw new ConfigError(`No such action: ${id}`);
+      removed = cfg.actions.splice(idx, 1)[0];
+    });
+    return removed!;
   }
 }

@@ -28,6 +28,7 @@
     "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@types/node": "^22.20.7",
     "@types/qrcode-terminal": "^0.12.2",
     "tsup": "^8.5.0",

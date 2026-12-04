@@ -1,0 +1,23 @@
+import type { ReactNode } from "react";
+import { Link } from "wouter";
+import { ChevronLeft } from "lucide-react";
+
+/** Header for main-pane screens. Back is only shown where there's no sidebar (mobile). */
+export function ScreenHeader({ title, subtitle, actions, backHref = "/" }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; backHref?: string }) {
+  return (
+    <header className="flex min-h-14 shrink-0 items-center gap-1 border-b border-line px-2 lg:px-6">
+      <Link
+        href={backHref}
+        aria-label="Back"
+        className="pressable -ml-0.5 inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface-2 hover:text-fg lg:hidden"
+      >
+        <ChevronLeft className="size-6" strokeWidth={1.75} />
+      </Link>
+      <div className="min-w-0 flex-1 py-2">
+        <h1 className="truncate text-base font-semibold tracking-tight outline-none lg:text-lg">{title}</h1>
+        {subtitle ? <div className="truncate text-xs text-muted">{subtitle}</div> : null}
+      </div>
+      {actions ? <div className="flex shrink-0 items-center gap-1 pr-1">{actions}</div> : null}
+    </header>
+  );
+}
