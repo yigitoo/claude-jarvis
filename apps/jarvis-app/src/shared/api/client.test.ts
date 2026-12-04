@@ -100,4 +100,17 @@ describe("createApiClient", () => {
     await api.openEvents(null, new AbortController().signal);
     expect(lastCall().headers.has(LAST_EVENT_ID_HEADER)).toBe(false);
   });
+
+  it("uploads a recording as audio/wav to the speech route and validates the result", async () => {
+    const { api, lastCall } = setup(() => jsonResponse({ text: "merhaba", language: "tr", durationMs: 900, engine: "whisper-server" }));
+    const wav = new Uint8Array([82, 73, 70, 70]);
+    const result = await api.transcribe(wav, { language: "tr" });
+    const { url, init, headers } = lastCall();
+    expect(url).toBe("http://daemon/v1/speech/transcriptions?language=tr");
+    expect(init.method).toBe("POST");
+    expect(init.body).toBe(wav);
+    expect(headers.get("Content-Type")).toBe("audio/wav");
+    expect(headers.get("Authorization")).toBe(`Bearer ${TOKEN}`);
+    expect(result.text).toBe("merhaba");
+  });
 });

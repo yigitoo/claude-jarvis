@@ -2,7 +2,6 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { createServer } from "node:net";
 import type { SpeechEngineStatus } from "@superskill/protocol";
 import {
-  CHILD_KILL_GRACE_MS,
   ERROR_TAIL_LINES,
   LOOPBACK_HOST,
   SPEECH_INFERENCE_TIMEOUT_MS,
@@ -17,6 +16,7 @@ import {
 import { ServiceError, errorMessage } from "../errors.js";
 import { loopbackUrl } from "../util/url.js";
 import { binaryMissing, INSTALL_HINT, modelMissing, speechFailed } from "./errors.js";
+import { killWithGrace } from "./process.js";
 import type { EngineTranscript, SpeechEngine, TranscribeOptions } from "./types.js";
 
 type State = "stopped" | "starting" | "ready" | "failed";
@@ -184,7 +184,7 @@ export class WhisperServerEngine implements SpeechEngine {
         this.child = null;
         this.fail(errorMessage(err));
       }
-      this.kill(child);
+      killWithGrace(child);
       throw speechFailed(`whisper-server did not start: ${errorMessage(err)}${this.tailText()}`);
     }
     this.baseUrl = base;
@@ -238,14 +238,6 @@ export class WhisperServerEngine implements SpeechEngine {
     return lines.length ? ` (${lines.join(" | ")})` : "";
   }
 
-  private kill(child: ChildProcess): void {
-    if (child.exitCode !== null || child.signalCode !== null) return;
-    child.kill("SIGTERM");
-    setTimeout(() => {
-      if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
-    }, CHILD_KILL_GRACE_MS).unref();
-  }
-
   private async stop(): Promise<void> {
     const child = this.child;
     this.state = "stopped";
@@ -253,7 +245,7 @@ export class WhisperServerEngine implements SpeechEngine {
     this.baseUrl = null;
     if (!child || child.exitCode !== null || child.signalCode !== null) return;
     const gone = new Promise<void>((r) => child.once("exit", () => r()));
-    this.kill(child);
+    killWithGrace(child);
     await gone;
   }
 
