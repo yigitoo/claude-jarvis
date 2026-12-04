@@ -1,24 +1,25 @@
-import type { AgentId, AgentInfo, TaskMode } from "@superskill/protocol";
+import type { AgentId, AgentInfo, Attachment, TaskMode, UsageSchema } from "@superskill/protocol";
+import type { z } from "zod";
+import type { JarvisTool, ToolContext } from "../mcp/tool-def.js";
+import type { ToolInput } from "../security/risk/index.js";
 
-/** Normalized events every adapter yields; the task manager maps them to protocol events. */
+export type Usage = z.infer<typeof UsageSchema>;
+
+/** Normalized events every adapter yields; the task runner maps them to protocol events. */
 export type AgentEvent =
   | { kind: "session"; sessionId: string }
   | { kind: "text"; text: string }
-  | { kind: "tool"; toolUseId: string; tool: string; input: Record<string, unknown> }
+  | { kind: "tool"; toolUseId: string; tool: string; input: ToolInput }
   | { kind: "tool_result"; toolUseId: string; ok: boolean; summary: string }
-  | {
-      kind: "result";
-      ok: boolean;
-      text: string;
-      error?: string;
-      usage?: { inputTokens?: number; outputTokens?: number; costUsd?: number; durationMs?: number };
-    };
+  | { kind: "result"; ok: boolean; text: string; error?: string; usage?: Usage };
 
 export interface PermissionDecision {
   behavior: "allow" | "deny";
   /** Shown to the agent on deny. */
   message?: string;
 }
+
+export type CanUseTool = (tool: string, input: ToolInput, opts: { signal: AbortSignal; toolUseId?: string }) => Promise<PermissionDecision>;
 
 export interface AgentRunInput {
   taskId: string;
@@ -28,25 +29,26 @@ export interface AgentRunInput {
   cwd: string;
   /** Session id of the task being continued (follow-up), if any. */
   resumeSessionId: string | null;
-  /** Extra context for the system prompt (Jarvis instructions + brain notes). */
+  /** Jarvis instructions + brain notes for the system prompt. */
   systemAppend: string;
+  attachments: readonly Attachment[];
+  /** Jarvis tools (brain, show_artifact) the adapter should expose in-process when it can. */
+  tools: { list: readonly JarvisTool[]; ctx: ToolContext };
   model: string | null;
   maxTurns: number;
   signal: AbortSignal;
-  /**
-   * Ask Jarvis whether a tool call may run (mode policy, risk classifier,
-   * phone approval). Only adapters with supportsApprovals call this.
-   */
-  canUseTool: (tool: string, input: Record<string, unknown>, opts: { signal: AbortSignal; toolUseId?: string }) => Promise<PermissionDecision>;
+  /** Mode policy + risk classifier + phone approval. Only adapters with supportsApprovals call it. */
+  canUseTool: CanUseTool;
 }
+
+export type AgentDetection = Omit<AgentInfo, "isDefault">;
 
 export interface AgentAdapter {
   readonly id: AgentId;
   readonly name: string;
   readonly supportsApprovals: boolean;
   readonly supportsResume: boolean;
-  readonly experimental?: boolean;
   /** Availability check (binary present, signed in if checkable). Must not throw. */
-  detect(): Promise<Omit<AgentInfo, "isDefault">>;
+  detect(): Promise<AgentDetection>;
   run(input: AgentRunInput): AsyncIterable<AgentEvent>;
 }

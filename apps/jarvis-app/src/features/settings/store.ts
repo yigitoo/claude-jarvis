@@ -1,75 +1,54 @@
-import { useSyncExternalStore } from "react";
 import type { AgentId, TaskMode } from "@superskill/protocol";
+import { createStore } from "../../shared/lib/createStore";
+import { readJson, writeJson } from "../../shared/lib/storage";
 
 export type Theme = "system" | "light" | "dark";
+export type VoiceLang = "auto" | "en-US" | "tr-TR";
+
 export interface Settings {
   theme: Theme;
   /** Read finished results aloud with speechSynthesis. Off by default. */
   speakResults: boolean;
   /** "auto" follows the device language. */
-  voiceLang: "auto" | "en-US" | "tr-TR";
+  voiceLang: VoiceLang;
+  /** Hands-free: listen for "Jarvis, ..." while the app is open. Off by default. */
+  wakeWord: boolean;
   haptics: boolean;
   workspaceId: string | null;
   mode: TaskMode;
   agent: AgentId | null;
 }
 
-const KEY = "jarvis.settings";
-const defaults: Settings = {
+const STORAGE_KEY = "jarvis.settings";
+export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
   speakResults: false,
   voiceLang: "auto",
+  wakeWord: false,
   haptics: true,
   workspaceId: null,
   mode: "build",
   agent: null,
 };
 
-let state: Settings = load();
-const listeners = new Set<() => void>();
+const store = createStore<Settings>({ ...DEFAULT_SETTINGS, ...readJson<Partial<Settings>>(STORAGE_KEY, {}) });
 
-function load(): Settings {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) return { ...defaults, ...(JSON.parse(raw) as Partial<Settings>) };
-  } catch {
-    /* ignore */
-  }
-  return defaults;
-}
-
-export function getSettings(): Settings {
-  return state;
-}
+export const getSettings = store.get;
+export const useSettings = store.use;
 
 export function updateSettings(patch: Partial<Settings>): void {
-  state = { ...state, ...patch };
-  try {
-    localStorage.setItem(KEY, JSON.stringify(state));
-  } catch {
-    /* ignore */
-  }
-  listeners.forEach((l) => l());
+  store.set((s) => ({ ...s, ...patch }));
+  writeJson(STORAGE_KEY, store.get());
 }
 
-export function useSettings(): Settings {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    () => state,
-  );
-}
-
-/** Apply the theme to <html> and the theme-color meta (status bar on mobile). */
+/** Apply the theme to <html>; "system" defers to prefers-color-scheme. */
 export function applyTheme(theme: Theme): void {
   const root = document.documentElement;
   if (theme === "system") root.removeAttribute("data-theme");
   else root.setAttribute("data-theme", theme);
 }
 
-export function speechLang(s: Settings): string {
+export function speechLang(s: Pick<Settings, "voiceLang">): string {
   if (s.voiceLang !== "auto") return s.voiceLang;
   return navigator.language || "en-US";
 }

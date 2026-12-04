@@ -1,68 +1,38 @@
 /**
  * Device credential storage.
- * localStorage is used on purpose: an installed PWA on iOS gets its own storage container,
- * survives restarts, and the token is scoped to this origin (your tailnet hostname).
- * Trade-off: any script running on this origin could read it, so the app ships no third-party
- * scripts, renders markdown only after DOMPurify, and the token can be revoked from Settings
- * or on the computer at any time. See README "Security notes".
+ * localStorage on purpose: an installed PWA keeps it across restarts and it is scoped to this
+ * origin (your tailnet hostname). Trade-off: any script on this origin could read it, so the app
+ * ships no third-party scripts, sanitizes all rendered markdown, isolates HTML reports in a
+ * sandboxed iframe without same-origin, and the token can be revoked any time (README "Security").
  */
-const KEY = "jarvis.device";
+import type { PairResponse } from "@superskill/protocol";
+import { createStore } from "../lib/createStore";
+import { readJson, removeKey, writeJson } from "../lib/storage";
 
-export interface DeviceCredential {
-  token: string;
-  deviceId: string;
-  computerName: string;
+const STORAGE_KEY = "jarvis.device";
+
+export interface DeviceCredential extends Pick<PairResponse, "token" | "deviceId" | "computerName"> {
   pairedAt: string;
 }
 
-type Listener = () => void;
-const listeners = new Set<Listener>();
-let cached: DeviceCredential | null | undefined;
-
-function read(): DeviceCredential | null {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return null;
-    const v = JSON.parse(raw) as Partial<DeviceCredential>;
-    if (typeof v.token === "string" && typeof v.deviceId === "string") {
-      return {
-        token: v.token,
-        deviceId: v.deviceId,
-        computerName: v.computerName ?? "",
-        pairedAt: v.pairedAt ?? "",
-      };
-    }
-  } catch {
-    /* corrupted or storage disabled */
-  }
-  return null;
+function load(): DeviceCredential | null {
+  const v = readJson<Partial<DeviceCredential> | null>(STORAGE_KEY, null);
+  if (!v || typeof v.token !== "string" || typeof v.deviceId !== "string") return null;
+  return { token: v.token, deviceId: v.deviceId, computerName: v.computerName ?? "", pairedAt: v.pairedAt ?? "" };
 }
 
+const store = createStore<DeviceCredential | null>(load());
+
 export const credentials = {
-  get(): DeviceCredential | null {
-    if (cached === undefined) cached = read();
-    return cached;
-  },
+  get: store.get,
+  subscribe: store.subscribe,
+  use: store.use,
   set(cred: DeviceCredential): void {
-    cached = cred;
-    try {
-      localStorage.setItem(KEY, JSON.stringify(cred));
-    } catch {
-      /* private mode: keep in memory for this session */
-    }
-    listeners.forEach((l) => l());
+    writeJson(STORAGE_KEY, cred);
+    store.set(cred);
   },
   clear(): void {
-    cached = null;
-    try {
-      localStorage.removeItem(KEY);
-    } catch {
-      /* ignore */
-    }
-    listeners.forEach((l) => l());
-  },
-  subscribe(l: Listener): () => void {
-    listeners.add(l);
-    return () => listeners.delete(l);
+    removeKey(STORAGE_KEY);
+    store.set(null);
   },
 };

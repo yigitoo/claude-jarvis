@@ -1,6 +1,10 @@
 import { JarvisEventSchema, type JarvisEvent } from "@superskill/protocol";
-import { backoffDelay, SseParser } from "./sse";
-import type { ApiClient } from "./api";
+import { SseParser } from "../../shared/lib/sse";
+import { backoffDelay } from "../../shared/lib/backoff";
+import type { ApiClient } from "../../shared/api";
+
+/** No bytes (heartbeats included) for this long means the connection is dead. */
+export const STALE_AFTER_MS = 45_000;
 
 export type StreamStatus = "idle" | "connecting" | "live" | "reconnecting" | "unauthorized";
 
@@ -24,7 +28,7 @@ export interface EventStreamOptions {
 export function createEventStream(opts: EventStreamOptions) {
   const setT = opts.setTimer ?? ((fn: () => void, ms: number) => setTimeout(fn, ms));
   const clearT = opts.clearTimer ?? ((h: unknown) => clearTimeout(h as ReturnType<typeof setTimeout>));
-  const staleAfter = opts.staleAfterMs ?? 45_000;
+  const staleAfter = opts.staleAfterMs ?? STALE_AFTER_MS;
 
   let lastEventId: string | null = null;
   let attempt = 0;

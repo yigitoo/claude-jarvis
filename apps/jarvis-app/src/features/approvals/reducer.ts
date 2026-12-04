@@ -1,4 +1,6 @@
-import type { Approval, JarvisEvent } from "@superskill/protocol";
+import type { Approval, JarvisEvent, TaskStatus } from "@superskill/protocol";
+
+const FINISHED: ReadonlySet<TaskStatus> = new Set(["succeeded", "failed", "cancelled"]);
 
 /**
  * Pending approvals, keyed by id. Pure reducer so it is testable and can be fed both
@@ -38,7 +40,7 @@ export function approvalsReducer(state: ApprovalsState, action: ApprovalsAction)
     case "event": {
       const e = action.event;
       if (e.type === "approval.requested" || e.type === "approval.resolved") return upsert(state, e.approval);
-      if (e.type === "task.updated" && ["succeeded", "failed", "cancelled"].includes(e.task.status)) {
+      if (e.type === "task.updated" && FINISHED.has(e.task.status)) {
         // A finished task can't be waiting on anything.
         let changed = false;
         const byId = { ...state.byId };

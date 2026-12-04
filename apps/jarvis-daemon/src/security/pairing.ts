@@ -1,15 +1,16 @@
 import { randomInt } from "node:crypto";
-import { safeEqual } from "./util.js";
-
-/** No 0/O/1/I/L to keep codes readable if typed by hand. */
-const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-export const PAIR_CODE_LENGTH = 8;
-export const PAIR_CODE_TTL_MS = 5 * 60 * 1000;
+import { PAIR_CODE_ALPHABET, PAIR_CODE_LENGTH, PAIR_CODE_TTL_MS, PAIR_CODES_MAX_OUTSTANDING } from "../constants.js";
+import { systemClock, type Clock } from "../util/clock.js";
+import { safeEqual } from "../util/crypto.js";
 
 export function generatePairCode(): string {
   let s = "";
-  for (let i = 0; i < PAIR_CODE_LENGTH; i++) s += ALPHABET[randomInt(ALPHABET.length)];
+  for (let i = 0; i < PAIR_CODE_LENGTH; i++) s += PAIR_CODE_ALPHABET[randomInt(PAIR_CODE_ALPHABET.length)];
   return s;
+}
+
+export function normalizePairCode(input: string): string {
+  return input.trim().toUpperCase().replace(/[\s-]/g, "");
 }
 
 interface PendingCode {
@@ -18,31 +19,30 @@ interface PendingCode {
 }
 
 /**
- * In-memory pairing codes, owned by the running daemon. Codes are single use,
- * expire after 5 minutes and never touch disk. At most a handful are live at once.
+ * Pairing codes owned by the running daemon: in memory only, single use,
+ * short TTL, and only a few outstanding at once.
  */
 export class PairingManager {
   private codes: PendingCode[] = [];
 
   constructor(
+    private readonly clock: Clock = systemClock,
     private readonly ttlMs = PAIR_CODE_TTL_MS,
-    private readonly now: () => number = Date.now,
   ) {}
 
   create(): { code: string; expiresAt: Date } {
     this.prune();
-    // Cap outstanding codes so a misbehaving local script can't grow memory or widen the guess space.
-    while (this.codes.length >= 5) this.codes.shift();
+    while (this.codes.length >= PAIR_CODES_MAX_OUTSTANDING) this.codes.shift();
     const code = generatePairCode();
-    const expiresAt = this.now() + this.ttlMs;
+    const expiresAt = this.clock.now() + this.ttlMs;
     this.codes.push({ code, expiresAt });
     return { code, expiresAt: new Date(expiresAt) };
   }
 
-  /** Returns true exactly once for a valid, unexpired code. */
+  /** True exactly once for a valid, unexpired code. */
   consume(input: string): boolean {
     this.prune();
-    const normalized = input.trim().toUpperCase().replace(/[\s-]/g, "");
+    const normalized = normalizePairCode(input);
     let hit = -1;
     this.codes.forEach((c, i) => {
       if (safeEqual(c.code, normalized)) hit = i;
@@ -58,7 +58,7 @@ export class PairingManager {
   }
 
   private prune(): void {
-    const t = this.now();
+    const t = this.clock.now();
     this.codes = this.codes.filter((c) => c.expiresAt > t);
   }
 }

@@ -110,9 +110,3 @@ export class SseParser {
     this.opts.onMessage(msg);
   }
 }
-
-/** Exponential backoff with full jitter, capped. attempt starts at 0. */
-export function backoffDelay(attempt: number, baseMs = 1000, capMs = 30_000, random = Math.random): number {
-  const ceiling = Math.min(capMs, baseMs * 2 ** attempt);
-  return Math.round(ceiling / 2 + random() * (ceiling / 2));
-}

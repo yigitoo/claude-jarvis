@@ -134,7 +134,12 @@ const CSS_COLOR_RE = /#[0-9a-fA-F]{3,8}\b|(?:rgba?|hsla?|oklch)\([^)]*\)|\b(?:pu
 // ---------------------------------------------------------------- config & files
 
 function readJson(p) {
-  try { return JSON.parse(fs.readFileSync(p, "utf8")) } catch { return null }
+  let text
+  try { text = fs.readFileSync(p, "utf8") } catch { return null }
+  try { return JSON.parse(text) } catch (err) {
+    process.stderr.write(`slop-scan: ignoring ${p}: not valid JSON (${err.message}). Comments are not allowed.\n`)
+    return null
+  }
 }
 
 export function loadConfig(explicitPath, searchDirs) {

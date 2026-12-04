@@ -1,58 +1,55 @@
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import type { Device } from "@superskill/protocol";
-import { newId, nowIso, readJson, sha256Hex, writeJson } from "./util.js";
+import { LAST_SEEN_PERSIST_INTERVAL_MS, TOKEN_BYTES, TOKEN_MAX_LENGTH, TOKEN_MIN_LENGTH } from "../constants.js";
+import { isoAt, systemClock, type Clock } from "../util/clock.js";
+import { digestsEqual, sha256Hex } from "../util/crypto.js";
+import { readJson, writeJson } from "../util/fs.js";
+import { newId, type IdGenerator } from "../util/id.js";
 
-export interface DeviceRecord {
-  id: string;
-  name: string;
+/** Stored device: the protocol Device minus the per-request `current` flag, plus secrets metadata. */
+export type DeviceRecord = Omit<Device, "current"> & {
   /** hex SHA-256 of the bearer token; the token itself is never stored. */
   tokenHash: string;
-  createdAt: string;
-  lastSeenAt: string | null;
   revokedAt: string | null;
-}
+};
 
 interface DevicesFile {
   version: 1;
   devices: DeviceRecord[];
 }
 
-/** 32 random bytes, base64url (43 chars). */
 export function generateToken(): string {
-  return randomBytes(32).toString("base64url");
+  return randomBytes(TOKEN_BYTES).toString("base64url");
 }
 
-export function hashToken(token: string): string {
-  return sha256Hex(token);
+export const hashToken = (token: string): string => sha256Hex(token);
+
+export interface DeviceStoreDeps {
+  clock?: Clock;
+  newId?: IdGenerator;
 }
 
-/** Constant-time compare of two hex digests of equal length. */
-export function digestsEqual(aHex: string, bHex: string): boolean {
-  const a = Buffer.from(aHex, "hex");
-  const b = Buffer.from(bHex, "hex");
-  if (a.length !== b.length || a.length === 0) return false;
-  return timingSafeEqual(a, b);
-}
-
-const LAST_SEEN_WRITE_INTERVAL_MS = 60_000;
-
+/** devices.json: paired phones/desktops, bearer tokens stored as SHA-256 hashes only. */
 export class DeviceStore {
-  private devices: DeviceRecord[];
+  private devices: DeviceRecord[] = [];
   private lastPersist = 0;
   private dirty = false;
+  private readonly clock: Clock;
+  private readonly newId: IdGenerator;
 
-  constructor(private readonly file: string) {
-    this.devices = readJson<DevicesFile>(file, { version: 1, devices: [] }).devices ?? [];
+  constructor(private readonly file: string, deps: DeviceStoreDeps = {}) {
+    this.clock = deps.clock ?? systemClock;
+    this.newId = deps.newId ?? newId;
+    this.reload();
   }
 
-  /** Re-read from disk (used by the CLI when the daemon is not running). */
   reload(): void {
-    this.devices = readJson<DevicesFile>(this.file, { version: 1, devices: [] }).devices ?? [];
+    this.devices = readJson<DevicesFile>(this.file, { version: 1, devices: [] }).devices;
   }
 
   private persist(): void {
     writeJson(this.file, { version: 1, devices: this.devices } satisfies DevicesFile);
-    this.lastPersist = Date.now();
+    this.lastPersist = this.clock.now();
     this.dirty = false;
   }
 
@@ -63,10 +60,10 @@ export class DeviceStore {
   create(name: string): { device: DeviceRecord; token: string } {
     const token = generateToken();
     const device: DeviceRecord = {
-      id: newId("d"),
+      id: this.newId("d"),
       name,
       tokenHash: hashToken(token),
-      createdAt: nowIso(),
+      createdAt: isoAt(this.clock.now()),
       lastSeenAt: null,
       revokedAt: null,
     };
@@ -76,25 +73,24 @@ export class DeviceStore {
   }
 
   /**
-   * Resolve a bearer token to an active device. Every stored hash is compared
-   * (constant time each, no early exit) so timing does not reveal which device matched.
+   * Resolve a bearer token to an active device. Every stored hash is compared in
+   * constant time with no early exit, so timing does not reveal which device matched.
    */
   authenticate(token: string): DeviceRecord | null {
-    if (!token || token.length < 32 || token.length > 256) return null;
+    if (token.length < TOKEN_MIN_LENGTH || token.length > TOKEN_MAX_LENGTH) return null;
     const h = hashToken(token);
     let match: DeviceRecord | null = null;
     for (const d of this.devices) {
-      const eq = digestsEqual(h, d.tokenHash);
-      if (eq && !d.revokedAt) match = d;
+      if (digestsEqual(h, d.tokenHash) && !d.revokedAt) match = d;
     }
     if (match) this.touch(match);
     return match;
   }
 
   private touch(d: DeviceRecord): void {
-    d.lastSeenAt = nowIso();
+    d.lastSeenAt = isoAt(this.clock.now());
     this.dirty = true;
-    if (Date.now() - this.lastPersist > LAST_SEEN_WRITE_INTERVAL_MS) this.persist();
+    if (this.clock.now() - this.lastPersist > LAST_SEEN_PERSIST_INTERVAL_MS) this.persist();
   }
 
   get(id: string): DeviceRecord | undefined {
@@ -105,11 +101,11 @@ export class DeviceStore {
     return this.devices.filter((d) => includeRevoked || !d.revokedAt);
   }
 
-  /** Revoke: returns false if unknown or already revoked. */
+  /** Returns false if unknown or already revoked. */
   revoke(id: string): boolean {
     const d = this.devices.find((x) => x.id === id && !x.revokedAt);
     if (!d) return false;
-    d.revokedAt = nowIso();
+    d.revokedAt = isoAt(this.clock.now());
     this.persist();
     return true;
   }

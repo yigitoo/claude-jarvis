@@ -1,10 +1,11 @@
-import type { JarvisEvent } from "@superskill/protocol";
+import type { Approval, Artifact, JarvisEvent } from "@superskill/protocol";
 
 /** A task's transcript, folded from its events. */
 export type LogItem =
   | { kind: "text"; key: string; text: string }
   | { kind: "tool"; key: string; toolUseId: string; tool: string; summary: string; result: { ok: boolean; summary: string } | null }
-  | { kind: "approval"; key: string; approvalId: string; tool: string; summary: string; status: string; risk: string };
+  | { kind: "approval"; key: string; approval: Approval }
+  | { kind: "artifact"; key: string; artifact: Artifact };
 
 /** Merge two event lists by seq (dedupe), keeping seq order. */
 export function mergeEvents(a: JarvisEvent[], b: JarvisEvent[]): JarvisEvent[] {
@@ -25,6 +26,8 @@ export function eventTaskId(e: JarvisEvent): string | null {
     case "approval.requested":
     case "approval.resolved":
       return e.approval.taskId;
+    case "artifact.updated":
+      return e.artifact.taskId;
     default:
       return null;
   }
@@ -35,6 +38,7 @@ export function buildLog(events: JarvisEvent[]): LogItem[] {
   const items: LogItem[] = [];
   const tools = new Map<string, Extract<LogItem, { kind: "tool" }>>();
   const approvals = new Map<string, Extract<LogItem, { kind: "approval" }>>();
+  const artifacts = new Map<string, Extract<LogItem, { kind: "artifact" }>>();
   for (const e of events) {
     switch (e.type) {
       case "task.text": {
@@ -56,12 +60,21 @@ export function buildLog(events: JarvisEvent[]): LogItem[] {
       }
       case "approval.requested":
       case "approval.resolved": {
-        const a = e.approval;
-        const existing = approvals.get(a.id);
-        if (existing) existing.status = a.status;
+        const existing = approvals.get(e.approval.id);
+        if (existing) existing.approval = e.approval;
         else {
-          const item = { kind: "approval" as const, key: `a${e.seq}`, approvalId: a.id, tool: a.tool, summary: a.summary, status: a.status, risk: a.risk };
-          approvals.set(a.id, item);
+          const item = { kind: "approval" as const, key: `a${e.seq}`, approval: e.approval };
+          approvals.set(e.approval.id, item);
+          items.push(item);
+        }
+        break;
+      }
+      case "artifact.updated": {
+        const existing = artifacts.get(e.artifact.id);
+        if (existing) existing.artifact = e.artifact;
+        else {
+          const item = { kind: "artifact" as const, key: `r${e.seq}`, artifact: e.artifact };
+          artifacts.set(e.artifact.id, item);
           items.push(item);
         }
         break;
