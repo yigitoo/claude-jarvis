@@ -148,4 +148,12 @@ describe("permission copy", () => {
     expect(speechErrorMessage("not-allowed")).toMatch(/System Settings/);
     expect(speechErrorMessage("not-allowed")).not.toMatch(/browser/);
   });
+
+  it("does not send Linux or Windows users to macOS System Settings", () => {
+    for (const platform of ["linux", "windows"]) {
+      window.__JARVIS_DESKTOP__ = { platform } as unknown as NonNullable<Window["__JARVIS_DESKTOP__"]>;
+      expect(speechErrorMessage("not-allowed")).not.toMatch(/System Settings|browser/);
+      expect(speechErrorMessage("not-allowed")).toMatch(/privacy settings/);
+    }
+  });
 });

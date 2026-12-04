@@ -90,6 +90,7 @@ export function Composer({ label, placeholder, onSubmit, disabled, disabledReaso
       {header}
       <div className={cx("rounded-xl bg-surface p-1.5 shadow-float", disabled && "opacity-70")}>
         {withAttachments ? <AttachmentTray /> : null}
+        <ComposerStatus id={hintId} listening={dictatingInline && ptt.listening} holding={ptt.holding} transcribing={dictatingInline && ptt.dictation.state === "transcribing"} message={ptt.message} error={c.error} />
         {dictatingInline && ptt.dictation.interim ? (
           <p className="px-3 pt-2 text-base text-muted" aria-hidden="true">
             {ptt.dictation.interim}
@@ -128,7 +129,6 @@ export function Composer({ label, placeholder, onSubmit, disabled, disabledReaso
           />
         </div>
       </div>
-      <ComposerStatus id={hintId} listening={dictatingInline && ptt.listening} transcribing={dictatingInline && ptt.dictation.state === "transcribing"} message={ptt.message} error={c.error} />
     </div>
   );
 }

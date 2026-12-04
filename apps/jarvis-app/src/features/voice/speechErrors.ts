@@ -1,9 +1,9 @@
-import { isDesktopShell } from "../../shared/lib/desktopShell";
+import { desktopBridge, isDesktopShell } from "../../shared/lib/desktopShell";
 
 /**
  * What to tell the user when speech input fails, by error code. Web Speech codes plus the
  * daemon engine's own ("transcription-failed"). Inside the desktop app the microphone is a
- * macOS permission, not a browser site setting, so the advice differs there.
+ * system permission, not a browser site setting, so the advice differs there.
  */
 export type SpeechErrorCode =
   | "not-allowed"
@@ -33,14 +33,18 @@ const BROWSER: Record<string, string> = {
   "service-not-allowed": "Dictation isn't available here. Type instead, or open Jarvis in the browser.",
 };
 
+const MAC_MIC_ADVICE = "Microphone access is off. Allow Jarvis in System Settings > Privacy & Security > Microphone, or type instead.";
+const OTHER_MIC_ADVICE = "Microphone access is off. Check that a microphone is connected and that your system's privacy settings allow Jarvis to use it, or type instead.";
+
+
 const DESKTOP: Record<string, string> = {
-  "not-allowed": "Microphone access is off. Allow Jarvis in System Settings > Privacy & Security > Microphone, or type instead.",
   "service-not-allowed": "Dictation isn't available in this window yet. Type instead.",
 };
 
 export const GENERIC_SPEECH_ERROR = "Dictation stopped unexpectedly.";
 
 export function speechErrorMessage(code: SpeechErrorCode): string {
+  if (code === "not-allowed" && isDesktopShell()) return desktopBridge()?.platform === "macos" ? MAC_MIC_ADVICE : OTHER_MIC_ADVICE;
   const shell = isDesktopShell() ? DESKTOP : BROWSER;
   return shell[code] ?? COMMON[code] ?? GENERIC_SPEECH_ERROR;
 }

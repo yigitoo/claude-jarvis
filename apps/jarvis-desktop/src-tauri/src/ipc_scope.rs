@@ -3,7 +3,8 @@
 //!   onboarding    -> the bundled page in the main window (local origin): onboarding commands
 //!                    plus the two core permissions it uses (status events, window dragging).
 //!   daemon-bridge -> pages from the configured daemon origin, and no other remote origin,
-//!                    in the main window, the HUD and the voice pill: the bridge commands only.
+//!                    in the main window, the HUD and the voice pill: the bridge commands, plus
+//!                    the notification plugin's read-only permission check.
 //!
 //! The daemon address is user-configurable, which is why grants are built at startup.
 
@@ -22,6 +23,9 @@ const ONBOARDING_CORE_PERMISSIONS: &[&str] = &[
     "core:event:allow-unlisten",
     "core:window:allow-start-dragging",
 ];
+/// The notification plugin's init script asks this in every window on load; refusing it left an
+/// unhandled rejection in the console of each daemon page. Read-only: sending stays native-only.
+const BRIDGE_PLUGIN_PERMISSIONS: &[&str] = &["notification:allow-is-permission-granted"];
 
 /// `desktop_notify` -> `allow-desktop-notify` (the permission tauri-build generates).
 fn permission_for(command: &str) -> String {
@@ -47,7 +51,10 @@ pub fn grant_all<R: Runtime>(app: &AppHandle<R>, origin: &DaemonOrigin) -> tauri
     let bridge = CapabilityBuilder::new(BRIDGE_CAPABILITY)
         .remote(origin.ipc_pattern())
         .windows(BRIDGE_WINDOWS.iter().copied());
-    app.add_capability(with_commands(bridge, BRIDGE_COMMANDS))
+    let bridge = BRIDGE_PLUGIN_PERMISSIONS
+        .iter()
+        .fold(with_commands(bridge, BRIDGE_COMMANDS), |cap, permission| cap.permission(*permission));
+    app.add_capability(bridge)
 }
 
 #[cfg(test)]

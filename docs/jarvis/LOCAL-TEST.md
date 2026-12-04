@@ -3,19 +3,25 @@
 A checklist for the first real run. Each step says what to expect. Mark what worked and what
 did not; the "Not verified on a Mac" list at the end is what was only tested on Linux or with fakes.
 
-## 0. Get the branch
+## 0. Get the code
 
 ```bash
-git clone -b claude/kind-bell-8mp3e9 https://github.com/yigitoo/superskill.git jarvis
+git clone https://github.com/yigitoo/claude-jarvis.git jarvis
 cd jarvis
 ```
 
-## 1. Install with the real installer (from your clone)
+## 1. Install with the real installer
 
-The site is not deployed yet, so point the installer at the clone:
+From the site:
 
 ```bash
-JARVIS_REPO="$PWD" JARVIS_REF=claude/kind-bell-8mp3e9 sh site/install.sh
+curl -fsSL https://jarvis.yigito.com/install.sh | sh
+```
+
+Or from your clone:
+
+```bash
+JARVIS_REPO="$PWD" JARVIS_REF=main sh site/install.sh
 ```
 
 Expect: prerequisite checks (Node 20+, git, npm), a build into `~/.jarvis/app`, a `jarvis`

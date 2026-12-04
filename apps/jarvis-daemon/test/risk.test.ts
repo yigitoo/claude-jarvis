@@ -57,6 +57,18 @@ describe("risk classifier", () => {
     expect(classify("Bash", { command: "npm install left-pad" }, WS).autoApprovable).toBe(false);
   });
 
+  it("asks before read-only shell commands that leave the workspace", () => {
+    for (const command of ['find / -maxdepth 4 -type d -iname "*superskill*"', "cat ~/notes.txt", "ls ../other", "git -C /srv/app log", "grep -r token /etc"]) {
+      const c = classify("Bash", { command }, WS);
+      expect(c.risk, command).toBe("medium");
+      expect(c.autoApprovable, command).toBe(false);
+      expect(c.reason, command).toMatch(/^Reads outside the workspace/);
+    }
+    for (const command of ["cat /home/me/proj/src/a.ts", "ls src 2>/dev/null", "grep foo src/a.ts > /dev/null", "ls ./sub/.."]) {
+      expect(classify("Bash", { command }, WS).autoApprovable, command).toBe(true);
+    }
+  });
+
   it("redacts secrets from summaries", () => {
     expect(classify("Bash", { command: "API_TOKEN=supersecret npm test" }, WS).summary).not.toContain("supersecret");
   });
