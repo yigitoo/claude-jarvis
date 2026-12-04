@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DeviceSchema, IdSchema } from "@superskill/protocol";
+import { DeviceSchema, IdSchema, SpeechModelIdSchema } from "@superskill/protocol";
 
 /**
  * Local admin API (CLI -> running daemon over 127.0.0.1). Not part of the phone protocol:
@@ -17,6 +17,9 @@ export const adminRoutes = {
   devices: `${ADMIN_PREFIX}/devices`,
   revokeDevice: `${ADMIN_PREFIX}/devices/:id`,
   artifactChanged: `${ADMIN_PREFIX}/artifacts/:id/changed`,
+  speechStatus: `${ADMIN_PREFIX}/speech/status`,
+  speechTranscribe: `${ADMIN_PREFIX}/speech/transcriptions`,
+  speechDownload: `${ADMIN_PREFIX}/speech/models/:id/download`,
 } as const;
 
 export const PairCodeResponseSchema = z.object({ code: z.string(), url: z.string(), expiresAt: z.string() });
@@ -38,3 +41,5 @@ export type AdminStatus = z.infer<typeof AdminStatusSchema>;
 export const AdminDeviceListSchema = z.array(DeviceSchema.omit({ current: true }).extend({ revokedAt: z.string().nullable() }));
 
 export const adminPath = (template: string, id: string): string => template.replace(":id", encodeURIComponent(IdSchema.parse(id)));
+
+export const adminSpeechDownloadPath = (id: string): string => adminRoutes.speechDownload.replace(":id", encodeURIComponent(SpeechModelIdSchema.parse(id)));

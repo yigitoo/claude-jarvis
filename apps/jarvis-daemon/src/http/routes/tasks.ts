@@ -6,7 +6,6 @@ import { ProblemCode, ServiceError, errorMessage } from "../../errors.js";
 import { limitBody } from "../body-limit.js";
 import { IdempotencyStore } from "../../tasks/idempotency.js";
 import type { HttpDeps } from "../deps.js";
-import { problem } from "../problem.js";
 import { routeOf } from "../route-table.js";
 import type { AppEnv } from "../types.js";
 import { jsonBody, param, query } from "../validate.js";
