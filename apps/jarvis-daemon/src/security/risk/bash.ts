@@ -80,12 +80,13 @@ function writeTargets(cmd: string): string[] {
 
 const PATH_SINKS_RE = /^\/dev\/(null|stdin|stdout|stderr)$/;
 
-/** Path-like arguments (absolute, home or parent-relative) that resolve outside the workspace. */
+/** Path-like arguments (absolute, home, or with a parent segment) that resolve outside the workspace. */
 function outsideReadPaths(cmd: string, workspace: string): string[] {
   const args = splitCommands(cmd).flatMap((c) => stripEnvPrefix(c).split(/\s+/).slice(1));
   return args
     .map((a) => unquote(a.replace(/^-[^=]*=/, "")))
-    .filter((a) => /^(\/|~|\.\.(\/|$))/.test(a) && !PATH_SINKS_RE.test(a))
+    // Absolute, home-relative, or any path with a ".." segment (./../../x resolves outside too).
+    .filter((a) => (/^(\/|~)/.test(a) || /(^|\/)\.\.(\/|$)/.test(a)) && !PATH_SINKS_RE.test(a))
     .filter((a) => !isInside(workspace, a.replace(/^~/, homedir())));
 }
 

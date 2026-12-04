@@ -8,7 +8,9 @@ export const APP_CSP = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self'",
+  // ipc: / ipc.localhost: the desktop app's IPC endpoint (Tauri). Without it every bridge call in
+  // the desktop app first fails the CSP, then falls back to postMessage. Not reachable from a browser.
+  "connect-src 'self' ipc: http://ipc.localhost",
   "media-src 'self' blob:",
   "worker-src 'self'",
   "manifest-src 'self'",
