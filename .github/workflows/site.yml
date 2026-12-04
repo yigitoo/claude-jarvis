@@ -2,7 +2,8 @@ name: site
 
 # Builds apps/jarvis-site (Astro, with Bun) and deploys dist/ to GitHub Pages at jarvis.yigito.com.
 # The installers in site/ are copied into dist/ by the build, so /install.sh and /install.ps1 stay
-# at the site root. The hero pill imports the app's dot-scope modules, hence that path below.
+# at the site root. The hero pill imports the app's dot-scope modules, and the site tests read the
+# skill folders and the copy deck, hence those paths below. Pull requests run the checks only.
 # One-time repository setup: Settings -> Pages -> Source: "GitHub Actions", and
 # Custom domain: jarvis.yigito.com (apps/jarvis-site/public/CNAME carries the same value).
 
@@ -14,25 +15,31 @@ on:
       - "apps/jarvis-app/src/features/voice/pill/**"
       - "site/install.sh"
       - "site/install.ps1"
+      - "skills/*/SKILL.md"
+      - "docs/superskill/site/copy-deck.md"
+      - ".github/workflows/site.yml"
+  pull_request:
+    paths:
+      - "apps/jarvis-site/**"
+      - "apps/jarvis-app/src/features/voice/pill/**"
+      - "site/install.sh"
+      - "site/install.ps1"
+      - "skills/*/SKILL.md"
+      - "docs/superskill/site/copy-deck.md"
       - ".github/workflows/site.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 # One deployment at a time; let an in-progress production deploy finish.
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     defaults:
       run:
         working-directory: apps/jarvis-site
@@ -51,11 +58,23 @@ jobs:
 
       - run: bun run build
 
-      - uses: actions/configure-pages@v6
-
-      - uses: actions/upload-pages-artifact@v5
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
         with:
           path: apps/jarvis-site/dist
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v6
 
       - id: deployment
         uses: actions/deploy-pages@v5

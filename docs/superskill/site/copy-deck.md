@@ -104,11 +104,14 @@ Every string on the page. Text is the shipped text; Chars is checked against the
 | `home.hero.demo_card_deny` | Deny | 4 |
 | `home.hero.demo_card_allow` | Hold to allow | 13 |
 | `home.hero.demo_card_allowed` | Allowed | 7 |
+| `home.hero.motion_pause` | Pause the demo | 14 |
+| `home.hero.motion_play` | Play the demo | 13 |
 | `home.hero.demo_result` | Pushed docs-fix. Two files changed, tests passed. | 49 |
 | `home.copy.button` | Copy | 4 |
 | `home.copy.done` | Copied | 6 |
 | `home.copy.failed` | Select and copy | 15 |
 | `home.copy.announce` | Command copied to the clipboard. | 32 |
+| `home.copy.failed_announce` | Could not copy. The command is selected; press Ctrl+C or Cmd+C. | 63 |
 | `home.how.headline` | There is no Jarvis server. | 26 |
 | `home.how.body` | Three things you already own, joined by your own private network. | 65 |
 | `home.how.computer_title` | Your computer | 13 |
@@ -131,7 +134,7 @@ Every string on the page. Text is the shipped text; Chars is checked against the
 | `home.app.reports_body` | Documents, tables and charts the agent makes open beside the task as they are written, on the phone and the desktop. Every version is kept. | 139 |
 | `home.app.reports_alt` | Desktop app: the finished task 'Weekly engineering report' with four artifacts, and a 'Commits by area' bar chart open beside it. | 129 |
 | `home.app.voice_title` | Push to talk, or say "Jarvis". | 30 |
-| `home.app.voice_body` | Your computer transcribes speech with whisper.cpp, Turkish included; Parakeet is an optional English engine. Replies are spoken by the browser, or by Kokoro on Apple-silicon Macs. | 179 |
+| `home.app.voice_body` | Your computer transcribes speech with whisper.cpp, Turkish included; Parakeet is an optional English engine, and the browser's own recognition is the fallback. Replies are spoken by the browser, or by Kokoro on Apple-silicon Macs, which has no Turkish voice. | 258 |
 | `home.app.voice_alt` | Phone home screen in voice mode: a high-risk approval card at the top, the spoken sentence 'Summarize yesterday's commits and open a PR for the docs fix', and the ember voice pill listening. | 190 |
 | `home.app.brain_title` | One memory for every assistant. | 31 |
 | `home.app.brain_body` | Plain Markdown pages with `[[wikilinks]]` in `~/.jarvis/brain`. Each task writes back its decisions; Claude Code, Codex or Cursor read the same pages over MCP. | 159 |
@@ -144,14 +147,14 @@ Every string on the page. Text is the shipped text; Chars is checked against the
 | `home.safety.col_action` | Step | 4 |
 | `home.safety.col_examples` | For example | 11 |
 | `home.safety.col_result` | What happens | 12 |
-| `home.safety.low_action` | Reading and searching | 21 |
+| `home.safety.low_action` | Reading and searching in the folder | 35 |
 | `home.safety.low_examples` | ls, grep, git status, git diff | 30 |
 | `home.safety.low_result` | Runs. | 5 |
-| `home.safety.medium_action` | Installs and unknown commands | 29 |
-| `home.safety.medium_examples` | npm install -D @types/node | 26 |
-| `home.safety.medium_result` | Asks your phone, unless you turn on `autoApproveMedium`. | 56 |
+| `home.safety.medium_action` | File edits in the folder, installs, unknown commands | 52 |
+| `home.safety.medium_examples` | Edit src/app.ts, npm install -D @types/node | 43 |
+| `home.safety.medium_result` | Asks your phone. In build mode, `autoApproveMedium` lets file edits and known-safe commands run. | 96 |
 | `home.safety.high_action` | Pushes, deletes, network, secrets | 33 |
-| `home.safety.high_examples` | git push, rm -rf, curl, sudo, .env, paths outside the folder | 60 |
+| `home.safety.high_examples` | git push, rm -rf, curl, sudo, .env, writes outside the folder | 61 |
 | `home.safety.high_result` | Always asks. Deny is the default, Allow needs a hold, nothing is remembered. | 76 |
 | `home.safety.timeout_action` | No answer | 9 |
 | `home.safety.timeout_examples` | You are asleep | 14 |
