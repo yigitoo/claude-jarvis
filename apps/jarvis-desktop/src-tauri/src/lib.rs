@@ -15,6 +15,7 @@ mod pairing;
 mod setup;
 mod shortcuts;
 mod state;
+mod talk;
 mod tray;
 mod voice;
 mod watcher;
@@ -64,6 +65,8 @@ pub fn run() {
             commands::bridge::desktop_show_main,
             commands::bridge::desktop_state,
             commands::bridge::desktop_set_voice_state,
+            commands::bridge::desktop_submit_voice_command,
+            commands::bridge::desktop_set_talk_hotkey,
         ])
         .setup(|app| setup::run(app.handle()).map_err(Into::into))
         .build(tauri::generate_context!());

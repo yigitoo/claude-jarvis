@@ -8,7 +8,7 @@ use tauri::{AppHandle, Emitter, Manager, Runtime};
 use crate::{
     daemon::{probe, DaemonStatus},
     state::{AppState, MainView},
-    windows::{hud, main_window},
+    windows::{hud, main_window, voice_pill},
 };
 
 const INTERVAL: Duration = Duration::from_secs(3);
@@ -31,13 +31,26 @@ pub fn start<R: Runtime>(app: AppHandle<R>) {
 pub fn check_now<R: Runtime>(app: &AppHandle<R>) -> DaemonStatus {
     let state = app.state::<AppState>();
     let status = probe(&state.origin);
+    let was_reachable = state.is_daemon_reachable();
     if state.replace_status(status.clone()) {
         if let Err(err) = app.emit_to(main_window::LABEL, DAEMON_STATUS_EVENT, &status) {
             log::warn!("could not emit daemon status: {err}");
         }
     }
     route_main_window(app, &status);
+    if status.reachable && !was_reachable {
+        prewarm_voice_pill(app);
+    }
     status
+}
+
+/// The pill page comes from the daemon, so it is (re)loaded each time the daemon comes up:
+/// hidden and ready before the first talk key press.
+fn prewarm_voice_pill<R: Runtime>(app: &AppHandle<R>) {
+    let handle = app.clone();
+    if let Err(err) = app.run_on_main_thread(move || voice_pill::prewarm(&handle)) {
+        log::warn!("could not prewarm the voice pill: {err}");
+    }
 }
 
 /// Daemon up and onboarding done -> web app. Daemon gone -> onboarding (and hide the HUD).

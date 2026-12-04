@@ -37,7 +37,7 @@ pub enum Action {
 }
 
 impl Action {
-    const ALL: [Action; 15] = [
+    const ALL: [Action; 16] = [
         Action::ShowMain,
         Action::NewCommand,
         Action::ToggleHud,

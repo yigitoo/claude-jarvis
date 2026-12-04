@@ -1,0 +1,23 @@
+---
+import Base from "../layouts/Base.astro";
+import Nav from "../components/Nav.astro";
+import Footer from "../components/Footer.astro";
+import { t } from "../copy";
+---
+<Base title={t("notfound.meta.title")} description={t("notfound.body")} path="/404" noindex>
+  <Nav />
+  <main id="main" class="nf on-oxblood">
+    <div class="wrap">
+      <h1 class="text-display font-[680]">{t("notfound.headline")}</h1>
+      <p>{t("notfound.body")}</p>
+      <p><a class="link" href="/">{t("notfound.cta")}</a></p>
+    </div>
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  .nf { background: var(--oxblood); color: var(--pearl); padding-block: clamp(80px, 14vw, 200px); border-bottom: 1px solid var(--pearl-rule); }
+  .nf p { margin-top: 20px; color: var(--pearl-muted); max-width: 40ch; }
+  .nf a { display: inline-flex; min-height: 44px; align-items: center; color: var(--pearl); font-weight: 600; }
+</style>

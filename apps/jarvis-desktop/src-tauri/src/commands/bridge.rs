@@ -6,12 +6,17 @@ use tauri::{AppHandle, Runtime, State, WebviewWindow};
 use super::CommandResult;
 use crate::{
     bridge::{self, BridgeEvent},
+    config::TalkHotkeyConfig,
     notifications::{self, NotificationRequest},
-    state::AppState,
+    state::{AppState, MainView},
+    talk::{self, TalkKey, TalkMode},
     tray,
     voice::VoiceState,
     windows::{hud, main_window, voice_pill, BRIDGE_WINDOWS},
 };
+
+/// Longer spoken text than this is not a command anyone said into a push-to-talk key.
+const MAX_VOICE_COMMAND_CHARS: usize = 4000;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -19,6 +24,7 @@ pub struct DesktopState {
     listening_paused: bool,
     pending_approvals: u32,
     voice_state: VoiceState,
+    talk_hotkey: TalkHotkeyConfig,
 }
 
 #[tauri::command]
@@ -75,6 +81,7 @@ pub fn desktop_state(state: State<'_, AppState>) -> DesktopState {
         listening_paused: state.listening_paused(),
         pending_approvals: state.pending_approvals(),
         voice_state: state.voice_state(),
+        talk_hotkey: state.config().talk_hotkey,
     }
 }
 
@@ -91,10 +98,70 @@ pub fn desktop_set_voice_state<R: Runtime>(
     let Some(next) = state.request_voice_state(webview_window.label(), voice_state) else {
         return;
     };
+    // The talk turn moved on (sent, failed, clicked away, or another window took over).
+    if next != VoiceState::Listening {
+        state.talk_key(TalkKey::ended);
+    }
     voice_pill::apply(&app, next);
     bridge::dispatch(
         &app,
         BRIDGE_WINDOWS,
         BridgeEvent::VoiceState { state: next },
     );
+}
+
+/// Pill window only: the text of a talk-key turn, handed to the main window, which runs it like
+/// any spoken request (bridge event `voice-command`). Fails if the main window is not showing
+/// the web app (not paired yet, or the daemon is down), so the pill can show "failed".
+#[tauri::command]
+pub fn desktop_submit_voice_command<R: Runtime>(
+    app: AppHandle<R>,
+    webview_window: WebviewWindow<R>,
+    state: State<'_, AppState>,
+    text: String,
+) -> CommandResult<()> {
+    if webview_window.label() != voice_pill::LABEL {
+        return Err("only the voice pill submits voice commands".into());
+    }
+    state.talk_key(TalkKey::ended);
+    let text = text.trim();
+    if text.is_empty() {
+        return Err("nothing was said".into());
+    }
+    if text.chars().count() > MAX_VOICE_COMMAND_CHARS {
+        return Err("that was too long for one command".into());
+    }
+    if state.view() != MainView::Daemon {
+        return Err("Open Jarvis and pair this computer first".into());
+    }
+    bridge::dispatch(
+        &app,
+        &[main_window::LABEL],
+        BridgeEvent::VoiceCommand {
+            text: text.to_owned(),
+        },
+    );
+    Ok(())
+}
+
+/// Changes the talk key (`setTalkHotkey`). Omitted fields keep their value. Returns the saved
+/// setting; an invalid binding, or one another app holds, is refused and nothing changes.
+#[tauri::command]
+pub fn desktop_set_talk_hotkey<R: Runtime>(
+    app: AppHandle<R>,
+    enabled: Option<bool>,
+    shortcut: Option<String>,
+    mode: Option<TalkMode>,
+) -> CommandResult<TalkHotkeyConfig> {
+    talk::update_settings(&app, |config| {
+        if let Some(enabled) = enabled {
+            config.enabled = enabled;
+        }
+        if let Some(shortcut) = shortcut {
+            config.shortcut = shortcut;
+        }
+        if let Some(mode) = mode {
+            config.mode = mode;
+        }
+    })
 }
