@@ -30,6 +30,12 @@ const TITLES: Record<StepName, string> = {
 };
 
 export const NAME_MAX = 64;
+const DEFAULT_TTS_VOICE = "bm_george";
+/** Only package-manager installs from a hint are offered; anything else is printed, never run. */
+const INSTALLERS = new Set(["uv", "pip", "pip3", "pipx", "brew"]);
+function Jarvis_TTS_HINT_SAFE(argv: string[] | null): string[] | null {
+  return argv && INSTALLERS.has(argv[0]!) ? argv : null;
+}
 const MB = 1024 * 1024;
 const DAEMON_WAIT_MS = 15_000;
 const DAEMON_POLL_MS = 500;
@@ -72,6 +78,13 @@ export interface SetupDeps {
   daemonRunning(): Promise<boolean>;
   /** Shows the pairing QR (the `jarvis pair` code path). */
   pair(): Promise<number>;
+  arch: string;
+  /** Speech out (src/speech/tts/setup.ts). */
+  tts: {
+    /** Kokoro readiness without changing config. */
+    checkKokoro(): Promise<{ ready: boolean; detail?: string; hint?: string }>;
+    enableKokoro(choice: { voice?: string }): void;
+  };
   speech: {
     /** True when this build has the Parakeet provider (read from the config schema and catalog). */
     parakeetAvailable(): boolean;
@@ -526,6 +539,12 @@ export class SetupWizard {
   }
 
   private async voice(forced: boolean): Promise<void> {
+    const sttSettled = await this.speechIn(forced);
+    await this.speechOut(forced || !sttSettled);
+  }
+
+  /** Speech to text. Returns true when it was already set up and nothing was asked. */
+  private async speechIn(forced: boolean): Promise<boolean> {
     const s = this.d.config.get().speech;
     const parakeet = this.d.speech.parakeetAvailable();
     const ready = (p: string): boolean => {
@@ -535,7 +554,7 @@ export class SetupWizard {
     if (s.enabled && ready(s.provider) && !forced) {
       this.ok(`Local speech-to-text is ready (${s.provider}).`);
       this.report.add("already", `voice: ${s.provider}`);
-      return;
+      return true;
     }
     this.out("  Talk to Jarvis from your phone. Audio is transcribed on this computer and");
     this.out("  never leaves it.");
@@ -548,7 +567,7 @@ export class SetupWizard {
     const pick = await this.select("Local speech-to-text:", choices, def);
     if (pick === "skip") {
       this.report.add("skipped", "voice: jarvis setup --step voice");
-      return;
+      return false;
     }
     if (!s.enabled || s.provider !== pick) {
       this.updateConfig(`speech.provider = ${pick}`, (c) => {
@@ -593,6 +612,71 @@ export class SetupWizard {
       this.report.add("needs", "Parakeet: put transcribe-cli on PATH or set JARVIS_TRANSCRIBE_CLI");
     }
     this.report.add(ok ? "configured" : "needs", ok ? `voice: ${pick}` : "voice: check with jarvis speech status");
+    return false;
+  }
+
+  /** First `backticked` command in a hint, split into argv (double quotes respected). */
+  static commandFromHint(hint: string | undefined): string[] | null {
+    const m = hint?.match(/`([^`]+)`/);
+    if (!m) return null;
+    const argv = [...m[1]!.matchAll(/"([^"]*)"|(\S+)/g)].map((x) => x[1] ?? x[2]!);
+    return argv.length ? argv : null;
+  }
+
+  /** Speech out: the browser's voice (default), Kokoro-82M on Apple Silicon, or off. */
+  private async speechOut(ask: boolean): Promise<void> {
+    const tts = this.d.config.get().speech.tts;
+    const kokoroHere = this.d.platform === "darwin" && this.d.arch === "arm64";
+    if (!ask && tts.provider !== "kokoro-mlx") {
+      this.ok(`Speech out: ${tts.provider === "off" ? "off" : "browser voice"}.`);
+      return;
+    }
+    if (!ask && tts.provider === "kokoro-mlx") {
+      const st = await this.d.tts.checkKokoro();
+      if (st.ready) {
+        this.ok(`Speech out: Kokoro (${tts.voice}).`);
+        this.report.add("already", "speech out: Kokoro");
+        return;
+      }
+    }
+    const choices: Choice<"browser" | "kokoro-mlx" | "off">[] = [
+      { value: "browser", label: "Browser voice", hint: "works everywhere, including Turkish" },
+      ...(kokoroHere ? [{ value: "kokoro-mlx" as const, label: "Kokoro-82M on this Mac", hint: "English and 8 other languages, no Turkish" }] : []),
+      { value: "off", label: "Off" },
+    ];
+    const def = tts.provider === "kokoro-mlx" && !kokoroHere ? "browser" : tts.provider;
+    const pick = await this.select("Should Jarvis speak back?", choices, def);
+    if (pick !== "kokoro-mlx") {
+      if (pick !== tts.provider) {
+        this.updateConfig(`speech.tts.provider = ${pick}`, (c) => {
+          c.speech.tts.provider = pick;
+        });
+        this.report.add("configured", `speech out: ${pick === "off" ? "off" : "browser voice"}`);
+      } else this.report.add("already", `speech out: ${pick === "off" ? "off" : "browser voice"}`);
+      return;
+    }
+    this.note("Kokoro has no Turkish voice; Turkish replies use the browser voice.");
+    let st = await this.d.tts.checkKokoro();
+    const install = Jarvis_TTS_HINT_SAFE(SetupWizard.commandFromHint(st.hint));
+    if (!st.ready && install && !this.o.yes) {
+      this.warn(`Kokoro is not ready: ${st.detail ?? "not installed"}.`);
+      if (await this.confirm(`Run \`${formatCommand(install[0]!, install.slice(1))}\` now?`, false)) {
+        const bin = this.d.runner.which(install[0]!);
+        const r = bin ? await this.exec({ cmd: bin, args: install.slice(1), write: true, inherit: true }) : { code: 127 };
+        if (!bin) this.warn(`${install[0]} is not on PATH.`);
+        if (r.code === 0 && !this.o.dryRun) st = await this.d.tts.checkKokoro();
+      }
+    }
+    if (this.o.dryRun) this.note("would set speech.tts.provider = kokoro-mlx (voice bm_george)");
+    else this.d.tts.enableKokoro({ voice: DEFAULT_TTS_VOICE });
+    if (st.ready || this.o.dryRun) {
+      if (!this.o.dryRun) this.ok("Kokoro is ready (voice bm_george).");
+      this.report.add("configured", "speech out: Kokoro (bm_george)");
+    } else {
+      this.warn(`Kokoro is not ready yet: ${st.detail ?? "not installed"}. The browser voice is used until it is.`);
+      if (st.hint) this.note(st.hint);
+      this.report.add("needs", "Kokoro: install mlx-audio (see jarvis setup --step voice)");
+    }
   }
 
   // ---------- 7. phone access (Tailscale serve, never funnel) ----------
