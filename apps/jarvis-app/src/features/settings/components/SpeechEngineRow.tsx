@@ -32,15 +32,15 @@ export function SpeechEngineRow() {
   const id = selectEngine({ status: status.data, capture: isCaptureSupported(), webSpeech: isRecognitionSupported() });
   const s = summarizeSpeech(id, status.data);
   return (
-    <div className="flex min-h-14 items-center justify-between gap-4 py-2">
-      <div className="min-w-0">
+    <div className="py-3">
+      <div className="flex items-center justify-between gap-4">
         <p className="text-sm font-medium">Speech engine</p>
-        <p className="text-sm text-muted">{status.isPending ? "Checking your computer..." : s.detail}</p>
+        <span className="inline-flex min-w-0 items-center gap-1.5 text-right text-sm">
+          <span aria-hidden="true" className={cx("size-1.5 shrink-0 rounded-full", s.ready ? "bg-muted" : "bg-ochre")} />
+          <span className="truncate">{s.engine}</span>
+        </span>
       </div>
-      <span className="inline-flex shrink-0 items-center gap-1.5 text-sm">
-        <span aria-hidden="true" className={cx("size-1.5 rounded-full", s.ready ? "bg-muted" : "bg-ochre")} />
-        {s.engine}
-      </span>
+      <p className="mt-0.5 text-sm text-muted">{status.isPending ? "Checking your computer..." : s.detail}</p>
     </div>
   );
 }

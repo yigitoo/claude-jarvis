@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import type { TtsStatus } from "@superskill/protocol";
 import { Volume2 } from "lucide-react";
-import { ChoiceList, type Choice } from "../../../shared/ui/ChoiceList";
+import { Check } from "lucide-react";
+import { useId } from "react";
+import { cx } from "../../../shared/lib/cx";
 import { IconButton } from "../../../shared/ui/IconButton";
 import { Segmented } from "../../../shared/ui/Segmented";
 import { SelectPill, type SelectOption } from "../../../shared/ui/SelectPill";
@@ -61,6 +63,41 @@ function Row({ label, description, children }: { label: string; description?: st
   );
 }
 
+interface ProviderChoice {
+  value: SpeakReplies;
+  label: string;
+  hint: string;
+  disabled?: boolean;
+}
+
+/** The three ways to talk back as radio rows in the settings card's own type scale. */
+function ProviderList({ value, choices, onChange }: { value: SpeakReplies; choices: ProviderChoice[]; onChange: (v: SpeakReplies) => void }) {
+  const name = useId();
+  return (
+    <div role="radiogroup" aria-label="Speak replies" className="mt-1 flex flex-col">
+      {choices.map((c) => {
+        const checked = c.value === value;
+        return (
+          <label
+            key={c.value}
+            className={cx(
+              "pressable -mx-2 flex min-h-12 cursor-pointer items-center gap-3 rounded-md px-2 py-2 hover:bg-surface-2 has-focus-visible:outline-2 has-focus-visible:outline-signal",
+              c.disabled && "cursor-not-allowed hover:bg-transparent",
+            )}
+          >
+            <input type="radio" name={name} value={c.value} checked={checked} disabled={c.disabled} onChange={() => onChange(c.value)} className="sr-only" />
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className={cx("text-sm", c.disabled && "text-muted")}>{c.label}</span>
+              <span className="text-xs text-muted">{c.hint}</span>
+            </span>
+            <Check className={cx("size-4 shrink-0", checked ? "text-fg" : "invisible")} strokeWidth={2} aria-hidden="true" />
+          </label>
+        );
+      })}
+    </div>
+  );
+}
+
 /** Settings > Voice: how Jarvis talks back (provider, voice, speed). */
 export function SpeakRepliesRows() {
   const s = useSettings();
@@ -70,7 +107,7 @@ export function SpeakRepliesRows() {
   const base = baseOf(lang);
   const kokoro = kokoroSummary(status.data, status.isPending, lang);
 
-  const choices: Choice<SpeakReplies>[] = [
+  const choices: ProviderChoice[] = [
     { value: "off", label: "Off", hint: "Replies stay on screen." },
     { value: "browser", label: "Browser voice", hint: "This device's voices. Works offline and in Türkçe." },
     { value: "kokoro", label: "Kokoro on this Mac", hint: kokoro.hint, disabled: !kokoro.ready && s.speakReplies !== "kokoro" },
@@ -83,20 +120,17 @@ export function SpeakRepliesRows() {
 
   return (
     <>
-      <div className="py-2">
-        <p className="pt-2 text-sm font-medium">Speak replies</p>
+      <div className="py-3">
+        <p className="text-sm font-medium">Speak replies</p>
         <p className="mt-0.5 text-sm text-muted">When you talk to Jarvis, it answers out loud. Talking again interrupts it.</p>
-        <div className="-mx-3 mt-1">
-          <ChoiceList
-            label="Speak replies"
-            value={s.speakReplies}
-            choices={choices}
-            onChange={(v) => {
-              updateSettings({ speakReplies: v });
-              if (v === "off") stopSpeaking();
-            }}
-          />
-        </div>
+        <ProviderList
+          value={s.speakReplies}
+          choices={choices}
+          onChange={(v) => {
+            updateSettings({ speakReplies: v });
+            if (v === "off") stopSpeaking();
+          }}
+        />
       </div>
       {s.speakReplies !== "off" ? (
         <>
