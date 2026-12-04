@@ -39,7 +39,7 @@ Combine per case: a case passes only if every applicable grader passes.
 ## 3. Minimal harness (TS, works with any test runner)
 
 ```ts
-// evals/run.ts - node evals/run.ts invoice-extract
+// evals/run.ts - npx tsx evals/run.ts invoice-extract
 import { readFileSync } from "node:fs";
 type Case = { id: string; category: string; input: any; expected: any };
 
@@ -124,8 +124,8 @@ jobs:
     steps:
       - uses: actions/checkout@<sha>
       - run: npm ci
-      - run: node evals/run.ts invoice-extract
-      - run: node evals/run.ts assistant-answers
+      - run: npx tsx evals/run.ts invoice-extract
+      - run: npx tsx evals/run.ts assistant-answers
       - uses: actions/upload-artifact@<sha>
         with: { name: eval-report, path: evals/reports/ }
 ```

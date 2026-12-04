@@ -51,11 +51,6 @@ describe("ApprovalCard", () => {
     });
     renderCard();
     await userEvent.click(screen.getByRole("button", { name: "Allow" }));
-    try {
-      const el = await screen.findByRole("alert");
-      console.log("FOUND", el.textContent);
-    } catch (e) {
-      console.log("NOTFOUND", String(e).slice(0, 200));
-    }
+    expect(await screen.findByRole("alert")).toHaveTextContent("Approval already expired");
   });
 });
