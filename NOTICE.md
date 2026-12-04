@@ -1,6 +1,6 @@
 # Notice
 
-This repository (Jarvis and the superskill skill) is MIT-licensed (see [LICENSE](LICENSE)). It adapts ideas, structure and some short passages from two MIT-licensed projects and embeds a module by the same author. Material was rewritten in superskill's voice and re-organized around superskill's product-studio model (PM lead, work orders, gates); files that borrow carry a one-line "Adapted from ..." note at the bottom. The upstream license texts are reproduced below, as their licenses require.
+This repository (Jarvis and the superskill skill) is MIT-licensed (see [LICENSE](LICENSE)). It adapts ideas, structure and some short passages from two MIT-licensed projects, ports the Jarvis voice pill from a third (anomalyco/hex), and embeds a module by the same author. Material was rewritten in superskill's voice and re-organized around superskill's product-studio model (PM lead, work orders, gates); files that borrow carry a one-line "Adapted from ..." note at the bottom. The upstream license texts are reproduced below, as their licenses require.
 
 ## obra/superpowers - Copyright (c) 2025 Jesse Vincent - MIT
 
@@ -90,11 +90,49 @@ https://github.com/yigitoo/ui-taste
 
 Embedded as the sibling skill `skills/ui-taste/` (an exact copy of the upstream skill). Same author and license as superskill. ui-taste does not bundle or redistribute the code of the UI libraries it describes; those keep their own licenses - see `skills/ui-taste/references/licensing.md`.
 
+## anomalyco/hex - Copyright (c) 2026 Christopher Langton - MIT
+
+https://github.com/anomalyco/hex
+
+The Jarvis app's voice pill is a TypeScript port of Hex's Dot scope. Each ported file carries a header comment naming its Hex source.
+
+| Hex source | Ported into (paths under `apps/jarvis-app/src/features/voice/pill/`) |
+|---|---|
+| `src/rune_hud/dot_scope/scope.rs` (simulation, look tests), `src/rune_hud/dot_scope.rs` (`Tuning` defaults) | `scope.ts`, `scope.test.ts` - fixed 240 Hz step, two voices with envelope and kick, braided helix traces, outward history, phosphor, (brightness, freshness) per dot, Sweep and Flow processing, the done wipe |
+| `src/rune_hud/dot_scope.rs` (`AutoLevel`, `loudness`, `fixed_level`) | `autoLevel.ts` |
+| `src/rune_hud/spring.rs` | `spring.ts`, `spring.test.ts` |
+| `palette` in `scope.rs` | `palette.ts` (the warm pair is replaced by Jarvis's ember) |
+| dot pass of `src/rune_hud.wgsl` | `pillRenderer.ts` (dot radius, alpha curve, two-tone core, halo and glow, drawn with Canvas 2D) |
+
+```text
+MIT License
+
+Copyright (c) 2026 Christopher Langton
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## Ideas and inspiration (no code reused)
 
 - [garrytan/gbrain](https://github.com/garrytan/gbrain) (MIT) - the idea of a Markdown "brain" (pages with frontmatter and wikilinks) shared across assistants, used by the Jarvis daemon's brain. Idea only; no gbrain code or text is included.
 - [hsynozdamar-byte/open-playgrounds](https://github.com/hsynozdamar-byte/open-playgrounds) - inspiration for controlling coding agents remotely. No code is included.
-- [anomalyco/hex](https://github.com/anomalyco/hex) (MIT) - inspiration for local voice input. The Jarvis daemon's speech module (`apps/jarvis-daemon/src/speech/`) follows Hex's documented design: a pinned, sha256-verified model catalog, one owner process for the model, and its Silero VAD settings (threshold 0.4, 160 ms minimum speech). Its optional Hex provider is a client of Hex's documented local API. No Hex code is included.
+- [anomalyco/hex](https://github.com/anomalyco/hex) (MIT) - inspiration for local voice input. The Jarvis daemon's speech module (`apps/jarvis-daemon/src/speech/`) follows Hex's documented design: a pinned, sha256-verified model catalog, one owner process for the model, and its Silero VAD settings (threshold 0.4, 160 ms minimum speech). Its optional Hex provider is a client of Hex's documented local API. The daemon side includes no Hex code; the Jarvis app's voice pill does (see the anomalyco/hex section above).
 
 ## Speech engine and models (downloaded at runtime, not bundled)
 

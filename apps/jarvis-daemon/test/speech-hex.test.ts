@@ -8,6 +8,7 @@ import { ConfigSchema } from "../src/config/schema.js";
 import { ModelCatalog } from "../src/speech/catalog.js";
 import { ModelStore } from "../src/speech/model-store.js";
 import { defaultHexDiscoveryPath, HexEngine } from "../src/speech/providers/hex.js";
+import { ParakeetEngine } from "../src/speech/providers/parakeet.js";
 import { SpeechService, type SpeechConfig } from "../src/speech/speech-service.js";
 import type { EngineTranscript, SpeechEngine, TranscribeOptions } from "../src/speech/types.js";
 import { silenceWav, tmpDir } from "./helpers.js";
@@ -70,6 +71,7 @@ function setup(opts: { enabled?: boolean; port?: number; discovery?: boolean } =
     store: new ModelStore(join(t.dir, "models"), new ModelCatalog([])),
     whisper,
     hex,
+    parakeet: new ParakeetEngine({ enabled: () => false, binary: () => null, model: () => ({ id: "none", path: null, languages: [] }) }),
     vocabulary: () => ({ terms: [], workspaces: [], projects: [], agents: [] }),
   });
   return { service, whisper, hex };
