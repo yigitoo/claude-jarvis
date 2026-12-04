@@ -1,7 +1,7 @@
-import { routes, speechRoutes } from "@superskill/protocol";
+import { routes, speechRoutes, ttsRoutes } from "@superskill/protocol";
 
-/** Every protocol route: the frozen v1 table plus additive tables (speech). */
-const ALL_ROUTES = { ...routes, ...speechRoutes } as const;
+/** Every protocol route: the frozen v1 table plus additive tables (speech, text-to-speech). */
+const ALL_ROUTES = { ...routes, ...speechRoutes, ...ttsRoutes } as const;
 
 export type RouteKey = keyof typeof ALL_ROUTES;
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";

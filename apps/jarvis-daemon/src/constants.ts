@@ -76,3 +76,8 @@ export const SPEECH_VAD_THRESHOLD = 0.4;
 export const SPEECH_VAD_MIN_SPEECH_MS = 160;
 export const SPEECH_HEX_TIMEOUT_MS = 2 * MINUTE;
 export const SPEECH_HEX_HEALTH_TIMEOUT_MS = 2 * SECOND;
+/** Text-to-speech (mlx-audio server child): one request, including the first model load. */
+export const TTS_REQUEST_TIMEOUT_MS = 2 * MINUTE;
+/** How long a `python -c "import mlx_audio"` probe result is reused by the status route. */
+export const TTS_PROBE_TTL_MS = MINUTE;
+export const TTS_PROBE_TIMEOUT_MS = 20 * SECOND;

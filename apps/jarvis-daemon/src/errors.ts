@@ -17,6 +17,9 @@ export const ProblemCode = {
   speechUnavailable: "speech_unavailable",
   speechModelMissing: "speech_model_missing",
   speechFailed: "speech_failed",
+  ttsUnavailable: "tts_unavailable",
+  ttsLanguageUnsupported: "tts_language_unsupported",
+  ttsFailed: "tts_failed",
   internal: "internal_error",
 } as const;
 export type ProblemCodeValue = (typeof ProblemCode)[keyof typeof ProblemCode];
