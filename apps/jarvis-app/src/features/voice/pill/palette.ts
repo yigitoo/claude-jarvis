@@ -32,4 +32,4 @@ export function palette(pose: Pick<Pose, "cool" | "fail">): Palette {
   };
 }
 
-export const cssRgb = (c: Rgb): string => `rgb(${Math.round(c[0] * 255)} ${Math.round(c[1] * 255)} ${Math.round(c[2] * 255)})`;
+export const cssRgb = (c: Rgb, alpha = 1): string => `rgb(${Math.round(c[0] * 255)} ${Math.round(c[1] * 255)} ${Math.round(c[2] * 255)} / ${alpha})`;

@@ -27,7 +27,7 @@ import { execFileSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import { makeHermetic, assertMasked, scratchRoot } from "../lib/hermetic.mjs"
 import { runClaude, claudeVersion, Budget } from "../lib/claude.mjs"
-import { finalText, usageTotals } from "../lib/stream.mjs"
+import { findingsText, usageTotals } from "../lib/stream.mjs"
 import { rng } from "../lib/stats.mjs"
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
@@ -45,7 +45,8 @@ const READ_TOOLS = ["Read", "Grep", "Glob", "TodoWrite", "Task", "Agent", "Bash(
 const DENY = ["WebFetch", "WebSearch", "Write", "Edit", "NotebookEdit"]
 
 export function armArgs(arm, { pluginDir = REPO, model = null, maxTurns = 40 } = {}) {
-  const allowed = arm === "A1" ? [...READ_TOOLS, "Skill"] : READ_TOOLS
+  // A1 may also run the pack's own helper scripts (code-review's review-gate.mjs) by absolute path.
+  const allowed = arm === "A1" ? [...READ_TOOLS, "Skill", `Bash(node ${pluginDir}/*)`] : READ_TOOLS
   const denied = arm === "A1" ? DENY : [...DENY, "Skill"]
   const args = ["--max-turns", String(maxTurns), "--allowedTools", allowed.join(","), "--disallowedTools", denied.join(",")]
   if (arm === "A1") args.push("--plugin-dir", pluginDir)
@@ -219,7 +220,7 @@ async function main() {
     assertMasked(home)
     const r = await runClaude({ prompt: armPrompt(arm, c), args: armArgs(arm, { ...o, pluginDir }), cwd: checkout, env, transcript: path.join(runDir, "stream.jsonl"), timeoutMs: o.timeoutMs })
     const a = audit(arm, r.summary, { repo: REPO, pluginDir })
-    const findings = finalText(r.summary)
+    const findings = findingsText(r.summary)
     fs.writeFileSync(path.join(runDir, "findings.md"), findings)
     budget.add(r.summary.result?.costUsd)
     const row = {

@@ -89,3 +89,26 @@ export function usageTotals(summary) {
     output: u.output_tokens ?? 0,
   }
 }
+
+/**
+ * Structured findings the CLI's built-in ReportFindings tool received on the main thread,
+ * rendered as one Markdown list item each: "- path:line - short_summary. summary failure_scenario".
+ */
+export function renderReportedFindings(summary) {
+  const items = []
+  for (const t of summary.toolUses) {
+    if (!t.main || t.name !== "ReportFindings" || !Array.isArray(t.input?.findings)) continue
+    for (const f of t.input.findings) {
+      const loc = f.file ? `${f.file}${Number.isFinite(f.line) ? `:${f.line}` : ""}` : "(no location)"
+      const text = [f.short_summary, f.summary, f.failure_scenario].filter((x) => typeof x === "string" && x.trim()).join(". ").replace(/\s*\n\s*/g, " ")
+      items.push(`- ${loc} - ${text}`)
+    }
+  }
+  return items.join("\n")
+}
+
+/** What a review trial is scored on: the final report plus any ReportFindings tool findings. */
+export function findingsText(summary) {
+  const reported = renderReportedFindings(summary)
+  return reported ? `${finalText(summary)}\n\n## Findings reported with the ReportFindings tool\n\n${reported}\n` : finalText(summary)
+}
