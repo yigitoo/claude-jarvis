@@ -1,22 +1,42 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { JarvisEvent } from "@superskill/protocol";
-import { dispatchVoice, onVoiceStop, reduceVoiceMode, stopVoice, VOICE_OFF, voiceMode, voiceModeEventHandler, type VoiceEvent, type VoiceMode } from "./voiceMode";
+import { dispatchVoice, DONE_HOLD_MS, FAILED_HOLD_MS, onVoiceStop, reduceVoiceMode, stopVoice, VOICE_OFF, voiceMode, voiceModeEventHandler, type VoiceEvent, type VoiceMode } from "./voiceMode";
 
 const run = (events: VoiceEvent[], from: VoiceMode = VOICE_OFF) => events.reduce(reduceVoiceMode, from);
 
 describe("reduceVoiceMode", () => {
-  it("walks a whole voice turn: listen, think, reply, off", () => {
+  it("walks a whole voice turn: listen, transcribe, think, reply, done, off", () => {
     let s = run([{ type: "listen-start" }]);
     expect(s.phase).toBe("listening");
+    s = run([{ type: "transcribe-start" }], s);
+    expect(s.phase).toBe("transcribing");
     s = run([{ type: "submitted", taskId: "t1" }], s);
     expect(s).toEqual({ phase: "thinking", taskId: "t1" });
     s = run([{ type: "speak-start" }, { type: "task-done", taskId: "t1" }], s);
     expect(s.phase).toBe("replying");
-    expect(run([{ type: "speak-end" }], s)).toEqual(VOICE_OFF);
+    s = run([{ type: "speak-end" }], s);
+    expect(s.phase).toBe("done");
+    expect(run([{ type: "settle" }], s)).toEqual(VOICE_OFF);
   });
 
-  it("ending dictation without sending closes the pill", () => {
-    expect(run([{ type: "listen-start" }, { type: "listen-end" }])).toEqual(VOICE_OFF);
+  it("ending dictation without sending wipes the pill, then closes it", () => {
+    expect(run([{ type: "listen-start" }, { type: "listen-end" }]).phase).toBe("done");
+    expect(run([{ type: "listen-start" }, { type: "transcribe-start" }, { type: "listen-end" }]).phase).toBe("done");
+    expect(run([{ type: "listen-start" }, { type: "listen-end" }, { type: "settle" }])).toEqual(VOICE_OFF);
+  });
+
+  it("a failure turns coral with its reason from any phase; settle only ends done or failed", () => {
+    const failed = run([{ type: "listen-start" }, { type: "fail", message: "No microphone found." }]);
+    expect(failed).toEqual({ phase: "failed", taskId: null, message: "No microphone found." });
+    expect(run([{ type: "settle" }], failed)).toEqual(VOICE_OFF);
+    const listening = run([{ type: "listen-start" }]);
+    expect(run([{ type: "settle" }], listening)).toBe(listening);
+  });
+
+  it("tapping the pill to finish still shows transcribing", () => {
+    expect(run([{ type: "transcribe-start" }]).phase).toBe("transcribing");
+    const thinking = run([{ type: "submitted", taskId: "t1" }]);
+    expect(run([{ type: "transcribe-start" }], thinking)).toBe(thinking);
   });
 
   it("a late listen-end does not cancel thinking", () => {
@@ -27,7 +47,7 @@ describe("reduceVoiceMode", () => {
   it("only the awaited task ends thinking", () => {
     const thinking = run([{ type: "submitted", taskId: "t1" }]);
     expect(run([{ type: "task-done", taskId: "other" }], thinking)).toBe(thinking);
-    expect(run([{ type: "task-done", taskId: "t1" }], thinking)).toEqual(VOICE_OFF);
+    expect(run([{ type: "task-done", taskId: "t1" }], thinking).phase).toBe("done");
   });
 
   it("speaking again while thinking or replying reopens listening", () => {
@@ -43,6 +63,30 @@ describe("reduceVoiceMode", () => {
 
 describe("voice mode store", () => {
   beforeEach(() => voiceMode.set(VOICE_OFF));
+  afterEach(() => vi.useRealTimers());
+
+  it("done and failed settle to off on their own", () => {
+    vi.useFakeTimers();
+    dispatchVoice({ type: "listen-start" });
+    dispatchVoice({ type: "listen-end" });
+    expect(voiceMode.get().phase).toBe("done");
+    vi.advanceTimersByTime(DONE_HOLD_MS);
+    expect(voiceMode.get()).toEqual(VOICE_OFF);
+    dispatchVoice({ type: "fail", message: "x" });
+    vi.advanceTimersByTime(DONE_HOLD_MS);
+    expect(voiceMode.get().phase).toBe("failed");
+    vi.advanceTimersByTime(FAILED_HOLD_MS);
+    expect(voiceMode.get()).toEqual(VOICE_OFF);
+  });
+
+  it("a new phase cancels a pending settle", () => {
+    vi.useFakeTimers();
+    dispatchVoice({ type: "listen-start" });
+    dispatchVoice({ type: "listen-end" });
+    dispatchVoice({ type: "submitted", taskId: "t1" });
+    vi.advanceTimersByTime(DONE_HOLD_MS * 2);
+    expect(voiceMode.get().phase).toBe("thinking");
+  });
 
   it("stopVoice notifies the mic owners and turns the pill off", () => {
     const listener = vi.fn();
@@ -62,6 +106,6 @@ describe("voice mode store", () => {
     voiceModeEventHandler(update("running"), ctx);
     expect(voiceMode.get().phase).toBe("thinking");
     voiceModeEventHandler(update("succeeded"), ctx);
-    expect(voiceMode.get().phase).toBe("off");
+    expect(voiceMode.get().phase).toBe("done");
   });
 });
