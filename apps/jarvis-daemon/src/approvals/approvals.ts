@@ -92,7 +92,9 @@ export class ApprovalManager {
     }
     const allowed = body.decision === "allow";
     const outcome: ApprovalOutcome = allowed ? { allowed } : { allowed, message: body.message?.trim() || DENY_DEFAULT };
-    const approval = this.finish(id, allowed ? "allowed" : "denied", outcome, allowed && body.remember);
+    // High-risk approvals are never remembered: each one needs its own decision.
+    const remember = allowed && body.remember && this.pending.get(id)?.approval.risk !== "high";
+    const approval = this.finish(id, allowed ? "allowed" : "denied", outcome, remember);
     return approval ? { kind: "resolved", approval } : { kind: "not_found" };
   }
 

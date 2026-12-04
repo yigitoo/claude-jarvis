@@ -116,6 +116,17 @@ describe("permission gate", () => {
     expect(await high).toEqual({ behavior: "deny", message: "no" });
   });
 
+  it("never remembers a high-risk approval, even when asked to", async () => {
+    const { approvals, gate } = setup();
+    const can = gate.forTask({ taskId: "t5", mode: "build", workspacePath: WS });
+    const first = can("Bash", { command: "rm -rf dist" }, { signal });
+    await vi.waitFor(() => expect(approvals.list("pending")).toHaveLength(1));
+    approvals.resolve(approvals.list("pending")[0]!.id, { decision: "allow", remember: true });
+    expect(await first).toEqual({ behavior: "allow" });
+    void can("Bash", { command: "rm -rf dist" }, { signal });
+    await vi.waitFor(() => expect(approvals.list("pending")).toHaveLength(1));
+  });
+
   it("denies by mode policy without asking", async () => {
     const { approvals, gate } = setup();
     const can = gate.forTask({ taskId: "t3", mode: "ask", workspacePath: WS });

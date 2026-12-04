@@ -50,7 +50,7 @@ export function ApprovalCard({ approval, taskTitle, onNavigate }: { approval: Ap
         </p>
       ) : null}
 
-      <ApprovalDecisions resolve={resolve} />
+      <ApprovalDecisions resolve={resolve} canRemember={approval.risk !== "high"} />
     </article>
   );
 }

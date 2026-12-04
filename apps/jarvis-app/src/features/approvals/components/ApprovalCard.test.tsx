@@ -47,6 +47,12 @@ describe("ApprovalCard", () => {
     expect(api.resolveApproval).toHaveBeenCalledWith("ap_1", request);
   });
 
+  it("offers no remember option for high-risk requests", () => {
+    renderCard(approval({ risk: "high" }));
+    expect(screen.queryByRole("button", { name: "Allow for the rest of this task" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Allow" })).toBeInTheDocument();
+  });
+
   it("announces a failure", async () => {
     vi.mocked(api.resolveApproval).mockRejectedValue(new Error("Approval already expired"));
     renderCard();
