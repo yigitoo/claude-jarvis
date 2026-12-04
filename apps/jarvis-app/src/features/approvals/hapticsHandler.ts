@@ -1,5 +1,5 @@
 import { getSettings } from "../settings/store";
-import { vibrate } from "../voice/speech";
+import { vibrate } from "../../shared/lib/haptics";
 import type { EventHandler } from "../live/types";
 
 const HIGH_RISK_PATTERN = [60, 80, 60];
