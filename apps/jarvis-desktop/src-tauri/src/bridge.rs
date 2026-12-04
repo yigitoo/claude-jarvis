@@ -9,7 +9,7 @@ use crate::{config::DaemonOrigin, voice::VoiceState};
 const TEMPLATE: &str = include_str!("bridge.js");
 
 /// Events the page receives as `jarvis-desktop:<name>` DOM events (or via `bridge.on(name, cb)`).
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub enum BridgeEvent {
     /// Open the command bar (menu "New Command", tray "Command...").
     Command,
@@ -21,23 +21,31 @@ pub enum BridgeEvent {
     HudShown,
     /// Voice mode changed in another window, or the pill was clicked (`Off`).
     VoiceState { state: VoiceState },
+    /// Pill window only: the talk key asks it to start or stop recording ("start" | "stop").
+    Talk { action: &'static str },
+    /// Main window only: text spoken through the talk key, to run like any spoken request.
+    VoiceCommand { text: String },
 }
 
 impl BridgeEvent {
-    fn name(self) -> &'static str {
+    fn name(&self) -> &'static str {
         match self {
             Self::Command => "command",
             Self::Approvals => "approvals",
             Self::Listening { .. } => "listening",
             Self::HudShown => "hud-shown",
             Self::VoiceState { .. } => "voice-state",
+            Self::Talk { .. } => "talk",
+            Self::VoiceCommand { .. } => "voice-command",
         }
     }
 
-    fn detail(self) -> Value {
+    fn detail(&self) -> Value {
         match self {
             Self::Listening { paused } => json!({ "paused": paused }),
             Self::VoiceState { state } => json!({ "state": state }),
+            Self::Talk { action } => json!({ "action": action }),
+            Self::VoiceCommand { text } => json!({ "text": text }),
             _ => Value::Null,
         }
     }
@@ -90,5 +98,21 @@ mod tests {
         assert!(script.contains(r#"var DAEMON_ORIGIN = "http://127.0.0.1:7777";"#));
         assert!(script.contains(r#"var WINDOW = "main";"#));
         assert!(!script.contains("= __JARVIS_"));
+    }
+
+    #[test]
+    fn talk_events_carry_json_details() {
+        let talk = BridgeEvent::Talk { action: "start" };
+        assert_eq!(talk.name(), "talk");
+        assert_eq!(talk.detail(), json!({ "action": "start" }));
+        let command = BridgeEvent::VoiceCommand {
+            text: "say \"hi\" </script>".into(),
+        };
+        assert_eq!(command.name(), "voice-command");
+        // Embedded as JSON, so quotes and tags in spoken text stay data.
+        assert_eq!(
+            command.detail().to_string(),
+            r#"{"text":"say \"hi\" </script>"}"#
+        );
     }
 }

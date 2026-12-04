@@ -79,7 +79,7 @@ export const copy = {
     "Desktop app: the finished task 'Weekly engineering report' with four artifacts, and a 'Commits by area' bar chart open beside it.",
   "home.app.voice_title": "Push to talk, or say \"Jarvis\".",
   "home.app.voice_body":
-    "Your computer transcribes speech with whisper.cpp, in many languages; Parakeet is an optional English engine. Spoken replies with Kokoro are coming.",
+    "Your computer transcribes speech with whisper.cpp, Turkish included; Parakeet is an optional English engine. Replies are spoken by the browser, or by Kokoro on Apple-silicon Macs.",
   "home.app.voice_alt":
     "Phone home screen in voice mode: a high-risk approval card at the top, the spoken sentence 'Summarize yesterday's commits and open a PR for the docs fix', and the ember voice pill listening.",
   "home.app.brain_title": "One memory for every assistant.",
@@ -134,13 +134,20 @@ export const copy = {
   "home.install.step_1": "Checks for Node.js 20 or newer, git and npm, and prints the fix if one is missing.",
   "home.install.step_2": "Clones Jarvis into ~/.jarvis/app, or updates it.",
   "home.install.step_3": "Installs dependencies and builds the daemon and the phone app.",
-  "home.install.step_4": "Writes a jarvis launcher into ~/.local/bin.",
-  "home.install.step_5": "Runs jarvis setup. No sudo, ever; re-run it to upgrade.",
+  "home.install.step_4": "Adds a jarvis command in ~/.local/bin.",
+  "home.install.step_5": "Runs jarvis setup. No sudo, and it refuses to run as root. Run it again to upgrade.",
   "home.install.step_win_2": "Clones Jarvis into %LOCALAPPDATA%\\Jarvis\\app, or updates it.",
   "home.install.step_win_4": "Writes jarvis.cmd and, if you agree, adds it to your user PATH.",
   "home.install.step_win_5": "Runs jarvis setup. No administrator rights, no execution-policy change.",
-  "home.install.read_sh": "Read install.sh",
-  "home.install.read_ps1": "Read install.ps1",
+  "home.install.read_sh": "Read the script first",
+  "home.install.read_ps1": "Read the script first",
+  "home.install.flags_title": "Options, after | sh -s --",
+  "home.install.flag_yes": "take the defaults, ask nothing",
+  "home.install.flag_no_onboard": "install only, skip setup",
+  "home.install.flag_ref": "install a specific version",
+  "home.install.flag_uninstall": "remove it; asks before deleting your config",
+  "home.install.flags_windows": "On Windows the same options are environment variables, for example $env:JARVIS_YES='1'.",
+  "home.install.after": "Later, jarvis setup --step <name> re-runs one step, and jarvis setup --dry-run shows what it would change.",
   "home.install.setup":
     "jarvis setup asks your name, your coding agent, which folders it may use, the skill pack, the voice engine, Tailscale serve and start at login, then shows the pairing QR code.",
   "home.install.windows_note":

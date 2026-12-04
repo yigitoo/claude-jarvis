@@ -8,6 +8,7 @@ use std::sync::{
 use crate::{
     config::{ConfigError, ConfigStore, DaemonOrigin, DesktopConfig},
     daemon::DaemonStatus,
+    talk::TalkKey,
     voice::{self, VoiceState, VoiceStatus},
     windows::voice_pill,
 };
@@ -29,6 +30,7 @@ pub struct AppState {
     listening_paused: AtomicBool,
     pending_approvals: AtomicU32,
     voice: Mutex<VoiceStatus>,
+    talk: Mutex<TalkKey>,
 }
 
 /// A poisoned lock only means another thread panicked mid-update; the data is still usable.
@@ -47,6 +49,7 @@ impl AppState {
             listening_paused: AtomicBool::new(false),
             pending_approvals: AtomicU32::new(0),
             voice: Mutex::new(VoiceStatus::default()),
+            talk: Mutex::new(TalkKey::default()),
         }
     }
 
@@ -107,6 +110,16 @@ impl AppState {
 
     pub fn voice_state(&self) -> VoiceState {
         lock(&self.voice).state
+    }
+
+    /// Label of the window that set the current voice state (None while off).
+    pub fn voice_owner(&self) -> Option<String> {
+        lock(&self.voice).owner.clone()
+    }
+
+    /// Runs `f` on the talk key's state machine under its lock.
+    pub fn talk_key<T>(&self, f: impl FnOnce(&mut TalkKey) -> T) -> T {
+        f(&mut lock(&self.talk))
     }
 
     /// Applies a voice state request from window `from`; returns the new state if it changed.
