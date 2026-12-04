@@ -16,11 +16,11 @@ Thanks for helping make Jarvis and superskill better. This monorepo holds the su
 2. **Keep `SKILL.md` lean.** It is loaded on every task. Details belong in a playbook that is loaded on demand.
 3. **Playbook shape.** Title, purpose / when to use, Iron Law (if any), process steps, checklists, a "Red flags" table (Thought | Reality), outputs, related links. Aim for 80-250 lines.
 4. **Plain ASCII punctuation** in skill files (`-` not em dashes, `->` not arrows). They are read by many tools.
-5. **Paths are relative to the skill directory** inside skill files (`playbooks/engineering/tdd.md`, `templates/work-order.md`).
+5. **Paths are relative to the skill directory** inside skill files (`test-driven-development`, `templates/work-order.md`).
 6. **Attribute borrowed material.** Short adapted passages from MIT projects are fine; add an "Adapted from ..." line at the bottom of the file and update [NOTICE.md](NOTICE.md). Don't copy large chunks of anyone's docs.
 7. **Stack-agnostic backend.** Principles and decision matrices first; examples may lean TypeScript but must not assume it.
 8. **The protocol is a frozen contract.** Changes to `packages/protocol` are additive only in v1; a breaking change means `/v2` and an ADR. Daemon and app changes ship with tests.
-9. **The embedded ui-taste module** (`playbooks/frontend/ui-taste/`) is maintained upstream at [yigitoo/ui-taste](https://github.com/yigitoo/ui-taste). Send UI library changes there; they are synced here.
+9. **The ui-taste skill** (`skills/ui-taste/`) is maintained upstream at [yigitoo/ui-taste](https://github.com/yigitoo/ui-taste). Send UI library changes there; they are synced here.
 
 ## Local checks
 

@@ -6,7 +6,7 @@ date: {{DATE}}
 
 <!-- User-facing release notes. Version per SemVer 2.0.0; also add an entry to CHANGELOG.md in Keep a Changelog format
 (Added, Changed, Deprecated, Removed, Fixed, Security). Write for users: benefits first, plain words, no internal ticket jargon.
-Guidance: playbooks/pm/delivery.md, playbooks/marketing/launch.md. -->
+Guidance: shipping-releases, launch-planning. -->
 
 # {{TITLE}}
 

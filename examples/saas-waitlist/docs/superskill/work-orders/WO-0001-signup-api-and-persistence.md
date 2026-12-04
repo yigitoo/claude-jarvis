@@ -56,7 +56,7 @@ PRD-0001 US-1 (P0). Everything else - confirmation, positions, the page - builds
 
 ## Definition of Done
 
-- [x] All acceptance criteria met and covered by tests written first (playbooks/engineering/tdd.md)
+- [x] All acceptance criteria met and covered by tests written first (test-driven-development)
 - [x] Contract honored exactly (contract tests validate responses against the OpenAPI file)
 - [x] Lint, typecheck and full test suite pass - output pasted in the report
 - [x] No new warnings or console errors; no secrets committed

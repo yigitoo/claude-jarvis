@@ -7,7 +7,7 @@ date: {{DATE}}
 
 <!-- status: draft | in_review | accepted | rejected | superseded -->
 <!-- An RFC proposes a design that needs discussion before building. Decisions that come out of it are recorded as ADRs (templates/adr.md). -->
-<!-- Guidance: playbooks/backend/architecture.md, playbooks/backend/api-design.md, playbooks/pm/plan-review.md -->
+<!-- Guidance: backend-architecture, api-design, plan-review -->
 
 # {{ID}}: {{TITLE}}
 

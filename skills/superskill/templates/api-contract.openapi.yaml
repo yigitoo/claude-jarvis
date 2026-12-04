@@ -1,6 +1,6 @@
 # {{TITLE}} - API contract
 # Contract-first: frontend mocks from this file, backend implements it. Frozen at Gate B.
-# Guidance: playbooks/backend/api-design.md. Replace the example "projects" resource with your own.
+# Guidance: api-design. Replace the example "projects" resource with your own.
 # OpenAPI 3.1.0 is used for broad tooling support; 3.2.0 is also published - switch if your tooling supports it.
 # Validate: npx @redocly/cli lint {{SLUG}}.openapi.yaml   (or your preferred linter)
 openapi: 3.1.0

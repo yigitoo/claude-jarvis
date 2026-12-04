@@ -6,7 +6,7 @@ status: draft
 
 # Brief: {{TITLE}}
 
-<!-- Output of playbooks/pm/intake.md. Keep it to one page. For S-sized work, 5-10 lines in chat is enough. -->
+<!-- Output of product-intake. Keep it to one page. For S-sized work, 5-10 lines in chat is enough. -->
 
 ## The ask (in the user's words)
 

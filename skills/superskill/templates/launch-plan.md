@@ -8,7 +8,7 @@ launch_date: YYYY-MM-DD
 ---
 
 <!-- tier: T1 (major) | T2 (notable) | T3 (minor). status: draft | approved | live | done.
-Guidance: playbooks/marketing/launch.md. Publishing, emailing and spending need explicit user approval. -->
+Guidance: launch-planning. Publishing, emailing and spending need explicit user approval. -->
 
 # Launch plan: {{TITLE}}
 

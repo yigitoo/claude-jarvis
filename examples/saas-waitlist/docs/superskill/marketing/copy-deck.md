@@ -6,7 +6,7 @@ status: final
 
 # Copy deck: Lineup v0.1
 
-Consumed by WO-0003 (page, form, confirmation) and WO-0002 (email). Keys are stable; change values freely, never rename a key without a work order. Source: `marketing/positioning.md`. Guidance: `playbooks/marketing/copywriting.md`.
+Consumed by WO-0003 (page, form, confirmation) and WO-0002 (email). Keys are stable; change values freely, never rename a key without a work order. Source: `marketing/positioning.md`. Guidance: `copywriting`.
 
 ## meta
 

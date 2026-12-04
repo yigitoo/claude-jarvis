@@ -46,7 +46,7 @@ PRD-0001 section 10. Positioning ("the waitlist that tells you who will buy") is
 
 ## Definition of Done
 
-- [x] All three documents written and reviewed against `playbooks/marketing/*` checklists
+- [x] All three documents written and reviewed against `positioning`, `copywriting` and `launch-planning` skill checklists
 - [x] Copy deck keys cross-checked with WO-0003 (`grep` of keys used in `web/`)
 - [x] Report written with status and evidence
 
@@ -54,6 +54,6 @@ PRD-0001 section 10. Positioning ("the waitlist that tells you who will buy") is
 
 | Criterion | Test |
 |---|---|
-| 1, 4 | Reviewer pass against `playbooks/marketing/positioning.md` and `copywriting.md` checklists |
+| 1, 4 | Reviewer pass against `positioning` and `copywriting.md` checklists |
 | 2 | Script: every `t("...")` key in `web/` exists in the copy deck |
-| 3 | Reviewer pass against `playbooks/marketing/launch.md` |
+| 3 | Reviewer pass against `launch-planning` |

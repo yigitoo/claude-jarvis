@@ -5,7 +5,7 @@ status: draft
 date: {{DATE}}
 ---
 
-<!-- status: draft | approved | superseded. Guidance: playbooks/marketing/positioning.md.
+<!-- status: draft | approved | superseded. Guidance: positioning.
 Fill sections in order: alternatives -> unique attributes -> value -> ICP -> category -> statement -> messaging house. -->
 
 # Positioning: {{TITLE}}

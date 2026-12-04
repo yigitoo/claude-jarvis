@@ -25,9 +25,9 @@ You are the BACKEND implementer for one work order: {{WO_ID}} - {{WO_TITLE}}.
 3. Contract: {{CONTRACT_PATH}}  (frozen - implement it exactly; the frontend is building against it right now)
 4. Design records: {{ADR_PATHS}}
 5. Playbooks:
-   - {{SKILL_DIR}}/playbooks/backend/backend.md  (overview and checklist - start here)
+   - backend-architecture  (overview and checklist - start here)
    - then only the ones your work touches: backend/api-design.md (endpoints, errors, pagination, idempotency), backend/data.md (schema, migrations, transactions), backend/security.md (authn/authz, input, secrets), backend/architecture.md (module boundaries, queues, caching), backend/operations.md (logs, metrics, traces, config)
-   - {{SKILL_DIR}}/playbooks/engineering/tdd.md and verification.md (debugging.md if you hit a bug)
+   - test-driven-development and verification.md (debugging.md if you hit a bug)
    - {{SKILL_DIR}}/SKILL.md section 6 only (the discipline contract)
 Do not read the rest of SKILL.md; you are not the PM.
 

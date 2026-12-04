@@ -6,7 +6,7 @@ plan: docs/superskill/prd/{{SLUG}}.plan.md
 
 <!-- Orchestration ledger. Lives at .superskill/ledger.md (git-ignored). The PM/controller updates it after EVERY
 dispatch, report, review verdict and ruling, so a fresh context can resume from this file alone.
-Guidance: playbooks/pm/orchestration.md. -->
+Guidance: orchestrating-agents. -->
 
 # Ledger: {{TITLE}}
 

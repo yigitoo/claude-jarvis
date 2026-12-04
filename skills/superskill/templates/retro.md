@@ -5,7 +5,7 @@ period: YYYY-MM-DD to YYYY-MM-DD
 ---
 
 <!-- Blameless retrospective after a release, launch, incident, or milestone. Focus on systems and process, not people.
-Guidance: playbooks/pm/delivery.md, playbooks/pm/metrics.md. -->
+Guidance: shipping-releases, product-metrics. -->
 
 # Retro: {{TITLE}}
 

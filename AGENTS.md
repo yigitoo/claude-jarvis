@@ -3,8 +3,8 @@
 Instructions for any coding agent (Codex, OpenCode, Gemini CLI, Cursor, Claude Code) working in a project that uses **superskill**.
 
 1. For product or software work, load `skills/superskill/SKILL.md` (or the installed copy at `~/.claude/skills/superskill/SKILL.md` / `.claude/skills/superskill/SKILL.md`) and follow its router: size the work, open the named playbook, then act.
-2. Paths inside the skill are relative to the skill directory (`playbooks/...`, `templates/...`, `scripts/...`).
-3. Evidence before claims: run the command that proves a result before saying it is done (`playbooks/engineering/verification.md`).
+2. The pack is a set of sibling skill folders (`skills/<name>/SKILL.md`); `superskill` is the router and holds shared `templates/`, `prompts/` and `scripts/`. Open the skill the router names.
+3. Evidence before claims: run the command that proves a result before saying it is done (`verification-before-completion`).
 4. If a Jarvis brain is configured (`jarvis mcp` MCP server or the `jarvis brain` CLI), search it before asking the user for context and write decisions back to it.
 
 ## Working on this repository itself

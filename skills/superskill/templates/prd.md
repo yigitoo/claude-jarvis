@@ -6,7 +6,7 @@ date: {{DATE}}
 ---
 
 <!-- status: draft | in_review | approved | superseded. Gate A = user approves this document. -->
-<!-- Guidance: playbooks/pm/prd.md and playbooks/pm/metrics.md. Delete comments when filling in. -->
+<!-- Guidance: writing-prds and product-metrics. Delete comments when filling in. -->
 
 # {{ID}}: {{TITLE}}
 
@@ -65,7 +65,7 @@ date: {{DATE}}
 
 ## 9. Metrics
 
-<!-- Primary success metric, target, timeframe; guardrails; events required (see playbooks/marketing/growth.md tracking plan). -->
+<!-- Primary success metric, target, timeframe; guardrails; events required (see growth-experiments tracking plan). -->
 
 | Metric | Baseline | Target | Event(s) |
 |---|---|---|---|

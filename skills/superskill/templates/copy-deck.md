@@ -8,7 +8,7 @@ date: {{DATE}}
 <!-- status: draft | approved. Approved decks are a contract: frontend work orders consume keys listed here
 (Contract / Interfaces -> Consumes: "copy-deck: home.*"). Change copy here, never directly in components.
 Key format: <page>.<section>.<element>[.<variant>] - lowercase, dot-separated, stable once shipped.
-Guidance: playbooks/marketing/copywriting.md, playbooks/marketing/seo.md. -->
+Guidance: copywriting, seo. -->
 
 # Copy deck: {{TITLE}}
 

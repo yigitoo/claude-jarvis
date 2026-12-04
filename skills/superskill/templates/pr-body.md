@@ -1,5 +1,5 @@
 <!-- PR description. Title in Conventional Commits style: type(scope): summary  e.g. feat(projects): add cursor pagination
-Guidance: playbooks/engineering/git-workflow.md, playbooks/engineering/code-review.md, playbooks/pm/delivery.md.
+Guidance: git-workflow, code-review, shipping-releases.
 The check record is the PR's evidence receipt: only list checks actually run on the final commit, with real results. -->
 
 ## Summary

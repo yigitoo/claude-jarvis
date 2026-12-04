@@ -1,6 +1,6 @@
 # Plan Reviewer - dispatch prompt
 
-Used at Gate B (before build) by `playbooks/pm/plan-review.md`. The PM fills in the `{{...}}` placeholders and pastes everything inside the fence as the subagent's prompt (the `superskill-reviewer` agent if installed, otherwise a general-purpose agent). The reviewer reads the plan through several lenses, settles the mechanical issues itself, and returns only the genuine taste and scope calls for the user - so the user approves once, with everything they need on one page.
+Used at Gate B (before build) by `plan-review`. The PM fills in the `{{...}}` placeholders and pastes everything inside the fence as the subagent's prompt (the `superskill-reviewer` agent if installed, otherwise a general-purpose agent). The reviewer reads the plan through several lenses, settles the mechanical issues itself, and returns only the genuine taste and scope calls for the user - so the user approves once, with everything they need on one page.
 
 For L-size work the PM may dispatch one plan reviewer per lens in parallel (`{{LENSES}}` = a single lens) and merge; for M-size, one reviewer runs all applicable lenses.
 
@@ -26,8 +26,8 @@ You are the PLAN REVIEWER for {{FEATURE}}. Nothing is built yet. Your job is to 
 - Contract: {{CONTRACT_PATH}}
 - Design docs: {{DESIGN_DOCS}}
 - Work orders: {{WORK_ORDERS_GLOB}}
-- Method: {{SKILL_DIR}}/playbooks/pm/plan-review.md, {{SKILL_DIR}}/playbooks/pm/planning.md
-- Lens references as needed (under {{SKILL_DIR}}/playbooks/): backend/architecture.md, backend/api-design.md, backend/data.md, backend/security.md, frontend/frontend.md, frontend/ui-taste/GUIDE.md, marketing/positioning.md
+- Method: plan-review, writing-plans
+- Lens skills as needed (sibling folders of {{SKILL_DIR}}): `backend-architecture`, `api-design`, `data-modeling`, `security-hardening`, `threat-modeling`, `frontend-architecture`, `ui-taste`, `positioning`
 Look at the existing code in {{WORKDIR}} only to check what the plan assumes exists or can be reused.
 
 ## Rules

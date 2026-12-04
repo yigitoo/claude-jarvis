@@ -23,9 +23,9 @@ You are the FRONTEND implementer for one work order: {{WO_ID}} - {{WO_TITLE}}.
 2. PRD section: {{PRD_PATH}}
 3. Contract and copy: {{CONTRACT_PATH}}  (build against this exactly - never against guesses about the backend)
 4. Playbooks:
-   - {{SKILL_DIR}}/playbooks/frontend/frontend.md  (architecture, state, data fetching, a11y, perf, testing)
-   - {{SKILL_DIR}}/playbooks/frontend/ui-taste/GUIDE.md  (all visual, layout, motion and component-library decisions - follow it, do not improvise taste)
-   - {{SKILL_DIR}}/playbooks/engineering/tdd.md and verification.md
+   - frontend-architecture  (architecture, state, data fetching, a11y, perf, testing)
+   - ../ui-taste/SKILL.md  (all visual, layout, motion and component-library decisions - follow it, do not improvise taste)
+   - test-driven-development and verification.md
    - {{SKILL_DIR}}/SKILL.md section 6 only (the discipline contract)
 Do not read the rest of SKILL.md; you are not the PM.
 

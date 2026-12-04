@@ -21,7 +21,7 @@ Frontmatter values:
   prd:        path#section of the PRD this serves
   contract:   path to the frozen contract (OpenAPI, event schema, or copy deck); "none" if not applicable
   owner:      agent or person executing it
-Guidance: playbooks/pm/planning.md. The executor follows SKILL.md section 6 and reports with templates/report.md.
+Guidance: writing-plans. The executor follows SKILL.md section 6 and reports with templates/report.md.
 -->
 
 # {{ID}}: {{TITLE}}
@@ -66,7 +66,7 @@ Guidance: playbooks/pm/planning.md. The executor follows SKILL.md section 6 and 
 
 ## Definition of Done
 
-- [ ] All acceptance criteria met and covered by tests written first (playbooks/engineering/tdd.md)
+- [ ] All acceptance criteria met and covered by tests written first (test-driven-development)
 - [ ] Contract honored exactly (no unapproved changes to Produces)
 - [ ] Lint, typecheck and full relevant test suite pass - output pasted in the report
 - [ ] No new warnings or console errors; no secrets committed

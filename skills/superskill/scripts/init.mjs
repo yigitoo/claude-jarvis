@@ -63,7 +63,7 @@ const BRIEF = `<!-- superskill:placeholder (new.mjs brief may replace this file)
 # Product brief
 
 > Placeholder created by superskill init on ${today}. The PM fills this in during Intake
-> (see the superskill skill: playbooks/pm/intake.md, templates/brief.md).
+> (see the superskill skill: product-intake, templates/brief.md).
 
 - **Problem:** <who has what problem, and why it matters now>
 - **Users:** <primary user / ICP>

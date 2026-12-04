@@ -36,7 +36,7 @@ PRD-0001 sections 5 and 8. Gate C is a checklist of evidence, not a feeling.
 
 1. **Given** a real browser against the staging deploy, **when** the full journey runs (land -> sign up -> confirm -> copy referral -> referred signup confirms), **then** every PRD acceptance criterion for US-1 to US-3 passes.
 2. **Given** the OpenAPI file, **when** contract tests run against staging, **then** every response validates.
-3. **Given** the OWASP Top 10:2025 checklist from `playbooks/backend/security.md`, **then** each item is passed or marked not applicable with a reason.
+3. **Given** the OWASP Top 10:2025 checklist from `security-hardening`, **then** each item is passed or marked not applicable with a reason.
 4. **Given** axe and a keyboard pass, **then** 0 WCAG 2.2 AA violations.
 5. **Given** a 5-minute load test at 20 req/s on `createSignup`, **then** p95 < 300 ms and 0 errors other than expected 429s.
 
@@ -46,9 +46,9 @@ PRD-0001 sections 5 and 8. Gate C is a checklist of evidence, not a feeling.
 
 ## Definition of Done
 
-- [x] Whole-branch review done (`playbooks/engineering/code-review.md`)
+- [x] Whole-branch review done (`code-review`)
 - [x] Evidence for every criterion pasted in the report
-- [x] Release readiness checklist complete (`playbooks/pm/delivery.md`)
+- [x] Release readiness checklist complete (`shipping-releases`)
 
 ## Test plan
 

@@ -2,7 +2,7 @@
 
 This page walks through a superskill run end to end: the pipeline and its gates, the life of a single work order, and the orchestration loop the PM runs while the disciplines build. The worked example in [examples/saas-waitlist](../examples/saas-waitlist/) contains every artifact mentioned here, filled in.
 
-Paths starting with `playbooks/`, `templates/`, `prompts/` or `scripts/` are inside the skill folder (`skills/superskill/`). Paths starting with `docs/superskill/` or `.superskill/` are in **your** project.
+Names in backticks like `writing-plans` are skills (`skills/<name>/SKILL.md`). Paths starting with `templates/`, `prompts/` or `scripts/` are inside the router skill folder (`skills/superskill/`). Paths starting with `docs/superskill/` or `.superskill/` are in **your** project.
 
 ## 1. Routing and sizing
 
@@ -30,7 +30,7 @@ flowchart LR
     P --> B[5 Build<br/>FE ∥ BE ∥ MKT] --> V[6 Verify] --> GC{{Gate C}} --> L[7 Launch] --> LR[8 Learn]
 ```
 
-### 0 Intake - PM - `playbooks/pm/intake.md`
+### 0 Intake - PM - `product-intake`
 
 - **Look before you ask.** Read the repo, README, existing docs, `detect-stack.mjs` output. Never ask what the files already answer.
 - **One question at a time**, aimed at *why*: who it is for, what must be true soon, what is out.
@@ -38,48 +38,48 @@ flowchart LR
 - **2-3 approaches** with a recommendation. The user picks.
 - Output: `docs/superskill/brief.md`.
 
-### 1 Discover - PM + Marketing - `playbooks/pm/discovery.md`, `playbooks/marketing/positioning.md`
+### 1 Discover - PM + Marketing - `product-discovery`, `positioning`
 
 Problem, ICP, jobs to be done, current alternatives, riskiest assumptions. Marketing drafts positioning now, because it sharpens the PRD. Output: discovery notes in the brief, `docs/superskill/marketing/positioning.md`.
 
-### 2 Define - PM - `playbooks/pm/prd.md`, `playbooks/pm/metrics.md`
+### 2 Define - PM - `writing-prds`, `product-metrics`
 
 `docs/superskill/prd/<slug>.md`: measurable goals, non-goals, user stories with Given/When/Then acceptance criteria, non-functional requirements (performance, security, accessibility), metrics, risks, open questions.
 
 **Gate A - the user approves the PRD.** Scope is now fixed; changes after this point are explicit.
 
-### 3 Design - Frontend + Backend, PM approves - `playbooks/backend/api-design.md`, `playbooks/backend/architecture.md`, `playbooks/frontend/frontend.md`
+### 3 Design - Frontend + Backend, PM approves - `api-design`, `backend-architecture`, `frontend-architecture`
 
 - Backend writes the **contract**: `docs/superskill/contracts/<slug>.openapi.yaml` (OpenAPI 3.1 or 3.2, RFC 9457 errors, pagination, idempotency, auth) plus event schemas if any.
 - Architecture decisions become **ADRs** (`docs/superskill/adr/ADR-0001-*.md`); bigger designs get an **RFC**.
-- Frontend sketches flows and states; visual and motion calls go through `playbooks/frontend/ui-taste/GUIDE.md`.
+- Frontend sketches flows and states; visual and motion calls go through `../ui-taste/SKILL.md`.
 - Marketing turns positioning into a **copy deck** with stable keys (`hero.title`, `faq.*`) the frontend will consume.
 
-### Plan review - `playbooks/pm/plan-review.md`
+### Plan review - `plan-review`
 
 Before anything is built, the plan and contract go through four lenses: **CEO/scope** (is this the right cut?), **Design** (UI only), **DevEx** (APIs, SDKs, CLIs), **Engineering** (architecture, data flow, edge cases, test plan - always last). Mechanical fixes are applied; only taste and scope calls go to the user.
 
 **Gate B - one approval: plan + contract freeze.** From here the contract is the source of truth. Additive, backward-compatible changes are PM rulings; breaking changes go back to the user.
 
-### 4 Plan - PM - `playbooks/pm/planning.md`
+### 4 Plan - PM - `writing-plans`
 
 The plan header (goal, architecture, stack, spec link, global constraints, review focus) plus **work orders** in `docs/superskill/work-orders/`, created with `scripts/new.mjs wo "<title>" --role <role>`. Each is right-sized (an L work order should be split), declares `depends_on`, and lists exactly what it consumes and produces. `scripts/board.mjs` checks for missing dependencies and cycles and shows what is ready.
 
 ### 5 Build - Frontend ∥ Backend ∥ Marketing
 
-Work orders with no unfinished dependencies run **in parallel**. Frontend mocks from the frozen contract, so it does not wait for backend. Every discipline follows the discipline contract (SKILL.md section 6) and `playbooks/engineering/tdd.md`: failing test first, then code.
+Work orders with no unfinished dependencies run **in parallel**. Frontend mocks from the frozen contract, so it does not wait for backend. Every discipline follows the discipline contract (SKILL.md section 6) and `test-driven-development`: failing test first, then code.
 
-### 6 Verify - QA / Review - `playbooks/engineering/code-review.md`, `playbooks/engineering/qa.md`, `playbooks/engineering/verification.md`
+### 6 Verify - QA / Review - `code-review`, `browser-qa`, `verification-before-completion`
 
 Per-order review (spec compliance, then quality), a final whole-branch review, real-browser QA, accessibility (WCAG 2.2 AA), security (OWASP Top 10:2025 / ASVS 5.0 checklist), performance (Core Web Vitals, API latency targets from the PRD).
 
 **Gate C - release readiness.** A checklist of evidence: all orders done, reviews passed, tests and checks green with output attached, release notes drafted, rollback plan known. The user says ship.
 
-### 7 Launch - PM + Marketing - `playbooks/pm/delivery.md`, `playbooks/marketing/launch.md`
+### 7 Launch - PM + Marketing - `shipping-releases`, `launch-planning`
 
 Release notes (`docs/superskill/releases/vX.Y.Z.md`), version per SemVer, PR body with its check record, analytics live, launch plan executed. Publishing, posting and spending are the user's actions; the PM prepares them.
 
-### 8 Learn - PM - `playbooks/pm/metrics.md`
+### 8 Learn - PM - `product-metrics`
 
 Compare metrics with the PRD's goals, run a retro, pick the next bet. That bet re-enters at Intake.
 
@@ -139,7 +139,7 @@ It stops for the user only on: irreversible or destructive actions; security-sen
 
 ## 4. The orchestration loop
 
-`playbooks/pm/orchestration.md` (adapted from superpowers' subagent-driven development):
+`orchestrating-agents` (adapted from superpowers' subagent-driven development):
 
 ```mermaid
 flowchart TD

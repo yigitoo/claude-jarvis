@@ -108,6 +108,6 @@ Avoid installing the same skill twice (for example plugin **and** `~/.claude/ski
 
 ## Works well with
 
-- [yigitoo/ui-taste](https://github.com/yigitoo/ui-taste) is already embedded (`playbooks/frontend/ui-taste/`); no separate install needed.
+- [yigitoo/ui-taste](https://github.com/yigitoo/ui-taste) is already included as the `ui-taste` skill (`skills/ui-taste/`); no separate install needed.
 - Official library skills (shadcn/ui, Motion, Sonner, ...) complement the frontend module - see the ui-taste guide.
 - [obra/superpowers](https://github.com/obra/superpowers) and [garrytan/gstack](https://github.com/garrytan/gstack) can be installed side by side; superskill adapts their process ideas, so you rarely need both for the same task. If both trigger, tell the agent which one to use.

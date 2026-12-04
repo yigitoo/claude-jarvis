@@ -5,7 +5,7 @@ status: draft
 date: {{DATE}}
 ---
 
-<!-- Test plan for a feature or release. Guidance: playbooks/engineering/tdd.md, playbooks/engineering/qa.md, playbooks/engineering/verification.md -->
+<!-- Test plan for a feature or release. Guidance: test-driven-development, browser-qa, verification-before-completion -->
 
 # Test plan: {{TITLE}}
 

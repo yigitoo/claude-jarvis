@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // superskill: read-only whole-project stack detector (frontend, backend, data, infra, CI, tests).
-// Generalizes playbooks/frontend/ui-taste/scripts/detect-stack.mjs. Zero dependencies, Node >= 18.
+// Generalizes ../ui-taste/scripts/detect-stack.mjs. Zero dependencies, Node >= 18.
 // Heuristic: it reads manifests and config files; it never runs project code or writes anything.
 
 import fs from "node:fs"
@@ -30,7 +30,7 @@ Options:
   -h, --help      Show this help
 
 For UI-library detail (shadcn base, motion libraries) also run
-playbooks/frontend/ui-taste/scripts/detect-stack.mjs.
+../ui-taste/scripts/detect-stack.mjs.
 `
 
 function fail(msg) {
@@ -383,14 +383,14 @@ const result = {
 
 // ---------- recommendations ----------
 const rec = (s) => result.recommendations.push(s)
-if (!packages.length) rec("No known manifest found: greenfield project? Pick a stack with playbooks/backend/stack-selection.md (and frontend/frontend.md).")
+if (!packages.length) rec("No known manifest found: greenfield project? Pick a stack with choosing-a-stack (and frontend/frontend.md).")
 if (!workspace.docs) rec("No docs/superskill workspace: run scripts/init.mjs (idempotent).")
 else if (!workspace.scratchIgnored) rec(".superskill/ is not in .gitignore: run scripts/init.mjs to add it.")
-if (packages.length && !tests.length) rec("No test framework detected: set one up before feature work (playbooks/engineering/tdd.md).")
-if (packages.length && !ci.length) rec("No CI detected: add a pipeline that runs lint + tests on every push (playbooks/backend/operations.md).")
-if (frontend.length && backend.length && !contracts.length && !(workspace.docs?.contracts)) rec("Frontend and backend but no API contract file: freeze one before parallel work (playbooks/backend/api-design.md).")
-if (frontend.length) rec("Frontend present: for UI libraries and motion, also run playbooks/frontend/ui-taste/scripts/detect-stack.mjs.")
-if ((data.length || result.data.databases.length) && !data.some((d) => /migrat|Prisma|Drizzle|Alembic|Flyway|Liquibase|Ecto|Active Record|Diesel|SQLx|goose|Django ORM|TypeORM|Sequelize|Knex|Kysely|MikroORM|Eloquent|Doctrine|GORM|Ent/i.test(d))) rec("Database without a detected migration tool: plan schema changes as migrations (playbooks/backend/data.md).")
+if (packages.length && !tests.length) rec("No test framework detected: set one up before feature work (test-driven-development).")
+if (packages.length && !ci.length) rec("No CI detected: add a pipeline that runs lint + tests on every push (operations-sre).")
+if (frontend.length && backend.length && !contracts.length && !(workspace.docs?.contracts)) rec("Frontend and backend but no API contract file: freeze one before parallel work (api-design).")
+if (frontend.length) rec("Frontend present: for UI libraries and motion, also run ../ui-taste/scripts/detect-stack.mjs.")
+if ((data.length || result.data.databases.length) && !data.some((d) => /migrat|Prisma|Drizzle|Alembic|Flyway|Liquibase|Ecto|Active Record|Diesel|SQLx|goose|Django ORM|TypeORM|Sequelize|Knex|Kysely|MikroORM|Eloquent|Doctrine|GORM|Ent/i.test(d))) rec("Database without a detected migration tool: plan schema changes as migrations (data-modeling).")
 if (composeFiles.length === 0 && result.data.databases.length) rec("Database used but no compose file: consider a docker compose file for reproducible local services.")
 
 // ---------- output ----------

@@ -6,7 +6,7 @@ status: ready
 
 # Launch plan: Lineup v0.1.0
 
-Guidance: `playbooks/marketing/launch.md`. Tier **2** (new product, small audience, no press). Launch day: **L = 2026-11-18 (Tuesday)**. All publishing is done by the user; the studio prepares everything below.
+Guidance: `launch-planning`. Tier **2** (new product, small audience, no press). Launch day: **L = 2026-11-18 (Tuesday)**. All publishing is done by the user; the studio prepares everything below.
 
 ## Goals (from PRD-0001 section 9)
 

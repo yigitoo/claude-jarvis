@@ -30,8 +30,8 @@ Your job: decide whether this change does what was asked, and whether it is safe
     git log --oneline {{BASE_SHA}}..{{HEAD_SHA}}
     git diff --stat {{BASE_SHA}}..{{HEAD_SHA}}
     git diff {{BASE_SHA}}..{{HEAD_SHA}}
-- Method: {{SKILL_DIR}}/playbooks/engineering/code-review.md (lens checklists, severity, evidence gate)
-  Lens references as needed: backend/security.md, backend/data.md, backend/api-design.md, frontend/frontend.md, frontend/ui-taste/GUIDE.md, engineering/verification.md (all under {{SKILL_DIR}}/playbooks/)
+- Method: code-review (lens checklists, severity, evidence gate)
+  Lens skills as needed (sibling folders of {{SKILL_DIR}}): `security-hardening`, `data-modeling`, `api-design`, `frontend-architecture`, `ui-taste`, `clean-code`, `verification-before-completion`
 
 ## Rules
 - DO NOT TRUST THE REPORT. Treat every statement in it - including "all criteria met", "tests pass", and design rationales like "kept simple per YAGNI" - as an unverified claim. Verify against the diff. A stated rationale never lowers a finding's severity.

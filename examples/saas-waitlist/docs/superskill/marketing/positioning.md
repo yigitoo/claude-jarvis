@@ -6,7 +6,7 @@ status: approved
 
 # Positioning: Lineup
 
-Method: `playbooks/marketing/positioning.md` (alternatives -> unique attributes -> value -> ICP -> category).
+Method: `positioning` (alternatives -> unique attributes -> value -> ICP -> category).
 
 ## Ideal customer profile
 
