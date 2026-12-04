@@ -26,7 +26,7 @@ for (let r = 0; r < 5; r++)
           <span class="dim">agent: Claude Code</span>
         </div>
         <h3>{t("home.how.computer_title")}</h3>
-        <p>{t("home.how.computer_body")}</p>
+        <p set:html={rich("home.how.computer_body")} />
       </li>
       <li class="wire" aria-hidden="true">{wire.map(() => <span></span>)}</li>
       <li class="node">
@@ -35,7 +35,7 @@ for (let r = 0; r < 5; r++)
           <span>https://studio.<b>tailnet</b>.ts.net</span>
         </div>
         <h3>{t("home.how.tailnet_title")}</h3>
-        <p>{t("home.how.tailnet_body")}</p>
+        <p set:html={rich("home.how.tailnet_body")} />
       </li>
       <li class="wire" aria-hidden="true">{wire.map(() => <span></span>)}</li>
       <li class="node">

@@ -1,5 +1,5 @@
 ---
-import { t, type CopyKey } from "../copy";
+import { t, rich, type CopyKey } from "../copy";
 
 interface Screen { id: string; kind: "phone" | "desktop"; w: number; h: number }
 const SCREENS: Screen[] = [
@@ -30,7 +30,7 @@ const k = (id: string, part: string) => `home.app.${id}_${part}` as CopyKey;
         <div class={`panel panel-${s.kind}`} role="tabpanel" id={`app-panel-${s.id}`} aria-labelledby={`app-tab-${s.id}`} tabindex="0" hidden={i !== 0}>
           <div class="copy">
             <h3>{t(k(s.id, "title"))}</h3>
-            <p>{t(k(s.id, "body"))}</p>
+            <p set:html={rich(k(s.id, "body"))} />
           </div>
           <figure class={`shot shot-${s.kind}`}>
             <picture>

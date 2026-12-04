@@ -1,5 +1,5 @@
 ---
-import { t, INSTALL_SH, INSTALL_PS1, MANUAL_STEPS, type CopyKey } from "../copy";
+import { t, rich, INSTALL_SH, INSTALL_PS1, MANUAL_STEPS, type CopyKey } from "../copy";
 import CopyCommand from "./CopyCommand.astro";
 
 const OSES = [
@@ -37,20 +37,20 @@ const FLAGS = [
           {o.id === "windows" && <p class="note">{t("home.install.windows_note")}</p>}
           <CopyCommand command={o.cmd} prompt={o.prompt} />
           <p class="read"><a class="link" href={o.script}>{t(k(o.read.split(".").pop()!))}</a></p>
-          <p class="setup">{t("home.install.setup")}</p>
+          <p class="setup" set:html={rich("home.install.setup")} />
           {o.id !== "windows" ? (
             <div class="flags">
-              <p class="flags-title">{t("home.install.flags_title")}</p>
+              <p class="flags-title" set:html={rich("home.install.flags_title")} />
               <dl>{FLAGS.map(([flag, key]) => <div><dt><code>{flag}</code></dt><dd>{t(k(key))}</dd></div>)}</dl>
             </div>
           ) : (
-            <p class="setup">{t("home.install.flags_windows")}</p>
+            <p class="setup" set:html={rich("home.install.flags_windows")} />
           )}
-          <p class="setup">{t("home.install.after")}</p>
+          <p class="setup" set:html={rich("home.install.after")} />
         </div>
         <div class="does">
           <h3>{t("home.install.steps_title")}</h3>
-          <ol>{o.steps.map((s) => <li>{t(k(s))}</li>)}</ol>
+          <ol>{o.steps.map((s) => <li set:html={rich(k(s))} />)}</ol>
         </div>
       </div>
     ))}
@@ -63,7 +63,7 @@ const FLAGS = [
       </details>
       <div class="phone">
         <h3>{t("home.install.phone_title")}</h3>
-        <p>{t("home.install.phone_body")}</p>
+        <p set:html={rich("home.install.phone_body")} />
       </div>
     </div>
   </div>

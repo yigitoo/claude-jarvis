@@ -27,7 +27,7 @@ export const copy = {
     "Jarvis runs Claude Code, Codex, Gemini CLI or OpenCode on your own computer. You talk to it from your phone over your Tailscale network, and every risky step waits for your thumb.",
   "home.hero.install_label": "Install on macOS or Linux",
   "home.hero.cta_secondary": "Read the code on GitHub",
-  "home.hero.risk_reducer": "No release is tagged yet: the script builds from source, then jarvis setup asks a few questions.",
+  "home.hero.risk_reducer": "No release is tagged yet: the script builds from source, then `jarvis setup` asks a few questions.",
   "home.hero.demo_note": "A scripted demo of the app's voice pill, not a recording. Move your pointer close to it to talk.",
   "home.hero.demo_alt":
     "Animated demo of the Jarvis voice pill. The spoken request 'Jarvis, ship the docs fix' is heard, written down and worked on. A high-risk card asks to run git push origin docs-fix, the user holds Allow, and the task finishes.",
@@ -54,9 +54,9 @@ export const copy = {
   "home.how.headline": "There is no Jarvis server.",
   "home.how.body": "Three things you already own, joined by your own private network.",
   "home.how.computer_title": "Your computer",
-  "home.how.computer_body": "The jarvis daemon listens on 127.0.0.1 and runs your coding agent in the folders you allowed.",
+  "home.how.computer_body": "The `jarvis` daemon listens on `127.0.0.1` and runs your coding agent in the folders you allowed.",
   "home.how.tailnet_title": "Your tailnet",
-  "home.how.tailnet_body": "tailscale serve gives it an HTTPS address only your devices can reach. Never funnel.",
+  "home.how.tailnet_body": "`tailscale serve` gives it an HTTPS address only your devices can reach. Never `funnel`.",
   "home.how.phone_title": "Your phone",
   "home.how.phone_body": "Scan a one-time QR code, add the app to your Home Screen, and talk.",
 
@@ -84,7 +84,7 @@ export const copy = {
     "Phone home screen in voice mode: a high-risk approval card at the top, the spoken sentence 'Summarize yesterday's commits and open a PR for the docs fix', and the ember voice pill listening.",
   "home.app.brain_title": "One memory for every assistant.",
   "home.app.brain_body":
-    "Plain Markdown pages with [[wikilinks]] in ~/.jarvis/brain. Each task writes back its decisions; Claude Code, Codex or Cursor read the same pages over MCP.",
+    "Plain Markdown pages with `[[wikilinks]]` in `~/.jarvis/brain`. Each task writes back its decisions; Claude Code, Codex or Cursor read the same pages over MCP.",
   "home.app.brain_alt": "A brain page titled 'Connectivity: Tailscale only' with its decision text and a Linked from list.",
   "home.app.gestures_title": "Thumbs up, music plays.",
   "home.app.gestures_body":
@@ -102,7 +102,7 @@ export const copy = {
   "home.safety.low_result": "Runs.",
   "home.safety.medium_action": "Installs and unknown commands",
   "home.safety.medium_examples": "npm install -D @types/node",
-  "home.safety.medium_result": "Asks your phone, unless you turn on autoApproveMedium.",
+  "home.safety.medium_result": "Asks your phone, unless you turn on `autoApproveMedium`.",
   "home.safety.high_action": "Pushes, deletes, network, secrets",
   "home.safety.high_examples": "git push, rm -rf, curl, sudo, .env, paths outside the folder",
   "home.safety.high_result": "Always asks. Deny is the default, Allow needs a hold, nothing is remembered.",
@@ -110,16 +110,16 @@ export const copy = {
   "home.safety.timeout_examples": "You are asleep",
   "home.safety.timeout_result": "Denied after 10 minutes.",
   "home.safety.net_label": "Network",
-  "home.safety.net_value": "Binds 127.0.0.1. Reachable only through tailscale serve, on your tailnet. No public port, no relay, no funnel.",
+  "home.safety.net_value": "Binds `127.0.0.1`. Reachable only through `tailscale serve`, on your tailnet. No public port, no relay, no funnel.",
   "home.safety.devices_label": "Devices",
-  "home.safety.devices_value": "Pairing codes are single use and expire in 5 minutes. Tokens are stored as hashes; jarvis devices revoke cuts a phone off.",
+  "home.safety.devices_value": "Pairing codes are single use and expire in 5 minutes. Tokens are stored as hashes; `jarvis devices revoke` cuts a phone off.",
   "home.safety.folders_label": "Folders",
   "home.safety.folders_value": "Workspaces can only be added from the computer's own command line, never from the phone.",
   "home.safety.more": "Threat model and residual risks",
 
   "home.skills.headline": "47 skills behind every task.",
   "home.skills.body":
-    "Jarvis tasks run with superskill, a skill pack that works like a small product team: it sizes the work, writes the brief and the plan, builds against one contract and stops for you at three gates.",
+    "Jarvis tasks run with superskill, a skill pack that works like a small product team: it sizes the work, writes the brief and the plan, and builds against one contract. Nothing is called done without the output that proves it.",
   "home.skills.gates": "You decide at three gates: approve the brief, freeze the plan, ship the release.",
   "home.skills.install_label": "Only want the skills? Any agent that reads SKILL.md:",
   "home.skills.more": "Every install option",
@@ -133,31 +133,31 @@ export const copy = {
   "home.install.windows_badge": "experimental",
   "home.install.steps_title": "What the script does",
   "home.install.step_1": "Checks for Node.js 20 or newer, git and npm, and prints the fix if one is missing.",
-  "home.install.step_2": "Clones Jarvis into ~/.jarvis/app, or updates it.",
+  "home.install.step_2": "Clones Jarvis into `~/.jarvis/app`, or updates it.",
   "home.install.step_3": "Installs dependencies and builds the daemon and the phone app.",
-  "home.install.step_4": "Adds a jarvis command in ~/.local/bin.",
-  "home.install.step_5": "Runs jarvis setup. No sudo, and it refuses to run as root. Run it again to upgrade.",
-  "home.install.step_win_2": "Clones Jarvis into %LOCALAPPDATA%\\Jarvis\\app, or updates it.",
-  "home.install.step_win_4": "Writes jarvis.cmd and, if you agree, adds it to your user PATH.",
-  "home.install.step_win_5": "Runs jarvis setup. No administrator rights, no execution-policy change.",
+  "home.install.step_4": "Adds a `jarvis` command in `~/.local/bin`.",
+  "home.install.step_5": "Runs `jarvis setup`. No sudo, and it refuses to run as root. Run it again to upgrade.",
+  "home.install.step_win_2": "Clones Jarvis into `%LOCALAPPDATA%\\Jarvis\\app`, or updates it.",
+  "home.install.step_win_4": "Writes `jarvis.cmd` and, if you agree, adds it to your user PATH.",
+  "home.install.step_win_5": "Runs `jarvis setup`. No administrator rights, no execution-policy change.",
   "home.install.read_sh": "Read the script first",
   "home.install.read_ps1": "Read the script first",
-  "home.install.flags_title": "Options, after | sh -s --",
+  "home.install.flags_title": "Options, after `| sh -s --`",
   "home.install.flag_yes": "take the defaults, ask nothing",
   "home.install.flag_no_onboard": "install only, skip setup",
   "home.install.flag_ref": "install a specific version",
   "home.install.flag_uninstall": "remove it; asks before deleting your config",
-  "home.install.flags_windows": "On Windows the same options are environment variables, for example $env:JARVIS_YES='1'.",
-  "home.install.after": "Later, jarvis setup --step <name> re-runs one step, and jarvis setup --dry-run shows what it would change.",
+  "home.install.flags_windows": "On Windows the same options are environment variables, for example `$env:JARVIS_YES='1'`.",
+  "home.install.after": "Later, `jarvis setup --step <name>` re-runs one step, and `jarvis setup --dry-run` shows what it would change.",
   "home.install.setup":
-    "jarvis setup asks your name, your coding agent, which folders it may use, the skill pack, the voice engine, Tailscale serve and start at login, then shows the pairing QR code.",
+    "`jarvis setup` asks your name, your coding agent, which folders it may use, the skill pack, the voice engine, Tailscale serve and start at login, then shows the pairing QR code.",
   "home.install.windows_note":
     "Windows is experimental: the daemon is untested there and there is no background service or desktop app. WSL 2 with the Linux command is the safer path.",
   "home.install.manual_summary": "Install by hand instead",
   "home.install.manual_body": "The same steps without the script. You need Node.js 20+, git, Tailscale on both devices and Claude Code signed in.",
   "home.install.phone_title": "On the phone",
   "home.install.phone_body":
-    "Nothing to download from a store. Join the same tailnet, scan the QR code from jarvis setup or jarvis pair, then Add to Home Screen.",
+    "Nothing to download from a store. Join the same tailnet, scan the QR code from `jarvis setup` or `jarvis pair`, then Add to Home Screen.",
 
   "home.footer.license": "Open source under the MIT license.",
   "home.footer.copyright": "© 2026 Yiğit Gümüş",
@@ -176,6 +176,10 @@ export const copy = {
 
 export type CopyKey = keyof typeof copy;
 export const t = (key: CopyKey): string => copy[key];
+
+const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+/** A string as HTML, with `backticked` spans set as code. Use with set:html. */
+export const rich = (key: CopyKey): string => escape(copy[key]).replace(/`([^`]+)`/g, "<code>$1</code>");
 
 export const LINKS = {
   repo: REPO,

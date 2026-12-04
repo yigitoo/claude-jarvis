@@ -1,5 +1,5 @@
 ---
-import { t, LINKS, type CopyKey } from "../copy";
+import { t, rich, LINKS, type CopyKey } from "../copy";
 const ROWS = [
   { id: "low", chip: "low", label: "Low" },
   { id: "medium", chip: "medium", label: "Medium" },
@@ -33,14 +33,14 @@ const k = (s: string) => `home.safety.${s}` as CopyKey;
                 <span class="act">{t(k(`${r.id}_action`))}</span>
               </th>
               <td><code>{t(k(`${r.id}_examples`))}</code></td>
-              <td>{t(k(`${r.id}_result`))}</td>
+              <td set:html={rich(k(`${r.id}_result`))} />
             </tr>
           ))}
         </tbody>
       </table>
       <dl>
         {SPEC.map((s) => (
-          <div><dt>{t(k(`${s}_label`))}</dt><dd>{t(k(`${s}_value`))}</dd></div>
+          <div><dt>{t(k(`${s}_label`))}</dt><dd set:html={rich(k(`${s}_value`))} /></div>
         ))}
       </dl>
     </div>

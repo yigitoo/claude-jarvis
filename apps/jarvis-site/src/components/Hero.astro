@@ -1,5 +1,5 @@
 ---
-import { t, LINKS, INSTALL_SH } from "../copy";
+import { t, rich, LINKS, INSTALL_SH } from "../copy";
 import CopyCommand from "./CopyCommand.astro";
 ---
 <section class="hero on-oxblood" aria-labelledby="hero-title">
@@ -12,7 +12,7 @@ import CopyCommand from "./CopyCommand.astro";
         <CopyCommand command={INSTALL_SH} />
       </div>
       <p class="hero-links"><a class="link" href={LINKS.repo}>{t("home.hero.cta_secondary")}</a></p>
-      <p class="fine">{t("home.hero.risk_reducer")}</p>
+      <p class="fine" set:html={rich("home.hero.risk_reducer")} />
     </div>
 
     <figure class="stage" data-hero aria-labelledby="demo-desc">
