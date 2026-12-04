@@ -16,3 +16,8 @@ export const actionIcon: Record<Action["kind"], LucideIcon> = {
   task: ListChecks,
   media: Music2,
 };
+
+/** The first spoken phrase that is not just the action's name, for a row's trailing hint. */
+export function distinctPhrase(a: Action): string | undefined {
+  return a.phrases.find((p) => p.trim().toLowerCase() !== a.name.trim().toLowerCase());
+}

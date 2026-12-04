@@ -27,7 +27,7 @@ export function usePaletteItems(query: string): PaletteItem[] {
     id: a.id,
     group: "Actions",
     label: a.name,
-    hint: a.phrases[0] ? `“${a.phrases[0]}”` : undefined,
+    hint: distinctPhrase(a) ? `“${distinctPhrase(a)}”` : undefined,
     icon: actionIcon[a.kind],
     keywords: a.phrases.join(" "),
     run: () => trigger(a, "tap"),

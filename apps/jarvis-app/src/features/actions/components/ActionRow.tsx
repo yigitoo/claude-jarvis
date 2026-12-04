@@ -1,11 +1,11 @@
 import type { Action } from "@superskill/protocol";
 import { Loader } from "../../../shared/ui/Loader";
-import { actionIcon, actionKindLabel } from "../labels";
+import { actionIcon, actionKindLabel, distinctPhrase } from "../labels";
 
 /** One computer action as a plain row: icon, name, its spoken phrase. Tap runs it. */
 export function ActionRow({ action, onRun, busy, detail }: { action: Action; onRun: () => void; busy: boolean; detail?: boolean }) {
   const Icon = actionIcon[action.kind];
-  const phrase = action.phrases[0];
+  const phrase = distinctPhrase(action);
   return (
     <button
       type="button"

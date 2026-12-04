@@ -98,7 +98,7 @@ function seedArtifacts(s: MockState, taskId: string, at: string) {
 
 function seedActionsAndGestures(s: MockState) {
   s.actions = [
-    { id: "act_spotify", name: "Spotify", kind: "open-app", target: "Spotify", phrases: ["spotify'i aç", "open spotify"], confirm: false },
+    { id: "act_spotify", name: "Spotify", kind: "open-app", target: "Spotify", phrases: ["open spotify", "spotify'i aç"], confirm: false },
     { id: "act_repo", name: "Open the repo", kind: "open-path", target: "~/code/jarvis", phrases: ["open the repo", "repoyu aç"], confirm: false },
     { id: "act_standup", name: "Standup report", kind: "task", target: "Summarize yesterday's commits and open PRs", phrases: ["standup report", "günlük rapor"], confirm: false },
     { id: "act_pause", name: "Play / pause", kind: "media", target: "play-pause", phrases: ["pause", "durdur"], confirm: false },
