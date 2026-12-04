@@ -12,7 +12,7 @@ import { createSpeechService, daemonVocabulary } from "../../speech/create.js";
 import type { SpeechService } from "../../speech/speech-service.js";
 import { requireArg, table, UsageError, type CliIO, type CommandHandler } from "../io.js";
 
-const USAGE = "usage: jarvis speech status | download [model...] | test <file.wav> [--language tr|en|auto] [--prompt TEXT]";
+const USAGE = "usage: jarvis speech status | download [model...] (e.g. parakeet-unified-en-q8_0) | test <file.wav> [--language tr|en|auto] [--prompt TEXT]";
 const POLL_MS = 1000;
 const MB = 1024 * 1024;
 
@@ -91,7 +91,7 @@ async function download(io: CliIO, backend: SpeechBackend, ids: string[]): Promi
   return failed ? 1 : 0;
 }
 
-/** Models to download when none are named: the selected whisper and VAD models that are not verified yet. */
+/** Models to download when none are named: the selected whisper, VAD and (provider "parakeet") Parakeet models that are not verified yet. */
 function defaultDownloads(s: SpeechStatus): string[] {
   return s.models.filter((m) => m.selected && !m.verified).map((m) => m.id);
 }
