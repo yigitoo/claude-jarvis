@@ -117,7 +117,7 @@ docs/superskill/            # committed: the product's source of truth
 .superskill/                # git-ignored scratch: ledger.md, briefs, reports, review packages
 ```
 
-Create with `node <skill-dir>/scripts/init.mjs` (idempotent). New docs: `node <skill-dir>/scripts/new.mjs <prd|rfc|adr|wo|launch|positioning> "<title>" [--role frontend]`. Projects with their own docs layout keep it; pass `--dir`.
+Create with `node <skill-dir>/scripts/init.mjs` (idempotent). New docs: `node <skill-dir>/scripts/new.mjs <type> "<title>" [--role frontend]` where type is one of `brief prd rfc adr wo contract test-plan release-notes retro positioning copy-deck launch report status ledger`. Plans live next to their PRD as `prd/<slug>.plan.md`; reports and review verdicts go to `.superskill/reports/`. Projects with their own docs layout keep it; pass `--dir`.
 
 ## 8. Playbook index
 
