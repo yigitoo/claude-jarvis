@@ -2,6 +2,7 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { JarvisEvent, Task, TaskStatus } from "@superskill/protocol";
 import { TASK_EVENT_LOG_MAX, TASK_FLUSH_DEBOUNCE_MS } from "../constants.js";
+import { pushBounded } from "../util/array.js";
 import { ensureDir, readJson, writeJson } from "../util/fs.js";
 
 /** Persisted task: the protocol Task plus daemon-private bookkeeping. */
@@ -71,8 +72,7 @@ export class TaskStore {
   appendEvent(id: string, e: JarvisEvent): void {
     const rec = this.records.get(id);
     if (!rec) return;
-    rec.events.push(e);
-    if (rec.events.length > TASK_EVENT_LOG_MAX) rec.events.splice(0, rec.events.length - TASK_EVENT_LOG_MAX);
+    pushBounded(rec.events, e, TASK_EVENT_LOG_MAX);
     this.schedule(id);
   }
 

@@ -2,7 +2,7 @@ import type { Action, RunActionRequestSchema, RunActionResponseSchema } from "@s
 import type { z } from "zod";
 import type { ConfigStore } from "../config/config.js";
 import type { ActionConfig } from "../config/schema.js";
-import { ProblemCode, ServiceError, notFound } from "../errors.js";
+import { ProblemCode, ServiceError, errorMessage, notFound } from "../errors.js";
 import type { EventPublisher } from "../events/bus.js";
 import { ActionRejectedError } from "./runners/errors.js";
 import type { ActionKind, ActionRunner } from "./runners/types.js";
@@ -44,7 +44,7 @@ export class ActionService {
       this.bus.publish({ type: "action.ran", actionId: id, via, ok: false });
       if (err instanceof ServiceError) throw err;
       const status = err instanceof ActionRejectedError ? 422 : 502;
-      throw new ServiceError(status, ProblemCode.actionFailed, "Action failed", (err as Error).message);
+      throw new ServiceError(status, ProblemCode.actionFailed, "Action failed", errorMessage(err));
     }
   }
 }

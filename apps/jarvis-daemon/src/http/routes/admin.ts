@@ -2,6 +2,7 @@ import type { Hono, MiddlewareHandler } from "hono";
 import { IdSchema, PAIR_FRAGMENT_PREFIX } from "@superskill/protocol";
 import { ADMIN_HEADER, ADMIN_PREFIX, adminRoutes, type AdminStatus, type PairCodeResponse } from "../../admin/contract.js";
 import { ProblemCode, notFound } from "../../errors.js";
+import { ACTIVE_STATUSES } from "../../tasks/task-store.js";
 import { safeEqual } from "../../util/crypto.js";
 import { isLoopback, isProxied, socketAddress } from "../client-ip.js";
 import type { HttpDeps } from "../deps.js";
@@ -46,7 +47,7 @@ export function registerAdmin(app: Hono<AppEnv>, d: HttpDeps, info: AdminInfo): 
       publicUrl: d.config.get().publicUrl,
       devices: d.devices.list().length,
       tasks: {
-        running: all.filter((t) => t.status === "running" || t.status === "waiting_approval").length,
+        running: all.filter((t) => ACTIVE_STATUSES.has(t.status)).length,
         queued: all.filter((t) => t.status === "queued").length,
         total: all.length,
       },

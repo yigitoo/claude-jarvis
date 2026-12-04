@@ -1,4 +1,3 @@
-import { z } from "zod";
 import { TableContentSchema, type Artifact } from "@superskill/protocol";
 
 export type ArtifactKind = Artifact["kind"];

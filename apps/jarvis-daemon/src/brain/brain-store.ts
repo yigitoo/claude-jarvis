@@ -1,7 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-import { z } from "zod";
-import { BrainPageDetailSchema, BrainPageSchema, type BrainPage, type BrainPageDetail } from "@superskill/protocol";
+import type { BrainPage, BrainPageDetail } from "@superskill/protocol";
 import { BRAIN_EXCERPT_CHARS, BRAIN_SEARCH_DEFAULT_LIMIT } from "../constants.js";
 import { isoAt, systemClock, type Clock } from "../util/clock.js";
 import { ensureDir, writeFileAtomic } from "../util/fs.js";
@@ -30,9 +29,6 @@ export interface PutPageInput {
   /** Extra frontmatter fields (workspace, agent, status...). */
   meta?: Record<string, string>;
 }
-
-/** GET /v1/brain/pages/:slug response (shape documented in the protocol comment). */
-
 
 /**
  * gbrain-style memory: plain Markdown files with frontmatter + [[wikilinks]] under

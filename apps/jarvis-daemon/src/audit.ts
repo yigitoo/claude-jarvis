@@ -1,5 +1,6 @@
 import { appendFileSync, chmodSync, existsSync } from "node:fs";
 import { AUDIT_FILE_MODE } from "./constants.js";
+import { errorMessage } from "./errors.js";
 import { nowIso, systemClock, type Clock } from "./util/clock.js";
 
 export interface AuditEntry {
@@ -26,7 +27,7 @@ export class AuditLog {
       appendFileSync(this.file, JSON.stringify({ at: nowIso(this.clock), ...entry }) + "\n", { mode: AUDIT_FILE_MODE });
       if (fresh) chmodSync(this.file, AUDIT_FILE_MODE);
     } catch (err) {
-      console.error("[jarvis] audit log write failed:", (err as Error).message);
+      console.error("[jarvis] audit log write failed:", errorMessage(err));
     }
   }
 }

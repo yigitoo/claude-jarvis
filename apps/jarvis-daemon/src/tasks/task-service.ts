@@ -1,9 +1,10 @@
 import { isTerminalTaskStatus, type Attachment, type CreateTaskRequest, type JarvisEvent, type Task, type TaskDetail, type TaskPage, type TaskStatus } from "@superskill/protocol";
 import type { AgentRegistry } from "../agents/registry.js";
+import { CANCELLED_ERROR, CLAUDE_CODE_AGENT_ID } from "../agents/types.js";
 import type { ApprovalManager } from "../approvals/approvals.js";
 import type { ConfigStore } from "../config/config.js";
 import type { WorkspaceConfig } from "../config/schema.js";
-import { ProblemCode, ServiceError, conflict, notFound } from "../errors.js";
+import { ProblemCode, ServiceError, conflict, errorMessage, notFound } from "../errors.js";
 import type { EventBus } from "../events/bus.js";
 import type { JarvisTool } from "../mcp/tool-def.js";
 import { isoAt, systemClock, type Clock } from "../util/clock.js";
@@ -107,9 +108,10 @@ export class TaskService {
     const prev = this.deps.store.get(req.continueTaskId);
     if (!prev) throw notFound(`Task ${req.continueTaskId}`);
     if (prev.task.workspaceId !== req.workspaceId) throw conflict("A follow-up must use the same workspace as the task it continues.");
-    if ((prev.task.agent ?? "claude-code") !== agentId) throw conflict("A follow-up must use the same agent as the task it continues.");
+    const prevAgent = prev.task.agent ?? CLAUDE_CODE_AGENT_ID;
+    if (prevAgent !== agentId) throw conflict("A follow-up must use the same agent as the task it continues.");
     if (!isTerminalTaskStatus(prev.task.status)) throw conflict("The task being continued is still running; wait for it or cancel it first.");
-    if (!this.deps.agents.get(prev.task.agent ?? "claude-code").supportsResume) throw conflict("This agent cannot continue previous sessions.");
+    if (!this.deps.agents.get(prevAgent).supportsResume) throw conflict("This agent cannot continue previous sessions.");
   }
 
   create(req: CreateTaskRequest, createdBy: string): Task {
@@ -243,7 +245,7 @@ export class TaskService {
         this.deps.bus,
       );
     } catch (err) {
-      return { ok: false, result: null, error: (err as Error).message, usage: null };
+      return { ok: false, result: null, error: errorMessage(err), usage: null };
     }
   }
 
@@ -253,7 +255,7 @@ export class TaskService {
       return;
     }
     const status: TaskStatus = cancelled ? "cancelled" : o.ok ? "succeeded" : "failed";
-    this.setStatus(rec, { status, result: o.result, error: cancelled ? "Cancelled." : o.error, usage: o.usage });
+    this.setStatus(rec, { status, result: o.result, error: cancelled ? CANCELLED_ERROR : o.error, usage: o.usage });
     const ws = this.deps.config.workspace(rec.task.workspaceId);
     if (!ws || cancelled) return;
     for (const l of this.finishedListeners) {

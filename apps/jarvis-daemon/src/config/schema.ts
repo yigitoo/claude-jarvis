@@ -8,6 +8,7 @@ import {
   DEFAULT_MAX_TURNS,
   DEFAULT_PORT,
 } from "../constants.js";
+import { CLAUDE_CODE_AGENT_ID } from "../agents/types.js";
 
 export const WorkspaceConfigSchema = z.object({
   id: IdSchema,
@@ -45,7 +46,7 @@ export const ConfigSchema = z.object({
   publicUrl: z.string().url().nullable().default(null),
   workspaces: z.array(WorkspaceConfigSchema).default([]),
   actions: z.array(ActionConfigSchema).default([]),
-  defaultAgent: AgentIdSchema.default("claude-code"),
+  defaultAgent: AgentIdSchema.default(CLAUDE_CODE_AGENT_ID),
   /** Auto-approve medium-risk tool calls in build mode (edits inside the workspace, test/build/lint). */
   autoApproveMedium: z.boolean().default(false),
   approvalTimeoutMs: z.number().int().min(10_000).max(3_600_000).default(APPROVAL_TIMEOUT_MS),

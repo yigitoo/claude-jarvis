@@ -1,5 +1,6 @@
 import type { JarvisEvent } from "@superskill/protocol";
 import { EVENT_RING_CAPACITY } from "../constants.js";
+import { pushBounded } from "../util/array.js";
 import { nowIso, systemClock, type Clock } from "../util/clock.js";
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
@@ -36,8 +37,7 @@ export class EventBus implements EventPublisher {
 
   publish(input: EventInput): JarvisEvent {
     const e = { ...input, seq: ++this.seq, at: nowIso(this.clock) } as JarvisEvent;
-    this.buf.push(e);
-    if (this.buf.length > this.capacity) this.buf.splice(0, this.buf.length - this.capacity);
+    pushBounded(this.buf, e, this.capacity);
     for (const l of this.listeners) {
       try {
         l(e);

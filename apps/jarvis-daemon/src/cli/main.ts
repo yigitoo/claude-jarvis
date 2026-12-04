@@ -1,5 +1,6 @@
 import { ConfigStore } from "../config/config.js";
 import { resolveJarvisHome } from "../config/paths.js";
+import { errorMessage } from "../errors.js";
 import { VERSION } from "../version.js";
 import { actionCommand } from "./commands/action.js";
 import { brainCommand } from "./commands/brain.js";
@@ -60,7 +61,7 @@ export async function main(argv: string[], io: CliIO = processIO): Promise<numbe
     config.init();
     return await cmd(args, { io, config });
   } catch (err) {
-    io.err(err instanceof UsageError ? err.message : `jarvis ${name}: ${(err as Error).message}`);
+    io.err(err instanceof UsageError ? err.message : `jarvis ${name}: ${errorMessage(err)}`);
     return err instanceof UsageError ? 2 : 1;
   }
 }

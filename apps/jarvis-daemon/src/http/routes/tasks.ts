@@ -3,7 +3,7 @@ import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import { CreateTaskRequestSchema, IDEMPOTENCY_KEY_HEADER, IdSchema, TaskStatusSchema } from "@superskill/protocol";
 import { BODY_LIMIT_TASK_BYTES, TASK_PAGE_DEFAULT, TASK_PAGE_MAX } from "../../constants.js";
-import { ProblemCode, ServiceError } from "../../errors.js";
+import { ProblemCode, ServiceError, errorMessage } from "../../errors.js";
 import { IdempotencyStore } from "../../tasks/idempotency.js";
 import type { HttpDeps } from "../deps.js";
 import { problem } from "../problem.js";
@@ -39,7 +39,7 @@ export function registerTasks(app: Hono<AppEnv>, d: HttpDeps): void {
     try {
       IdempotencyStore.validate(key);
     } catch (err) {
-      throw new ServiceError(400, ProblemCode.badRequest, "Invalid Idempotency-Key", (err as Error).message);
+      throw new ServiceError(400, ProblemCode.badRequest, "Invalid Idempotency-Key", errorMessage(err));
     }
     const seen = d.idempotency.lookup(device.id, key, body);
     if (seen.kind === "conflict") throw new ServiceError(422, ProblemCode.idempotencyConflict, "Idempotency-Key reused with a different request");

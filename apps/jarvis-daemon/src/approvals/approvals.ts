@@ -3,6 +3,7 @@ import { APPROVALS_KEPT } from "../constants.js";
 import type { EventPublisher } from "../events/bus.js";
 import type { Classification, ToolInput } from "../security/risk/index.js";
 import { redact } from "../security/redact.js";
+import { pushBounded } from "../util/array.js";
 import { isoAt, systemClock, type Clock } from "../util/clock.js";
 import { newId, type IdGenerator } from "../util/id.js";
 
@@ -105,8 +106,7 @@ export class ApprovalManager {
     clearTimeout(p.timer);
     const approval: Approval = { ...p.approval, status };
     if (remember) this.rememberKey(approval.taskId, p.rememberKey);
-    this.recent.push(approval);
-    if (this.recent.length > APPROVALS_KEPT) this.recent.splice(0, this.recent.length - APPROVALS_KEPT);
+    pushBounded(this.recent, approval, APPROVALS_KEPT);
     this.deps.bus.publish({ type: "approval.resolved", approval });
     p.settle(outcome);
     this.deps.onChange?.(approval.taskId);

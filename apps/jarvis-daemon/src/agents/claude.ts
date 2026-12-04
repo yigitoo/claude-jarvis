@@ -1,17 +1,20 @@
 import type { HookCallback, Options, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
-import { STDERR_TAIL_LINES } from "../constants.js";
+import { ERROR_TAIL_LINES, STDERR_TAIL_LINES } from "../constants.js";
+import { errorMessage } from "../errors.js";
 import { toCallToolResult } from "../mcp/tool-def.js";
 import { ASK_MODE_TOOLS, JARVIS_MCP_SERVER } from "../security/risk/index.js";
+import { pushBounded } from "../util/array.js";
+import { tailLines } from "../util/text.js";
 import { VERSION } from "../version.js";
 import { claudeAuthHint, findClaudeBinary } from "./claude-detect.js";
 import { mapClaudeMessage } from "./claude-mapper.js";
-import type { AgentAdapter, AgentDetection, AgentEvent, AgentRunInput } from "./types.js";
+import { CANCELLED_ERROR, CLAUDE_CODE_AGENT_ID, type AgentAdapter, type AgentDetection, type AgentEvent, type AgentRunInput } from "./types.js";
 
 type SdkModule = typeof import("@anthropic-ai/claude-agent-sdk");
 export type SdkLoader = () => Promise<SdkModule>;
 
 const HOOK_TIMEOUT_SECONDS = 3600;
-const ERROR_TAIL_LINES = 3;
+const DENIED_MESSAGE = "Denied by Jarvis.";
 
 /** Images go in as a streaming user message (content blocks); plain text otherwise. */
 function buildPrompt(input: AgentRunInput): string | AsyncIterable<SDKUserMessage> {
@@ -34,7 +37,7 @@ function buildPrompt(input: AgentRunInput): string | AsyncIterable<SDKUserMessag
 
 /** Primary adapter: Claude Code via the Agent SDK, with per-tool approvals relayed to the phone. */
 export class ClaudeCodeAdapter implements AgentAdapter {
-  readonly id = "claude-code" as const;
+  readonly id = CLAUDE_CODE_AGENT_ID;
   readonly name = "Claude Code";
   readonly supportsApprovals = true;
   readonly supportsResume = true;
@@ -58,7 +61,7 @@ export class ClaudeCodeAdapter implements AgentAdapter {
       const toolInput = (hookInput.tool_input as Record<string, unknown> | null) ?? {};
       const d = await input.canUseTool(hookInput.tool_name, toolInput, { signal, toolUseId: hookInput.tool_use_id });
       const permissionDecision = d.behavior === "allow" ? "allow" : "deny";
-      const permissionDecisionReason = d.behavior === "allow" ? "Approved by Jarvis." : (d.message ?? "Denied by Jarvis.");
+      const permissionDecisionReason = d.behavior === "allow" ? "Approved by Jarvis." : (d.message ?? DENIED_MESSAGE);
       return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision, permissionDecisionReason } };
     };
   }
@@ -75,7 +78,7 @@ export class ClaudeCodeAdapter implements AgentAdapter {
       permissionMode: "default",
       canUseTool: async (toolName, toolInput, { signal, toolUseID }) => {
         const d = await input.canUseTool(toolName, toolInput, { signal, toolUseId: toolUseID });
-        return d.behavior === "allow" ? { behavior: "allow", updatedInput: toolInput } : { behavior: "deny", message: d.message ?? "Denied by Jarvis." };
+        return d.behavior === "allow" ? { behavior: "allow", updatedInput: toolInput } : { behavior: "deny", message: d.message ?? DENIED_MESSAGE };
       },
       hooks: { PreToolUse: [{ hooks: [this.guardHook(input, abortController.signal)], timeout: HOOK_TIMEOUT_SECONDS }] },
       // user + project + local settings: CLAUDE.md and the installed superskill skill are available.
@@ -99,10 +102,7 @@ export class ClaudeCodeAdapter implements AgentAdapter {
     if (input.signal.aborted) abortController.abort();
     input.signal.addEventListener("abort", onAbort, { once: true });
     const stderr: string[] = [];
-    const options = this.buildOptions(sdk, input, abortController, (s) => {
-      stderr.push(s);
-      if (stderr.length > STDERR_TAIL_LINES) stderr.shift();
-    });
+    const options = this.buildOptions(sdk, input, abortController, (s) => pushBounded(stderr, s, STDERR_TAIL_LINES));
     let sawResult = false;
     try {
       for await (const msg of sdk.query({ prompt: buildPrompt(input), options })) {
@@ -111,10 +111,10 @@ export class ClaudeCodeAdapter implements AgentAdapter {
           yield ev;
         }
       }
-      if (!sawResult) yield { kind: "result", ok: false, text: "", error: input.signal.aborted ? "Cancelled." : "Claude ended without a result." };
+      if (!sawResult) yield { kind: "result", ok: false, text: "", error: input.signal.aborted ? CANCELLED_ERROR : "Claude ended without a result." };
     } catch (err) {
-      const tail = stderr.join("").trim().split("\n").slice(-ERROR_TAIL_LINES).join(" | ");
-      const error = input.signal.aborted ? "Cancelled." : `${(err as Error).message}${tail ? ` (${tail})` : ""}`;
+      const tail = tailLines(stderr.join(""), ERROR_TAIL_LINES);
+      const error = input.signal.aborted ? CANCELLED_ERROR : `${errorMessage(err)}${tail ? ` (${tail})` : ""}`;
       yield { kind: "result", ok: false, text: "", error };
     } finally {
       input.signal.removeEventListener("abort", onAbort);

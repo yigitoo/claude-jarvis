@@ -2,6 +2,7 @@ import { relative, resolve } from "node:path";
 import type { Attachment } from "@superskill/protocol";
 import type { AgentAdapter, AgentEvent, AgentRunInput, CanUseTool, Usage } from "../agents/types.js";
 import { TOOL_RESULT_SUMMARY_MAX_CHARS } from "../constants.js";
+import { errorMessage } from "../errors.js";
 import type { EventPublisher } from "../events/bus.js";
 import type { JarvisTool } from "../mcp/tool-def.js";
 import { redactString } from "../security/redact.js";
@@ -103,7 +104,7 @@ export async function runTask(ctx: RunContext, bus: EventPublisher): Promise<Run
   try {
     for await (const ev of ctx.adapter.run(runInput(ctx))) sink.handle(ev);
   } catch (err) {
-    return { ok: false, result: null, error: redactString((err as Error).message), usage: null };
+    return { ok: false, result: null, error: redactString(errorMessage(err)), usage: null };
   }
   return sink.result();
 }

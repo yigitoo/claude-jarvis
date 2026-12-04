@@ -5,6 +5,11 @@ import type { ToolInput } from "../security/risk/index.js";
 
 export type Usage = z.infer<typeof UsageSchema>;
 
+/** The primary agent; tasks recorded before `Task.agent` existed ran on it. */
+export const CLAUDE_CODE_AGENT_ID = "claude-code" satisfies AgentId;
+/** Error text of a run that ended because the task was cancelled. */
+export const CANCELLED_ERROR = "Cancelled.";
+
 /** Normalized events every adapter yields; the task runner maps them to protocol events. */
 export type AgentEvent =
   | { kind: "session"; sessionId: string }

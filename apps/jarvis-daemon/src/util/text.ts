@@ -30,3 +30,8 @@ export function slugify(s: string, max = SLUG_DEFAULT_MAX): string {
     .replace(/-+$/g, "");
   return slug || "untitled";
 }
+
+/** Last `n` non-trailing lines of `s`, joined on one line (for error messages). */
+export function tailLines(s: string, n: number): string {
+  return s.trim().split("\n").slice(-n).join(" | ");
+}

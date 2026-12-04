@@ -1,6 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import { cx } from "../../../shared/lib/cx";
 import { usePendingApprovals } from "../cache";
+import { anyHighRisk } from "../labels";
 import { useApprovalsSheet } from "../sheetStore";
 
 /** The thing that needs you, at the top of home. Calm unless something is high risk. */
@@ -8,7 +9,7 @@ export function ApprovalBanner() {
   const pending = usePendingApprovals();
   const { open } = useApprovalsSheet();
   if (pending.length === 0) return null;
-  const high = pending.some((a) => a.risk === "high");
+  const high = anyHighRisk(pending);
   const first = pending[0];
   return (
     <button

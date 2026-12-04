@@ -54,6 +54,8 @@ export const ARTIFACT_MAX_BYTES = 2 * 1024 * 1024;
 
 export const CHILD_KILL_GRACE_MS = 5 * SECOND;
 export const STDERR_TAIL_LINES = 50;
+/** stderr lines quoted in a failed run's error message. */
+export const ERROR_TAIL_LINES = 3;
 export const ADMIN_REQUEST_TIMEOUT_MS = 5 * SECOND;
 
 export const AUDIT_FILE_MODE = 0o600;

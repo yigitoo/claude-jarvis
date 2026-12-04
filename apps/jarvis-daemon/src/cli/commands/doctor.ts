@@ -1,11 +1,11 @@
-import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { AdminClient } from "../../admin/client.js";
 import { builtinAdapters } from "../../agents/index.js";
 import { AgentRegistry } from "../../agents/registry.js";
 import type { Paths } from "../../config/paths.js";
+import { DEFAULT_PORT } from "../../constants.js";
+import { findTailscale, runTailscale, tailscaleServeCommand } from "../../tailscale.js";
 import { fileMode } from "../../util/fs.js";
-import { findOnPath } from "../../util/which.js";
 import type { CommandHandler } from "../io.js";
 
 type Level = "ok" | "warn" | "fail";
@@ -43,15 +43,14 @@ function permChecks(p: Paths): Check[] {
     });
 }
 
-function tailscaleCheck(): Promise<Check> {
-  const bin = findOnPath("tailscale");
-  if (!bin) return Promise.resolve({ level: "warn", label: "Tailscale", detail: "not installed - needed for HTTPS phone access (https://tailscale.com/download)" });
-  return new Promise((resolve) =>
-    execFile(bin, ["serve", "status"], { timeout: 3000 }, (err, stdout) => {
-      const serving = !err && /proxy|http/i.test(stdout);
-      resolve({ level: serving ? "ok" : "warn", label: "Tailscale", detail: serving ? stdout.trim().split("\n").slice(0, 3).join(" | ") : "installed; not serving yet - run: tailscale serve --bg 7777" });
-    }),
-  );
+async function tailscaleCheck(): Promise<Check> {
+  const bin = findTailscale();
+  if (!bin) return { level: "warn", label: "Tailscale", detail: "not installed - needed for HTTPS phone access (https://tailscale.com/download)" };
+  const stdout = await runTailscale(bin, ["serve", "status"]);
+  if (stdout === null || !/proxy|http/i.test(stdout)) {
+    return { level: "warn", label: "Tailscale", detail: `installed; not serving yet - run: ${tailscaleServeCommand(DEFAULT_PORT)}` };
+  }
+  return { level: "ok", label: "Tailscale", detail: stdout.trim().split("\n").slice(0, 3).join(" | ") };
 }
 
 export const doctorCommand: CommandHandler = async (_args, { io, config }) => {

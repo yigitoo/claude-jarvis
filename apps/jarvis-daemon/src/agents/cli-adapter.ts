@@ -1,10 +1,12 @@
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import type { AgentId } from "@superskill/protocol";
-import { CHILD_KILL_GRACE_MS, STDERR_TAIL_LINES } from "../constants.js";
+import { CHILD_KILL_GRACE_MS, ERROR_TAIL_LINES, STDERR_TAIL_LINES } from "../constants.js";
+import { pushBounded } from "../util/array.js";
+import { tailLines } from "../util/text.js";
 import { findOnPath } from "../util/which.js";
 import { materializeAttachments } from "./attachments.js";
-import type { AgentAdapter, AgentDetection, AgentEvent, AgentRunInput, Usage } from "./types.js";
+import { CANCELLED_ERROR, type AgentAdapter, type AgentDetection, type AgentEvent, type AgentRunInput, type Usage } from "./types.js";
 
 export interface CliCommand {
   bin: string;
@@ -25,8 +27,6 @@ export interface CliRunState {
 }
 
 export const newRunState = (): CliRunState => ({ text: [], usage: {}, error: null, outcome: null, announced: new Set() });
-
-const ERROR_TAIL_LINES = 3;
 
 /**
  * Base for agents driven as a non-interactive CLI that prints JSONL. These agents
@@ -102,10 +102,7 @@ export abstract class CliAgentAdapter implements AgentAdapter {
     const child = spawn(cmd.bin, cmd.args, { cwd: input.cwd, env: process.env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
     const stderr: string[] = [];
     child.stderr.setEncoding("utf8");
-    child.stderr.on("data", (d: string) => {
-      stderr.push(d);
-      if (stderr.length > STDERR_TAIL_LINES) stderr.shift();
-    });
+    child.stderr.on("data", (d: string) => pushBounded(stderr, d, STDERR_TAIL_LINES));
     const kill = (): void => {
       child.kill("SIGTERM");
       setTimeout(() => child.kill("SIGKILL"), CHILD_KILL_GRACE_MS).unref();
@@ -134,9 +131,9 @@ export abstract class CliAgentAdapter implements AgentAdapter {
   finish(state: CliRunState, code: number | null, stderr: string, aborted: boolean, elapsedMs: number): AgentEvent {
     const usage: Usage = { ...state.usage, durationMs: state.usage.durationMs ?? elapsedMs };
     const text = state.text.join("").trim();
-    if (aborted) return { kind: "result", ok: false, text, error: "Cancelled.", usage };
+    if (aborted) return { kind: "result", ok: false, text, error: CANCELLED_ERROR, usage };
     if (code === 0 && state.outcome !== "failure") return { kind: "result", ok: true, text, usage };
-    const tail = stderr.trim().split("\n").slice(-ERROR_TAIL_LINES).join(" | ");
+    const tail = tailLines(stderr, ERROR_TAIL_LINES);
     return { kind: "result", ok: false, text, error: state.error ?? (tail || `${this.name} exited with code ${code}`), usage };
   }
 }

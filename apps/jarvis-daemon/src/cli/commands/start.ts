@@ -1,5 +1,7 @@
 import { parseArgs } from "node:util";
 import { startDaemon } from "../../daemon/server.js";
+import { DEFAULT_PORT } from "../../constants.js";
+import { tailscaleServeCommand } from "../../tailscale.js";
 import type { CommandHandler } from "../io.js";
 
 const LAN_WARNING = [
@@ -7,7 +9,7 @@ const LAN_WARNING = [
   "WARNING: --lan binds Jarvis to ALL network interfaces over plain HTTP.",
   "  - Anyone on this network can reach the pairing endpoint and sniff tokens.",
   "  - Phones will NOT allow PWA install or microphone access without HTTPS.",
-  "  Prefer: tailscale serve --bg 7777   (HTTPS inside your tailnet only)",
+  `  Prefer: ${tailscaleServeCommand(DEFAULT_PORT)}   (HTTPS inside your tailnet only)`,
   "",
 ];
 
@@ -18,7 +20,7 @@ export const startCommand: CommandHandler = async (args, { io, config }) => {
   const daemon = await startDaemon({ home: config.paths.home, port, lan: values.lan, log: io.out });
   const cfg = config.get();
   io.out(`Computer name: ${cfg.name}. Workspaces: ${cfg.workspaces.map((w) => w.name).join(", ") || "(none - run `jarvis workspace add <path>`)"}`);
-  io.out(`Phone access: run \`tailscale serve --bg ${daemon.port}\`, then \`jarvis pair\`.`);
+  io.out(`Phone access: run \`${tailscaleServeCommand(daemon.port)}\`, then \`jarvis pair\`.`);
   await new Promise<void>((resolve) => {
     const stop = (): void => {
       io.out("Stopping Jarvis...");

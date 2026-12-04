@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { errorMessage } from "../errors.js";
 
 /** Who is calling a Jarvis tool: a task run inside the daemon, or an external agent via `jarvis mcp`. */
 export interface ToolContext {
@@ -39,7 +40,7 @@ export function defineTool<S extends z.ZodRawShape>(def: {
       try {
         return await def.handler(parsed.data, ctx);
       } catch (err) {
-        return { text: (err as Error).message, isError: true };
+        return { text: errorMessage(err), isError: true };
       }
     },
   };

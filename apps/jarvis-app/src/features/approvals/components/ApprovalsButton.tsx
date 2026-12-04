@@ -2,6 +2,7 @@ import { ShieldAlert } from "lucide-react";
 import { cx } from "../../../shared/lib/cx";
 import { IconButton } from "../../../shared/ui/IconButton";
 import { usePendingApprovals } from "../cache";
+import { anyHighRisk } from "../labels";
 import { useApprovalsSheet } from "../sheetStore";
 
 /** Top-bar entry with a count. Neutral badge; red only when something is high risk. */
@@ -9,7 +10,7 @@ export function ApprovalsButton() {
   const pending = usePendingApprovals();
   const { open } = useApprovalsSheet();
   const n = pending.length;
-  const high = pending.some((a) => a.risk === "high");
+  const high = anyHighRisk(pending);
   return (
     <IconButton label={n ? `Approvals, ${n} waiting` : "Approvals, none waiting"} onClick={open}>
       <ShieldAlert className="size-5 pointer-fine:size-4" strokeWidth={1.75} aria-hidden="true" />

@@ -33,3 +33,6 @@ export class ServiceError extends Error {
 export const notFound = (what: string): ServiceError => new ServiceError(404, ProblemCode.notFound, "Not found", `${what} not found`);
 export const conflict = (detail: string): ServiceError => new ServiceError(409, ProblemCode.conflict, "Conflict", detail);
 export const badRequest = (detail: string): ServiceError => new ServiceError(400, ProblemCode.badRequest, "Bad request", detail);
+
+/** Message of anything thrown (non-Error throws are stringified instead of reading `.message` off them). */
+export const errorMessage = (err: unknown): string => (err instanceof Error ? err.message : String(err));
