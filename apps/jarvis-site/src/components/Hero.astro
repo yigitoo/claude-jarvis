@@ -19,6 +19,14 @@ import CopyCommand from "./CopyCommand.astro";
 
     <figure class="stage" data-hero aria-labelledby="demo-desc">
       <p id="demo-desc" class="sr-only">{t("home.hero.demo_alt")}</p>
+      <template data-labels
+        data-listening={t("home.hero.demo_listening")}
+        data-transcribing={t("home.hero.demo_transcribing")}
+        data-thinking={t("home.hero.demo_thinking")}
+        data-waiting={t("home.hero.demo_waiting")}
+        data-done={t("home.hero.demo_done")}
+        data-allow={t("home.hero.demo_card_allow")}
+        data-allowed={t("home.hero.demo_card_allowed")}></template>
       <div class="stage-inner" aria-hidden="true">
         <p class="transcript" data-transcript>{t("home.hero.demo_transcript")}</p>
         <div class="pill-zone" data-pill-zone>
@@ -43,14 +51,6 @@ import CopyCommand from "./CopyCommand.astro";
         </div>
       </div>
       <figcaption class="demo-note">{t("home.hero.demo_note")}</figcaption>
-      <template data-labels
-        data-listening={t("home.hero.demo_listening")}
-        data-transcribing={t("home.hero.demo_transcribing")}
-        data-thinking={t("home.hero.demo_thinking")}
-        data-waiting={t("home.hero.demo_waiting")}
-        data-done={t("home.hero.demo_done")}
-        data-allow={t("home.hero.demo_card_allow")}
-        data-allowed={t("home.hero.demo_card_allowed")}></template>
     </figure>
   </div>
 </section>
