@@ -1,11 +1,9 @@
-import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import type { AgentInfo } from "@superskill/protocol";
 import type { AuthHint } from "../agents/claude-detect.js";
 import type { ConfigStore } from "../config/config.js";
 import { ConfigError } from "../config/config.js";
 import { UserNameSchema, type Config } from "../config/schema.js";
-import { errorMessage } from "../errors.js";
 import type { Check } from "../cli/checks.js";
 import type { CliIO } from "../cli/io.js";
 import { PromptInterrupted, type Choice, type Prompter } from "../cli/prompt.js";
@@ -188,7 +186,7 @@ export class SetupWizard {
 
   /** Runs a command through the injected runner, showing it first. Writes are only printed in --dry-run. */
   private async exec(spec: RunSpec): Promise<RunResult> {
-    const shown = formatCommand(spec.cmd === this.d.jarvisCommand.cmd && this.d.jarvisPath === null ? "jarvis" : spec.cmd, spec.args);
+    const shown = formatCommand(this.tilde(spec.cmd), spec.args);
     if (spec.write) {
       this.report.commands.push(spec);
       if (this.o.dryRun) {
@@ -784,14 +782,3 @@ export class SetupWizard {
     this.out("  jarvis setup --step <name>  re-run one step (" + WORK_STEPS.join(", ") + ")");
   }
 }
-
-/** Where the `jarvis` launcher lives: PATH first, else null. */
-export function defaultHome(): string {
-  return homedir();
-}
-
-export function errorLine(err: unknown): string {
-  return errorMessage(err);
-}
-
-export { dirname };
