@@ -185,7 +185,22 @@ Full catalog with the fix for each (visual, copy, layout): `references/anti-slop
 - Hype copy ("Unlock", "Seamless", "Supercharge", "Elevate"), Title Case everything, exclamation marks, "Get started" as the only CTA.
 - Untouched default shadcn theme; one radius (`rounded-2xl`) on everything; sparkles icon as "AI".
 
-## 9. References (load on demand)
+## 9. Focused skills for motion, polish and stress tests
+
+ui-taste decides direction, library and motion budget; these sibling skills do one job each. Route by the **user's situation**, not by keywords - stage (new work or existing app), scope (one element, a group, the whole app) and symptom (missing, wrong, too much, slow, jumping, breaks with real data). If those are not clear from the conversation and code, ask the user one short question before picking. Full map and questions: `references/skill-flow.md`.
+
+| Situation | Skill |
+|---|---|
+| Unsure what it should look like; "give me options" | `prototype` |
+| One animation / a group moving together / finger-driven | `animate` / `choreograph` / `gestures` |
+| Dependency outside this skill's matrix (OTP, charts, dnd, virtualization) | `pick-ui-library` |
+| Check before done: worst-case data / motion review / frame drops / jumping content | `break-ui` / `review-animations` / `animation-performance` / `fix-layout-shift` |
+| Existing app: bad / missing / too much motion | `improve-animations` / `find-animation-opportunities` / `remove-animations` |
+| Interaction details; Apple-style physical motion; naming an effect | `design-engineering`; `apple-design`; `animation-vocabulary` |
+| User corrected design choices this session | `learn-taste` (at the end, before clearing) |
+| Phone web feel, React Native / Expo motion, Swift | `mobile-and-pwa` |
+
+## 10. References (load on demand)
 
 | File | Load when |
 |---|---|
@@ -198,6 +213,8 @@ Full catalog with the fix for each (visual, copy, layout): `references/anti-slop
 | `references/recipes.md` | Building a known section: hero, pricing, dashboard, settings, onboarding, ⌘K, etc. |
 | `references/review-checklist.md` | Before finishing; when asked to review or audit UI |
 | `references/licensing.md` | Commercial products, templates, or redistributing components |
+| `references/skill-flow.md` | Choosing between the focused motion/polish skills; the questions to ask when the user's situation is unclear |
+| `references/polish-cheatsheet.md` | Polish pass: one-line UI and animation-performance fixes |
 | `references/libraries/*.md` | Working with a specific library (13 files) |
 
 If a library ships its own official agent skill (shadcn, Magic UI, Animate UI, Motion, Sonner), this skill stays the **decision layer**; follow the official skill for that library's API details. See `references/libraries/README.md`.

@@ -69,7 +69,7 @@ It is one monorepo with five parts:
 
 | Part | What it does |
 |---|---|
-| **[`skills/`](#the-superskill-skill)** - the method | The superskill pack: 47 agent skills behind one router. A PM lead directs Frontend (with [ui-taste](https://github.com/yigitoo/ui-taste)), Backend, Marketing and QA through PRDs, API contracts, work orders and evidence gates - and the same pack tutors, checks math, reads papers, runs ML experiments and argues philosophy. Works on its own - install it in any agent. |
+| **[`skills/`](#the-superskill-skill)** - the method | The superskill pack: 63 agent skills behind one router. A PM lead directs Frontend (with [ui-taste](https://github.com/yigitoo/ui-taste)), Backend, Marketing and QA through PRDs, API contracts, work orders and evidence gates - and the same pack tutors, checks math, reads papers, runs ML experiments and argues philosophy. Works on its own - install it in any agent. |
 | **[`apps/jarvis-daemon`](apps/jarvis-daemon/README.md)** - the hands | A local service on your computer. Runs Claude Code, Codex, Gemini CLI or OpenCode headless through adapters, queues tasks per workspace, classifies risk, asks for approvals, keeps a Markdown **brain** shared with every assistant over MCP. |
 | **[`apps/jarvis-app`](apps/jarvis-app/README.md)** - the voice and eyes | An installable PWA for phone and desktop: voice or text commands with a wake word, live task stream, approval cards, brain search, camera with on-device hand-gesture bindings ("thumbs up -> open Spotify"), and a live artifact panel where reports, tables, charts and pages the agent makes appear instantly. |
 | **[`apps/jarvis-desktop`](apps/jarvis-desktop/README.md)** - the Mac face | A Tauri v2 shell for macOS (and Linux): native window, menu-bar HUD, global shortcut, notifications, launch at login. |
@@ -149,7 +149,7 @@ Full plan, decisions and roadmap: [docs/PLAN.md](docs/PLAN.md).
 
 AI coding agents can write code. What they lack is a **studio**: someone who asks *why* before *how*, writes down what "done" means, keeps the frontend and backend building against the same contract, refuses to call anything finished without proof, and remembers that someone has to *sell* the thing.
 
-- **One entry point, many disciplines.** You talk to one skill. Behind it, a router sends the task to the right one of 47 focused skills - PM, engineering, frontend, backend, marketing and learning - each loaded only when needed.
+- **One entry point, many disciplines.** You talk to one skill. Behind it, a router sends the task to the right one of 63 focused skills - PM, engineering, frontend, backend, marketing and learning - each loaded only when needed.
 - **Orders are files, not chat.** Every task is a work order with Given/When/Then acceptance criteria, a contract to build against and a Definition of Done. They survive context loss and can be handed to any agent.
 - **Contracts before code.** Frontend mocks from a frozen OpenAPI contract while backend implements it. No drift.
 - **Evidence before claims.** No "done", "fixed" or "passing" without the command output that proves it, in this session.
@@ -243,7 +243,7 @@ Every report ends with one status: **DONE**, **DONE_WITH_CONCERNS**, **BLOCKED**
 
 ### What's inside - a skill for everything
 
-`skills/` is a pack of 47 sibling skills in the [obra/superpowers](https://github.com/obra/superpowers) style: each is a folder with a `SKILL.md` (frontmatter `name` + a "Use when..." description), optional `references/`, `scripts/` and `templates/`. The `superskill` router names the one to open; `node scripts/check-skills.mjs` keeps the pack consistent in CI.
+`skills/` is a pack of 63 sibling skills in the [obra/superpowers](https://github.com/obra/superpowers) style: each is a folder with a `SKILL.md` (frontmatter `name` + a "Use when..." description), optional `references/`, `scripts/` and `templates/`. The `superskill` router names the one to open; `node scripts/check-skills.mjs` keeps the pack consistent in CI.
 
 | Area | Skills |
 |---|---|
@@ -251,6 +251,7 @@ Every report ends with one status: **DONE**, **DONE_WITH_CONCERNS**, **BLOCKED**
 | Product (PM) | `product-intake` · `product-discovery` · `writing-prds` · `prioritizing-work` · `writing-plans` · `plan-review` · `orchestrating-agents` · `shipping-releases` · `product-metrics` · `jarvis-mode` |
 | Engineering discipline | `test-driven-development` · `systematic-debugging` · `verification-before-completion` · `code-review` · `browser-qa` · `git-workflow` · `clean-code` · `performance-optimization` · `writing-skills` |
 | Frontend | `ui-taste` (anti-slop design engineering, slop-scan) · `frontend-architecture` · `mobile-and-pwa` |
+| Motion and polish (routed from `ui-taste`; adapted from [emilkowalski/skills](https://github.com/emilkowalski/skills), MIT) | `animate` · `choreograph` · `gestures` · `review-animations` · `improve-animations` · `find-animation-opportunities` · `remove-animations` · `animation-performance` · `fix-layout-shift` · `break-ui` · `prototype` · `pick-ui-library` · `learn-taste` · `design-engineering` · `apple-design` · `animation-vocabulary` |
 | Backend | `choosing-a-stack` · `backend-architecture` · `api-design` · `data-modeling` · `security-hardening` · `threat-modeling` · `scalability` · `operations-sre` · `building-ai-features` |
 | Marketing | `positioning` · `copywriting` · `launch-planning` · `seo` · `growth-experiments` · `content-and-social` |
 | Learning and thinking | `tutoring` (incl. accounting, stats, linear algebra, calculus, ML/RL foundations, Anki export) · `math-reasoning` · `reading-papers` · `ml-research` (runnable DQN) · `rapid-prototyping` · `deep-research` · `data-analysis` · `explaining-visually` (charts, diagrams, Jarvis artifacts) · `philosophical-dialogue` |
@@ -409,6 +410,7 @@ Jarvis and superskill stand on the shoulders of excellent open-source work:
 
 - **[obra/superpowers](https://github.com/obra/superpowers)** by Jesse Vincent (MIT) - the process backbone: brainstorming-style intake, writing plans, subagent-driven development, test-driven development, systematic debugging, verification before completion, code review, and the "red flags" rationalization tables.
 - **[garrytan/gstack](https://github.com/garrytan/gstack)** by Garry Tan (MIT) - office-hours premise challenges, multi-lens plan review (CEO / design / eng / devex), the review panel, real-browser QA, ship receipts, careful/guard destructive-command hooks, and the ethos of keeping passive context small.
+- **[emilkowalski/skills](https://github.com/emilkowalski/skills)** by Emil Kowalski (MIT) - the motion and interaction-polish skills (animate, choreograph, gestures, animation reviews and audits, layout shift, worst-case data, prototypes, taste capture), adapted into generic skills routed from `ui-taste`.
 - **[garrytan/gbrain](https://github.com/garrytan/gbrain)** (MIT) - the idea of a Markdown "brain" shared across assistants. Idea only; no code is reused.
 - **[hsynozdamar-byte/open-playgrounds](https://github.com/hsynozdamar-byte/open-playgrounds)** and **[anomalyco/hex](https://github.com/anomalyco/hex)** - inspiration for driving agents remotely and for local voice input.
 - **[yigitoo/ui-taste](https://github.com/yigitoo/ui-taste)** (same author) - embedded as the frontend design module. It owes everything to the libraries it teaches: [Radix](https://github.com/radix-ui/primitives) / Base UI / React Aria, [shadcn/ui](https://github.com/shadcn-ui/ui), [coss ui / Origin UI](https://github.com/origin-space/originui), [Sonner](https://github.com/emilkowalski/sonner), [Vaul](https://github.com/emilkowalski/vaul), [cmdk](https://github.com/dip/cmdk), [AutoAnimate](https://github.com/formkit/auto-animate), [Motion](https://github.com/motiondivision/motion), [GSAP](https://github.com/greensock/GSAP), [Animate UI](https://github.com/animate-ui/animate-ui), [Motion Primitives](https://github.com/ibelick/motion-primitives), [Magic UI](https://github.com/magicuidesign/magicui) and [React Bits](https://github.com/DavidHDev/react-bits).

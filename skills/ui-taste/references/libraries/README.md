@@ -14,7 +14,7 @@ One file per library. Each covers: role in the stack, when to use / avoid, insta
 | 8 | Motion Primitives | [motion-primitives.md](motion-primitives.md) | L5 | - |
 | 9 | Magic UI | [magicui.md](magicui.md) | L5 | `magic-ui` skill in its repo, Magic UI MCP |
 | 10 | React Bits | [react-bits.md](react-bits.md) | L5 | React Bits MCP |
-| 11 | Sonner | [sonner.md](sonner.md) | L3 | `npx skills add https://github.com/emilkowalski/skills --skill ask-sonner` |
+| 11 | Sonner | [sonner.md](sonner.md) | L3 | - (sonner.md includes the full setup, styling, troubleshooting and API guide) |
 | 12 | Vaul | [vaul.md](vaul.md) | L3 | - |
 | 13 | cmdk | [cmdk.md](cmdk.md) | L3 | - |
 

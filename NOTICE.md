@@ -1,6 +1,6 @@
 # Notice
 
-This repository (Jarvis and the superskill skill) is MIT-licensed (see [LICENSE](LICENSE)). It adapts ideas, structure and some short passages from two MIT-licensed projects, ports the Jarvis voice pill from a third (anomalyco/hex), and embeds a module by the same author. Material was rewritten in superskill's voice and re-organized around superskill's product-studio model (PM lead, work orders, gates); files that borrow carry a one-line "Adapted from ..." note at the bottom. The upstream license texts are reproduced below, as their licenses require.
+This repository (Jarvis and the superskill skill) is MIT-licensed (see [LICENSE](LICENSE)). It adapts ideas, structure and some short passages from three MIT-licensed projects (obra/superpowers, garrytan/gstack, emilkowalski/skills), ports the Jarvis voice pill from a fourth (anomalyco/hex), and embeds a module by the same author. Material was rewritten in superskill's voice and re-organized around superskill's product-studio model (PM lead, work orders, gates); files that borrow carry a one-line "Adapted from ..." note at the bottom. The upstream license texts are reproduced below, as their licenses require.
 
 ## obra/superpowers - Copyright (c) 2025 Jesse Vincent - MIT
 
@@ -88,7 +88,46 @@ SOFTWARE.
 
 https://github.com/yigitoo/ui-taste
 
-Embedded as the sibling skill `skills/ui-taste/` (an exact copy of the upstream skill). Same author and license as superskill. ui-taste does not bundle or redistribute the code of the UI libraries it describes; those keep their own licenses - see `skills/ui-taste/references/licensing.md`.
+Embedded as the sibling skill `skills/ui-taste/` (a copy of the upstream skill, extended here with a routing section to the focused motion and polish skills, `references/skill-flow.md`, `references/polish-cheatsheet.md` and an expanded `references/libraries/sonner.md`; those additions are adapted from emilkowalski/skills, below). Same author and license as superskill. ui-taste does not bundle or redistribute the code of the UI libraries it describes; those keep their own licenses - see `skills/ui-taste/references/licensing.md`.
+
+## emilkowalski/skills - Copyright (c) 2026 Emil Kowalski - MIT
+
+https://github.com/emilkowalski/skills
+
+Adapted into generic, user-centred skills: person-branded framing, first-person anecdotes and "initial response" scripts were removed, the router was rewritten to route by the user's situation and ask when it is unclear, and descriptions follow this pack's "Use when ..." convention. Files carry an "Adapted from emilkowalski/skills ..." line.
+
+| emilkowalski/skills | Adapted into (paths under `skills/`) |
+|---|---|
+| `animate`, `choreograph`, `gestures`, `review-animations`, `improve-animations`, `find-animation-opportunities`, `remove-animations`, `animation-performance`, `fix-layout-shift` (incl. `scripts/shifts.cjs`), `break-ui`, `prototype`, `pick-ui-library`, `learn-taste`, `animation-vocabulary`, `apple-design` | same-named skills, with their companion files moved to `references/` |
+| `emil-design-eng` | `design-engineering` (+ `references/craft.md`) |
+| `ask-emil` | `ui-taste/references/skill-flow.md` and section 9 of `ui-taste/SKILL.md` (situation-based router) |
+| `ask-sonner` (+ `API.md`) | `ui-taste/references/libraries/sonner.md` |
+| `mobile-native`, `animate-expo` (+ `RECIPES.md`), `write-swift` | `mobile-and-pwa/references/native-feel.md`, `expo-motion.md`, `swift.md` |
+| `ui-cheatsheet.md`, `performance-cheatsheet.md` | `ui-taste/references/polish-cheatsheet.md` |
+
+```text
+MIT License
+
+Copyright (c) 2026 Emil Kowalski
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 ## anomalyco/hex - Copyright (c) 2026 Christopher Langton - MIT
 

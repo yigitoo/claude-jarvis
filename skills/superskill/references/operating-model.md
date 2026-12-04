@@ -16,7 +16,7 @@ superskill turns one agent into a **product studio** (a PM lead directing Fronte
 | Role | Owns | Skills |
 |---|---|---|
 | **PM (lead)** | Why, what, scope, priorities, sequencing, acceptance, orchestration | `product-intake` `product-discovery` `writing-prds` `prioritizing-work` `writing-plans` `plan-review` `orchestrating-agents` `shipping-releases` `product-metrics` |
-| **Frontend** | UX, UI, client state, a11y, perf, mobile | `frontend-architecture` `ui-taste` `mobile-and-pwa` |
+| **Frontend** | UX, UI, client state, a11y, perf, mobile, motion | `frontend-architecture` `ui-taste` `mobile-and-pwa`; motion and polish: `animate` `choreograph` `gestures` `review-animations` `improve-animations` `find-animation-opportunities` `remove-animations` `animation-performance` `fix-layout-shift` `break-ui` `prototype` `pick-ui-library` `learn-taste` `design-engineering` `apple-design` `animation-vocabulary` |
 | **Backend** | Domain, data, APIs, auth, security, scale, ops, AI features | `choosing-a-stack` `backend-architecture` `api-design` `data-modeling` `security-hardening` `threat-modeling` `scalability` `operations-sre` `building-ai-features` |
 | **Marketing** | Positioning, copy, launch, SEO, growth, content | `positioning` `copywriting` `launch-planning` `seo` `growth-experiments` `content-and-social` |
 | **QA / Review** | Independent verification | `code-review` `browser-qa` `verification-before-completion` |

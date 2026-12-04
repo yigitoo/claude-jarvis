@@ -10,6 +10,17 @@ Part of the `superskill` router. Skill descriptions are the primary router; use 
 | "Execute the plan / work orders" | `orchestrating-agents` | discipline skills per work order |
 | Bug, error, failing test, "why does ..." | `systematic-debugging` | `test-driven-development` (regression test) |
 | UI, page, component, design, animation, "make it look ..." | `ui-taste` + `frontend-architecture` | `browser-qa` |
+| Animate one element / a group / a drag, swipe or sheet | `animate` / `choreograph` / `gestures` | `review-animations` |
+| "Does this motion feel right?", review animations in a diff | `review-animations` | `animation-performance` |
+| App-wide motion: bad / missing / too much ("feels slow") | `improve-animations` / `find-animation-opportunities` / `remove-animations` | `animate` |
+| Janky, stuttering, dropped frames | `animation-performance` | `performance-optimization` |
+| Content jumps on load or after a click, CLS | `fix-layout-shift` | `browser-qa` |
+| "Try the worst case", edge-case data in a component | `break-ui` | `browser-qa` |
+| "Give me a few UI options / versions to compare" | `prototype` | `ui-taste` |
+| Interaction polish details; Apple-style fluid UI; "what's that effect called" | `design-engineering`; `apple-design`; `animation-vocabulary` | `animate` |
+| Library for OTP, charts, dnd, virtualization, state, class utilities | `pick-ui-library` (after `ui-taste`'s matrix) | `frontend-architecture` |
+| End of a UI session with design corrections, "stop making that mistake" | `learn-taste` | - |
+| Unclear which motion/polish skill fits | `ui-taste` (its skill flow; ask the user stage, scope, symptom) | the skill it names |
 | Mobile app, PWA, "put it on my phone" | `mobile-and-pwa` | `frontend-architecture` |
 | API, endpoint, contract, webhook | `api-design` | `backend-architecture`, `security-hardening` |
 | Database, schema, migration, query | `data-modeling` | `performance-optimization` |

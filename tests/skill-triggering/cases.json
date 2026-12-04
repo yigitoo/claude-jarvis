@@ -86,6 +86,33 @@
       "prompt": "butonu mavi yap",
       "expect": [],
       "forbid": ["product-intake", "product-discovery", "writing-prds"]
+    },
+    {
+      "id": "animate-dropdown",
+      "lang": "en",
+      "prompt": "Animate the account dropdown in src/components/AccountMenu.tsx so it opens nicely",
+      "expect": ["animate", "ui-taste"],
+      "forbid": ["product-intake"],
+      "note": "One web animation: the focused builder, or ui-taste routing to it; no intake ceremony."
+    },
+    {
+      "id": "janky-drawer",
+      "lang": "en",
+      "prompt": "The settings drawer animation stutters on my phone, it drops frames when it opens",
+      "expect": ["animation-performance", "gestures"]
+    },
+    {
+      "id": "page-jumps",
+      "lang": "en",
+      "prompt": "The dashboard jumps around while it loads and the button moved right as I clicked it",
+      "expect": ["fix-layout-shift"]
+    },
+    {
+      "id": "too-much-motion",
+      "lang": "en",
+      "prompt": "Our app feels slow, there is way too much animation everywhere. Tone it down.",
+      "expect": ["remove-animations"],
+      "forbid": ["find-animation-opportunities"]
     }
   ]
 }

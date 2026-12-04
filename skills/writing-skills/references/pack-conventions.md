@@ -52,7 +52,7 @@ Aim for under 500 words where possible. SKILL.md must stay under 20,000 bytes: C
 7. **Red flags - STOP** - short self-check list.
 8. **Quick reference** - a table.
 9. **Integration** - which skills come before/after (by name), which shared templates/prompts/scripts it uses, which references it has.
-10. Attribution footer when adapting outside work: `Adapted from obra/superpowers <skill> (MIT).` / `garrytan/gstack <skill> (MIT)`.
+10. Attribution footer when adapting outside work: `Adapted from obra/superpowers <skill> (MIT).` / `garrytan/gstack <skill> (MIT)` / `emilkowalski/skills <skill> (MIT)`.
 
 Push depth into `references/*.md` (no fixed size; keep each one about one topic). Each reference starts with one line saying which skill it belongs to and when to load it. References never chain to other references.
 
@@ -73,7 +73,7 @@ Fixed skill names (use exactly):
 
 - PM: `product-intake`, `product-discovery`, `writing-prds`, `prioritizing-work`, `writing-plans`, `plan-review`, `orchestrating-agents`, `shipping-releases`, `product-metrics`, `jarvis-mode`
 - Engineering: `test-driven-development`, `systematic-debugging`, `verification-before-completion`, `code-review`, `browser-qa`, `git-workflow`, `clean-code`, `performance-optimization`, `writing-skills`
-- Frontend: `frontend-architecture`, `ui-taste`, `mobile-and-pwa`
+- Frontend: `frontend-architecture`, `ui-taste`, `mobile-and-pwa`; motion and polish (routed from `ui-taste`): `animate`, `choreograph`, `gestures`, `review-animations`, `improve-animations`, `find-animation-opportunities`, `remove-animations`, `animation-performance`, `fix-layout-shift`, `break-ui`, `prototype`, `pick-ui-library`, `learn-taste`, `design-engineering`, `apple-design`, `animation-vocabulary`
 - Backend: `choosing-a-stack`, `backend-architecture`, `api-design`, `data-modeling`, `security-hardening`, `threat-modeling`, `scalability`, `operations-sre`, `building-ai-features`
 - Marketing: `positioning`, `copywriting`, `launch-planning`, `seo`, `growth-experiments`, `content-and-social`
 - Learning and thinking: `tutoring`, `reading-papers`, `math-reasoning`, `ml-research`, `rapid-prototyping`, `deep-research`, `data-analysis`, `philosophical-dialogue`, `explaining-visually`

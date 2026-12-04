@@ -1,6 +1,6 @@
 ---
 name: mobile-and-pwa
-description: Use when a product must work on phones - "app", "install", "home screen", "push notifications", "offline", App Store or Play Store - when choosing PWA vs Expo vs native, adding a manifest, service worker or deep links, or when mobile layout breaks (safe areas, keyboard, 100vh).
+description: Use when a product must work on phones - "app", "install", "home screen", "push notifications", "offline", App Store or Play Store - when choosing PWA vs Expo vs native, adding a manifest, service worker or deep links, when mobile layout breaks (safe areas, keyboard, 100vh) or a web app "feels wrong on my phone", or when animating in React Native/Expo or writing Swift.
 ---
 
 # Mobile and PWA
@@ -181,6 +181,7 @@ Example files: `references/expo-vs-pwa.md`.
 
 - **Before:** `product-discovery` / `writing-prds` (which phone capabilities matter), `choosing-a-stack` (platform ADR context).
 - **Builds on:** `frontend-architecture` (data, state, a11y, tests), `ui-taste` (visuals, motion budget).
+- **Web motion on phones:** `gestures` (drag, swipe, sheets), `animate`, `apple-design`.
 - **Uses:** `api-design` (idempotency for offline writes), `security-hardening` (token storage, push payloads), `browser-qa` (device pass), `performance-optimization` (low-end devices).
 - **After:** `shipping-releases`, `launch-planning` (store listing is launch copy - `copywriting`).
 - **Shared assets:** `../superskill/templates/adr.md`, `../superskill/templates/report.md`, `../superskill/templates/release-notes.md`.
@@ -189,3 +190,6 @@ Example files: `references/expo-vs-pwa.md`.
 
 - `references/pwa-checklist.md` - manifest, install UX, service worker strategies with Workbox code, update flow, offline queue, Web Push end to end, iOS specifics.
 - `references/expo-vs-pwa.md` - extended decision guide, Expo/React Native checklist, deep-link association files, App Store and Google Play release checklists.
+- `references/native-feel.md` - making a web app feel native on a phone: sticky hover, tap flash, 100vh, input zoom, tap delay, overscroll, safe areas, long-press selection, carousels, status bar; symptom table and baseline CSS.
+- `references/expo-motion.md` - motion in React Native/Expo: the build sequence (Reanimated, Gesture Handler), UI-thread rules, haptics, reduced motion, 120fps, and recipes (press, sheets, swipe-to-delete, headers, screen transitions).
+- `references/swift.md` - native iOS: modern Swift, Swift 6 concurrency, Sendable, SwiftUI concurrency, generics, performance and ARC, Swift Testing, migration.
