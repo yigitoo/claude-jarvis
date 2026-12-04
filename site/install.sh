@@ -156,6 +156,8 @@ ask_yn() {
   done
 }
 
+# Display only: shows $HOME as a literal "~".
+# shellcheck disable=SC2088
 tilde() {
   case "$1" in "$HOME") printf '~' ;; "$HOME"/*) printf '~/%s' "${1#"$HOME"/}" ;; *) printf '%s' "$1" ;; esac
 }
@@ -361,7 +363,9 @@ write_shim() {
     printf '#!/bin/sh\n%s. Re-run the installer to update.\n' "$SHIM_MARK"
     printf 'entry=%s\n' "$(sq "$entry")"
     printf 'fallback_node=%s\n' "$(sq "$(command -v node)")"
+    # shellcheck disable=SC2016 # these lines are written into the launcher verbatim
     printf 'if command -v node >/dev/null 2>&1; then exec node "$entry" "$@"; fi\n'
+    # shellcheck disable=SC2016
     printf 'exec "$fallback_node" "$entry" "$@"\n'
   } >"$tmp"
   chmod 755 "$tmp"
