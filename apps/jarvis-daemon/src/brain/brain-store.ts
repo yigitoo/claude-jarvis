@@ -92,6 +92,13 @@ export class BrainStore {
     return this.all().length;
   }
 
+  /** Titles of pages whose slug starts with `prefix` (e.g. "projects/"). */
+  titlesUnder(prefix: string): string[] {
+    return this.all()
+      .filter((p) => p.slug.startsWith(prefix))
+      .map((p) => p.title);
+  }
+
   exists(slugInput: string): boolean {
     return existsSync(this.fileFor(normalizeSlug(slugInput)));
   }

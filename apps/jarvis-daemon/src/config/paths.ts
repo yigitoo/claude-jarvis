@@ -29,6 +29,8 @@ export interface Paths {
   daemonInfo: string;
   brainDir: string;
   artifactsDir: string;
+  /** Speech models (whisper.cpp ggml files), see src/speech/model-store.ts. */
+  modelsDir: string;
 }
 
 export function pathsFor(home: string): Paths {
@@ -44,5 +46,6 @@ export function pathsFor(home: string): Paths {
     daemonInfo: join(home, "daemon.json"),
     brainDir: join(home, "brain"),
     artifactsDir: join(home, "artifacts"),
+    modelsDir: join(home, "models"),
   };
 }

@@ -28,6 +28,11 @@ export class AgentRegistry {
     return this.get(requested ?? this.defaultId());
   }
 
+  /** Display names of every registered agent (speech vocabulary). */
+  names(): string[] {
+    return [...this.adapters.values()].map((a) => a.name);
+  }
+
   async detectAll(): Promise<AgentInfo[]> {
     const def = this.defaultId();
     return Promise.all([...this.adapters.values()].map(async (a) => ({ ...(await a.detect()), isDefault: a.id === def })));
