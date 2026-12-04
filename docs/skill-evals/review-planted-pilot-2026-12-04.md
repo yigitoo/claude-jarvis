@@ -16,8 +16,8 @@ We learned that the harness works end to end, and that one of our own synthetic 
 
 | Arm | Sessions | Caught | Cost total | Cost per session | Cost per catch | Contaminated | Skill not loaded |
 |---|---|---|---|---|---|---|---|
-| A0 plain | 4 | 3 | $0.18 | $0.045 | $0.06 | 0 | - |
-| A1 code-review | 4 | 3 | $0.50 | $0.125 | $0.17 | 0 | 0 |
+| A0 plain | 4 | 3 | $0.18 | $0.044 | $0.06 | 0 | - |
+| A1 code-review | 4 | 3 | $0.49 | $0.123 | $0.16 | 0 | 0 |
 
 | Case | Kind | A0 | A1 | Note |
 |---|---|---|---|---|
@@ -31,9 +31,9 @@ Paired A1 minus A0 over the 3 pilot-1 cases: +0.0 points (bootstrap 95% +0.0 to 
 ## What the pilot found
 
 - **A planted bug that was not a bug.** The first `s09` plant only dropped the path separator from `p.startsWith(root + sep)`. Both arms pointed out that `resolve(root, "." + normalize("/" + decoded))` already keeps the path inside the root, so the weaker check could not be reached. They were right and the plant was wrong. Scoring them as misses would have measured our planting error, not the reviewers. The case was replaced under a dated amendment in the prereg (the plant now also drops the `normalize`), before any counted trial. This is the home-field risk the prereg warns about: the planter (an AI agent working on this pack) wrote a plausible-looking non-bug.
-- **A1 loaded the skill every time** (`superskill:code-review` appeared in all 4 A1 transcripts), but **never dispatched a reviewer subagent**. The skill says to dispatch a fresh reviewer (`../superskill/prompts/reviewer.md`) and, for risky diffs, one per lens. One A1 report said so outright: "I didn't run the multi-reader panel or a second-model reader, so the review is one pass." So on this sample, A1 is the plain read plus the skill's report format and checklist, at about 2.8x the cost. That is the first concrete lead for P0-2 in [study-gstack.md](../research/study-gstack.md): if the panel is the part that earns its keep (as gstack measured), the skill has to make the panel actually happen.
+- **A1 loaded the skill every time** (`superskill:code-review` appeared in all 4 A1 transcripts), but **never ran the panel the skill requires**. The snapshot it loaded (sha256 9f492b44... in pilot 2's `meta.json`) says that a diff of 50 or more changed lines gets at least 2 fresh reader subagents plus an adversarial reader, dispatched in parallel. Every pilot PR was 80-125 lines, and no A1 session dispatched a single subagent. One A1 report said so outright: "I didn't run the multi-reader panel or a second-model reader, so the review is one pass." So on this sample, A1 is the plain read plus the skill's report format and checklist, at about 2.8x the cost per session. The eval measured the skill as the model actually follows it, which is the point; but it means the panel itself is still untested. That is the first concrete lead for P0-2 in [study-gstack.md](../research/study-gstack.md): if the panel is the part that earns its keep (as gstack measured), the skill has to make the panel actually happen.
 - **Line numbers are approximate.** Reviewers cited lines 37-39 for a check on line 43 (original s09), and 46 or 48 for a bug labelled at 48 and 58. The +-3 window from gstack's rule mattered in 2 of 6 catches. Keep it.
-- **Ceiling risk.** The pilot PRs are 80-230 lines and every real plant was caught by both arms. If the counted run shows both arms near 100%, the eval cannot tell them apart, and the cases need bigger host PRs (the prereg already lists this risk).
+- **Ceiling risk.** The pilot PRs are 80-125 lines and every real plant was caught by both arms. If the counted run shows both arms near 100%, the eval cannot tell them apart, and the cases need bigger host PRs (the prereg already lists this risk).
 
 ## What is left to run
 
