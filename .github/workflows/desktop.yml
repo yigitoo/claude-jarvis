@@ -1,0 +1,111 @@
+name: desktop
+
+# Builds the Jarvis desktop app (apps/jarvis-desktop): a macOS universal .dmg and a Linux
+# AppImage + .deb. Unsigned by default. Code signing and notarization switch on by themselves
+# when the optional Apple secrets below exist in the repository (Settings -> Secrets):
+#   APPLE_CERTIFICATE            base64 of a "Developer ID Application" .p12
+#   APPLE_CERTIFICATE_PASSWORD   password of that .p12
+#   APPLE_SIGNING_IDENTITY       e.g. "Developer ID Application: Your Name (TEAMID)"
+#   APPLE_ID, APPLE_PASSWORD, APPLE_TEAM_ID   notarization (APPLE_PASSWORD = app-specific password)
+
+on:
+  push:
+    tags: ["desktop-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bundle:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS (universal)
+            os: macos-latest
+            rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
+            tauri-args: --target universal-apple-darwin --bundles app,dmg
+            artifact: jarvis-desktop-macos
+            paths: apps/jarvis-desktop/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          - name: Linux (x86_64)
+            os: ubuntu-22.04
+            rust-targets: ""
+            tauri-args: --bundles appimage,deb
+            artifact: jarvis-desktop-linux
+            paths: |
+              apps/jarvis-desktop/src-tauri/target/release/bundle/appimage/*.AppImage
+              apps/jarvis-desktop/src-tauri/target/release/bundle/deb/*.deb
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust-targets }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/jarvis-desktop/src-tauri -> target
+
+      - name: Linux system libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev \
+            libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf file
+
+      - name: Install JS dependencies
+        run: npm ci --workspace @superskill/jarvis-desktop
+
+      - name: Rust unit tests
+        run: cargo test --manifest-path apps/jarvis-desktop/src-tauri/Cargo.toml
+
+      - name: Enable Apple signing (only when secrets exist)
+        if: runner.os == 'macOS'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -n "$APPLE_CERTIFICATE" ] && [ -n "$APPLE_SIGNING_IDENTITY" ]; then
+            {
+              echo "APPLE_CERTIFICATE=$APPLE_CERTIFICATE"
+              echo "APPLE_CERTIFICATE_PASSWORD=$APPLE_CERTIFICATE_PASSWORD"
+              echo "APPLE_SIGNING_IDENTITY=$APPLE_SIGNING_IDENTITY"
+            } >> "$GITHUB_ENV"
+            echo "Code signing enabled."
+            if [ -n "$APPLE_ID" ] && [ -n "$APPLE_PASSWORD" ] && [ -n "$APPLE_TEAM_ID" ]; then
+              {
+                echo "APPLE_ID=$APPLE_ID"
+                echo "APPLE_PASSWORD=$APPLE_PASSWORD"
+                echo "APPLE_TEAM_ID=$APPLE_TEAM_ID"
+              } >> "$GITHUB_ENV"
+              echo "Notarization enabled."
+            fi
+          else
+            echo "No signing secrets: building an unsigned app."
+          fi
+
+      - name: Build bundles
+        working-directory: apps/jarvis-desktop
+        run: npm run bundle -- ${{ matrix.tauri-args }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.paths }}
+          if-no-files-found: error

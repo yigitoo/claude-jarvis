@@ -40,6 +40,7 @@ export interface ListQuery {
 }
 
 const RESTART_ERROR = "The Jarvis daemon restarted while this task was running. Send a follow-up to continue.";
+const STOPPED_ERROR = "The Jarvis daemon was stopped while this task was running. Send a follow-up to continue.";
 const ATTACHMENTS_LOST = "The Jarvis daemon restarted before this task started; its attached images were not kept. Please resend.";
 
 /** Task use cases: create (idempotency handled by caller), queue per workspace, run, cancel, recover. */
@@ -48,6 +49,7 @@ export class TaskService {
   private running = new Map<string, AbortController>();
   private pendingAttachments = new Map<string, readonly Attachment[]>();
   private finishedListeners: FinishedListener[] = [];
+  private stopping = false;
   private readonly clock: Clock;
   private readonly newId: IdGenerator;
 
@@ -246,6 +248,10 @@ export class TaskService {
   }
 
   private finish(rec: TaskRecord, o: RunOutcome, cancelled: boolean): void {
+    if (this.stopping) {
+      this.setStatus(rec, { status: "failed", result: o.result, error: STOPPED_ERROR, usage: o.usage });
+      return;
+    }
     const status: TaskStatus = cancelled ? "cancelled" : o.ok ? "succeeded" : "failed";
     this.setStatus(rec, { status, result: o.result, error: cancelled ? "Cancelled." : o.error, usage: o.usage });
     const ws = this.deps.config.workspace(rec.task.workspaceId);
@@ -259,9 +265,14 @@ export class TaskService {
     }
   }
 
-  /** Graceful stop: abort running tasks (they end as cancelled) and flush state. */
+  /** Graceful stop: running tasks end as failed with a clear error; state is flushed. */
   async shutdown(): Promise<void> {
-    for (const ac of this.running.values()) ac.abort();
+    this.stopping = true;
+    for (const [id, ac] of this.running) {
+      ac.abort();
+      const rec = this.deps.store.get(id);
+      if (rec && ACTIVE_STATUSES.has(rec.task.status)) this.setStatus(rec, { status: "failed", error: STOPPED_ERROR });
+    }
     this.deps.store.flushAll();
   }
 }

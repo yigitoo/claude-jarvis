@@ -52,6 +52,7 @@ class Config:
     eps_decay_steps: int = 10_000     # linear anneal length
     grad_clip: float = 10.0
     hidden: int = 128
+    double: int = 1                   # 1 = Double DQN target (van Hasselt et al. 2016), 0 = vanilla DQN
     eval_episodes: int = 10
     log: str = ""
 
@@ -105,12 +106,16 @@ def seed_everything(seed: int) -> None:
     torch.manual_seed(seed)
 
 
-def dqn_loss(q: QNetwork, q_target: QNetwork, batch, gamma: float) -> torch.Tensor:
+def dqn_loss(q: QNetwork, q_target: QNetwork, batch, gamma: float, double: bool) -> torch.Tensor:
     obs, actions, rewards, next_obs, terminated = batch
     q_sa = q(obs).gather(1, actions.unsqueeze(1)).squeeze(1)          # Q(s, a) for the taken action
     with torch.no_grad():                                             # target is a constant
-        max_next = q_target(next_obs).max(dim=1).values               # vanilla DQN target
-        target = rewards + gamma * (1.0 - terminated) * max_next      # no bootstrap past a TRUE terminal
+        if double:   # online net SELECTS the next action, target net EVALUATES it -> less overestimation
+            next_a = q(next_obs).argmax(dim=1, keepdim=True)
+            next_v = q_target(next_obs).gather(1, next_a).squeeze(1)
+        else:        # vanilla DQN: max over the target net (selection and evaluation coupled)
+            next_v = q_target(next_obs).max(dim=1).values
+        target = rewards + gamma * (1.0 - terminated) * next_v        # no bootstrap past a TRUE terminal
     return F.smooth_l1_loss(q_sa, target)                             # Huber loss
 
 
@@ -175,7 +180,7 @@ def train(cfg: Config) -> dict:
             ep_return = 0.0
 
         if step >= cfg.learning_starts and step % cfg.train_every == 0:
-            loss = dqn_loss(q, q_target, buffer.sample(cfg.batch_size), cfg.gamma)
+            loss = dqn_loss(q, q_target, buffer.sample(cfg.batch_size), cfg.gamma, bool(cfg.double))
             optimizer.zero_grad()
             loss.backward()
             nn.utils.clip_grad_norm_(q.parameters(), cfg.grad_clip)

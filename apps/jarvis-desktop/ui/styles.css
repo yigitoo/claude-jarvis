@@ -140,7 +140,8 @@ p code.mono { padding: 1px 5px; border-radius: 4px; background: var(--surface-in
 
 .command {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  max-width: 360px;
+  width: fit-content;
+  min-width: 240px;
   padding: 6px 6px 6px 12px;
   border-radius: var(--radius-sm);
   background: var(--surface-inset);
@@ -183,7 +184,7 @@ p code.mono { padding: 1px 5px; border-radius: 4px; background: var(--surface-in
 }
 .field.code {
   width: 200px; height: 36px;
-  font-size: 18px; letter-spacing: 0.14em; text-transform: uppercase;
+  font-size: 18px; letter-spacing: 0.08em; text-transform: uppercase;
 }
 .field.code::placeholder { color: var(--fg-muted); opacity: 0.45; }
 .pair-form { display: flex; gap: 8px; align-items: center; }

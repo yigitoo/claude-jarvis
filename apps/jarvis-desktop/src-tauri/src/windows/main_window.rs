@@ -83,6 +83,7 @@ fn onboarding_url(current: &Url) -> Option<Url> {
 
 fn navigate<R: Runtime>(app: &AppHandle<R>, url: Url, view: MainView) {
     let Some(window) = get(app) else { return };
+    log::info!("main window -> {view:?} ({})", url.origin().ascii_serialization());
     match window.navigate(url) {
         Ok(()) => app.state::<AppState>().set_view(view),
         Err(err) => log::warn!("main window navigation failed: {err}"),
