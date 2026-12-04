@@ -62,7 +62,7 @@ const k = (id: string, part: string) => `home.app.${id}_${part}` as CopyKey;
   .panels { margin-top: clamp(28px, 4vw, 48px); }
   .panel { display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); }
   .panel[hidden] { display: none; }
-  .copy h3 { font-weight: 650; font-size: 1.375rem; line-height: 1.2; letter-spacing: -0.015em; }
+  .copy h3 { font-weight: 650; font-size: var(--text-title); line-height: var(--text-title--line-height); letter-spacing: var(--text-title--letter-spacing); text-wrap: balance; }
   .copy p { margin-top: 10px; color: var(--inv-muted); max-width: 34ch; }
   .shot { margin: 0; justify-self: center; }
   .shot img { display: block; width: 100%; height: auto; }

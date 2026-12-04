@@ -1,0 +1,77 @@
+---
+import { t, LINKS, type CopyKey } from "../copy";
+const ROWS = [
+  { id: "low", chip: "low", label: "Low" },
+  { id: "medium", chip: "medium", label: "Medium" },
+  { id: "high", chip: "high", label: "High" },
+  { id: "timeout", chip: "", label: "" },
+] as const;
+const SPEC = ["net", "devices", "folders"] as const;
+const k = (s: string) => `home.safety.${s}` as CopyKey;
+---
+<section id="safety" class="safety" aria-labelledby="safety-title">
+  <div class="wrap grid-s">
+    <div class="head">
+      <h2 id="safety-title" class="text-title font-[650]" data-reveal>{t("home.safety.headline")}</h2>
+      <p class="sub" data-reveal>{t("home.safety.body")}</p>
+      <p class="more"><a class="link" href={LINKS.daemonSecurity}>{t("home.safety.more")}</a></p>
+    </div>
+    <div class="spec">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{t("home.safety.col_action")}</th>
+            <th scope="col">{t("home.safety.col_examples")}</th>
+            <th scope="col">{t("home.safety.col_result")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {ROWS.map((r) => (
+            <tr>
+              <th scope="row">
+                {r.chip && <span class={`chip chip-${r.chip}`}>{r.label}</span>}
+                <span class="act">{t(k(`${r.id}_action`))}</span>
+              </th>
+              <td><code>{t(k(`${r.id}_examples`))}</code></td>
+              <td>{t(k(`${r.id}_result`))}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <dl>
+        {SPEC.map((s) => (
+          <div><dt>{t(k(`${s}_label`))}</dt><dd>{t(k(`${s}_value`))}</dd></div>
+        ))}
+      </dl>
+    </div>
+  </div>
+</section>
+
+<style>
+  .safety { padding-block: clamp(72px, 10vw, 140px); }
+  .grid-s { display: grid; gap: 40px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 1024px) { .grid-s { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 56px; } }
+  .head { display: grid; gap: 14px; align-content: start; }
+  .sub { color: var(--fg-muted); max-width: 34ch; }
+  .more { font-weight: 560; }
+  .more a { display: inline-flex; min-height: 44px; align-items: center; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; vertical-align: top; padding: 18px 16px 18px 0; border-top: 1px solid var(--rule); }
+  thead th { padding-block: 0 12px; border-top: 0; font-size: var(--text-small); font-weight: 560; color: var(--fg-muted); }
+  tbody th { font-weight: 600; width: 32%; }
+  tbody th .chip { display: flex; margin-bottom: 4px; }
+  td code { font-size: var(--text-small); color: var(--fg-muted); }
+  td:last-child { width: 38%; }
+  tbody tr:last-child > * { border-bottom: 1px solid var(--rule); }
+  dl { margin-top: 40px; display: grid; gap: 0; }
+  dl > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 16px 0; border-top: 1px solid var(--rule); }
+  dt { font-weight: 600; }
+  dd { margin: 0; color: var(--fg-muted); }
+  @media (min-width: 720px) { dl > div { grid-template-columns: 9rem minmax(0, 1fr); gap: 16px; } }
+  @media (max-width: 719px) {
+    thead { display: none; }
+    tr { display: grid; padding: 16px 0; border-top: 1px solid var(--rule); }
+    th, td { border: 0 !important; padding: 2px 0; width: auto !important; }
+    tbody tr:last-child { border-bottom: 1px solid var(--rule); }
+  }
+</style>

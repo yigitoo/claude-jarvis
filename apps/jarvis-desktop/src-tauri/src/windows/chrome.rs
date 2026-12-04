@@ -3,7 +3,7 @@
 
 use tauri::{
     window::{Effect, EffectState, EffectsBuilder},
-    Runtime, WebviewWindowBuilder,
+    Runtime, WebviewWindow, WebviewWindowBuilder,
 };
 
 /// Distance of the traffic lights from the window's top-left corner (logical px). Matches
@@ -54,6 +54,44 @@ pub fn voice_pill_window<'a, R: Runtime, M: tauri::Manager<R>>(
     #[cfg(target_os = "macos")]
     let builder = builder.accept_first_mouse(true);
     builder
+}
+
+/// macOS: lifts the built pill above full-screen apps and keeps it on every Space. Tauri's
+/// `always_on_top` is the floating level and `visible_on_all_workspaces` only joins all Spaces,
+/// which is not enough over a full-screen app (that needs "full screen auxiliary"). The status
+/// window level puts it with menu bar extras. Elsewhere `always_on_top` is all there is.
+pub fn float_over_everything<R: Runtime>(window: &WebviewWindow<R>) {
+    #[cfg(target_os = "macos")]
+    {
+        let handle = window.clone();
+        let result = window.run_on_main_thread(move || {
+            use objc2_app_kit::{NSStatusWindowLevel, NSWindow, NSWindowCollectionBehavior};
+            let ptr = match handle.ns_window() {
+                Ok(ptr) => ptr,
+                Err(err) => {
+                    log::warn!("voice pill has no NSWindow: {err}");
+                    return;
+                }
+            };
+            // SAFETY: ns_window() is the NSWindow tao created for this window. It is non-null and
+            // stays alive while `handle` exists, and we are on the main thread as AppKit requires.
+            let ns_window: &NSWindow = unsafe { &*ptr.cast::<NSWindow>() };
+            ns_window.setCollectionBehavior(
+                NSWindowCollectionBehavior::CanJoinAllSpaces
+                    | NSWindowCollectionBehavior::FullScreenAuxiliary
+                    | NSWindowCollectionBehavior::Stationary
+                    | NSWindowCollectionBehavior::IgnoresCycle,
+            );
+            ns_window.setLevel(NSStatusWindowLevel);
+            ns_window.setHidesOnDeactivate(false);
+            ns_window.setCanHide(false);
+        });
+        if let Err(err) = result {
+            log::warn!("could not raise the voice pill's window level: {err}");
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = window;
 }
 
 pub fn hud_window<'a, R: Runtime, M: tauri::Manager<R>>(

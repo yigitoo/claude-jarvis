@@ -123,6 +123,7 @@ export const copy = {
   "home.skills.gates": "You decide at three gates: approve the brief, freeze the plan, ship the release.",
   "home.skills.install_label": "Only want the skills? Any agent that reads SKILL.md:",
   "home.skills.more": "Every install option",
+  "home.skills.browse": "Browse the skills",
 
   "home.install.headline": "Install",
   "home.install.body": "Run it on the computer that has your code and your coding agent. Your phone only opens it.",
