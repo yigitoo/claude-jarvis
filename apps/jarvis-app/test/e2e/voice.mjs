@@ -21,6 +21,14 @@ async function phone(browser, baseUrl, settings) {
   await ctx.addInitScript(fakeRecognizer);
   await ctx.addInitScript(fakeSpeechSynthesis);
   await ctx.addInitScript(countWebAudio);
+  // Every phase the pill shows, in order.
+  await ctx.addInitScript(() => {
+    window.__pillModes = [];
+    new MutationObserver(() => {
+      const mode = document.querySelector(".jv-pill")?.getAttribute("data-mode");
+      if (mode && window.__pillModes.at(-1) !== mode) window.__pillModes.push(mode);
+    }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-mode"] });
+  });
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -124,8 +132,9 @@ async function silent(browser, baseUrl) {
     await talk(page, "What changed yesterday?");
     await page.waitForURL(/#\/t\//);
     await page.getByText("Done.", { exact: false }).first().waitFor();
-    await page.waitForTimeout(500);
-    assert.equal(await page.locator(".jv-pill").count(), 0, "a pill is still on screen");
+    // Thinking ends in the brief "done" wipe, never in "replying".
+    await page.locator(".jv-pill").waitFor({ state: "detached" });
+    assert.ok(!(await page.evaluate(() => window.__pillModes)).includes("replying"), "the pill showed replying");
     assert.deepEqual(await page.evaluate(() => window.__spoken), []);
     assert.deepEqual(t.tts, []);
   });
