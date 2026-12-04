@@ -49,6 +49,7 @@ fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
                 "Show HUD",
                 Some(shortcuts::HUD_SHORTCUT),
             )?,
+            &item(app, Action::Talk, "Talk to Jarvis", None)?,
             &sep()?,
             &PredefinedMenuItem::services(app, None)?,
             &sep()?,

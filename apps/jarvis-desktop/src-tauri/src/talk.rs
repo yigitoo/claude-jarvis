@@ -53,6 +53,7 @@ pub struct TalkKey {
 }
 
 impl TalkKey {
+    #[cfg(test)]
     pub fn is_talking(self) -> bool {
         self.talking
     }
