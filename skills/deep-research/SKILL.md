@@ -124,6 +124,18 @@ Use `references/research-report-template.md`. Requirements:
 
 In Jarvis, publish the report with `show_artifact` (kind `markdown`; comparison matrices as kind `table`), give a 5-line summary in chat, and save durable conclusions with `brain_put` (slug `research/<topic>`).
 
+## Fact-Check Mode (single claim)
+
+For "is it true that ...?" use a shortened loop:
+
+1. Restate the claim precisely: who, what number, when, where. Vague claims get split into checkable parts.
+2. Find the origin: search the exact phrase/number in quotes; follow links back to the first appearance.
+3. Read the origin: does it say what is claimed? Common failures: number from a different population or year, correlation reported as causation, a projection reported as a measurement, a quote stripped of its qualifier.
+4. Look for independent confirmation or refutation (tier 1-2).
+5. Verdict: **Accurate / Mostly accurate (detail wrong) / Misleading (true number, false implication) / False / Unverifiable**, with the origin cited inline and one sentence on why.
+
+Example: "DQN used a replay memory of 1 million frames." -> Origin: Mnih et al. 2015, Nature, Methods ("used a replay memory of 1 million most recent frames"). Independent: DeepMind's released `run_gpu` script sets `replay_memory=1000000`. Verdict: Accurate (high).
+
 ## Parallel Subagents
 
 Use subagents (the Agent/Task tool) when sub-questions are independent and each needs > ~5 searches. Do not use them for a 3-search question - coordination costs more than it saves.
@@ -190,3 +202,6 @@ Good:
 - **Feeds:** `product-discovery`, `choosing-a-stack`, `writing-prds`, `positioning` (competitor landscape), `ml-research` (SOTA baselines).
 - **Templates:** `references/research-report-template.md`, `references/source-quality.md`, `references/search-strategies.md`.
 - **Jarvis:** report via `show_artifact` (markdown/table), memory via `brain_put` / `brain_search` (search the brain first - you may have researched this before).
+
+---
+Skill format (Iron Law, rationalizations, red flags) follows obra/superpowers conventions (MIT).

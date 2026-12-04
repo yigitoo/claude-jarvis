@@ -228,3 +228,6 @@ One script: `duckdb.sql("SELECT ... FROM 'logs/*.parquet' ...")` for the 5 queri
 - **During:** `ui-taste` for UI mocks, `data-analysis` for data spikes, `ml-research` rules for ML toys (overfit a batch, seeds), `building-ai-features` for LLM spikes, `systematic-debugging` when stuck.
 - **After:** `product-intake` and `writing-plans` on promotion; `test-driven-development` for the real implementation; `verification-before-completion` before reporting the answer.
 - **Jarvis:** `show_artifact` for live results; `brain_put` the prototype report (slug `prototypes/<date>-<name>`) so the learning survives the deleted code.
+
+---
+Skill format (Iron Law, rationalizations, red flags) follows obra/superpowers conventions (MIT).

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usePageVisible } from "../../../shared/hooks/usePageVisible";
 
 export type CameraState = "off" | "starting" | "live" | "denied" | "unavailable" | "error";
 
@@ -47,16 +48,12 @@ export function useCamera(facing: "user" | "environment" = preferredFacing()) {
     }
   }, [facing]);
 
+  // The camera never runs in the background, and stops when the screen goes away.
+  const visible = usePageVisible();
   useEffect(() => {
-    const onHide = () => {
-      if (document.visibilityState === "hidden") stop();
-    };
-    document.addEventListener("visibilitychange", onHide);
-    return () => {
-      document.removeEventListener("visibilitychange", onHide);
-      stop();
-    };
-  }, [stop]);
+    if (!visible) stop();
+  }, [visible, stop]);
+  useEffect(() => stop, [stop]);
 
   return { videoRef, state, start, stop };
 }

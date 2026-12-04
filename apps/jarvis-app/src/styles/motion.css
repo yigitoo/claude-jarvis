@@ -1,0 +1,117 @@
+/* Motion: every animation states its purpose and has a reduced-motion fallback. */
+
+/* Running indicator: a ring that turns. Purpose: state. Reduced motion -> static, pulses opacity. */
+@keyframes jv-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes jv-breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes jv-caret {
+  50% {
+    opacity: 0;
+  }
+}
+.jv-spin {
+  animation: jv-spin 900ms linear infinite;
+}
+.jv-caret-last > :last-child::after {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: var(--accent);
+  border-radius: 1px;
+  animation: jv-caret 1s steps(1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jv-spin {
+    animation: jv-breathe 1.6s ease-in-out infinite;
+  }
+  .jv-caret-last > :last-child::after {
+    animation: none;
+  }
+}
+
+/* Native <dialog> sheet. Purpose: spatial (slides from the edge it lives on). */
+.jv-sheet {
+  margin: 0;
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow: hidden;
+}
+.jv-sheet::backdrop {
+  background: var(--scrim);
+  opacity: 0;
+  transition:
+    opacity 240ms var(--ease-out),
+    overlay 240ms allow-discrete,
+    display 240ms allow-discrete;
+}
+.jv-sheet[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  .jv-sheet[open]::backdrop {
+    opacity: 0;
+  }
+}
+.jv-sheet-panel {
+  transition:
+    transform 320ms var(--ease-drawer),
+    opacity 200ms var(--ease-out);
+}
+@starting-style {
+  .jv-sheet[open] .jv-sheet-panel {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+@media (min-width: 1024px) {
+  @starting-style {
+    .jv-sheet[open] .jv-sheet-panel {
+      transform: translateX(24px);
+      opacity: 0;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  @starting-style {
+    .jv-sheet[open] .jv-sheet-panel {
+      transform: none;
+    }
+  }
+}
+
+
+/* Toast: purpose feedback. Rises 12px from its edge. */
+.jv-toast {
+  transition:
+    transform 240ms var(--ease-out),
+    opacity 200ms var(--ease-out);
+}
+@starting-style {
+  .jv-toast {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  @starting-style {
+    .jv-toast {
+      transform: none;
+    }
+  }
+}

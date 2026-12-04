@@ -2,6 +2,7 @@ import { JarvisEventSchema, type JarvisEvent } from "@superskill/protocol";
 import { SseParser } from "../../shared/lib/sse";
 import { backoffDelay } from "../../shared/lib/backoff";
 import type { ApiClient } from "../../shared/api";
+import { HTTP_UNAUTHORIZED } from "../../shared/api/errors";
 
 /** No bytes (heartbeats included) for this long means the connection is dead. */
 export const STALE_AFTER_MS = 45_000;
@@ -19,6 +20,27 @@ export interface EventStreamOptions {
   staleAfterMs?: number;
   setTimer?: (fn: () => void, ms: number) => unknown;
   clearTimer?: (h: unknown) => void;
+}
+
+/** One SSE data payload -> a validated event, or null for anything malformed or unknown. */
+function parseEvent(data: string): JarvisEvent | null {
+  try {
+    const parsed = JarvisEventSchema.safeParse(JSON.parse(data));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Feed a response body into the parser; `onBytes` fires for every chunk (heartbeats too). */
+async function pump(body: NonNullable<Response["body"]>, parser: SseParser, onBytes: () => void): Promise<void> {
+  const reader = body.pipeThrough(new TextDecoderStream()).getReader();
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) return;
+    onBytes();
+    parser.push(value);
+  }
 }
 
 /**
@@ -61,54 +83,49 @@ export function createEventStream(opts: EventStreamOptions) {
     retryTimer = setT(connect, delay);
   };
 
-  async function connect(): Promise<void> {
-    if (stopped) return;
-    retryTimer = null;
-    const my = ++gen;
-    controller = new AbortController();
-    const signal = controller.signal;
-    setStatus(everConnected ? "reconnecting" : "connecting");
-    const parser = new SseParser({
+  const parserFor = (my: number) =>
+    new SseParser({
       onMessage: (m) => {
         if (my !== gen) return;
         if (m.id !== null) lastEventId = m.id;
-        let json: unknown;
-        try {
-          json = JSON.parse(m.data);
-        } catch {
-          return;
-        }
-        const parsed = JarvisEventSchema.safeParse(json);
-        if (parsed.success) opts.onEvent(parsed.data);
+        const event = parseEvent(m.data);
+        if (event) opts.onEvent(event);
       },
       onRetry: (ms) => {
         serverRetry = ms;
       },
     });
+
+  const onConnected = () => {
+    const wasReconnect = everConnected;
+    everConnected = true;
+    attempt = 0;
+    setStatus("live");
+    if (wasReconnect) opts.onResync?.();
+  };
+
+  const onUnauthorized = () => {
+    stopped = true;
+    setStatus("unauthorized");
+    opts.onUnauthorized?.();
+  };
+
+  async function connect(): Promise<void> {
+    if (stopped) return;
+    retryTimer = null;
+    const my = ++gen;
+    controller = new AbortController();
+    setStatus(everConnected ? "reconnecting" : "connecting");
     try {
-      const res = await opts.client.openEvents(lastEventId, signal);
-      if (res.status === 401) {
-        stopped = true;
-        setStatus("unauthorized");
-        opts.onUnauthorized?.();
-        return;
-      }
+      const res = await opts.client.openEvents(lastEventId, controller.signal);
+      if (stopped || my !== gen) return; // stopped or superseded while connecting
+      if (res.status === HTTP_UNAUTHORIZED) return onUnauthorized();
       if (!res.ok || !res.body) throw new Error(`events ${res.status}`);
-      const wasReconnect = everConnected;
-      everConnected = true;
-      attempt = 0;
-      setStatus("live");
-      if (wasReconnect) opts.onResync?.();
+      onConnected();
       armStale();
-      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
-      for (;;) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        armStale();
-        parser.push(value);
-      }
+      await pump(res.body, parserFor(my), armStale);
     } catch {
-      /* network error, abort, or stale timeout: fall through to retry */
+      // Network error, abort, or stale timeout: fall through to retry.
     } finally {
       if (my === gen && staleTimer) {
         clearT(staleTimer);
@@ -126,6 +143,7 @@ export function createEventStream(opts: EventStreamOptions) {
     },
     stop() {
       stopped = true;
+      gen++; // late responses and messages from the old connection are ignored
       if (retryTimer) clearT(retryTimer);
       retryTimer = null;
       controller?.abort();

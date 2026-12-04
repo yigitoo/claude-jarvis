@@ -20,7 +20,7 @@ const shots = [
   ["artifacts", "/#/artifacts", "phone"],
   ["actions", "/#/actions", "phone"],
   ["gestures", "/#/gestures", "phone"],
-  ["brain", "/#/brain", "phone"],
+  ["brain", "/#/brain", "phone", async (p) => p.getByRole("searchbox", { name: "Search the brain" }).fill("jarvis")],
   ["brain-page", "/#/brain/decisions%2Fconnectivity", "phone"],
   ["settings", "/#/settings", "phone"],
   ["home", "/#/t/t_rate", "desktop"],

@@ -135,6 +135,19 @@ Numbers: round to the precision that matters (conversion 11.4%, not 0.113765); g
 - Record data file SHA-256 (helper in `ml-research`), library versions, random seeds for bootstraps.
 - Save derived tables (`data/derived/*.parquet`) with the code that made them.
 
+## Analysis Traps
+
+| Trap | What happens | Guard |
+|---|---|---|
+| Simpson's paradox | aggregate trend reverses within every segment (mix shift between groups) | compare within segments; check group composition over time |
+| Survivorship bias | analyzing only users/items that remained (churned users missing from "active users" data) | ask what rows are absent and why |
+| Regression to the mean | extreme groups picked by a noisy metric look "improved" next period without any intervention | use a control group; do not select on the outcome |
+| Base-rate neglect | "90% of churners did X" when 90% of everyone did X | compare rates against the base population |
+| Peeking | checking an A/B test daily and stopping when p < 0.05 inflates false positives | fix n in advance (power analysis) or use sequential methods built for peeking |
+| Wrong denominator | conversion per session vs per user; averages of averages | define numerator/denominator in step 1; weight correctly |
+| Selection on post-treatment variables | filtering "users who saw the new page" in only one arm | analyze by assignment (intention to treat) |
+| Time-zone / boundary effects | daily metrics shifted by UTC vs local midnight; partial last day | state the time zone; drop incomplete periods |
+
 ## Worked Example
 
 User: "Here's our A/B export (events.parquet). Did variant B work?"
@@ -192,3 +205,6 @@ Good:
 - **With:** `ml-research` (analyzing runs, seeds, CIs), `math-reasoning` (derivations of tests), `tutoring` (learning statistics step by step).
 - **Jarvis:** charts via `show_artifact` kind `chart`, tables via kind `table` (`{columns, rows}`), the written answer via kind `markdown`; save the conclusion and data hash with `brain_put` (slug `analyses/<date>-<topic>`).
 - **Bundled:** `scripts/data_audit.py`, `references/pandas-polars-duckdb.md`, `references/statistics.md`, `references/vega-lite-charts.md`.
+
+---
+Skill format (Iron Law, rationalizations, red flags) follows obra/superpowers conventions (MIT).

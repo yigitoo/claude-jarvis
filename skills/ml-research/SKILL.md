@@ -180,7 +180,9 @@ Hypothesis: the single-file DQN in `references/dqn-minimal.py` learns CartPole-v
 4. Run 3 seeds, log JSONL, eval 10 greedy episodes on held-out seeds.
 5. Results and the honest reading are recorded at the bottom of `dqn-minimal.py`: it learns on every seed (far above random), but final performance varies a lot across seeds - textbook DQN instability, which is why the protocol demands several seeds and an interval.
 
-Bad report: "DQN solves CartPole (500!)" - quoting the best seed. Good report: "3 seeds, eval mean X (range Y-Z); learns on all seeds; unstable late in training; next: test Double DQN vs DQN with 5 seeds, bootstrap CI of the difference."
+Actual result (5 seeds, defaults, 100k steps): greedy eval mean 399 (95% t-CI 223-575), IQM 431; seeds 1, 3, 4 at 500, seeds 2 and 5 at 293 and 203 after peaking near 500.
+
+Bad report: "DQN solves CartPole (500!)" - quoting the best seed. Good report: "5 seeds, eval mean 399 (95% CI 223-575); learns on all seeds, solves it on 3/5; unstable late in training; next: Double vs vanilla DQN (`--double 0`), 10 seeds each, bootstrap CI of the difference."
 
 ## Common Rationalizations
 
@@ -226,3 +228,6 @@ Bad report: "DQN solves CartPole (500!)" - quoting the best seed. Good report: "
 - **After:** `verification-before-completion` before claiming a result; `explaining-visually` to explain the algorithm; `tutoring` for learning sequences (e.g. bandits -> Q-learning -> DQN -> PPO).
 - **Jarvis:** plot curves across seeds with `show_artifact` kind `chart` (Vega-Lite line + errorband; spec pattern in `data-analysis`), results tables as kind `table`. Record each finished experiment in the brain (`brain_put`, slug `research/<project>/<date>-<name>`).
 - **References:** `references/deep-rl.md`, `references/dqn-minimal.py`, `references/pytorch-training-checklist.md`, `references/statistics-for-experiments.md`.
+
+---
+Skill format (Iron Law, rationalizations, red flags) follows obra/superpowers conventions (MIT).

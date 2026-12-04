@@ -231,3 +231,6 @@ Good (excerpt):
 - **After:** `ml-research` (run the reproduce plan properly), `rapid-prototyping` (a toy demo of the idea), `tutoring` (multi-session learning), `math-reasoning` (proof checking), `explaining-visually` (diagrams).
 - **Jarvis:** long summaries and related-work maps go to the `show_artifact` MCP tool (kind `markdown`; a comparison table as kind `table` with `{columns, rows}`). Save durable notes to the brain with `brain_put` (e.g. slug `papers/ppo-2017`) so later sessions can find them via `brain_search`.
 - **References:** `references/fetching-papers.md`, `references/paper-summary-template.md`, `references/review-rubric.md`.
+
+---
+Skill format (Iron Law, rationalizations, red flags) follows obra/superpowers conventions (MIT).

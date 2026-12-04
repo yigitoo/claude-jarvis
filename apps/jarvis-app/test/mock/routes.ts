@@ -73,7 +73,8 @@ const handlers: Record<RouteName, Handler> = {
   events: () => undefined, // handled by the SSE endpoint in server.ts
   brainSearch: (_s, c) => {
     const q = (c.url.searchParams.get("q") ?? "").toLowerCase();
-    json(c, z.array(BrainPageSchema), brainList().filter((p) => !q || `${p.title} ${p.excerpt} ${p.slug}`.toLowerCase().includes(q)));
+    if (!q) return problem(c, 422, "q is required"); // same as the daemon
+    json(c, z.array(BrainPageSchema), brainList().filter((p) => `${p.title} ${p.excerpt} ${p.slug}`.toLowerCase().includes(q)));
   },
   brainPage: (_s, c) => {
     const slug = c.params.slug ?? "";
