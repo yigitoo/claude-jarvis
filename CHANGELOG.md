@@ -7,24 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.0.0] - 2026-12-04
+Nothing is tagged yet. The first release will be `v1.0.0`.
 
 ### Added
 
-- `skills/superskill/SKILL.md`: one entry skill - router, org chart, XS/S/M/L sizing, 9-phase pipeline with Gates A/B/C, work-order model, discipline contract, workspace layout, red flags.
-- PM playbooks: intake, discovery, PRD, prioritization, planning, plan review (multi-lens), orchestration (subagent per work order, ledger, review loop, rulings), delivery, metrics.
-- Engineering playbooks for every discipline: TDD, systematic debugging, verification before completion, code review panel, real-browser QA, git workflow.
-- Frontend playbook (architecture, contract-driven data fetching, Core Web Vitals budgets, WCAG 2.2 AA, testing, i18n) with the embedded [ui-taste](https://github.com/yigitoo/ui-taste) design module.
-- Stack-agnostic backend playbooks: overview, stack selection, architecture, contract-first API design (OpenAPI 3.1/3.2, RFC 9457), data, security (OWASP Top 10:2025, ASVS 5.0), operations (OpenTelemetry, SLOs, DORA).
-- Marketing playbooks: positioning, copywriting, launch, SEO, growth.
-- Templates: brief, PRD, RFC, ADR, work order, report, OpenAPI contract, test plan, release notes, PR body, launch plan, positioning, copy deck, status report, ledger, retro.
-- Role prompts for subagents: frontend, backend and marketing implementers, reviewer, plan reviewer.
-- Zero-dependency Node scripts: `init.mjs`, `new.mjs`, `board.mjs` (kanban, dependency and cycle checks), `detect-stack.mjs`.
-- Claude Code plugin: `.claude-plugin/plugin.json` and `marketplace.json`, role subagents in `agents/`, SessionStart reminder and opt-in destructive-command guard in `hooks/`.
-- `install.sh` (personal, project or custom directory; `--agents`, `--ref`, `--uninstall`; works via `curl | bash` and from a local clone).
-- Docs: README, INSTALL, PHILOSOPHY, WORKFLOW, FAQ; end-to-end example `examples/saas-waitlist`.
-- Jarvis monorepo (npm workspaces): `packages/protocol` (frozen v1 wire contract), `apps/jarvis-daemon` (local service: pairing, workspaces, task queue, agent adapters, approvals, Markdown brain + MCP server) and `apps/jarvis-app` (installable PWA: voice/text commands, live task stream, approvals, brain search) - first cut.
-- CI: skill checks, script syntax, JSON/YAML validity, internal link check, board run on the example, workspace typecheck and tests; release workflow that attaches `superskill.skill`.
+- **superskill skill pack** - 47 sibling skills (`skills/<name>/SKILL.md`, superpowers style) behind the `superskill` router:
+  - PM: `product-intake`, `product-discovery`, `writing-prds`, `prioritizing-work`, `writing-plans`, `plan-review`, `orchestrating-agents`, `shipping-releases`, `product-metrics`, `jarvis-mode`.
+  - Engineering: `test-driven-development`, `systematic-debugging`, `verification-before-completion`, `code-review`, `browser-qa`, `git-workflow`, `clean-code`, `performance-optimization`, `writing-skills`.
+  - Frontend: `ui-taste` (v1.1 anti-slop catalog, design-system directions, `slop-scan`), `frontend-architecture`, `mobile-and-pwa`.
+  - Backend: `choosing-a-stack`, `backend-architecture`, `api-design`, `data-modeling`, `security-hardening`, `threat-modeling`, `scalability`, `operations-sre`, `building-ai-features`.
+  - Marketing: `positioning`, `copywriting`, `launch-planning`, `seo`, `growth-experiments`, `content-and-social`.
+  - Learning and thinking: `tutoring`, `math-reasoning`, `reading-papers`, `ml-research` (runnable DQN), `rapid-prototyping`, `deep-research`, `data-analysis`, `explaining-visually`, `philosophical-dialogue`.
+- Shared templates, role prompts and zero-dependency scripts (`init`, `new`, `board`, `detect-stack`) in `skills/superskill/`.
+- `scripts/check-skills.mjs` pack linter; `install.sh` installs and uninstalls the whole pack.
+- Claude Code plugin: role subagents, a SessionStart router reminder, and an opt-in destructive-command guard.
+- `packages/protocol` - frozen v1 wire contract (zod) for pairing, devices, workspaces, tasks, approvals, events, brain, attachments, actions, gestures and artifacts.
+- `apps/jarvis-daemon` - local service on 127.0.0.1 with QR pairing, hashed device tokens, rate limits, audit log, SSE with replay, a per-workspace task queue, agent adapters (Claude Code SDK, Codex, Gemini CLI, OpenCode), risk-classified phone approvals (high risk is never remembered), Markdown brain plus `jarvis mcp`, computer-defined actions, and live artifacts.
+- `apps/jarvis-app` - installable PWA: voice with a wake word, text commands, live task stream, approval cards, live artifact panel (markdown, table, Vega-Lite chart, sandboxed HTML), actions, camera with on-device gesture bindings, brain search, and a `/hud` route for the Mac shell.
+- `apps/jarvis-desktop` - Tauri v2 shell for macOS and Linux: menu bar, Option+Space HUD, native notifications, Dock badge, launch at login.
+- Docs: README, PLAN (ultraplan), ADR-0001..0006, INSTALL, PHILOSOPHY, WORKFLOW, FAQ, `examples/saas-waitlist`, and screenshots.
+- CI: skill-pack, installer, link and slop-scan checks, plus workspace typecheck and tests. Release workflows package the skills (`<skill>.skill`, `superskill-pack.zip`) and the desktop app.
 
-[Unreleased]: https://github.com/yigitoo/jarvis/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/yigitoo/jarvis/releases/tag/v1.0.0
+[Unreleased]: https://github.com/yigitoo/jarvis/commits/main

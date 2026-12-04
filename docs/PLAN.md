@@ -132,9 +132,9 @@ Out of scope for v1: multi-user tenancy, end-to-end encryption beyond WireGuard/
 
 | Milestone | Scope | Exit criteria |
 |---|---|---|
-| **M0 Foundation** (this PR) | superskill complete (all skills, templates, prompts, scripts, plugin, hooks), ui-taste anti-slop upgrade, protocol v1, daemon + PWA first cut, docs, CI | CI green; scripts pass on fixture; daemon tests + app tests + build green; screenshots reviewed |
+| **M0 Foundation** (done in this PR) | superskill complete (all skills, templates, prompts, scripts, plugin, hooks), ui-taste anti-slop upgrade, protocol v1, daemon + PWA first cut, docs, CI | CI green; scripts pass on fixture; daemon tests + app tests + build green; screenshots reviewed |
 | **M1 Jarvis core** | Harden daemon (service install, doctor, crash recovery), PWA polish, end-to-end on a real phone over Tailscale, ADRs written | Yigit runs 10 real tasks from the phone in a week; zero auth bugs |
-| **M1.5 Senses + Mac** | Camera Look, gesture actions, live artifacts, Mac desktop app with HUD | Gesture opens an app on the Mac; a requested report appears live on phone and Mac |
+| **M1.5 Senses + Mac** (built in this PR; real-device validation pending) | Camera Look, gesture actions, live artifacts, Mac desktop app with HUD | Gesture opens an app on the Mac; a requested report appears live on phone and Mac |
 | **M2 Voice + notifications** | Web Push (iOS home-screen apps 16.4+), "Jarvis" voice replies (TTS), optional local STT on the daemon (whisper.cpp class, hex-style) for browsers without SpeechRecognition | Approve a risky step from the lock screen notification flow |
 | **M3 Multi-agent + brain** | Codex/Gemini/OpenCode adapters hardened, brain auto-linking, `jarvis mcp` in Claude Code + Codex + Cursor docs, per-assistant shims for superskill | Same decision found from two different assistants |
 | **M4 Native + studio** | Expo app (share sheet, widgets, better push), studio board view of work orders (`board.mjs --json` over the API), multi-workspace dashboard | App store TestFlight build |
@@ -144,14 +144,13 @@ Out of scope for v1: multi-user tenancy, end-to-end encryption beyond WireGuard/
 
 | Lane | Work | Status |
 |---|---|---|
-| PM | 10 PM skills incl. plan-review, jarvis-mode | done / in progress |
-| Engineering | tdd, debugging, verification, code-review, qa, git-workflow, performance | done / in progress |
-| Frontend | frontend.md, mobile.md, ui-taste anti-slop (separate repo, synced) | in progress |
-| Backend | backend, stack-selection, architecture, api-design, data, security, operations, scalability, threat-modeling, ai-features | in progress |
-| Marketing | positioning, copywriting, launch, seo, growth, content-social | in progress |
-| Tooling | templates (16), prompts (5), scripts (4), plugin, agents (4), hooks | in progress |
-| Jarvis | protocol (frozen), daemon, PWA | in progress |
-| Repo | README, docs/, examples/, NOTICE, LICENSE, CHANGELOG, CONTRIBUTING, install.sh, CI, release | in progress |
+| Skill pack | 47 skills behind the `superskill` router: PM (10), engineering (9), frontend (3 incl. ui-taste), backend (9), marketing (6), learning and thinking (9); `scripts/check-skills.mjs` in CI | done |
+| Tooling | templates, prompts, scripts (init, new, board, detect-stack), plugin, agents (4), hooks, `install.sh` for the whole pack | done |
+| Protocol | `packages/protocol` v1 frozen, additive extensions for agents, brain, attachments, actions, gestures, artifacts | done |
+| Daemon | pairing, devices, workspaces, task queue, adapters (Claude Code SDK, Codex, Gemini, OpenCode), approvals, brain + `jarvis mcp`, actions, artifacts; 121 tests | done |
+| PWA | pair, home, tasks, approvals, live artifacts (markdown, table, chart, sandboxed html), actions, camera gestures, wake word, brain, settings, `/hud`; 72 tests + Playwright smoke; slop-scan 0 | done |
+| Mac desktop | Tauri v2 shell: menu bar, Option+Space HUD, notifications, Dock badge, launch at login; macOS + Linux release workflow on `desktop-v*` tags | built; not yet run on a real Mac, release workflow not yet triggered |
+| Repo | README, docs/, examples/, NOTICE, LICENSE, CHANGELOG, CONTRIBUTING, ADR-0001..0006, CI, release | done |
 
 ## 8. Success metrics
 

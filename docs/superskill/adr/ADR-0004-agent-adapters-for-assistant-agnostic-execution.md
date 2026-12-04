@@ -1,37 +1,37 @@
 ---
 id: ADR-0004
 title: "Agent adapters for assistant-agnostic execution"
-status: proposed
+status: accepted
 date: 2026-12-04
 ---
 
 <!-- Architecture Decision Record, Michael Nygard format (Title, Status, Context, Decision, Consequences). -->
-<!-- status: proposed | accepted | deprecated | superseded by ADR-xxxx -->
+<!-- status: accepted | accepted | deprecated | superseded by ADR-xxxx -->
 <!-- One decision per ADR. ADRs are immutable once accepted: to change a decision, write a new ADR that supersedes this one and update this status line only. -->
 
 # ADR-0004: Agent adapters for assistant-agnostic execution
 
 ## Status
 
-Proposed <!-- Accepted on YYYY-MM-DD | Deprecated | Superseded by [ADR-xxxx](ADR-xxxx-slug.md) -->
+Accepted on 2026-12-04
 
 ## Context
 
-<!-- The forces at play: technical, product, team, cost, deadlines. State facts neutrally. What problem requires a decision now? Link the PRD/RFC. -->
+Users run different coding agents (Claude Code, Codex, Gemini CLI, OpenCode) and switch between them. Jarvis must not lock them in.
 
 ## Decision
 
-<!-- Active voice, full sentences: "We will ..." -->
+We will run each agent through an adapter behind one interface, registered in a registry. Claude Code uses the Agent SDK with canUseTool approvals and hooks. The CLI agents run headless and sandboxed. The brain is exposed to every agent over `jarvis mcp`.
 
 ## Consequences
 
-<!-- What becomes easier and what becomes harder. Positive, negative and neutral outcomes. Follow-up work, risks, what would make us revisit this decision. -->
+Adding an agent is one adapter file plus tests. Approvals are strongest on Claude Code, where every tool call is gated. CLI adapters depend on vendor flags that can change, so `jarvis doctor` reports versions. Revisit if a common agent protocol stabilises.
 
 ### Alternatives considered
 
-<!-- Optional: options rejected and why, in one line each. -->
+Claude Code only - simpler, but contradicts the assistant-agnostic goal.
 
 ## Links
 
-- PRD / RFC: <!-- docs/superskill/prd/... -->
-- Supersedes / superseded by: <!-- -->
+- Plan: [docs/PLAN.md](../../PLAN.md)
+- Supersedes / superseded by: none
