@@ -36,7 +36,7 @@ export function LookSheet({ open, onClose }: { open: boolean; onClose: () => voi
   return (
     <Sheet open={open} onClose={onClose} title="Look" description="Attach what the camera sees to your next message.">
       <div className="flex flex-col gap-3 p-4">
-        <div className="relative aspect-[4/3] overflow-hidden rounded-lg border border-line bg-surface-2">
+        <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-surface-2">
           <video ref={camera.videoRef} playsInline muted className="size-full object-cover" aria-label="Camera preview" />
           {camera.state !== "live" ? (
             <p className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-muted">{cameraStateText[camera.state]}</p>

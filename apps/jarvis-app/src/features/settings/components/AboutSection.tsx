@@ -11,7 +11,7 @@ export function AboutSection() {
         <span className="font-mono tabular-nums">v{PROTOCOL_VERSION}</span>
       </SettingsRow>
       <SettingsRow label="Source">
-        <a href="https://github.com/yigitoo/claude-jarvis" target="_blank" rel="noopener noreferrer" className="text-signal-text underline-offset-2 hover:underline">
+        <a href="https://github.com/yigitoo/claude-jarvis" target="_blank" rel="noopener noreferrer" className="underline decoration-subtle underline-offset-2 hover:decoration-fg">
           github.com/yigitoo/claude-jarvis
         </a>
       </SettingsRow>

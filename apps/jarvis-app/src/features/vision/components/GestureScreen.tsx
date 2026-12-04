@@ -38,7 +38,7 @@ export function GestureScreen() {
               description="Frames never leave this device. The camera turns off when you leave this screen or the app."
             />
             <div className="grid gap-4 sm:grid-cols-[240px_1fr] sm:items-center">
-              <div className="relative aspect-[4/3] overflow-hidden rounded-lg border border-line bg-surface-2">
+              <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-surface-2">
                 <video ref={camera.videoRef} playsInline muted aria-label="Camera preview" className="size-full -scale-x-100 object-cover" />
                 {!live ? <p className="absolute inset-0 flex items-center justify-center p-4 text-center text-sm text-muted">{cameraStateText[camera.state]}</p> : null}
               </div>

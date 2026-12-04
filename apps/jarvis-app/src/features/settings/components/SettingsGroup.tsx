@@ -5,8 +5,10 @@ export function SettingsGroup({ title, children }: { title: string; children: Re
   const id = `settings-${title.toLowerCase().replace(/\W+/g, "-")}`;
   return (
     <section aria-labelledby={id} className="flex flex-col gap-1">
-      <MicroLabel id={id}>{title}</MicroLabel>
-      <div className="divide-y divide-line rounded-lg border border-line bg-surface px-4">{children}</div>
+      <MicroLabel id={id} className="px-4">
+        {title}
+      </MicroLabel>
+      <div className="divide-y divide-line rounded-lg bg-surface px-4 shadow-card">{children}</div>
     </section>
   );
 }

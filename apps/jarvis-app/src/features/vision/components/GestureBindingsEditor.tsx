@@ -24,7 +24,7 @@ export function GestureBindingsEditor({ bindings, actions, onChange }: { binding
   };
 
   return (
-    <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+    <ul className="divide-y divide-line rounded-lg bg-surface px-1 shadow-card">
       {GestureSchema.options.map((g) => {
         const b = bindings.find((x) => x.gesture === g);
         return (

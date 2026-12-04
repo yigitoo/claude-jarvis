@@ -22,7 +22,7 @@ export function BrainResults({ query, results }: { query: string; results: UseQu
         </Notice>
       ) : null}
       {results.data?.length === 0 ? <EmptyState title={`Nothing matches "${query}"`}>Try a project, a person, or a word from a decision.</EmptyState> : null}
-      <ul className="-mx-2 flex flex-col divide-y divide-line">
+      <ul className="flex flex-col">
         {results.data?.map((p) => (
           <li key={p.slug}>
             <BrainResultRow page={p} now={now} />

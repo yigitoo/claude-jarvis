@@ -5,7 +5,7 @@ import { Notice } from "../../../shared/ui/Notice";
 import { pairErrorCopy } from "../pairErrors";
 
 const MIN_CODE_LENGTH = 6;
-const inputClass = "h-12 rounded-md border border-line-strong bg-surface px-3 focus:border-signal focus:outline-none";
+const inputClass = "h-13 rounded-lg bg-surface px-4 shadow-card focus:outline-2 focus:outline-signal";
 
 export function PairForm({ initialCode, pending, error, onSubmit }: { initialCode: string; pending: boolean; error: unknown; onSubmit: (code: string, deviceName: string) => void }) {
   const [code, setCode] = useState(initialCode);

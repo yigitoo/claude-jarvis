@@ -29,7 +29,7 @@ export function BrainPageScreen({ slug }: { slug: string }) {
               <ul className="flex flex-col">
                 {page.data.backlinks.map((b) => (
                   <li key={b}>
-                    <Link href={brainHref(b)} className="inline-flex min-h-9 items-center font-mono text-sm text-signal-text hover:underline">
+                    <Link href={brainHref(b)} className="inline-flex min-h-9 items-center font-mono text-sm text-fg underline decoration-subtle underline-offset-2 hover:decoration-fg">
                       {b}
                     </Link>
                   </li>

@@ -19,7 +19,7 @@ export function ComputerSection() {
           <SettingsRow label="Name">{h.name}</SettingsRow>
           <SettingsRow label="Connection">
             <span className="inline-flex items-center gap-1.5">
-              <span aria-hidden="true" className={cx("size-1.5 rounded-full", status === "live" ? "bg-muted" : "bg-signal")} />
+              <span aria-hidden="true" className={cx("size-1.5 rounded-full", status === "live" ? "bg-muted" : "bg-ochre")} />
               {streamText[status]}
             </span>
           </SettingsRow>

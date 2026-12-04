@@ -17,8 +17,8 @@ export function ArtifactsScreen() {
 
   const listPane = (
     <div className="flex h-full min-h-0 flex-col">
-      <ScreenHeader title="Artifacts" backHref={null} subtitle="Reports, tables and charts from your tasks" />
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 wide:px-6">
+      <ScreenHeader title="Artifacts" backHref={null} />
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-6 wide:px-6">
         {list.isPending ? <Skeleton className="h-40 rounded-lg" /> : <ArtifactList artifacts={list.data ?? []} selectedId={openId} onOpen={openArtifact} />}
       </div>
     </div>
