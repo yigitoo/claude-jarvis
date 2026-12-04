@@ -92,8 +92,8 @@ const FLAGS = [
   .flags dd { margin: 0; color: var(--fg-muted); }
   .does h3, .phone h3 { font-weight: 650; }
   .does ol { margin: 14px 0 0; padding: 0; list-style: none; counter-reset: s; }
-  .does li { counter-increment: s; display: grid; grid-template-columns: 2rem minmax(0, 1fr); padding: 12px 0; border-top: 1px solid var(--rule); }
-  .does li::before { content: counter(s); font-family: var(--font-mono); font-size: var(--text-small); color: var(--ember-text); padding-top: 2px; }
+  .does li { counter-increment: s; position: relative; padding: 12px 0 12px 2rem; border-top: 1px solid var(--rule); }
+  .does li::before { content: counter(s); position: absolute; left: 0; top: 14px; font-family: var(--font-mono); font-size: var(--text-small); color: var(--ember-text); }
   .lower { display: grid; gap: 32px; margin-top: 56px; grid-template-columns: minmax(0, 1fr); }
   @media (min-width: 1024px) { .lower { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 56px; } }
   .manual { border-top: 1px solid var(--rule); }
