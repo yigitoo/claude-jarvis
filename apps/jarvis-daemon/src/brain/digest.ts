@@ -9,7 +9,7 @@ const NEXT_H2_RE = /^##\s+/m;
 const PROMPT_QUOTE_CHARS = 600;
 const DATE_LENGTH = "YYYY-MM-DD".length;
 
-/** The agent's own `## Digest` section (per the superskill jarvis-mode playbook), if present. */
+/** The agent's own `## Digest` section (per skills/jarvis-mode/SKILL.md), if present. */
 export function extractDigestSection(result: string | null): string | null {
   if (!result) return null;
   const m = DIGEST_HEADING_RE.exec(result);

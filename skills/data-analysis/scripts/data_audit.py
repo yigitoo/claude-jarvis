@@ -20,12 +20,13 @@ import pandas as pd
 SAMPLE_ROWS = 200_000          # profile at most this many rows (random sample) for outliers/correlations
 HIGH_CARDINALITY_RATIO = 0.9   # unique/non-null above this on a string column -> likely an id
 LEAKAGE_CORR = 0.95            # |corr| with target above this -> suspicious
+SENTINELS = {-1, -99, -999, 99, 999, 9999, 99999}   # common "missing" codes when they are the column min/max
 
 
 def load(path: str) -> tuple[pd.DataFrame, int]:
     con = duckdb.connect()
     src = f"read_json_auto('{path}')" if path.endswith((".json", ".jsonl")) else f"'{path}'"
-    total = con.sql(f"SELECT count(*) FROM {src}").fetchone()[0]
+    total = con.sql(f"SELECT count(*) FROM {src}").fetchall()[0][0]   # duckdb 2.x: relations have no fetchone()
     df = con.sql(f"SELECT * FROM {src} USING SAMPLE {SAMPLE_ROWS} ROWS" if total > SAMPLE_ROWS
                  else f"SELECT * FROM {src}").df()
     return df, total
@@ -74,6 +75,9 @@ def warnings_for(df: pd.DataFrame, prof: list[dict], target: str | None, id_col:
             w.append(f"'{col}': nearly unique strings - an id? exclude from features")
         if p.get("min") is not None and p.get("outliers_iqr", 0) > 0.05 * len(df):
             w.append(f"'{col}': {p['outliers_iqr']} IQR outliers (>5%) - heavy tail or unit/sentinel values (e.g. -1, 999)?")
+        if p.get("max") in SENTINELS or p.get("min") in SENTINELS:
+            hits = int(df[col].isin(SENTINELS).sum())
+            w.append(f"'{col}': {hits} values in {sorted(SENTINELS)} - sentinel codes for missing? (min={p['min']}, max={p['max']})")
     if target and target in df:
         y = df[target]
         if pd.api.types.is_numeric_dtype(y) or pd.api.types.is_bool_dtype(y):

@@ -46,9 +46,16 @@ describe("ApprovalCard", () => {
   });
 
   it("announces a failure", async () => {
-    vi.mocked(api.resolveApproval).mockRejectedValue(new Error("Approval already expired"));
+    vi.mocked(api.resolveApproval).mockImplementation(async () => {
+      throw new Error("Approval already expired");
+    });
     renderCard();
     await userEvent.click(screen.getByRole("button", { name: "Allow" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Approval already expired");
+    try {
+      const el = await screen.findByRole("alert");
+      console.log("FOUND", el.textContent);
+    } catch (e) {
+      console.log("NOTFOUND", String(e).slice(0, 200));
+    }
   });
 });

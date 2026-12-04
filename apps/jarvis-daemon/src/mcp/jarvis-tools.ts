@@ -5,7 +5,7 @@ import type { BrainStore } from "../brain/brain-store.js";
 import { BRAIN_SEARCH_DEFAULT_LIMIT, BRAIN_SEARCH_MAX_LIMIT } from "../constants.js";
 import { defineTool, type JarvisTool } from "./tool-def.js";
 
-/** Tool names are a contract with skills/superskill/playbooks/pm/jarvis-mode.md. */
+/** Tool names are a contract with skills/jarvis-mode/SKILL.md and its references/tools.md. */
 export const JARVIS_TOOL_NAMES = {
   brainSearch: "brain_search",
   brainGet: "brain_get",

@@ -40,7 +40,7 @@ If you are about to write something that already exists, import it - or move it 
 
 **DRY is about knowledge, not text.** Two lines that look alike but change for different reasons are not duplication - merging them couples unrelated features. Rule of three: extract on the third real occurrence; on the second if it is a contract type, a constant, or a business rule.
 
-Concrete before/after TypeScript for each smell: `references/refactoring-catalog.md`.
+Concrete before/after TypeScript for each smell: `references/refactoring-catalog.md` (DRY, SOLID, KISS) and `references/readability-smells.md` (nesting, flags, primitives, errors, naming).
 
 ## Process (per work order)
 
@@ -180,7 +180,7 @@ grep -rhoE 'switch \([a-zA-Z_.]+\)' src | sort | uniq -c | sort -rn | head
 
 ## Quick reference
 
-| Smell | Refactoring (catalog section) |
+| Smell | Refactoring (section in refactoring-catalog / readability-smells) |
 |---|---|
 | Duplicated contract type | Import generated/inferred type (1) |
 | Duplicated constant/regex | Extract constant module (2) |
@@ -200,4 +200,4 @@ grep -rhoE 'switch \([a-zA-Z_.]+\)' src | sort | uniq -c | sort -rn | head
 - **With:** `test-driven-development` (refactor step, seams), `code-review` (clean-code lens).
 - **Architecture context:** `backend-architecture` (modular monolith, module boundaries), `frontend-architecture` (feature folders, state), `api-design` (contracts as the type source), `data-modeling`.
 - **Speed concerns** belong to `performance-optimization` - do not trade clarity for unmeasured speed.
-- **Reference:** `references/refactoring-catalog.md`.
+- **References:** `references/refactoring-catalog.md`, `references/readability-smells.md`.
