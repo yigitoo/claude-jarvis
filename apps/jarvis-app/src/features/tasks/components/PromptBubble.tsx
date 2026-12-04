@@ -23,7 +23,7 @@ export function PromptBubble({ task }: { task: Task }) {
           </>
         ) : null}
       </p>
-      <p className="rounded-[22px] rounded-br-md bg-surface-2 px-4 py-2.5 text-base whitespace-pre-wrap">{task.prompt}</p>
+      <p className="rounded-lg rounded-br-sm bg-surface-2 px-4 py-2.5 text-base whitespace-pre-wrap">{task.prompt}</p>
     </div>
   );
 }

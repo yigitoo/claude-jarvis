@@ -1,5 +1,5 @@
 import { useNow } from "../../../shared/hooks/useNow";
-import { MicroLabel } from "../../../shared/ui/MicroLabel";
+import { SectionHeader } from "../../../shared/ui/SectionHeader";
 import { Skeleton } from "../../../shared/ui/Skeleton";
 import { useTaskList } from "../hooks/useTasks";
 import { TaskRow } from "./TaskRow";
@@ -15,9 +15,9 @@ export function TaskList({ workspaceId, onNavigate }: { workspaceId: string | nu
 
   return (
     <section aria-labelledby="recent-heading" className="flex flex-col">
-      <MicroLabel id="recent-heading" className="px-3">
+      <SectionHeader id="recent-heading" className="px-3">
         Recents
-      </MicroLabel>
+      </SectionHeader>
       {tasks.isError ? (
         <p className="px-3 py-2 text-xs text-danger-text">
           Couldn't load conversations.{" "}

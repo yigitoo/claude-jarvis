@@ -5,7 +5,7 @@ import { Loader } from "./Loader";
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "md" | "sm";
 
-/** Tone, not borders: primary is the solid ivory/graphite pill, secondary a tonal fill. */
+/** Tone, not borders: primary is solid ink, secondary a tonal fill, danger a red tint. Text buttons use the 10px radius; only icon buttons are round. */
 const variants: Record<Variant, string> = {
   primary: "bg-primary text-primary-fg hover:opacity-90 disabled:opacity-40",
   secondary: "bg-surface-2 text-fg hover:bg-surface-3 disabled:opacity-50",
@@ -36,7 +36,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cx(
-        "pressable inline-flex select-none items-center justify-center rounded-full font-medium whitespace-nowrap disabled:cursor-not-allowed",
+        "pressable inline-flex select-none items-center justify-center rounded-md font-medium whitespace-nowrap disabled:cursor-not-allowed",
         variants[variant],
         sizes[size],
         className,

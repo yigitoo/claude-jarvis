@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import { MicroLabel } from "../../../shared/ui/MicroLabel";
+import { SectionHeader } from "../../../shared/ui/SectionHeader";
 import { useActions } from "../../actions/hooks/useActions";
 import { useTriggerAction } from "../../actions/hooks/useTriggerAction";
 import { ActionRow } from "../../actions/components/ActionRow";
@@ -14,9 +14,9 @@ export function Suggestions() {
   if (!data?.length) return null;
   return (
     <section aria-labelledby="suggested" className="flex flex-col">
-      <MicroLabel id="suggested" className="px-3">
+      <SectionHeader id="suggested" className="px-3">
         Quick actions
-      </MicroLabel>
+      </SectionHeader>
       <ul className="flex flex-col">
         {data.slice(0, SUGGESTED).map((a) => (
           <li key={a.id}>

@@ -30,7 +30,7 @@ export function SelectPill({
   const id = useId();
   const current = options.find((o) => o.value === value);
   return (
-    <div className={cx("relative inline-flex h-11 min-w-0 items-center rounded-full bg-surface-2 px-1 hover:bg-surface-3 has-focus-visible:outline-2 has-focus-visible:outline-signal pointer-fine:h-8", className)}>
+    <div className={cx("relative inline-flex h-11 min-w-0 items-center rounded-md bg-surface-2 px-1 hover:bg-surface-3 has-focus-visible:outline-2 has-focus-visible:outline-signal pointer-fine:h-8", className)}>
       <label htmlFor={id} className="sr-only">
         {label}
       </label>

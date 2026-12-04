@@ -29,12 +29,12 @@ export function Segmented<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className={cx("relative grid rounded-full bg-surface-2 p-0.5", className)}
+      className={cx("relative grid rounded-md bg-surface-2 p-0.5", className)}
       style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
     >
       <span
         aria-hidden="true"
-        className="absolute inset-y-0.5 left-0.5 rounded-full bg-surface shadow-card transition-transform duration-200 ease-(--ease-out) motion-reduce:transition-none"
+        className="absolute inset-y-0.5 left-0.5 rounded-sm bg-surface shadow-card transition-transform duration-200 ease-(--ease-out) motion-reduce:transition-none"
         style={{ width: `calc((100% - 4px) / ${options.length})`, transform: `translateX(${index * 100}%)` }}
       />
       {options.map((o) => (
@@ -42,7 +42,7 @@ export function Segmented<T extends string>({
           key={o.value}
           title={o.hint}
           className={cx(
-            "relative z-10 flex h-10 cursor-pointer items-center justify-center rounded-full text-xs font-medium transition-colors pointer-fine:h-7",
+            "relative z-10 flex h-10 cursor-pointer items-center justify-center rounded-sm text-xs font-medium transition-colors pointer-fine:h-7",
             o.value === value ? "text-fg" : "text-muted hover:text-fg",
             o.disabled && "cursor-not-allowed opacity-40",
           )}

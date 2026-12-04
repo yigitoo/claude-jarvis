@@ -47,7 +47,7 @@ export function NavPanel({ onNavigate }: { onNavigate?: () => void }) {
         <Link
           href="/"
           onClick={onNavigate}
-          className="pressable mb-3 flex h-11 items-center gap-2.5 rounded-full bg-primary px-4 text-sm font-medium text-primary-fg hover:opacity-90 pointer-fine:h-9"
+          className="pressable mb-3 flex h-11 items-center gap-2.5 rounded-md bg-surface-2 px-4 text-sm font-medium text-fg hover:bg-surface-3 pointer-fine:h-9"
         >
           <Plus className="size-4.5" strokeWidth={2} aria-hidden="true" />
           New chat

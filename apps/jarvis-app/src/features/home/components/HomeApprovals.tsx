@@ -4,7 +4,7 @@ import { queryKeys } from "../../../shared/api/queryKeys";
 import { usePendingApprovals } from "../../approvals/cache";
 import { ApprovalCard } from "../../approvals/components/ApprovalCard";
 import { useApprovalsSheet } from "../../approvals/sheetStore";
-import { MicroLabel } from "../../../shared/ui/MicroLabel";
+import { SectionHeader } from "../../../shared/ui/SectionHeader";
 
 /** What needs you, inline: the most urgent request as a full card, the rest one tap away. */
 export function HomeApprovals() {
@@ -18,7 +18,7 @@ export function HomeApprovals() {
   const more = pending.length - 1;
   return (
     <section aria-labelledby="needs-you" className="flex flex-col gap-2">
-      <MicroLabel
+      <SectionHeader
         id="needs-you"
         action={
           more > 0 ? (
@@ -29,7 +29,7 @@ export function HomeApprovals() {
         }
       >
         Needs you
-      </MicroLabel>
+      </SectionHeader>
       <ApprovalCard approval={first} taskTitle={title} />
     </section>
   );

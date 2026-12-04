@@ -14,7 +14,7 @@ export function Toaster() {
       {toasts.map((t) => (
         <div
           key={t.id}
-          className="jv-toast pointer-events-auto flex min-h-11 max-w-sm items-center gap-2.5 rounded-full bg-surface py-1.5 pr-1.5 pl-4 text-sm shadow-float"
+          className="jv-toast pointer-events-auto flex min-h-11 max-w-sm items-center gap-2.5 rounded-lg bg-surface py-1.5 pr-1.5 pl-4 text-sm shadow-float"
         >
           {t.tone === "success" ? <Check className="size-4 shrink-0 text-muted" aria-hidden="true" /> : null}
           {t.tone === "danger" ? <X className="size-4 shrink-0 text-danger-text" aria-hidden="true" /> : null}

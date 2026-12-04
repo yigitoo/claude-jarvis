@@ -18,7 +18,7 @@ export function HomeComposer() {
   const [, navigate] = useLocation();
 
   if (workspaces.isError) return <Notice tone="danger" title="Couldn't load workspaces">{workspaces.error.message}</Notice>;
-  if (workspaces.isPending) return <Skeleton className="h-14 rounded-full" />;
+  if (workspaces.isPending) return <Skeleton className="h-14 rounded-xl" />;
   if (!selected) {
     return (
       <Notice title="No workspaces yet">

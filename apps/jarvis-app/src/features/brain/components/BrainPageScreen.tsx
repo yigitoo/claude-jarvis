@@ -3,7 +3,7 @@ import { relative } from "../../../shared/lib/format";
 import { Markdown } from "../../../shared/ui/Markdown";
 import { Notice } from "../../../shared/ui/Notice";
 import { ScreenHeader } from "../../../shared/ui/ScreenHeader";
-import { MicroLabel } from "../../../shared/ui/MicroLabel";
+import { SectionHeader } from "../../../shared/ui/SectionHeader";
 import { Skeleton } from "../../../shared/ui/Skeleton";
 import { brainHref, useBrainPage } from "../hooks/useBrain";
 
@@ -25,7 +25,7 @@ export function BrainPageScreen({ slug }: { slug: string }) {
           {page.data ? <Markdown source={page.data.markdown} wikilinks /> : null}
           {page.data && page.data.backlinks.length > 0 ? (
             <section aria-label="Backlinks" className="mt-8 border-t border-line pt-4">
-              <MicroLabel>Linked from</MicroLabel>
+              <SectionHeader>Linked from</SectionHeader>
               <ul className="flex flex-col">
                 {page.data.backlinks.map((b) => (
                   <li key={b}>

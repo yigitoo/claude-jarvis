@@ -17,7 +17,7 @@ export function ContextLine({ workspace, workspaces, agent, mode }: { workspace:
         type="button"
         onClick={() => setOpen(true)}
         aria-label={`Context: ${parts.join(", ")}. Change`}
-        className="pressable mx-auto inline-flex h-9 max-w-full items-center gap-1.5 rounded-full px-3 text-xs text-muted hover:bg-surface-2 hover:text-fg"
+        className="pressable mx-auto inline-flex h-9 max-w-full items-center gap-1.5 rounded-md px-3 text-xs text-muted hover:bg-surface-2 hover:text-fg"
       >
         <span className="truncate">{parts.join("  ·  ")}</span>
         <ChevronDown className="size-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />

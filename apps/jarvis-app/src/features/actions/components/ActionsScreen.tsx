@@ -19,7 +19,7 @@ export function ActionsScreen() {
       <ScreenHeader
         title="Actions"
         actions={
-          <Link href="/gestures" aria-label="Gestures" className="pressable inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-sm text-muted hover:bg-surface-2 hover:text-fg pointer-fine:h-8">
+          <Link href="/gestures" aria-label="Gestures" className="pressable inline-flex h-11 items-center gap-1.5 rounded-md px-3 text-sm text-muted hover:bg-surface-2 hover:text-fg pointer-fine:h-8">
             <Hand className="size-4.5" strokeWidth={1.75} aria-hidden="true" />
             <span className="hidden sm:inline">Gestures</span>
           </Link>

@@ -13,7 +13,7 @@ export interface SearchFieldProps extends Omit<InputHTMLAttributes<HTMLInputElem
 export function SearchField({ label, value, onChange, busy, ...rest }: SearchFieldProps) {
   const id = useId();
   return (
-    <div className="flex h-12 items-center gap-2.5 rounded-full bg-surface-2 px-4 focus-within:outline-2 focus-within:outline-signal pointer-fine:h-10">
+    <div className="flex h-12 items-center gap-2.5 rounded-lg bg-surface-2 px-4 focus-within:outline-2 focus-within:outline-signal pointer-fine:h-10">
       <label htmlFor={id} className="sr-only">
         {label}
       </label>

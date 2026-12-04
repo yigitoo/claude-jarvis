@@ -3,7 +3,7 @@ import { useLocation } from "wouter";
 import type { Workspace } from "@superskill/protocol";
 import { useNow } from "../../../shared/hooks/useNow";
 import { EmptyState } from "../../../shared/ui/EmptyState";
-import { MicroLabel } from "../../../shared/ui/MicroLabel";
+import { SectionHeader } from "../../../shared/ui/SectionHeader";
 import { Notice } from "../../../shared/ui/Notice";
 import { ScreenHeader } from "../../../shared/ui/ScreenHeader";
 import { SearchField } from "../../../shared/ui/SearchField";
@@ -37,7 +37,7 @@ export function ProjectsScreen() {
   const group = (title: string, items: Workspace[]) =>
     items.length ? (
       <section aria-label={title}>
-        <MicroLabel className="px-3">{title}</MicroLabel>
+        <SectionHeader className="px-3">{title}</SectionHeader>
         <ul>
           {items.map((w) => (
             <li key={w.id}>

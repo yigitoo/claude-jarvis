@@ -1,6 +1,6 @@
 import { TaskModeSchema, type AgentId, type TaskMode, type Workspace } from "@superskill/protocol";
 import { ChoiceList, type Choice } from "../../../shared/ui/ChoiceList";
-import { MicroLabel } from "../../../shared/ui/MicroLabel";
+import { SectionHeader } from "../../../shared/ui/SectionHeader";
 import { Sheet } from "../../../shared/ui/Sheet";
 import { useAgents } from "../../computer/hooks/useComputer";
 import { updateSettings } from "../../settings/store";
@@ -29,17 +29,17 @@ export function ContextSheet({ open, onClose, workspaces, workspaceId, agent, mo
     <Sheet open={open} onClose={onClose} title="Next message" description="Where Jarvis works, with which agent, and how far it may go.">
       <div className="flex flex-col gap-5 px-3 pt-1 pb-5">
         <section>
-          <MicroLabel className="px-3">Workspace</MicroLabel>
+          <SectionHeader className="px-3">Workspace</SectionHeader>
           <ChoiceList label="Workspace" value={workspaceId} choices={workspaces.map((w) => ({ value: w.id, label: w.name, hint: w.path }))} onChange={(id) => updateSettings({ workspaceId: id })} />
         </section>
         {hasChoice ? (
           <section>
-            <MicroLabel className="px-3">Agent</MicroLabel>
+            <SectionHeader className="px-3">Agent</SectionHeader>
             <ChoiceList label="Agent" value={agent ?? defaultAgent?.id ?? null} choices={agentChoices} onChange={(a) => updateSettings({ agent: a })} />
           </section>
         ) : null}
         <section>
-          <MicroLabel className="px-3">Mode</MicroLabel>
+          <SectionHeader className="px-3">Mode</SectionHeader>
           <ChoiceList label="Mode" value={mode} choices={modeChoices} onChange={(m) => updateSettings({ mode: m })} />
         </section>
         <div className="px-3">

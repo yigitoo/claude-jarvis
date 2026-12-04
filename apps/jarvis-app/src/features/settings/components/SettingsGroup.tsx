@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
-import { MicroLabel } from "../../../shared/ui/MicroLabel";
+import { SectionHeader } from "../../../shared/ui/SectionHeader";
 
 export function SettingsGroup({ title, children }: { title: string; children: ReactNode }) {
   const id = `settings-${title.toLowerCase().replace(/\W+/g, "-")}`;
   return (
     <section aria-labelledby={id} className="flex flex-col gap-1">
-      <MicroLabel id={id} className="px-4">
+      <SectionHeader id={id} className="px-4">
         {title}
-      </MicroLabel>
+      </SectionHeader>
       <div className="divide-y divide-line rounded-lg bg-surface px-4 shadow-card">{children}</div>
     </section>
   );

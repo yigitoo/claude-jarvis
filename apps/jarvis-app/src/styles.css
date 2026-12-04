@@ -10,7 +10,8 @@
  * - Neutral surfaces: near-black with ivory, or warm paper (a tint of ember-50) with graphite.
  * - Ember-400 is the signal: live state (the voice pill's lit dots, listening, running, the
  *   approvals count, the focus ring). Ember-600 is danger only: high risk, stop, failure.
- * - Ember-400 also fills the primary action. The only glow is a faint halo behind the voice pill.
+ * - Primary actions are ink (the foreground colour), never ember: ember means "live", so it
+ *   stays rare enough to read. The only glow is a faint halo behind the voice pill.
  * - Surfaces separate by tone, not borders. Hairlines only on floating pills and inputs.
  * - System fonts only: a system grotesk for UI and display, ui-monospace for numbers, code and
  *   instrument labels.
@@ -48,9 +49,9 @@
   --danger-soft: color-mix(in oklab, var(--ember-600) 12%, transparent);
   /* Medium risk: a desaturated ochre, never the signal. */
   --ochre: light-dark(oklch(0.55 0.06 75), oklch(0.74 0.05 80));
-  /* Primary action (talk/send, Allow, New chat): ember with near-black text (8:1+). */
-  --primary: var(--ember-400);
-  --primary-fg: oklch(0.17 0 0);
+  /* Primary action (talk/send, Allow, Deny on high risk): ink on paper, ivory on near-black. */
+  --primary: var(--fg);
+  --primary-fg: var(--bg);
   --scrim: light-dark(oklch(0.3 0.03 50 / 0.24), oklch(0.05 0 0 / 0.6));
 
   /* Materials: a machined top-edge highlight, soft wide shadows only under floating things. */
@@ -149,7 +150,8 @@
   --color-pill: var(--pill-bg);
   --color-pill-line: var(--pill-border);
 
-  /* Radius by size: controls 10, cards 18, sheets 24; pills and round buttons are full. */
+  /* One radius scale: chips 6, buttons and rows 10, cards and fields 18, sheets and the
+     composer 24. Only icon buttons, the voice button and status dots are round. */
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 18px;

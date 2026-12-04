@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent } from "react";
-import { MicroLabel } from "../../shared/ui/MicroLabel";
+import { SectionHeader } from "../../shared/ui/SectionHeader";
 import { SearchField } from "../../shared/ui/SearchField";
 import { Sheet } from "../../shared/ui/Sheet";
 import { closePalette, paletteOpen } from "./paletteStore";
@@ -51,7 +51,7 @@ export function CommandPalette() {
           if (rows.length === 0) return null;
           return (
             <section key={group} aria-label={group}>
-              <MicroLabel className="px-3">{group}</MicroLabel>
+              <SectionHeader className="px-3">{group}</SectionHeader>
               <ul>
                 {rows.map((item) => (
                   <li key={item.id}>

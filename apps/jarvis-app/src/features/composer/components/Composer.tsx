@@ -87,7 +87,7 @@ export function Composer({ label, placeholder, onSubmit, disabled, disabledReaso
   return (
     <div className="flex flex-col gap-1.5">
       {header}
-      <div className={cx("rounded-[28px] bg-surface p-1.5 shadow-float pointer-fine:rounded-[24px]", disabled && "opacity-70")}>
+      <div className={cx("rounded-xl bg-surface p-1.5 shadow-float", disabled && "opacity-70")}>
         {withAttachments ? <AttachmentTray /> : null}
         {dictatingInline && ptt.dictation.interim ? (
           <p className="px-3 pt-2 text-base text-muted" aria-hidden="true">

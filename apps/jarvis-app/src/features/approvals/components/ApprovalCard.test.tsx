@@ -47,10 +47,20 @@ describe("ApprovalCard", () => {
     expect(api.resolveApproval).toHaveBeenCalledWith("ap_1", request);
   });
 
-  it("offers no remember option for high-risk requests", () => {
+  it("makes Deny the default for high risk: no remember option, Allow needs a hold or a second press", async () => {
+    vi.mocked(api.resolveApproval).mockResolvedValue(approval({ status: "allowed" }));
     renderCard(approval({ risk: "high" }));
     expect(screen.queryByRole("button", { name: "Allow for the rest of this task" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Allow" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Allow" })).not.toBeInTheDocument();
+    const allow = screen.getByRole("button", { name: "Hold to allow" });
+    await userEvent.click(allow); // a quick pointer tap does nothing
+    expect(api.resolveApproval).not.toHaveBeenCalled();
+    allow.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(api.resolveApproval).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Press again to allow" })).toBeInTheDocument();
+    await userEvent.keyboard("{Enter}");
+    expect(api.resolveApproval).toHaveBeenCalledWith("ap_1", { decision: "allow", remember: false });
   });
 
   it("announces a failure", async () => {

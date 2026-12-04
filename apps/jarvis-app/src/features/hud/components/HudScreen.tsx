@@ -33,7 +33,7 @@ export function HudScreen() {
         <DotMark live className="size-5" />
         <span className="text-sm font-semibold">Jarvis</span>
         {approvals.length > 0 ? (
-          <MainLink route="/" className="ml-auto inline-flex h-7 items-center gap-1.5 rounded-full bg-surface-2 px-2.5 text-xs font-medium">
+          <MainLink route="/" className="ml-auto inline-flex h-7 items-center gap-1.5 rounded-md bg-surface-2 px-2.5 text-xs font-medium">
             <span aria-hidden="true" className="size-1.5 rounded-full bg-signal" />
             <span className="font-mono tabular-nums">{approvals.length}</span> waiting
           </MainLink>

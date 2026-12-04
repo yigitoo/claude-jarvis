@@ -1,7 +1,7 @@
 import type { Artifact } from "@superskill/protocol";
 import { useNow } from "../../../shared/hooks/useNow";
 import { EmptyState } from "../../../shared/ui/EmptyState";
-import { MicroLabel } from "../../../shared/ui/MicroLabel";
+import { SectionHeader } from "../../../shared/ui/SectionHeader";
 import { ArtifactListItem } from "./ArtifactListItem";
 
 const TICK_MS = 30_000;
@@ -21,7 +21,7 @@ export function ArtifactList({ artifacts, selectedId, onOpen }: { artifacts: Art
   const group = (title: string, list: Artifact[]) =>
     list.length ? (
       <section aria-label={title}>
-        <MicroLabel>{title}</MicroLabel>
+        <SectionHeader>{title}</SectionHeader>
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
           {list.map((a) => (
             <li key={a.id}>
