@@ -20,17 +20,15 @@ Make public pages **discoverable, correctly understood and worth clicking** - in
 
 **Not for:** paid search campaigns; general web performance work (use `performance-optimization`, though CWV matter here too); writing the page copy (use `copywriting` - titles and descriptions are copy keys).
 
-## The Iron Law
+## Core rule
 
-```
-ONE INDEXABLE URL PER INTENT, RENDERED WITH ITS CONTENT.
-```
+One indexable URL per intent, rendered with its content.
 
 Every page that should rank has a unique canonical URL, a unique title and description, and its main content in the HTML the crawler receives. Everything else is optimization.
 
 ## The Process
 
-Create a todo per step. Output: an SEO section in the PRD or `docs/superskill/marketing/seo-<slug>.md`.
+Output: an SEO section in the PRD or `docs/superskill/marketing/seo-<slug>.md`.
 
 ### 1. Map intents to URLs
 - [ ] List target queries from the ICP's language (positioning VoC bank, Search Console, autocomplete, competitor pages, community threads).

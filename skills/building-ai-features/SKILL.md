@@ -28,16 +28,11 @@ An LLM feature is a probabilistic function. Its specification is the eval set; e
 
 Provider-neutral: every major provider (and open-weight models) offers chat, tool use, structured output, streaming and some form of prompt caching. Check the provider's current docs for exact parameters, limits and prices; never quote prices from memory.
 
-## The Iron Law
+## Core rule
 
-```
-NO PROMPT, MODEL, RETRIEVAL OR TOOL CHANGE SHIPS WITHOUT AN EVAL RUN.
-The eval set is the spec. A regression on the eval set blocks the merge like a failing test.
-```
+A prompt, model, retrieval or tool change ships after an eval run. The eval set is the spec: a regression on it blocks the merge like a failing test. If no eval set exists yet, building one is the first work order.
 
 ## Process
-
-Create a todo per step.
 
 1. **Is an LLM the right tool?** If rules, a regex, a search index or a classic classifier does it reliably, use that. LLMs earn their place on fuzzy language tasks.
 2. **Write the task spec** (PRD/RFC): input, output schema, quality bar, cost of a wrong answer, latency budget (TTFT and total), cost budget per task and per user per month, PII involved, human-in-the-loop needs.

@@ -20,18 +20,14 @@ A visual is an argument with a single point. The right representation makes the 
 
 **Do not use** when the idea is a single fact or a short definition (text is faster), when the user is on voice only with no screen (describe in words and offer the visual), or for production UI design (use `ui-taste`) or analysis of a dataset (use `data-analysis`, which then uses this skill for its charts).
 
-## The Iron Law
+## Core rule
 
-```
-ONE POINT PER VISUAL. NOTHING IS SHOWN UNTIL IT HAS RENDERED.
-```
+One point per visual. Nothing is shown until it has rendered.
 
 - Write the point as a sentence before building anything; it becomes the title.
 - "Rendered" means you ran the renderer or checker and saw it succeed: `mmdc` for Mermaid, `scripts/check-vega-lite.mjs` for charts, `scripts/check-html-artifact.mjs --render` for HTML, `scripts/tex2mathml.mjs` for LaTeX. A spec that "looks right" is not rendered.
 
 ## The process
-
-Create a todo per step for anything beyond a single small diagram.
 
 ### 1. State the point and the audience
 
@@ -92,7 +88,7 @@ Show the overview first, then let the viewer open details:
 - **Same card, new version:** in Jarvis, update one artifact with its `id` as the explanation advances, instead of creating a new artifact per step.
 - **Question before reveal (with `tutoring`):** show the setup, ask the learner to predict, then reveal. Prediction before the reveal is what makes a visual teach.
 
-### 6. Render and check (the Iron Law)
+### 6. Render and check (the core rule)
 
 | Format | Check |
 |---|---|

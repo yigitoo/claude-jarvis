@@ -24,11 +24,9 @@ The method is adapted from April Dunford's approach in *Obviously Awesome* (alte
 - Writing the actual page copy - that is `copywriting` (it consumes this skill's output).
 - Validating whether the problem exists at all - that is `product-discovery`. Positioning assumes a real problem and real users to learn from.
 
-## The Iron Law
+## Core rule
 
-```
-NO COPY BEFORE POSITIONING.
-```
+No copy before positioning.
 
 Headlines, landing pages and launch posts are written from an approved positioning doc, never from a blank page. If none exists, write it first - a one-page version takes an hour and saves a week of rewrites.
 
@@ -40,7 +38,7 @@ Headlines, landing pages and launch posts are written from an approved positioni
 
 ## The Process
 
-Create a todo per step. Write into `docs/superskill/marketing/positioning.md` from `../superskill/templates/positioning.md`.
+Write into `docs/superskill/marketing/positioning.md` from `../superskill/templates/positioning.md`.
 
 ### 1. Name the competitive alternatives
 What would the customer do **if this product did not exist**?
@@ -161,7 +159,7 @@ Roof: "Your changelog, written from your merged PRs." Pillars: Minutes, not afte
 | "It's for everyone" | Then nobody feels it is for them. Pick the ICP that cares most. |
 | "We're creating a new category" | Expensive and slow. Default to a subsegment unless you can fund education. |
 | "Fast, easy, powerful" | Every product says this. Name the attribute and the proof. |
-| "Let's just write the landing page and see" | Iron Law. Copy without positioning drifts and contradicts itself. |
+| "Let's just write the landing page and see" | Core rule. Copy without positioning drifts and contradicts itself. |
 | "Customers will figure out the value" | They compare to their alternative in seconds. Make the contrast explicit. |
 | "Position around the roadmap" | Position what ships. Roadmap claims become broken promises. |
 | "We don't have time for interviews" | Then mark everything as hypothesis and test the roof line with 5 people this week. |

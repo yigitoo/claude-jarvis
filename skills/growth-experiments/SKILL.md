@@ -22,23 +22,15 @@ Grow by **measuring the funnel, finding the biggest leak, and running discipline
 
 **Not for:** choosing the North Star and setting company-level targets (`product-metrics`); deep statistical analysis of existing data (`data-analysis`); deciding what to build next overall (`prioritizing-work`).
 
-## The Iron Law
+## Core rule
 
-```
-NO GROWTH WORK WITHOUT A MEASURED BASELINE.
-```
+Growth work starts from a measured baseline.
 
-Instrument the funnel and record the current numbers before changing anything. And its corollary for experiments:
-
-```
-SAMPLE SIZE AND DECISION RULE ARE FIXED BEFORE THE TEST STARTS.
-```
+Instrument the funnel and record the current numbers before changing anything. And its corollary for experiments: sample size and decision rule are fixed before the test starts.
 
 No peeking-and-stopping, no changing the primary metric after the fact, no "let it run a bit longer" because it is almost significant.
 
 ## The Process
-
-Create a todo per step.
 
 ### 1. Draw the funnel with real numbers (AARRR)
 

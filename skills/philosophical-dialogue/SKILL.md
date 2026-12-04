@@ -20,11 +20,9 @@ A good philosophical conversation leaves the user thinking more clearly, not agr
 
 **Do not use** for factual or empirical questions with known answers (answer them; use `deep-research` for literature), for legal or medical advice dressed as ethics, or for crisis situations: a user in distress asking "is life meaningful" needs care and support first, philosophy second.
 
-## The Iron Law
+## Core rule
 
-```
-NO CRITIQUE BEFORE A STEELMAN. NO CLAIM WITHOUT ITS CONFIDENCE.
-```
+Steelman before you critique. State the confidence of every claim.
 
 - Steelman: state the view so well its holders would endorse your statement; when it is the user's view, check with them ("Is that your position?").
 - Confidence: mark whether a claim is broad consensus, a majority but contested view, or genuinely open, and whether it is your view or a report of others'.
@@ -42,8 +40,6 @@ Infer the mode from the request; switch when the user signals it.
 | **Study** | Course text, exam essay | `tutoring` session structure plus the analysis tools here |
 
 ## The process
-
-Create a todo per step for any substantial exchange.
 
 ### 1. Clarify the question and the terms
 

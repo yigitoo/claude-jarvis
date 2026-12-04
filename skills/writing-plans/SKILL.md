@@ -24,18 +24,11 @@ Phase 4 of the superskill pipeline. Output: `docs/superskill/prd/<slug>.plan.md`
 
 **Do not use** before scope is approved (`writing-prds`), or to explore a design (`product-intake`, a spike).
 
-## The Iron Law
+## Core rule
 
-```
-NO WORK ORDER WITHOUT: EXACT FILES, INTERFACES IT CONSUMES AND PRODUCES,
-GIVEN/WHEN/THEN ACCEPTANCE, AND A TEST THAT PROVES IT.
-NO PLACEHOLDERS: a step that decides nothing ("handle edge cases", "add tests",
-"TBD", "// ... rest of implementation") is a gap, not a step.
-```
+Every work order has exact files, the interfaces it consumes and produces, Given/When/Then acceptance, and a test that proves it. No placeholders: a step that decides nothing ("handle edge cases", "add tests", "TBD", "// ... rest of implementation") is a gap, not a step.
 
 ## The process
-
-Create a todo per step.
 
 ### 1. Scope check
 

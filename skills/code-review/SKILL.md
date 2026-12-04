@@ -23,13 +23,9 @@ A review finds the bugs that pass CI and break production, and says nothing else
 
 **Not for:** style-only cleanup on request (that is `clean-code`), or exploratory product testing (`browser-qa`).
 
-## The Iron Law
+## Core rule
 
-```
-NO FINDING WITHOUT A FILE:LINE AND A REASON IT MATTERS.
-NO MERGE WITH AN OPEN CRITICAL.
-NO FIX FROM A REVIEW YOU HAVE NOT VERIFIED.
-```
+Every finding has a file:line and a reason it matters. A branch with an open Critical does not merge. A fix from a review is applied only after you have verified the finding.
 
 ## Part 1 - Requesting a review
 

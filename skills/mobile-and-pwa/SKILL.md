@@ -23,19 +23,15 @@ This skill adds the phone-specific layer. How the UI works (data, state, a11y, t
 
 **Not for:** desktop-only apps (Tauri/Electron: use `frontend-architecture` + the project's desktop conventions); backend push infrastructure at scale (`backend-architecture`, `scalability`).
 
-## The Iron Law
+## Core rule
 
-```
-TEST ON REAL PHONES - ONE iOS, ONE ANDROID - BEFORE CALLING MOBILE WORK DONE.
-```
+Mobile work is verified on real phones - one iOS, one Android - when you have them. If no physical device was used, report DONE_WITH_CONCERNS and list what was not verified.
 
 Devtools device mode does not show safe areas, the real keyboard, install flows, push permission prompts, thumb reach, or real CPU and network. "Looks fine in Chrome mobile view" is not evidence.
 
-If no physical device is available: say so in the report (DONE_WITH_CONCERNS), use cloud devices (BrowserStack, Sauce Labs, Firebase Test Lab) or simulators/emulators as a fallback, and list what remains untested (push, install).
+When no physical device is available, use cloud devices (BrowserStack, Sauce Labs, Firebase Test Lab) or simulators/emulators as a fallback, and list what remains untested (push, install).
 
 ## The Process
-
-Create a todo per step.
 
 ### 1. Decide the platform (write an ADR)
 - [ ] List the capabilities the PRD needs (push, offline, background sync, camera, BLE/NFC, HealthKit, widgets, in-app purchase, store presence).

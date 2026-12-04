@@ -24,18 +24,13 @@ Pick the most boring technology that meets the written requirements, and record 
 - Choosing a library inside an established stack (that is a normal dependency decision - see `security-hardening` for dependency vetting).
 - Throwaway spikes explicitly labelled as such (see `rapid-prototyping`) - but the moment it ships, come back here.
 
-## The Iron Law
+## Core rule
 
-```
-CHOOSE BORING TECHNOLOGY UNLESS A WRITTEN REQUIREMENT FORCES OTHERWISE.
-Every deviation from the defaults names the requirement it serves, in an ADR.
-```
+Choose boring technology unless a written requirement forces otherwise. Every deviation from the defaults names the requirement it serves, in an ADR.
 
 Every "innovation token" spent on the stack is one not spent on the product. A small team has roughly three to spend over the life of a product. Spend them on what differentiates the product.
 
 ## Process
-
-Create a todo for each step.
 
 1. **Detect what exists.** Run `node ../superskill/scripts/detect-stack.mjs`. Read the repo, the deploy config and any existing ADRs in `docs/superskill/adr/`. If a stack exists and the work fits, stop here and use it.
 2. **Collect constraints** from the PRD (`docs/superskill/prd/`) and the user. Fill this table - no blanks; "unknown" is allowed but must become a question to the PM:

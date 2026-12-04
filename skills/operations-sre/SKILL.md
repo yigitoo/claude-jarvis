@@ -26,17 +26,11 @@ Run the system in production so that you see problems before users report them, 
 - Debugging a specific failure's root cause -> `systematic-debugging` (this skill runs the incident; that one finds the cause)
 - Security incident specifics (disclosure, rotation) -> `security-hardening` / `threat-modeling` plus this incident process
 
-## The Iron Law
+## Core rule
 
-```
-IF YOU CAN'T SEE IT, YOU CAN'T SHIP IT.
-No user-facing path goes to production without telemetry that shows it working,
-an alert that fires when it doesn't, and a rehearsed way to roll it back.
-```
+If you can't see it, you can't ship it. A user-facing path goes to production with telemetry that shows it working, an alert that fires when it doesn't, and a rehearsed way to roll it back. If any of the three is missing, the release report says which, and Gate C treats it as an open item.
 
 ## Process (new project or first release)
-
-Create a todo per step.
 
 1. **Environments:** local, CI, preview/staging, production. Same build artifact promoted through them; config only via environment (12-factor).
 2. **CI** on every PR: lint, typecheck, unit + integration tests, contract tests, migrations on a fresh DB, security scans; build once. Details: `references/ci-cd.md`.

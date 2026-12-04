@@ -24,11 +24,9 @@ This skill decides how the UI **works** (architecture, data, state, forms, a11y,
 - Native phone concerns (install, push, safe areas, stores) - use `mobile-and-pwa` (it builds on this skill).
 - Designing the API itself - use `api-design`. You consume the contract; you do not invent it.
 
-## The Iron Law
+## Core rule
 
-```
-THE FRONTEND BUILDS AGAINST THE FROZEN CONTRACT, NEVER AGAINST GUESSES.
-```
+The frontend builds against the frozen contract, never against guesses.
 
 Every request, response, error shape and enum comes from `docs/superskill/contracts/`. Field missing or wrong? Report `NEEDS_CONTEXT` (or propose a contract change) - do not invent fields, do not "temporarily" type them as `any`, do not patch around a mismatch in the mapper.
 
@@ -39,7 +37,7 @@ Every request, response, error shape and enum comes from `docs/superskill/contra
 
 ## The Process
 
-Create a todo for each step. Do them in order.
+Do them in order.
 
 ### 1. Read and detect
 - [ ] Read the work order, its PRD section, the contract (`docs/superskill/contracts/<slug>.openapi.yaml`) and the copy deck (`docs/superskill/marketing/copy-deck-<slug>.md`) if one exists.

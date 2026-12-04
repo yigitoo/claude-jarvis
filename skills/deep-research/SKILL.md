@@ -25,17 +25,13 @@ Research is turning a question into a defensible answer: every claim traceable t
 - One paper in depth -> `reading-papers`
 - Product/user discovery with real users -> `product-discovery`
 
-## The Iron Law
+## Core rule
 
-```
-NO CLAIM WITHOUT A CITATION; NO LOAD-BEARING CLAIM WITHOUT TWO INDEPENDENT SOURCES OR A PRIMARY ONE
-```
+Every claim has a citation; every load-bearing claim has two independent sources or a primary one.
 
 "Load-bearing" = the recommendation or conclusion changes if it is false. If you only have one secondary source, the claim gets "low confidence" and the report says so. Never cite a URL you did not open in this session. Never invent a citation, title, author, number or quote.
 
 ## The Process
-
-Create a todo per step (and per sub-question in step 1).
 
 ### Step 1 - Frame and decompose
 
@@ -204,4 +200,4 @@ Good:
 - **Jarvis:** report via `show_artifact` (markdown/table), memory via `brain_put` / `brain_search` (search the brain first - you may have researched this before).
 
 ---
-Skill format (Iron Law, rationalizations, red flags) follows obra/superpowers conventions (MIT).
+Skill format (core rule, rationalizations, red flags) follows obra/superpowers conventions (MIT).

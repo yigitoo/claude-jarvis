@@ -23,18 +23,13 @@ Find the ways the system can be abused before they ship, turn each into a test, 
 - Copy-only or styling changes with no new data flow
 - A pure refactor with an unchanged DFD (re-run the gate's tests instead)
 
-## The Iron Law
+## Core rule
 
-```
-EVERY TRUST BOUNDARY IN THE CONTRACT HAS A THREAT LIST,
-EVERY THREAT HAS A MITIGATION OR A SIGNED-OFF ACCEPTED RISK,
-AND EVERY MITIGATION HAS A TEST.
-"No vulnerability left open" means: none known and unaddressed - not "none exist".
-```
+Every trust boundary in the contract has a threat list, every threat has a mitigation or a signed-off accepted risk, and every mitigation has a test. "No vulnerability left open" means none known and unaddressed - not "none exist".
 
 ## Process
 
-Create a todo per step. Time box: 30-60 minutes for an M feature, half a day for an L product.
+Time box: 30-60 minutes for an M feature, half a day for an L product.
 
 1. **Draw the DFD** from the frozen or draft contract (`docs/superskill/contracts/*.yaml`) and the C4 container view (`backend-architecture`).
 2. **Mark trust boundaries.**

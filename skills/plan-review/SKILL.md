@@ -23,14 +23,9 @@ This is the last step of **Gate B** in the superskill pipeline.
 
 **Do not use** on code (that is `code-review`) or on a PRD before Gate A (`writing-prds` self-review).
 
-## The Iron Law
+## Core rule
 
-```
-NO IMPLEMENTER STARTS UNTIL EVERY APPLICABLE LENS HAS RUN, EVERY FINDING HAS A
-DECISION, AND THE USER HAS APPROVED THE GATE B BRIEF ONCE.
-Mechanical: PM decides silently and logs. Taste: PM decides and surfaces.
-Scope or premise changes: never auto-decided - the user approves each.
-```
+An implementer starts only after every applicable lens has run, every finding has a decision, and the user has approved the Gate B brief once. Mechanical findings: the PM decides silently and logs. Taste: the PM decides and surfaces. Scope or premise changes: never auto-decided - the user approves each.
 
 ## Order and applicability
 
@@ -48,8 +43,6 @@ Run strictly in this order. Eng is always last because it must review the plan a
 **Without subagents:** wear each hat in turn. Read the lens reference fresh, write that lens's findings and decisions into the plan's decision log, then start the next lens.
 
 ## The process
-
-Create a todo per step.
 
 1. **Pre-review audit** - read the brief, PRD, contract, plan header and every work order. Run `git log --oneline -30`, grep `TODO|FIXME` in files the plan touches, run `node ../superskill/scripts/board.mjs`. Note in-flight work that overlaps.
 2. **Decide applicability** - which lenses run, and the fast path if it applies. Write it down.

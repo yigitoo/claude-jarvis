@@ -21,13 +21,9 @@ Decide what success means **before** building, make it measurable on launch day,
 
 **Do not use** for engineering health targets on individuals, or for system SLOs (that is `operations-sre`; DORA is covered there and reviewed in the retro).
 
-## The Iron Law
+## Core rule
 
-```
-NO SUCCESS METRIC WITHOUT A BASELINE, A TARGET, A DATE, A GUARDRAIL,
-A DECISION RULE, AND THE EVENTS THAT MEASURE IT IN SCOPE.
-A metric nobody can compute on launch day is a wish.
-```
+A success metric has a baseline, a target, a date, a guardrail, a decision rule, and the events that measure it in scope. A metric nobody can compute on launch day is a wish.
 
 ## The metric stack
 
@@ -76,8 +72,6 @@ Metric: Send completion rate (sends / send-flow starts) >= 85% by 2027-01-15
 ```
 
 ## The process (per PRD)
-
-Create a todo per step.
 
 1. **Link to the stack** - which North Star input does this feature move?
 2. **Pick feature metrics** - 1-2 HEART categories or one funnel step. Not five.

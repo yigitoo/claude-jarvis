@@ -21,13 +21,9 @@ Prioritization turns a pile into an order and a cut line. Frameworks exist to ma
 
 **Do not use** for a single request (that is `product-intake`) or for ordering tasks inside a plan - dependencies decide that (`writing-plans`).
 
-## The Iron Law
+## Core rule
 
-```
-EVERY "YES" NAMES WHAT IT PUSHES OUT.
-The output is an ordered list and a cut line, with sources for every number.
-Changing scope order is the user's decision.
-```
+Every "yes" names what it pushes out. The output is an ordered list and a cut line, with sources for every number. Changing scope order is the user's decision.
 
 ## Pick the method
 
@@ -65,8 +61,6 @@ Effort: person-weeks across ALL disciplines (build, review, QA, docs, launch)
 Healthy shape: Musts well under capacity (a common DSDM guide is no more than about 60% of effort) so Should/Could absorb surprises. If everything is a Must, ask "what happens if we ship without it?" per item.
 
 ## The process
-
-Create a todo per step.
 
 1. **Gather candidates** - PRD stories, brief, backlog, support data, retro actions, metric reviews.
 2. **Normalize** - each candidate becomes a problem or outcome statement with an owning discipline. Merge duplicates; split anything that is really three things.

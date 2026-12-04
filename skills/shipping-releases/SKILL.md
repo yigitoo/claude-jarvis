@@ -23,18 +23,11 @@ Phases 6-8 of the superskill pipeline from the PM's seat: **Gate C** (release re
 
 **Do not use** to finish implementation (that is `orchestrating-agents`), or for incident response beyond rollback (`operations-sre`).
 
-## The Iron Law
+## Core rule
 
-```
-NOTHING SHIPS WITHOUT A CHECK RECORD: EVERY GATE C ITEM IS PASSED WITH EVIDENCE
-FROM THIS SESSION, OR WAIVED BY THE USER BY NAME.
-Merging, deploying, publishing, tagging and announcing are stop conditions -
-the user says go, each time.
-```
+Nothing ships without a check record: every Gate C item is passed with evidence from this session, or waived by the user by name. Merging, deploying, publishing, tagging and announcing are stop conditions - the user says go, each time.
 
 ## The process
-
-Create a todo per step.
 
 ```
 1 Gate C check record -> 2 user go -> 3 PR -> 4 version + changelog + notes + docs

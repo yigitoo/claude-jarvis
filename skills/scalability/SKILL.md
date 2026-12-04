@@ -25,17 +25,11 @@ Make the system hold its numbers as load grows - and know, with evidence, where 
 - Profiling a single slow function -> `performance-optimization`
 - SLO definitions and alerting -> `operations-sre`
 
-## The Iron Law
+## Core rule
 
-```
-NO SCALING WORK WITHOUT A NUMBER AND A LOAD TEST.
-Estimate the load, find the first bottleneck by measuring, fix that one, re-test.
-Never add a cache, shard, region or queue for load you have not estimated or observed.
-```
+Scaling work starts from a number and a load test. Estimate the load, find the first bottleneck by measuring, fix that one, re-test. Add a cache, shard, region or queue only for load you have estimated or observed.
 
 ## Process
-
-Create a todo per step.
 
 1. **Write the targets** in the RFC: peak QPS (read and write separately), data growth per month, p95/p99 per critical endpoint, availability SLO, cost ceiling per request or per active user.
 2. **Back-of-envelope** (below; worked examples in `references/capacity-math.md`). Is this an MVP-size problem or a scale problem? Most products are MVP-size for a long time.

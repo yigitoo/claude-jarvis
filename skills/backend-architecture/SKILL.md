@@ -27,21 +27,12 @@ Start with the simplest shape that meets the PRD's numbers - one deployable spli
 - Capacity, load tests, sharding - `scalability`
 - A bug - `systematic-debugging` first, then come back
 
-## The Iron Laws
+## Core rule
 
-```
-1. START WITH THE SIMPLEST ARCHITECTURE THAT MEETS THE PRD'S NUMBERS.
-   A modular monolith is the default. Every extra moving part needs a written
-   requirement the simpler design demonstrably cannot meet - in an ADR.
-
-2. THE CONTRACT IS THE PRODUCT BOUNDARY.
-   Design and freeze the API contract before implementation; implement to it; test against it.
-   Changing a frozen contract is a PM decision, not an implementation detail.
-```
+1. Start with the simplest architecture that meets the PRD's numbers. A modular monolith is the default. Every extra moving part needs a written requirement the simpler design demonstrably cannot meet - in an ADR.
+2. The contract is the product boundary. Design and freeze the API contract before implementation; implement to it; test against it. Changing a frozen contract is a PM decision, not an implementation detail.
 
 ## Design Process (phase 3, M/L work)
-
-Create a todo per step.
 
 1. **Extract the numbers** from the PRD: users, peak requests/s (read and write), data volume and growth, p95/p99 latency targets, availability target, consistency needs, data residency, RPO/RTO. Missing numbers -> ask the PM (NEEDS_CONTEXT). Back-of-envelope math lives in `scalability`.
 2. **Draw C4 context and container diagrams** (Mermaid in the RFC). Mark external systems and trust boundaries (they feed `threat-modeling`).

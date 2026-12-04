@@ -24,16 +24,11 @@ The OpenAPI document is the product boundary between frontend, third parties and
 - GraphQL or gRPC schemas: the principles (contract first, stable errors, pagination, idempotency, evolution) carry over; the OpenAPI specifics do not
 - Database schema (`data-modeling`)
 
-## The Iron Law
+## Core rule
 
-```
-CONTRACT FIRST. NO ENDPOINT IS IMPLEMENTED OR CONSUMED BEFORE IT IS IN THE SPEC
-WITH EXAMPLES AND ERRORS. AFTER GATE B, THE SPEC CHANGES ONLY THROUGH THE PM.
-```
+Contract first: an endpoint is implemented or consumed only after it is in the spec, with examples and errors. After Gate B, the spec changes only through the PM.
 
 ## Process
-
-Create a todo per step.
 
 1. **List operations** from the PRD user stories (one story is usually 1-3 operations). Name resources, not actions.
 2. **Write the spec** in `docs/superskill/contracts/<slug>.openapi.yaml`, starting from `../superskill/templates/api-contract.openapi.yaml`: paths, parameters, request/response schemas, every status code the client must handle, security scheme, `operationId`, and examples for success, empty and each error.

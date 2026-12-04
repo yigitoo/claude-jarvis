@@ -21,11 +21,9 @@ Copy turns approved positioning into words that make the ideal customer **unders
 
 **Not for:** deciding who the product is for or what it claims - that is `positioning` (prerequisite). Visual hierarchy, layout and motion - `ui-taste`. Social posting cadence - `content-and-social`.
 
-## The Iron Law
+## Core rule
 
-```
-COPY SHIPS FROM THE DECK.
-```
+Copy ships from the deck.
 
 Every user-facing marketing string lives in the copy deck under a copy key. Frontend renders keys. Changes go through the deck, then the key - never directly in the component.
 
@@ -33,7 +31,7 @@ Prerequisite: `docs/superskill/marketing/positioning.md`. No positioning -> run 
 
 ## The Process
 
-Create a todo per step. Deck file: `docs/superskill/marketing/copy-deck-<slug>.md` from `../superskill/templates/copy-deck.md`.
+Deck file: `docs/superskill/marketing/copy-deck-<slug>.md` from `../superskill/templates/copy-deck.md`.
 
 ### 1. Brief the page
 One paragraph: page goal (one primary conversion), audience (ICP + awareness level), traffic source, primary CTA, success metric (event name from the tracking plan - `growth-experiments`).
@@ -155,7 +153,7 @@ No credit card. Free for public repos.
 | Excuse | Reality |
 |---|---|
 | "Lorem ipsum for now, copy later" | Layout built around fake copy breaks with real copy. Write the deck before or with the design. |
-| "I'll tweak the text in the component" | Iron Law. Change the deck, then the key. |
+| "I'll tweak the text in the component" | Core rule. Change the deck, then the key. |
 | "We need a clever headline" | Clever is fine only if it is also clear. Clear wins the five-second test. |
 | "Add a testimonial so it looks credible" | Fabricated proof is deceptive and often illegal. Real proof or none. |
 | "List all the features" | Features without value are noise. Map them to pillars. |

@@ -24,11 +24,9 @@ A paper is an argument: a claim plus the evidence offered for it. Reading one we
 - The user only wants the math concept, not the paper -> `math-reasoning` or `tutoring`
 - A one-line "what year was X published" fact -> just look it up
 
-## The Iron Law
+## Core rule
 
-```
-NO CLAIM REPORTED WITHOUT ITS EVIDENCE AND A VERDICT
-```
+Every claim you report comes with its evidence and a verdict.
 
 Every "the paper shows X" in your output must point to a table, figure, theorem or section, and carry one of: Supported / Partially supported / Not supported / Not tested. "The authors claim" is allowed; "the paper shows" without a pointer is not.
 
@@ -73,8 +71,6 @@ Exit: you can reconstruct the paper's structure from memory and name its implici
 | "Teach me this paper" | 1-2, then teaching mode | layered explanation + check questions |
 
 ## The Process
-
-Create a todo for each step you will do.
 
 ### Step 1 - Fetch the right version
 
@@ -233,4 +229,4 @@ Good (excerpt):
 - **References:** `references/fetching-papers.md`, `references/paper-summary-template.md`, `references/review-rubric.md`.
 
 ---
-Skill format (Iron Law, rationalizations, red flags) follows obra/superpowers conventions (MIT).
+Skill format (core rule, rationalizations, red flags) follows obra/superpowers conventions (MIT).

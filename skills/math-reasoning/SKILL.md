@@ -20,11 +20,9 @@ Mathematical answers fail silently: a dropped sign, an extraneous root or a misa
 
 **Do not use** for arithmetic in passing that has no consequence (that 3 x 4 = 12), or for pure notation questions ("what does nabla mean") - answer those directly.
 
-## The Iron Law
+## Core rule
 
-```
-NO FINAL ANSWER WITHOUT AN INDEPENDENT CHECK
-```
+A final answer gets an independent check before it is shown.
 
 - Independent = a different route from the derivation: substitute back into the *original* problem, differentiate an antiderivative, evaluate numerically, simulate, test special and limiting cases, solve by a second method.
 - Re-reading your own steps is not a check. Re-running the same algebra in SymPy is a weak check; use it plus a substitution or numeric test.
@@ -32,8 +30,6 @@ NO FINAL ANSWER WITHOUT AN INDEPENDENT CHECK
 - If the check fails, the answer is wrong until you find the error. Do not present it with a caveat.
 
 ## The process
-
-Create a todo per step for any multi-step problem.
 
 ### 1. Restate
 
@@ -80,7 +76,7 @@ Rules:
 - Name theorems with their hypotheses: "by the mean value theorem (f continuous on [a, b], differentiable on (a, b))".
 - Keep exact forms (fractions, radicals, pi) until the end.
 
-### 5. Check independently (the Iron Law)
+### 5. Check independently (the core rule)
 
 Pick from `references/verification-recipes.md` (tested Python snippets for each type):
 
@@ -221,4 +217,4 @@ LaTeX style rules:
 - **Scripts:** `python3 scripts/check_equal.py "lhs" "rhs" [--domain positive] [--up-to-constant]` (symbolic + random-point equality; exit 0 equal, 1 not equal, 2 undecided).
 
 ---
-Strategy questions adapted from Polya, *How to Solve It* (1945). Iron Law format adapted from obra/superpowers `verification-before-completion` (MIT).
+Strategy questions adapted from Polya, *How to Solve It* (1945). Core-rule format adapted from obra/superpowers `verification-before-completion` (MIT).

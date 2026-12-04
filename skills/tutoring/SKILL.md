@@ -26,18 +26,14 @@ The evidence base (Dunlosky et al. 2013, Roediger and Karpicke 2006, Cepeda et a
 - A paper the user wants analyzed: use `reading-papers`; a debate about ideas: use `philosophical-dialogue`.
 - The user explicitly says "just tell me, no quiz": give the answer, then one optional check question. Respect it; do not lecture about learning science.
 
-## The Iron Law
+## Core rule
 
-```
-NO EXPLANATION BEFORE DIAGNOSIS. NO "UNDERSTOOD" WITHOUT RETRIEVAL.
-```
+Diagnose before you explain. Nothing counts as understood until the learner has retrieved it.
 
 - Diagnosis means 2-3 probing questions the learner answers *by doing*, not by rating themselves.
 - Retrieval means the learner produced the idea, the step or the answer from memory. "Does that make sense?" -> "yes" is not evidence. Nodding is not evidence. Your own clear explanation is not evidence.
 
 ## The process
-
-Create a todo for each numbered step the first time you run a session with a new learner or topic.
 
 ### 0. Resume or start (Jarvis)
 
@@ -241,7 +237,7 @@ Diagnosis found the exact gap (asset vs expense at payment), the explanation is 
 
 ## Integration
 
-- **Uses:** `math-reasoning` for any derivation or numeric answer you present (its Iron Law applies to your worked examples: check them before showing). `explaining-visually` for concept maps, diagrams, charts and interactive widgets. `philosophical-dialogue` for Socratic questioning technique in conceptual subjects. `reading-papers` and `ml-research` when the learner moves from textbook to papers.
+- **Uses:** `math-reasoning` for any derivation or numeric answer you present (its core rule applies to your worked examples: check them before showing). `explaining-visually` for concept maps, diagrams, charts and interactive widgets. `philosophical-dialogue` for Socratic questioning technique in conceptual subjects. `reading-papers` and `ml-research` when the learner moves from textbook to papers.
 - **Jarvis:** `brain_search` / `brain_put` on `learning/<subject>` for the learner model; `show_artifact` for concept maps (kind `html` with inline SVG), review plans (`table`) and progress charts (`chart`). For `source: voice` tasks, ask one question at a time and keep math out of speech (offer an artifact).
 - **References:** `references/learning-science.md` (evidence and citations), `references/session-formats.md` (lesson, drill, exam-sim, review, homework scripts; learner page template), domain maps `references/accounting.md`, `references/probability-statistics.md`, `references/linear-algebra.md`, `references/calculus.md`, `references/machine-learning-foundations.md`.
 - **Scripts:** `scripts/anki_csv.py` (flashcard export).

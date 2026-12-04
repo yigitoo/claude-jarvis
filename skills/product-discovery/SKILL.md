@@ -22,18 +22,13 @@ Phase 1 of the superskill pipeline. Output: `docs/superskill/brief.md`, which `w
 
 **Do not use** for XS/S work, bugs, or when an approved brief already covers the question (update it instead).
 
-## The Iron Law
+## Core rule
 
-```
-NO PRD WITHOUT A NAMED USER, A STATUS-QUO WORKAROUND, AND A RISKIEST ASSUMPTION
-WITH A TEST THAT COULD PROVE IT WRONG.
-If you cannot name who has the problem and what they do about it today,
-you do not know what you are building yet.
-```
+A PRD needs a named user, a status-quo workaround, and a riskiest assumption with a test that could prove it wrong. If you cannot name who has the problem and what they do about it today, you do not know what you are building yet.
 
 ## The process
 
-Create a todo per step. For M work run steps 1, 2 (primary user only), 5, 6 and 9.
+For M work run steps 1, 2 (primary user only), 5, 6 and 9.
 
 ### 1. Problem statement - no solution words
 

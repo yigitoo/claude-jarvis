@@ -20,16 +20,11 @@ Make things measurably faster, and keep them fast, by profiling first and changi
 
 **Not for:** setting the budgets (`frontend-architecture` owns CWV and bundle budgets; `scalability` owns SLOs, load tests and capacity), or choosing infrastructure (`backend-architecture`, `choosing-a-stack`). This skill is the method for finding and fixing the slow part.
 
-## The Iron Law
+## Core rule
 
-```
-NO OPTIMIZATION WITHOUT A PROFILE.
-Measure -> hypothesis -> change ONE thing -> measure again, same conditions.
-```
+No optimization without a profile. Measure -> hypothesis -> change one thing -> measure again, under the same conditions.
 
 ## The loop
-
-Create a todo per step for each iteration.
 
 ```
 1. MEASURE     reproduce the slowness as a number: metric, conditions, tool, N runs

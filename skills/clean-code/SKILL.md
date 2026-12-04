@@ -19,12 +19,9 @@ Tests prove the behavior is right; clean code keeps it changeable after that. Ev
 
 **Not for:** rewriting untouched code "while you are here" (follow-up instead), or speculative abstraction before the third real case.
 
-## The Iron Law
+## Core rule
 
-```
-ONE CONCEPT, ONE PLACE.
-If you are about to write something that already exists, import it - or move it so both callers can.
-```
+One concept, one place. If you are about to write something that already exists, import it - or move it so both callers can.
 
 ## Principles, made concrete
 
@@ -43,8 +40,6 @@ If you are about to write something that already exists, import it - or move it 
 Concrete before/after TypeScript for each smell: `references/refactoring-catalog.md` (DRY, SOLID, KISS) and `references/readability-smells.md` (nesting, flags, primitives, errors, naming).
 
 ## Process (per work order)
-
-Create a todo for each step.
 
 1. **Map before writing.** Search for what already exists - types, helpers, constants, components:
    ```bash

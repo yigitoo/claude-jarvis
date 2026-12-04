@@ -22,13 +22,9 @@ Phase 2 of the superskill pipeline, ending at **Gate A** (the user approves scop
 
 **Do not use** to design APIs or data models (that is `api-design`, `data-modeling`, `backend-architecture` after Gate A), or to plan tasks (`writing-plans`).
 
-## The Iron Law
+## Core rule
 
-```
-NO CONTRACT, NO WORK ORDER, NO CODE BEFORE GATE A.
-Every acceptance criterion is testable. Every requirement traces to a goal.
-Anything not written in the PRD is out of scope until the PM adds it.
-```
+No contract, work order or code before Gate A. Every acceptance criterion is testable. Every requirement traces to a goal. Anything not written in the PRD is out of scope until the PM adds it.
 
 ## Full PRD vs PRD-lite
 
@@ -52,8 +48,6 @@ Anything not written in the PRD is out of scope until the PM adds it.
 Create the file: `node ../superskill/scripts/new.mjs prd "<title>"` -> `docs/superskill/prd/<slug>.md` from `../superskill/templates/prd.md`. The template's priorities map Must = P0, Should = P1, Could = P2.
 
 ## The process
-
-Create a todo per step.
 
 ### 1. Start from the approved design
 

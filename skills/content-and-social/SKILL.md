@@ -20,19 +20,15 @@ The always-on engine: keep an audience growing between launches by **showing the
 
 **Not for:** launch-day channel tactics (Product Hunt, Show HN, press) - `launch-planning`; page copy and voice rules - `copywriting`; message pillars - `positioning`; UTM and email rules - `growth-experiments`; search-led articles - `seo` (a calendar can include them).
 
-## The Iron Law
+## Core rule
 
-```
-EVERY POST CARRIES ONE SPECIFIC THING ONLY YOU COULD SAY.
-```
+Every post carries one specific thing only you could say.
 
 A number, a screenshot, a decision, a mistake, a user's words (with permission). If a stranger's AI could have written it without seeing your product, do not post it.
 
 **Stop condition:** posting on the user's accounts, emailing their list or commenting as them is an external action. Draft freely; publish only with the user's approval (per post, or a written standing policy).
 
 ## The Process
-
-Create a todo per step.
 
 ### 1. Pick 1-2 home platforms
 - [ ] Where does the ICP already read? (positioning doc: ICP context and VoC sources). Developer tools: X, Bluesky, HN, Reddit, dev.to, GitHub. B2B buyers: LinkedIn, newsletters. Consumer: short video platforms, Instagram, TikTok, YouTube.

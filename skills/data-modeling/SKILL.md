@@ -28,16 +28,11 @@ Model the domain's invariants in the database, change the schema only in steps t
 
 Examples are PostgreSQL; the principles apply to any relational store.
 
-## The Iron Law
+## Core rule
 
-```
-EVERY SCHEMA CHANGE MUST BE SAFE TO DEPLOY WHILE THE OLD CODE IS STILL RUNNING,
-AND EVERY DATABASE MUST HAVE A RESTORE YOU HAVE ACTUALLY TESTED.
-```
+Every schema change must be safe to deploy while the old code is still running. If the database has no restore that was actually tested, say so in the report and list it as a release risk.
 
 ## Process
-
-Create a todo per step.
 
 1. **Model** from the PRD's nouns and invariants ("an invoice total equals the sum of its lines", "one active subscription per tenant"), not from the screens.
 2. **Express invariants as constraints:** `NOT NULL`, `UNIQUE` (partial where needed), `CHECK`, foreign keys with a deliberate `ON DELETE`.

@@ -25,17 +25,13 @@ A prototype is an experiment that produces an answer, not a product that produce
 - The feature is decided and will ship -> `writing-plans` then `test-driven-development`
 - The user needs a design decision explored in conversation first -> `product-discovery`
 
-## The Iron Law
+## Core rule
 
-```
-NO PROTOTYPE WITHOUT A WRITTEN QUESTION AND A TIMEBOX
-```
+A prototype starts with a written question and a timebox.
 
 Write both at the top of the prototype (README, first notebook cell, or file docstring) before the first line of code. When the timebox ends, you stop and report - answered, partially answered, or "unanswerable this way" - even if the code is half done.
 
 ## The Process
-
-Create a todo per step.
 
 ### Step 1 - Define the question
 
@@ -230,4 +226,4 @@ One script: `duckdb.sql("SELECT ... FROM 'logs/*.parquet' ...")` for the 5 queri
 - **Jarvis:** `show_artifact` for live results; `brain_put` the prototype report (slug `prototypes/<date>-<name>`) so the learning survives the deleted code.
 
 ---
-Skill format (Iron Law, rationalizations, red flags) follows obra/superpowers conventions (MIT).
+Skill format (core rule, rationalizations, red flags) follows obra/superpowers conventions (MIT).

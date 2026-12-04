@@ -28,12 +28,9 @@ Use the product the way a user would - in a real browser, against a running buil
 | **Report-only** | Explore -> triage -> report. Never edits product code or tests | Auditing someone else's branch, pre-release sweep, the PM wants a list first |
 | **Regression** | Re-run a previous report's charters and issues; report fixed/new/still-open | After a fix batch or before release |
 
-## The Iron Law
+## Core rule
 
-```
-NO BUG IS FIXED UNTIL IT IS REPRODUCED, COVERED BY A FAILING TEST, AND RE-VERIFIED IN THE BROWSER.
-NO UI CLAIM WITHOUT A BROWSER RUN THAT SHOWED IT.
-```
+A bug counts as fixed when it was reproduced, covered by a failing test, and re-verified in the browser. A UI claim needs a browser run that showed it. If no browser was available, report DONE_WITH_CONCERNS and mark every browser check "not done".
 
 ## Tools (use the first available)
 
@@ -44,8 +41,6 @@ NO UI CLAIM WITHOUT A BROWSER RUN THAT SHOWED IT.
 Never type real credentials. Use seeded test accounts or a session the user set up. Install once if needed: `npm i -D @playwright/test @axe-core/playwright && npx playwright install chromium`.
 
 ## Process
-
-Create a todo per phase, and per charter in phase 2.
 
 ### 0. Setup
 

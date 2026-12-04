@@ -25,17 +25,13 @@ Analysis exists to answer a question with data, honestly. Most wrong conclusions
 - Gathering facts from the web -> `deep-research`
 - Pure probability/statistics theory questions -> `math-reasoning` / `tutoring`
 
-## The Iron Law
+## Core rule
 
-```
-NO CONCLUSION WITHOUT: THE QUESTION WRITTEN DOWN, THE DATA AUDITED, AND AN EFFECT SIZE WITH ITS UNCERTAINTY
-```
+A conclusion needs three things: the question written down, the data audited, and an effect size with its uncertainty.
 
 "B converts better" is not a result. "B converts 1.3 points higher (95% CI -0.4 to +3.1; p = 0.13; n = 5,000) - not distinguishable from no effect at this sample size" is.
 
 ## The Process
-
-Create a todo per step.
 
 ### Step 1 - Question first
 
@@ -207,4 +203,4 @@ Good:
 - **Bundled:** `scripts/data_audit.py`, `references/pandas-polars-duckdb.md`, `references/statistics.md`, `references/vega-lite-charts.md`.
 
 ---
-Skill format (Iron Law, rationalizations, red flags) follows obra/superpowers conventions (MIT).
+Skill format (core rule, rationalizations, red flags) follows obra/superpowers conventions (MIT).

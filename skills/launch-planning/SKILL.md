@@ -20,11 +20,9 @@ A launch is **a release + a story + channels + a measurement plan**, executed on
 
 **Not for:** the release mechanics themselves (versioning, rollout, rollback) - `shipping-releases`; the always-on posting engine between launches - `content-and-social`; writing the page copy - `copywriting`.
 
-## The Iron Law
+## Core rule
 
-```
-DO NOT ANNOUNCE WHAT PEOPLE CANNOT USE.
-```
+Do not announce what people cannot use.
 
 Before any public post: Gate C passed, production verified, the signup/try path works for a stranger on mobile and desktop, analytics events fire with UTMs. A launch spike on a broken funnel is wasted forever - you cannot relaunch to the same audience.
 
@@ -32,7 +30,7 @@ Before any public post: Gate C passed, production verified, the signup/try path 
 
 ## The Process
 
-Create a todo per step. Plan file: `docs/superskill/marketing/launch-<slug>.md` from `../superskill/templates/launch-plan.md`.
+Plan file: `docs/superskill/marketing/launch-<slug>.md` from `../superskill/templates/launch-plan.md`.
 
 ### 1. Pick the tier
 
@@ -133,7 +131,7 @@ Show HN and Product Hunt on the same day split attention; many teams separate th
 
 | Excuse | Reality |
 |---|---|
-| "Launch now, fix the signup bug after" | Iron Law. You cannot relaunch to the same audience. |
+| "Launch now, fix the signup bug after" | Core rule. You cannot relaunch to the same audience. |
 | "Ask the team and friends to upvote" | Against PH and HN rules; detected and penalized. Ask for feedback. |
 | "Show HN our landing page / waitlist" | Off topic per HN rules. Show HN needs something people can try now. |
 | "Same text everywhere saves time" | Each channel has norms. Tailor or skip the channel. |

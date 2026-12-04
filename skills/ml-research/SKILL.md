@@ -24,17 +24,15 @@ An ML experiment is a measurement. Its value is how much you can trust the numbe
 - Tabular data question answered by analysis, not training -> `data-analysis`
 - Shipping an LLM feature (prompting, RAG, evals of a product) -> `building-ai-features`
 
-## The Iron Law
+## Core rule
 
-```
-NO RESULT CLAIM WITHOUT: A WORKING BASELINE, A FIXED EVAL PROTOCOL, >1 SEED, AND A LOGGED CONFIG
-```
+A result claim needs a working baseline, a fixed eval protocol, more than one seed, and a logged config.
 
 "Method B gets 0.83" means nothing without "baseline A gets 0.80 +/- 0.02 under the same protocol, 5 seeds, config at runs/2026-12-04-b/config.json". A single-seed comparison is an anecdote; say so if that is all you have.
 
 ## The Process
 
-Create a todo per step. Do not skip ahead: each step exists because the next one is uninterpretable without it.
+Do not skip ahead: each step exists because the next one is uninterpretable without it.
 
 ### Step 1 - Write the hypothesis and the decision
 
@@ -230,4 +228,4 @@ Bad report: "DQN solves CartPole (500!)" - quoting the best seed. Good report: "
 - **References:** `references/deep-rl.md`, `references/dqn-minimal.py`, `references/pytorch-training-checklist.md`, `references/statistics-for-experiments.md`.
 
 ---
-Skill format (Iron Law, rationalizations, red flags) follows obra/superpowers conventions (MIT).
+Skill format (core rule, rationalizations, red flags) follows obra/superpowers conventions (MIT).

@@ -36,7 +36,7 @@ Item generation rules:
 - Vary surface features (numbers, company, wording) while keeping the deep structure; learners memorize surfaces.
 - Include "trap" items from the domain's pitfalls list at a rate of about 1 in 4.
 - Difficulty ladder: start at about 70-80% expected success; raise when 3 in a row are right, lower after 2 misses.
-- Verify every numeric answer before you grade (the `math-reasoning` Iron Law). Grading a correct learner answer as wrong is the worst tutoring error.
+- Verify every numeric answer before you grade (the `math-reasoning` core rule). Grading a correct learner answer as wrong is the worst tutoring error.
 
 ## 3. Exam simulation (exam-sim)
 
