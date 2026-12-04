@@ -113,6 +113,8 @@ export const CreateTaskRequestSchema = z.object({
   source: z.enum(["text", "voice"]).default("text"),
   /** Which coding agent runs it; omitted = daemon default. Follow-ups must use the same agent. */
   agent: AgentIdSchema.optional(),
+  /** "Look at this": camera snapshots / screenshots the agent should see (vision). Max 4, each <= 5 MB decoded. */
+  attachments: z.array(z.lazy(() => AttachmentSchema)).max(4).optional(),
 });
 export type CreateTaskRequest = z.infer<typeof CreateTaskRequestSchema>;
 
@@ -212,6 +214,54 @@ export type BrainPage = z.infer<typeof BrainPageSchema>;
 // GET /v1/brain/search?q=&limit= -> BrainPage[]   (keyword search, no keys needed)
 // GET /v1/brain/pages/:slug -> { page: BrainPage, markdown: string, backlinks: string[] }
 
+// ---------- attachments (vision) ----------
+export const AttachmentSchema = z.object({
+  kind: z.literal("image"),
+  mediaType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+  dataBase64: z.string().max(7_000_000), // ~5 MB decoded
+  caption: z.string().max(500).optional(), // e.g. "camera snapshot"
+});
+export type Attachment = z.infer<typeof AttachmentSchema>;
+
+// ---------- computer actions (the "open X" layer) ----------
+// Actions are DEFINED ONLY ON THE COMPUTER (`jarvis action add ...`, config.json). The phone can list and
+// trigger them, never create arbitrary commands. Kinds:
+//   open-app  -> macOS `open -a <target>`, Windows `start "" <target>`, Linux `gtk-launch <target>` / exec of an allow-listed binary
+//   open-url  -> default browser (http/https only)
+//   open-path -> file or folder inside a configured workspace
+//   task      -> creates a Task with a stored prompt/mode/workspace (e.g. "morning standup report")
+//   media     -> play-pause | next | previous | volume-up | volume-down | mute (OS media keys)
+export const ActionKindSchema = z.enum(["open-app", "open-url", "open-path", "task", "media"]);
+export const ActionSchema = z.object({
+  id: IdSchema,
+  name: z.string(), // "Spotify", "Open the repo", "Standup report"
+  kind: ActionKindSchema,
+  target: z.string(), // display only
+  /** Spoken phrases that trigger it ("spotify'i ac", "open spotify"); matched case/diacritic-insensitively. */
+  phrases: z.array(z.string()).default([]),
+  confirm: z.boolean().default(false), // require an extra tap before running
+});
+export type Action = z.infer<typeof ActionSchema>;
+// GET /v1/actions -> Action[]
+// POST /v1/actions/:id/run  body: { via: "tap" | "voice" | "gesture" } -> { ok: true, taskId?: string }
+export const RunActionRequestSchema = z.object({ via: z.enum(["tap", "voice", "gesture"]) });
+export const RunActionResponseSchema = z.object({ ok: z.literal(true), taskId: IdSchema.optional() });
+
+// ---------- gestures (recognized ON DEVICE in the app; frames never leave the device) ----------
+// Names follow MediaPipe Gesture Recognizer's canned set.
+export const GestureSchema = z.enum([
+  "Open_Palm", "Closed_Fist", "Pointing_Up", "Thumb_Up", "Thumb_Down", "Victory", "ILoveYou",
+]);
+export type Gesture = z.infer<typeof GestureSchema>;
+export const GestureBindingSchema = z.object({
+  gesture: GestureSchema,
+  actionId: IdSchema,
+  holdMs: z.number().int().min(200).max(3000).default(600), // must hold the pose this long
+});
+export type GestureBinding = z.infer<typeof GestureBindingSchema>;
+// GET /v1/gestures -> GestureBinding[] ; PUT /v1/gestures body: GestureBinding[] (phone may edit bindings,
+// but only to existing action ids - actions themselves stay computer-defined)
+
 // ---------- route table (single source for both sides) ----------
 export const routes = {
   health: "GET /v1/health",
@@ -228,4 +278,8 @@ export const routes = {
   events: "GET /v1/events",
   brainSearch: "GET /v1/brain/search",
   brainPage: "GET /v1/brain/pages/:slug",
+  listActions: "GET /v1/actions",
+  runAction: "POST /v1/actions/:id/run",
+  getGestures: "GET /v1/gestures",
+  putGestures: "PUT /v1/gestures",
 } as const;
