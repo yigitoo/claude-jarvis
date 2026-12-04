@@ -70,7 +70,7 @@ Guidance: writing-plans. The executor follows the discipline contract in referen
 - [ ] Contract honored exactly (no unapproved changes to Produces)
 - [ ] Lint, typecheck and full relevant test suite pass - output pasted in the report
 - [ ] No new warnings or console errors; no secrets committed
-- [ ] Accessibility / performance / security checks for this role done (see role playbook)
+- [ ] Accessibility / performance / security checks for this role done (see the role's skills)
 - [ ] Docs, changelog or copy deck updated if behavior changed
 - [ ] Report written with status, files changed, evidence (templates/report.md)
 

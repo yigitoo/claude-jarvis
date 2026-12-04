@@ -47,8 +47,8 @@ Guidance: shipping-releases, product-metrics. -->
 
 ## Actions
 
-| Action | Owner | Due | Type (process, playbook, tooling, product) |
+| Action | Owner | Due | Type (process, skill, tooling, product) |
 |---|---|---|---|
 | | | | |
 
-<!-- If a lesson should change how superskill works here, note the playbook/template to update. "Delete what loses": remove steps that added no value. -->
+<!-- If a lesson should change how superskill works here, note the skill or template to update. "Delete what loses": remove steps that added no value. -->

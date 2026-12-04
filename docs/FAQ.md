@@ -14,7 +14,7 @@ Claude Code, Codex CLI, Gemini CLI and OpenCode, through adapters - see [apps/ja
 ## superskill
 
 **Is this one skill or many?**
-One. You install and invoke a single skill, `superskill`. Inside it, `SKILL.md` routes to ~30 playbooks that load on demand. On Claude Code it is also packaged as a plugin that adds four role subagents and a SessionStart hook.
+One. You install and invoke a single skill, `superskill`. Its `SKILL.md` is a short bootstrap; 46 sibling skills load on demand when their description matches. On Claude Code it is also packaged as a plugin that adds four role subagents and a SessionStart hook.
 
 **Will it make my small tasks slow and bureaucratic?**
 No - that is what sizing is for. XS (one obvious change) gets no documents: fix, test, report. S gets a few lines in chat. The full PRD -> contract -> work orders pipeline is for M and L work. If it ever over-processes, say "this is XS" and it will drop the ceremony.
@@ -47,10 +47,10 @@ Yes. superskill adapts their process ideas into a product-studio model, so for o
 The implementer reports `NEEDS_CONTEXT` or `BLOCKED` instead of improvising. The PM makes a ruling (or, if it changes scope materially, brings it back to you), updates the work order and, if needed, the contract with a version note. See [WORKFLOW.md](WORKFLOW.md).
 
 **Does it work in Claude.ai / Claude Desktop?**
-Yes, upload `superskill.skill` from the releases page where your plan allows custom skills. Scripts run only where the environment can execute Node; the playbooks and templates work everywhere.
+Yes, upload `superskill.skill` from the releases page where your plan allows custom skills. Scripts run only where the environment can execute Node; the skills and templates work everywhere.
 
 **Can I use it commercially?**
 Yes. superskill is MIT. Adapted material from superpowers and gstack is MIT as well. UI libraries recommended by the frontend module keep their own licenses; the ui-taste licensing reference flags the ones with restrictions.
 
 **The standards it cites look outdated.**
-Open an issue or PR with a link to the source - see [CONTRIBUTING.md](../CONTRIBUTING.md). The playbooks name versions on purpose so they can be checked.
+Open an issue or PR with a link to the source - see [CONTRIBUTING.md](../CONTRIBUTING.md). The skills name versions on purpose so they can be checked.

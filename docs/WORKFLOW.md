@@ -6,10 +6,10 @@ Names in backticks like `writing-plans` are skills (`skills/<name>/SKILL.md`). P
 
 ## 1. Routing and sizing
 
-Every request starts in `SKILL.md`:
+Every request starts with the bootstrap in `skills/superskill/SKILL.md`, which the SessionStart hook injects in full:
 
-1. **Route.** The router table maps the request to a mode: Full pipeline, Feature, PM only, Bug, Frontend, Backend, Marketing, Review, Release, Orchestrate. Process playbooks (intake, debugging) come before discipline playbooks.
-2. **Size.** XS / S / M / L decides which artifacts and gates apply.
+1. **Route.** Skill descriptions pick the skill; `skills/superskill/references/routing.md` is the fallback table. Process skills (intake, debugging) come before discipline skills.
+2. **Size.** XS / S / M / L decides which artifacts and gates apply (`skills/superskill/references/operating-model.md`).
 3. **Announce.** `Using superskill: <mode> - <what I'll do first>.`
 
 | Size | What happens |
@@ -202,4 +202,5 @@ node $S/detect-stack.mjs                        # what the project already uses
 
 - [PHILOSOPHY.md](PHILOSOPHY.md) - why the pipeline looks like this
 - [FAQ.md](FAQ.md)
-- [SKILL.md](../skills/superskill/SKILL.md) - the router itself
+- [SKILL.md](../skills/superskill/SKILL.md) - the bootstrap router
+- [operating-model.md](../skills/superskill/references/operating-model.md) - roles, sizing, pipeline, discipline contract, workspace, scripts

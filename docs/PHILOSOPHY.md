@@ -1,12 +1,12 @@
 # Philosophy
 
-superskill - the studio inside Jarvis - is opinionated. This page explains the opinions, so you can tell when to follow them and when your project should overrule them (it always may - rule 6: your instructions win).
+superskill - the studio inside Jarvis - is opinionated. This page explains the opinions, so you can tell when to follow them and when your project should overrule them (it always may - your instructions win over any skill).
 
 ## 1. A studio, not a code generator
 
 Software that people use is the product of several jobs: deciding what to build and why, building the parts people see, building the parts they don't, convincing someone it is worth their time, and checking all of it honestly. An AI agent left alone tends to collapse all five into "write code now". It is fast at the wrong thing.
 
-superskill splits the work back into roles - **PM, Frontend, Backend, Marketing, QA/Review** - and gives each its own playbook and its own definition of done. Even when one agent plays every role, wearing the hats one at a time changes the questions it asks.
+superskill splits the work back into roles - **PM, Frontend, Backend, Marketing, QA/Review** - and gives each its own skills and its own definition of done. Even when one agent plays every role, wearing the hats one at a time changes the questions it asks.
 
 ## 2. The PM speaks for your intent
 
@@ -28,7 +28,7 @@ Frontend and backend that build against each other's guesses drift, and the drif
 
 "Done", "fixed" and "all tests pass" are claims. superskill requires the command that proves the claim to have run, in this session, with its output in the report (superpowers' *verification before completion*). The reviewer does not trust the implementer's report: it reads the diff and re-runs the checks. Release readiness (Gate C) is a checklist of evidence, not a feeling.
 
-Related Iron Laws, each in its own playbook:
+Related Iron Laws, each in its own skill:
 
 - **TDD** - no production code without a failing test first.
 - **Debugging** - no fix without a root cause; three failed fixes means question the architecture.
@@ -38,7 +38,7 @@ Related Iron Laws, each in its own playbook:
 
 Process is a cost. A typo fix with a PRD is theatre; a new product without one is a gamble. Every request is sized **XS / S / M / L** and gets exactly the artifacts and gates its size needs. When unsure between two sizes, pick the smaller and upgrade when surprises appear.
 
-The same principle applies to the skill itself. gstack's ethos says to keep passive context small, measure, and delete what loses. `SKILL.md` stays short because it is loaded on every task; the nearly 30 playbooks load only when the router sends the agent there.
+The same principle applies to the skill itself. gstack's ethos says to keep passive context small, measure, and delete what loses. The router `SKILL.md` stays under 600 words because it is injected into every session; the other skills load only when their description matches the task.
 
 ## 7. Gates for you, rulings for everything else
 
@@ -52,7 +52,7 @@ Positioning is product strategy: who it is for, what they use today, why this is
 
 ## 9. Boring by default, standards by name
 
-The backend starts with the simplest architecture that meets the PRD's numbers - usually a modular monolith on a well-known database - and documents departures in ADRs. Where an industry standard exists, the playbooks name the current version instead of inventing a house rule: OWASP Top 10:2025 and ASVS 5.0, OpenAPI 3.1/3.2, RFC 9457 errors, WCAG 2.2 AA, Core Web Vitals, DORA, Conventional Commits, SemVer. Facts are verified against sources, not recalled.
+The backend starts with the simplest architecture that meets the PRD's numbers - usually a modular monolith on a well-known database - and documents departures in ADRs. Where an industry standard exists, the skills name the current version instead of inventing a house rule: OWASP Top 10:2025 and ASVS 5.0, OpenAPI 3.1/3.2, RFC 9457 errors, WCAG 2.2 AA, Core Web Vitals, DORA, Conventional Commits, SemVer. Facts are verified against sources, not recalled.
 
 ## 10. Taste is part of the job
 

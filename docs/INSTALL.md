@@ -2,7 +2,7 @@
 
 This page covers installing the **superskill** skill, which lives in the [yigitoo/claude-jarvis](https://github.com/yigitoo/claude-jarvis) monorepo at `skills/superskill` and works on its own. To run the Jarvis daemon and phone app, see [apps/jarvis-daemon/README.md](../apps/jarvis-daemon/README.md) and [apps/jarvis-app/README.md](../apps/jarvis-app/README.md).
 
-superskill is a standard [Agent Skill](https://docs.claude.com/en/docs/agents-and-tools/agent-skills/overview): a folder with a `SKILL.md`, playbooks, templates, prompts and scripts. Any agent that reads `SKILL.md` folders can use it. On Claude Code it also ships as a **plugin** that adds role subagents and a SessionStart hook.
+superskill is a standard [Agent Skill](https://docs.claude.com/en/docs/agents-and-tools/agent-skills/overview): folders with a `SKILL.md` each, plus references, templates, prompts and scripts. Any agent that reads `SKILL.md` folders can use it. On Claude Code it also ships as a **plugin** that adds role subagents and a SessionStart hook.
 
 ## Quick reference
 
@@ -81,7 +81,7 @@ cp /tmp/jarvis/agents/*.md ~/.claude/agents/          # optional
 
 ## Claude.ai and Claude Desktop
 
-Download `superskill.skill` (a zip of `skills/superskill`) from the [latest release](https://github.com/yigitoo/claude-jarvis/releases/latest) and upload it in Claude's skill settings, where your plan allows custom skills. Scripts run only where the environment can execute Node; the playbooks and templates work everywhere.
+Download `superskill.skill` (a zip of `skills/superskill`) from the [latest release](https://github.com/yigitoo/claude-jarvis/releases/latest) and upload it in Claude's skill settings, where your plan allows custom skills. Scripts run only where the environment can execute Node; the skills and templates work everywhere.
 
 ## Verify
 

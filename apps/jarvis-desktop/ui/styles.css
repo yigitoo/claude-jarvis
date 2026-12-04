@@ -26,7 +26,7 @@
   /* Signal: ember, darkened on paper so small text and links pass AA. */
   --signal: #a35300;
   --primary: var(--fg);
-  --primary-fg: var(--bg);
+  --primary-fg: #fefbf7;
   --ok: #b85f00;
   --warn: #8a6a2a;
   --danger: #c40002;
