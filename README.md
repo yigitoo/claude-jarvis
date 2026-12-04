@@ -318,14 +318,32 @@ The skills cite current, verified versions (checked December 2026):
 The daemon runs on the computer that has your code and your coding agent; the app runs on your phone (and desktop). Details, requirements and troubleshooting: [apps/jarvis-daemon/README.md](apps/jarvis-daemon/README.md) and [apps/jarvis-app/README.md](apps/jarvis-app/README.md).
 
 ```bash
-# on your computer, from a clone of this repo
-npm install                          # then put `jarvis` on your PATH - see the daemon README
-jarvis start                         # daemon on 127.0.0.1:7777
-jarvis workspace add ~/code/lineup   # allow-list a project folder (only from the computer)
-jarvis doctor                        # check agents, Tailscale, permissions
-tailscale serve --bg 7777            # HTTPS on your tailnet - no public ports
-jarvis pair                          # shows a QR code with a one-time pairing code
+# macOS / Linux (and Windows via WSL 2)
+curl -fsSL https://jarvis.yigito.com/install.sh | sh
 ```
+
+```powershell
+# Windows, experimental
+irm https://jarvis.yigito.com/install.ps1 | iex
+```
+
+The installer checks Node.js 20+, git and npm, clones this repo into `~/.jarvis/app`, builds it, puts a `jarvis` launcher in `~/.local/bin`, then runs `jarvis setup`. That wizard asks your name, picks the default coding agent, allow-lists project folders, offers the skill pack and local speech-to-text, runs `tailscale serve --bg 7777` (never Funnel), installs a login service and shows the pairing QR. No sudo, never as root; re-run to upgrade, `--uninstall` to remove. Read [the script](site/install.sh) first if you like. Options: `--yes`, `--no-onboard`, `--ref <tag>`, `--dir <path>`; `jarvis setup --step <name>` re-runs one step and `jarvis setup --dry-run` shows what it would do.
+
+<details>
+<summary>Install manually from a clone</summary>
+
+```bash
+git clone https://github.com/yigitoo/claude-jarvis.git && cd claude-jarvis
+npm install && npm run build
+npm link -w @superskill/jarvis-daemon  # puts `jarvis` on your PATH
+jarvis workspace add ~/code/lineup     # allow-list a project folder (only from the computer)
+jarvis doctor                          # check agents, Tailscale, permissions
+jarvis start                           # daemon on 127.0.0.1:7777
+tailscale serve --bg 7777              # HTTPS on your tailnet - no public ports
+jarvis pair                            # shows a QR code with a one-time pairing code
+```
+
+</details>
 
 Scan the QR code with your phone, open the app, and install it to your home screen. Then talk to it. To give other assistants the same memory, register `jarvis mcp` as an MCP server in Claude Code, Codex or Cursor.
 
