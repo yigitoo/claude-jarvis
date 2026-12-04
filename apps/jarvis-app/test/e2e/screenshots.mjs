@@ -112,7 +112,8 @@ async function shootHud(browser, baseUrl, scheme) {
 
 await mkdir(OUT, { recursive: true });
 const mock = await startMock();
-const browser = await chromium.launch();
+// The fake mic plays through Web Audio, which must start without a user gesture.
+const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
 const only = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
 try {
   if (!only || only.test("voice-pill")) await shootVoicePill(browser, mock.baseUrl, OUT);

@@ -3,7 +3,7 @@
 import { join } from "node:path";
 import { devices, pairedContext, withDesktopBridge } from "./harness.mjs";
 
-const SETTLE_MS = 700;
+const SETTLE_MS = 1200;
 /** A desktop-like backdrop behind the transparent pill window, so its edge can be judged. */
 const BACKDROP = "#2c2c2e";
 

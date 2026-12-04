@@ -8,7 +8,7 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import { parseContract, skillRuns, finalText, isQuestion } from "./contracts.mjs"
+import { parseContract, skillRuns, finalText, isQuestion, pendingAgents } from "./contracts.mjs"
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const HOOK = path.join(HERE, "contracts.mjs")
@@ -149,6 +149,22 @@ test("a short clarifying question is not blocked and not recorded", () => {
   assert.equal(runHook(p), null)
   const state = JSON.parse(fs.readFileSync(path.join(stateDir, `${p.session_id}.json`), "utf8"))
   assert.equal(state.runs.toolu_cr1, undefined)
+})
+
+const agentCall = (id) => ({ type: "assistant", isSidechain: false, uuid: `a${++n}`, message: { role: "assistant", content: [{ type: "tool_use", id, name: "Agent", input: { description: "reader" } }] } })
+const asyncLaunched = (id, agentId) => ({ type: "user", isSidechain: false, uuid: `r${++n}`, toolUseResult: { isAsync: true, status: "async_launched", agentId },
+  message: { role: "user", content: [{ type: "tool_result", tool_use_id: id, content: [{ type: "text", text: `Async agent launched successfully.\nagentId: ${agentId}` }] }] } })
+const notice = (id, agentId) => user(`<task-notification>\n<task-id>${agentId}</task-id>\n<tool-use-id>${id}</tool-use-id>\n<status>completed</status>\n</task-notification>`)
+
+test("a stop while background readers are still running is deferred, then checked once they report", () => {
+  const waiting = [user("review"), skill("superskill:code-review", "toolu_bg"), toolResult("toolu_bg"), agentCall("toolu_r1"), asyncLaunched("toolu_r1", "ag1"), say("Waiting on the readers.")]
+  assert.deepEqual(pendingAgents(waiting), ["toolu_r1"])
+  const p = payloadFor(waiting)
+  assert.equal(runHook(p), null)
+  const back = [...waiting, notice("toolu_r1", "ag1"), say(SHORT_REPORT)]
+  assert.deepEqual(pendingAgents(back), [])
+  fs.writeFileSync(p.transcript_path, back.map((e) => JSON.stringify(e)).join("\n") + "\n")
+  assert.equal(runHook(p)?.decision, "block")
 })
 
 test("subagent (sidechain) records are ignored", () => {

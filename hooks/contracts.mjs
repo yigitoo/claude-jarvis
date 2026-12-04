@@ -128,6 +128,34 @@ export function finalText(entries) {
   return parts.join("\n")
 }
 
+// Main-thread Agent/Task dispatches launched in the background whose completion notice has
+// not arrived yet. Stopping to wait for them is not a finished run.
+export function pendingAgents(entries) {
+  const launched = new Map()
+  const textOf = (e) => contentBlocks(e).map((b) => (b?.type === "text" ? b.text : typeof b?.content === "string" ? b.content : "")).join("\n")
+  for (const e of entries) {
+    if (!e || e.isSidechain) continue
+    if (e.type === "assistant") {
+      for (const b of contentBlocks(e)) if (b?.type === "tool_use" && (b.name === "Agent" || b.name === "Task") && b.id) launched.set(b.id, { async: false, agentId: null })
+    } else if (e.type === "user") {
+      for (const b of contentBlocks(e)) {
+        if (b?.type !== "tool_result" || !launched.has(b.tool_use_id)) continue
+        const body = Array.isArray(b.content) ? b.content.map((c) => c?.text ?? "").join("\n") : String(b.content ?? "")
+        const r = e.toolUseResult
+        const isAsync = Boolean(r?.isAsync || r?.status === "async_launched" || /^Async agent launched/m.test(body))
+        launched.set(b.tool_use_id, { async: isAsync, agentId: r?.agentId ?? body.match(/agentId:\s*([A-Za-z0-9_-]+)/)?.[1] ?? null })
+      }
+      const t = textOf(e)
+      if (t.includes("<task-notification>")) {
+        for (const [id, v] of launched) {
+          if (t.includes(`<tool-use-id>${id}</tool-use-id>`) || (v.agentId && t.includes(`<task-id>${v.agentId}</task-id>`))) launched.set(id, { ...v, async: false })
+        }
+      }
+    }
+  }
+  return [...launched].filter(([, v]) => v.async).map(([id]) => id)
+}
+
 // ---------------------------------------------------------------------------------------
 // Skill lookup
 // ---------------------------------------------------------------------------------------
@@ -194,8 +222,9 @@ export function blockReason(skill, missing) {
 }
 
 // Pure decision over parsed input. Returns {block: false} or {block: true, reason}; mutates state.
-// A short final message that ends on a question is a pause for the user, not a finished run:
-// it is not checked (and not recorded), so the run is checked at a later stop.
+// A short final message that ends on a question is a pause for the user, not a finished run;
+// so is a stop while background readers are still running. Neither is checked (nor recorded),
+// so the run is checked at a later stop.
 export function isQuestion(text) {
   const t = String(text ?? "").trim()
   if (!t || t.length > 600) return false
@@ -211,7 +240,7 @@ export function decide({ entries, lastMessage, state, contractFor }) {
   const final = finalText(entries)
   const text = [final, typeof lastMessage === "string" ? lastMessage : ""].join("\n")
   const blocks = []
-  const pausing = isQuestion(typeof lastMessage === "string" && lastMessage.trim() ? lastMessage : final)
+  const pausing = isQuestion(typeof lastMessage === "string" && lastMessage.trim() ? lastMessage : final) || pendingAgents(entries).length > 0
   for (const run of latest.values()) {
     const prior = state.runs[run.id]
     if (prior === "met" || prior === "miss" || prior === "met_after_block") continue
