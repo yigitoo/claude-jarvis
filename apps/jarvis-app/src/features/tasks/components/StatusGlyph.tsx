@@ -1,13 +1,13 @@
 import type { TaskStatus } from "@superskill/protocol";
 import { cx } from "../../../shared/lib/cx";
-import { Spinner } from "../../../shared/ui/Spinner";
+import { Loader } from "../../../shared/ui/Loader";
 
 /** 16px status glyph. Shape carries the meaning; color only reinforces it. */
 export function StatusGlyph({ status, className }: { status: TaskStatus; className?: string }) {
   const c = cx("size-4 shrink-0", className);
   switch (status) {
     case "running":
-      return <Spinner className={cx(c, "text-signal-text")} />;
+      return <Loader className={cx(c, "text-signal-text")} />;
     case "queued":
       return (
         <svg viewBox="0 0 16 16" className={cx(c, "text-subtle")} aria-hidden="true">

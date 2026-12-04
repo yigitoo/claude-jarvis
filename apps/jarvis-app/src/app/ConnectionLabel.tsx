@@ -1,6 +1,6 @@
 import { Link } from "wouter";
 import { cx } from "../shared/lib/cx";
-import { Mark } from "../shared/ui/Mark";
+import { DotMark } from "../shared/ui/DotMark";
 import { credentials } from "../shared/auth/credentials";
 import { useHealth } from "../features/computer/hooks/useComputer";
 import { useStreamStatus } from "../features/live/StreamStatusContext";
@@ -22,7 +22,7 @@ export function ConnectionLabel() {
   const view = statusView[status];
   return (
     <Link href="/settings" className="flex min-w-0 items-center gap-2.5 rounded-md py-1 pr-2">
-      <Mark className="size-7 shrink-0" />
+      <DotMark className="size-7 shrink-0" />
       <span className="flex min-w-0 flex-col leading-tight">
         <span className="truncate text-sm font-semibold">{name}</span>
         <span className="flex items-center gap-1.5 text-xs text-muted">

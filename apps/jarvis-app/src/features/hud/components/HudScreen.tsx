@@ -2,7 +2,7 @@ import { useLocation } from "wouter";
 import { X } from "lucide-react";
 import { bridgeCall, isHudWindow } from "../../../shared/lib/desktopShell";
 import { IconButton } from "../../../shared/ui/IconButton";
-import { Mark } from "../../../shared/ui/Mark";
+import { DotMark } from "../../../shared/ui/DotMark";
 import { newIdempotencyKey } from "../../../shared/api";
 import { Composer } from "../../composer/components/Composer";
 import { usePendingApprovals, useApprovalExpiry } from "../../approvals/cache";
@@ -30,7 +30,7 @@ export function HudScreen() {
   return (
     <div className="flex h-dvh flex-col gap-2 p-3">
       <header data-tauri-drag-region className="flex h-8 items-center gap-2">
-        <Mark className="size-5" />
+        <DotMark className="size-5" />
         <span className="text-sm font-semibold">Jarvis</span>
         {approvals.length > 0 ? (
           <MainLink route="/" className="ml-auto inline-flex h-7 items-center gap-1.5 rounded-full border border-signal/50 px-2.5 text-xs font-medium">

@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { ScreenHeader } from "../../../shared/ui/ScreenHeader";
 import { Switch } from "../../../shared/ui/Switch";
 import { Notice } from "../../../shared/ui/Notice";
-import { SectionLabel } from "../../../shared/ui/SectionLabel";
+import { MicroLabel } from "../../../shared/ui/MicroLabel";
 import { Skeleton } from "../../../shared/ui/Skeleton";
 import { useActions } from "../../actions/hooks/useActions";
 import { cameraStateText, useCamera } from "../hooks/useCamera";
@@ -52,7 +52,7 @@ export function GestureScreen() {
           </section>
 
           <section aria-labelledby="bindings-heading" className="flex flex-col gap-2">
-            <SectionLabel id="bindings-heading">Bindings</SectionLabel>
+            <MicroLabel id="bindings-heading">Bindings</MicroLabel>
             {bindings.isError ? <Notice tone="danger" title="Couldn't load gesture bindings">{bindings.error.message}</Notice> : null}
             {bindings.isPending ? (
               <Skeleton className="h-64 rounded-lg" />

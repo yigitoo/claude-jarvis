@@ -1,7 +1,7 @@
 import { useNow } from "../../../shared/hooks/useNow";
 import { EmptyState } from "../../../shared/ui/EmptyState";
 import { Notice } from "../../../shared/ui/Notice";
-import { SectionLabel } from "../../../shared/ui/SectionLabel";
+import { MicroLabel } from "../../../shared/ui/MicroLabel";
 import { Skeleton } from "../../../shared/ui/Skeleton";
 import { Button } from "../../../shared/ui/Button";
 import { useTaskList } from "../hooks/useTasks";
@@ -17,7 +17,7 @@ export function TaskList({ workspaceId }: { workspaceId: string | null }) {
 
   return (
     <section aria-labelledby="recent-heading" className="flex flex-col">
-      <SectionLabel id="recent-heading">Recent</SectionLabel>
+      <MicroLabel id="recent-heading">Recent</MicroLabel>
       {tasks.isError ? (
         <Notice tone="danger" title="Couldn't load tasks" action={<Button size="sm" onClick={() => void tasks.refetch()}>Retry</Button>}>
           {tasks.error.message}

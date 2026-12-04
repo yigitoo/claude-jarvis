@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Check, X } from "lucide-react";
 import type { LogItem } from "../taskLog";
-import { Spinner } from "../../../shared/ui/Spinner";
+import { Loader } from "../../../shared/ui/Loader";
 
 type ToolItem = Extract<LogItem, { kind: "tool" }>;
 const COLLAPSE_AFTER = 4;
@@ -12,7 +12,7 @@ function ToolLine({ item }: { item: ToolItem }) {
   return (
     <li className="flex min-h-7 items-start gap-2.5 py-1">
       <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center" aria-hidden="true">
-        {r === null ? <Spinner className="size-3.5 text-signal-text" /> : r.ok ? <Check className="size-3.5 text-subtle" /> : <X className="size-3.5 text-danger-text" />}
+        {r === null ? <Loader className="size-3.5 text-signal-text" /> : r.ok ? <Check className="size-3.5 text-subtle" /> : <X className="size-3.5 text-danger-text" />}
       </span>
       <span className="min-w-0 flex-1 font-mono text-xs leading-5">
         <span className="text-fg">{item.tool}</span> <span className="break-words text-muted">{item.summary}</span>

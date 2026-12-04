@@ -1,7 +1,7 @@
 /* Rendered markdown (assistant results, brain pages). Reading-optimized, still compact. */
 .prose-jv {
-  font-size: 15px;
-  line-height: 1.6;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
@@ -18,20 +18,22 @@
   margin-top: 1.4em;
 }
 .prose-jv h1 {
-  font-size: 20px;
+  font-size: 1.25em;
+  letter-spacing: -0.02em;
 }
 .prose-jv h2 {
-  font-size: 17px;
+  font-size: 1.1em;
 }
 .prose-jv h3,
 .prose-jv h4 {
-  font-size: 15px;
+  font-size: 1em;
 }
 .prose-jv > :first-child {
   margin-top: 0;
 }
 .prose-jv a {
-  color: var(--signal);
+  color: var(--fg);
+  text-decoration-color: var(--fg-subtle);
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 2px;
@@ -58,7 +60,6 @@
   padding: 0.1em 0.35em;
   border-radius: 4px;
   background: var(--surface-2);
-  border: 1px solid var(--border);
 }
 .prose-jv pre {
   font-family: var(--font-mono);
@@ -67,7 +68,6 @@
   padding: 12px 14px;
   border-radius: var(--radius-md);
   background: var(--surface-2);
-  border: 1px solid var(--border);
   overflow-x: auto;
 }
 .prose-jv pre code {
@@ -88,7 +88,7 @@
 .prose-jv table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 0.85em;
   font-variant-numeric: tabular-nums;
 }
 .prose-jv th,

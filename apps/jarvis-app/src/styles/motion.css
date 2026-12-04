@@ -19,11 +19,35 @@
 .jv-spin {
   animation: jv-spin 900ms linear infinite;
 }
+
+/* Dot-matrix loader: each dot lights in a diagonal wave. Purpose: state. */
+@keyframes jv-dot {
+  0%,
+  100% {
+    opacity: 0.22;
+  }
+  35% {
+    opacity: 1;
+  }
+}
+.jv-loader circle {
+  animation: jv-dot 900ms var(--ease-out) infinite;
+}
+
+/* The mark's signal dot breathes while Jarvis is reachable. Purpose: state (alive). */
+@keyframes jv-breathe-slow {
+  50% {
+    opacity: 0.35;
+  }
+}
+.jv-breathe {
+  animation: jv-breathe-slow 3.2s ease-in-out infinite;
+}
 .jv-caret-last > :last-child::after {
   content: "";
   display: inline-block;
-  width: 0.5em;
-  height: 1.05em;
+  width: 0.45em;
+  height: 1em;
   margin-left: 2px;
   vertical-align: text-bottom;
   background: var(--signal);
@@ -33,6 +57,13 @@
 @media (prefers-reduced-motion: reduce) {
   .jv-spin {
     animation: jv-breathe 1.6s ease-in-out infinite;
+  }
+  .jv-loader circle {
+    animation: none;
+    opacity: 0.6;
+  }
+  .jv-breathe {
+    animation: none;
   }
   .jv-caret-last > :last-child::after {
     animation: none;
@@ -87,6 +118,13 @@
     }
   }
 }
+/* The navigation drawer lives on the left edge. */
+@starting-style {
+  .jv-sheet[open] .jv-sheet-panel[data-edge="left"] {
+    transform: translateX(-32px);
+    opacity: 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   @starting-style {
     .jv-sheet[open] .jv-sheet-panel {
@@ -116,16 +154,55 @@
   }
 }
 
-/* Voice pill: purpose state (voice mode began). Fades and settles from 96%; reduced motion fades only. */
+/*
+ * Voice pill: purpose continuity (voice mode began). It condenses out of the composer: starts
+ * wide and flat, settles to its size. Reduced motion fades only.
+ */
 .jv-pill-in {
   transition:
     transform 180ms var(--ease-out),
-    opacity 160ms var(--ease-out);
+    opacity 140ms var(--ease-out);
 }
 @starting-style {
   .jv-pill-in {
-    transform: scale(0.96);
+    transform: scale(1.5, 0.85);
     opacity: 0;
+  }
+}
+
+/* The composer's primary button morphs between the waveform and the send arrow. Purpose: state. */
+.jv-morph > * {
+  transition:
+    transform 160ms var(--ease-out),
+    opacity 120ms var(--ease-out);
+}
+.jv-morph > [data-on="false"] {
+  transform: scale(0.6) rotate(-30deg);
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jv-morph > [data-on="false"] {
+    transform: none;
+  }
+}
+
+/* Live transcript words settle in. Purpose: feedback. */
+.jv-rise {
+  transition:
+    transform 180ms var(--ease-out),
+    opacity 180ms var(--ease-out);
+}
+@starting-style {
+  .jv-rise {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  @starting-style {
+    .jv-rise {
+      transform: none;
+    }
   }
 }
 @media (prefers-reduced-motion: reduce) {

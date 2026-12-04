@@ -1,4 +1,4 @@
-import { Mark } from "../../../shared/ui/Mark";
+import { DotMark } from "../../../shared/ui/DotMark";
 import { Notice } from "../../../shared/ui/Notice";
 import { Button } from "../../../shared/ui/Button";
 import { usePairing } from "../hooks/usePairing";
@@ -14,7 +14,7 @@ export function PairScreen({ initialCode, alreadyPairedWith, onPaired, onCancel 
     <div className="safe-top safe-bottom safe-x min-h-dvh">
       <main className="mx-auto flex min-h-dvh w-full max-w-[400px] flex-col gap-6 px-5 pt-12 pb-8 sm:justify-center sm:pt-8">
         <div>
-          <Mark className="size-10" />
+          <DotMark className="size-10" />
           <h1 className="mt-6 text-2xl font-semibold tracking-tight">Pair this device</h1>
           <p className="mt-2 text-base text-pretty text-muted">
             On your computer, run <code className="rounded-sm border border-line bg-surface-2 px-1 font-mono text-sm text-fg">jarvis pair</code> and scan the QR code, or type the code it shows.

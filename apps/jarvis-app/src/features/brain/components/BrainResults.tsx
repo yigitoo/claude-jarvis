@@ -3,7 +3,7 @@ import type { BrainPage } from "@superskill/protocol";
 import { useNow } from "../../../shared/hooks/useNow";
 import { EmptyState } from "../../../shared/ui/EmptyState";
 import { Notice } from "../../../shared/ui/Notice";
-import { SectionLabel } from "../../../shared/ui/SectionLabel";
+import { MicroLabel } from "../../../shared/ui/MicroLabel";
 import { Skeleton } from "../../../shared/ui/Skeleton";
 import { BrainResultRow } from "./BrainResultRow";
 
@@ -14,7 +14,7 @@ export function BrainResults({ query, results }: { query: string; results: UseQu
   const now = useNow(TICK_MS);
   return (
     <div aria-live="polite">
-      <SectionLabel>Results</SectionLabel>
+      <MicroLabel>Results</MicroLabel>
       {results.isPending ? <Skeleton className="h-40 rounded-lg" /> : null}
       {results.isError ? (
         <Notice tone="danger" title="Search failed">

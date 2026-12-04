@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { Search } from "lucide-react";
-import { Spinner } from "../../../shared/ui/Spinner";
+import { Loader } from "../../../shared/ui/Loader";
 
 export function BrainSearchField({ value, onChange, busy }: { value: string; onChange: (q: string) => void; busy: boolean }) {
   const inputId = useId();
@@ -20,7 +20,7 @@ export function BrainSearchField({ value, onChange, busy }: { value: string; onC
           enterKeyHint="search"
           className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-subtle pointer-fine:text-sm"
         />
-        {busy ? <Spinner className="size-4 text-subtle" /> : null}
+        {busy ? <Loader className="size-4 text-subtle" /> : null}
       </div>
     </>
   );
