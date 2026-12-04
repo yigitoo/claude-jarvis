@@ -57,13 +57,3 @@ export function readResults(e: RecognitionEvent): { finals: string[]; interim: s
   }
   return { finals, interim };
 }
-
-export const RECOGNITION_ERRORS: Record<string, string> = {
-  "not-allowed": "Microphone access is off. Allow it in your browser's site settings, or type instead.",
-  "no-speech": "Didn't catch that. Try again a little closer.",
-  "audio-capture": "No microphone found.",
-  network: "Speech recognition needs a network connection on this device.",
-  "language-not-supported": "This language isn't supported for dictation here.",
-  "service-not-allowed": "Dictation isn't available here. Type instead, or open Jarvis in the browser.",
-};
-export const GENERIC_RECOGNITION_ERROR = "Dictation stopped unexpectedly.";

@@ -1,18 +1,24 @@
 import { useEffect, useRef } from "react";
 import { dispatchVoice } from "./voiceMode";
 
-/** Reports a mic owner's listening edges (and an unmount while listening) to voice mode. */
-export function useListeningSignal(listening: boolean): void {
-  const was = useRef(false);
+type Signal = "listening" | "transcribing" | null;
+
+/**
+ * Reports a mic owner's edges to voice mode: listening, then (for engines that transcribe
+ * after release) transcribing, then the end. An unmount while active ends it too.
+ */
+export function useListeningSignal(listening: boolean, transcribing = false): void {
+  const now: Signal = listening ? "listening" : transcribing ? "transcribing" : null;
+  const was = useRef<Signal>(null);
   useEffect(() => {
-    if (listening === was.current) return;
-    was.current = listening;
-    dispatchVoice({ type: listening ? "listen-start" : "listen-end" });
-  }, [listening]);
+    if (now === was.current) return;
+    was.current = now;
+    dispatchVoice({ type: now === "listening" ? "listen-start" : now === "transcribing" ? "transcribe-start" : "listen-end" });
+  }, [now]);
   useEffect(
     () => () => {
       if (!was.current) return;
-      was.current = false;
+      was.current = null;
       dispatchVoice({ type: "listen-end" });
     },
     [],
