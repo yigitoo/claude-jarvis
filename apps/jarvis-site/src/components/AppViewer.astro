@@ -47,7 +47,7 @@ const k = (id: string, part: string) => `home.app.${id}_${part}` as CopyKey;
 <noscript><style is:inline>#app [role="tabpanel"][hidden] { display: grid !important; } #app [role="tablist"] { display: none; }</style></noscript>
 
 <style>
-  /* The inverse field: pearl under the dark screens, ink under the light ones. */
+  /* The app viewer sits on the well; screenshots follow the page scheme. */
   .app { background: var(--inv-bg); color: var(--inv-fg); padding-block: clamp(72px, 10vw, 140px); --rule: var(--inv-rule); --focus: light-dark(var(--ember), var(--ink)); }
   .head { display: grid; gap: 14px; max-width: 40rem; }
   .sub { color: var(--inv-muted); }

@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 /*
- * jarvis.yigito.com tokens. The Ember palette from apps/jarvis-app/src/styles.css, used as flat
- * fields: oxblood for the hero and footer, pearl and ink for the body, ember for the skills field,
- * signal red only for risk and live. No gradients; the pill's own glow is the one exception.
+ * jarvis.yigito.com tokens. White (light) or neutral black (dark) everywhere. The Ember palette
+ * (oxblood, signal red, ember, pearl) is used only as accents: ember for small highlights and the
+ * selected tab, signal red only for risk and live. No coloured fields, no gradients.
  */
 :root {
   color-scheme: light dark;
@@ -11,30 +11,30 @@
   --signal-red: #fe0102;
   --ember: #fd9503;
   --pearl: #fde9d6;
-  --ink: #15100e;
-  --ink-2: #1f1916;
-  --paper: #fbf3ea;
+  --ink: #0b0b0b;
+  --ink-2: #161616;
+  --paper: #ffffff;
 
-  /* Page field: warm ink in dark, pearl paper in light. */
+  /* Page field: white in light, neutral black in dark. */
   --bg: light-dark(var(--paper), var(--ink));
-  --fg: light-dark(#1d1512, #f7ebe0);
-  --fg-muted: light-dark(#5e4d44, #c9b8aa);
-  --rule: light-dark(rgb(29 21 18 / 0.14), rgb(253 233 214 / 0.14));
-  --well: light-dark(#f3e6d8, #211a17);
+  --fg: light-dark(#111111, #f2f2f2);
+  --fg-muted: light-dark(#5c5c5c, #a8a8a8);
+  --rule: light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.12));
+  --well: light-dark(#f5f5f4, #161616);
   --ember-text: light-dark(#9a4a00, var(--ember));
   --risk-text: light-dark(#c40002, #ff5a4f);
   --ochre: light-dark(#7a6a3c, #c8b88a);
   /* Focus ring: ink on light fields, ember on dark ones; each field overrides it. */
   --focus: light-dark(var(--ink), var(--ember));
 
-  /* The inverse field (the app viewer): pearl under dark screenshots, ink under light ones. */
-  --inv-bg: light-dark(var(--ink), var(--pearl));
-  --inv-fg: light-dark(#f7ebe0, #1d1512);
-  --inv-muted: light-dark(#c9b8aa, #5e4d44);
-  --inv-rule: light-dark(rgb(253 233 214 / 0.16), rgb(29 21 18 / 0.16));
+  /* The app viewer sits on the well, with screenshots in the same scheme as the page. */
+  --inv-bg: var(--well);
+  --inv-fg: var(--fg);
+  --inv-muted: var(--fg-muted);
+  --inv-rule: var(--rule);
 
-  --pearl-muted: rgb(253 233 214 / 0.78);
-  --pearl-rule: rgb(253 233 214 / 0.2);
+  --pearl-muted: var(--fg-muted);
+  --pearl-rule: var(--rule);
 
   --wrap: 1240px;
   --gutter: clamp(20px, 4vw, 48px);
@@ -160,17 +160,11 @@
   .cmd > button:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
   .cmd > button[data-state="done"] { color: var(--ember-text); }
 
-  /* On the oxblood field the well is a deeper oxblood. */
-  .on-oxblood .cmd {
-    background: #3d0002;
-    border-color: var(--pearl-rule);
-    color: var(--pearl);
-  }
-  .on-oxblood { --focus: var(--pearl); }
+  /* Former oxblood fields (hero, nav, footer, 404) are plain page fields now. */
+  .on-oxblood { --oxblood: var(--bg); --pearl: var(--fg); }
   .on-oxblood .cmd > button { border-color: var(--pearl-rule); }
   /* The well clips overflow, so its button draws the ring inside. */
   .cmd > button:focus-visible { outline-offset: -4px; border-radius: 8px; }
-  .on-oxblood .cmd > button[data-state="done"] { color: var(--ember); }
 
   /* Tabs (ARIA tabs pattern): text tabs with an ember rule under the selected one. */
   .tab {
