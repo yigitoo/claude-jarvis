@@ -5,6 +5,8 @@ use std::{fmt, fs, io, path::PathBuf};
 use serde::{Deserialize, Serialize};
 use url::Url;
 
+use crate::talk::TalkMode;
+
 /// Where `jarvis start` listens by default (apps/jarvis-daemon/src/config.ts DEFAULT_PORT).
 pub const DEFAULT_DAEMON_URL: &str = "http://127.0.0.1:7777";
 /// Overrides the saved daemon address for this launch only.
@@ -18,6 +20,8 @@ pub struct DesktopConfig {
     pub daemon_url: String,
     /// Set once the user finished (or skipped) first-run onboarding.
     pub onboarded: bool,
+    /// The global talk key (absent in files written before it existed: defaults apply).
+    pub talk_hotkey: TalkHotkeyConfig,
 }
 
 impl Default for DesktopConfig {
@@ -25,6 +29,31 @@ impl Default for DesktopConfig {
         Self {
             daemon_url: DEFAULT_DAEMON_URL.to_owned(),
             onboarded: false,
+            talk_hotkey: TalkHotkeyConfig::default(),
+        }
+    }
+}
+
+/// Option+Shift+Space on macOS, Alt+Shift+Space elsewhere. Not Option+Space (the HUD) and not
+/// Ctrl+Option+Space (macOS "next input source").
+pub const DEFAULT_TALK_SHORTCUT: &str = "Alt+Shift+Space";
+
+/// `talkHotkey` in desktop.json.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct TalkHotkeyConfig {
+    pub enabled: bool,
+    /// Accelerator syntax of tauri-plugin-global-shortcut, e.g. "Alt+Shift+Space", "F13".
+    pub shortcut: String,
+    pub mode: TalkMode,
+}
+
+impl Default for TalkHotkeyConfig {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            shortcut: DEFAULT_TALK_SHORTCUT.to_owned(),
+            mode: TalkMode::Hold,
         }
     }
 }
@@ -197,6 +226,30 @@ mod tests {
         );
         let bad = Some("ftp://nope".to_owned());
         assert_eq!(resolve_origin(&cfg, bad).as_str(), DEFAULT_DAEMON_URL);
+    }
+
+    #[test]
+    fn files_without_the_talk_key_get_its_defaults() {
+        let old: DesktopConfig =
+            serde_json::from_str(r#"{"daemonUrl":"http://127.0.0.1:7777","onboarded":true}"#)
+                .unwrap_or_default();
+        assert!(old.onboarded);
+        assert_eq!(old.talk_hotkey, TalkHotkeyConfig::default());
+        assert!(old.talk_hotkey.enabled);
+        assert_eq!(old.talk_hotkey.shortcut, DEFAULT_TALK_SHORTCUT);
+
+        let custom: DesktopConfig = serde_json::from_str(
+            r#"{"talkHotkey":{"enabled":false,"shortcut":"F13","mode":"toggle"}}"#,
+        )
+        .unwrap_or_default();
+        assert_eq!(
+            custom.talk_hotkey,
+            TalkHotkeyConfig {
+                enabled: false,
+                shortcut: "F13".into(),
+                mode: TalkMode::Toggle
+            }
+        );
     }
 
     #[test]
