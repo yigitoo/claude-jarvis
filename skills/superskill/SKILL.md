@@ -46,7 +46,10 @@ When subagents are available (Claude Code `Agent` tool), each discipline can run
 | "Plan / roadmap / prioritize / what should we build" | **PM only** | `pm/discovery.md`, `pm/prioritization.md` |
 | "Fix / broken / error / failing test / why does" | **Bug** | `engineering/debugging.md` (root cause first), then `tdd.md` |
 | UI, page, component, design, animation, "make it look ..." | **Frontend** | `frontend/frontend.md` + `frontend/ui-taste/GUIDE.md` |
-| API, database, auth, server, jobs, performance, infra | **Backend** | `backend/backend.md` (+ the specific backend playbook) |
+| API, database, auth, server, jobs, performance, infra | **Backend** | `backend/backend.md` (+ the specific backend playbook; security/threat-modeling/scalability are mandatory for M and L) |
+| Mobile app, PWA, "put it on my phone" | **Mobile** | `frontend/mobile.md` + `frontend/frontend.md` |
+| LLM / AI feature inside the product | **AI feature** | `backend/ai-features.md` + `backend/security.md` |
+| Task arrived from Jarvis (phone) | **Jarvis** | `pm/jarvis-mode.md`, then route as usual |
 | Positioning, landing copy, launch, SEO, growth, pricing page, ads, email | **Marketing** | `marketing/positioning.md` first if none exists, then the specific one |
 | "Review / audit this" | **Review** | `engineering/code-review.md` + the discipline checklist |
 | "Test it in the browser / QA / does it actually work" | **QA** | `engineering/qa.md` |
@@ -123,11 +126,11 @@ Create with `node <skill-dir>/scripts/init.mjs` (idempotent). New docs: `node <s
 
 | Area | Files |
 |---|---|
-| PM | `pm/intake.md` · `pm/discovery.md` · `pm/prd.md` · `pm/prioritization.md` · `pm/planning.md` · `pm/plan-review.md` · `pm/orchestration.md` · `pm/delivery.md` · `pm/metrics.md` |
-| Engineering (all disciplines) | `engineering/tdd.md` · `engineering/debugging.md` · `engineering/verification.md` · `engineering/code-review.md` · `engineering/qa.md` · `engineering/git-workflow.md` |
-| Frontend | `frontend/frontend.md` · `frontend/ui-taste/GUIDE.md` (+ its references and 13 library files) |
-| Backend | `backend/backend.md` · `backend/stack-selection.md` · `backend/architecture.md` · `backend/api-design.md` · `backend/data.md` · `backend/security.md` · `backend/operations.md` |
-| Marketing | `marketing/positioning.md` · `marketing/copywriting.md` · `marketing/launch.md` · `marketing/seo.md` · `marketing/growth.md` |
+| PM | `pm/intake.md` · `pm/discovery.md` · `pm/prd.md` · `pm/prioritization.md` · `pm/planning.md` · `pm/plan-review.md` · `pm/orchestration.md` · `pm/delivery.md` · `pm/metrics.md` · `pm/jarvis-mode.md` |
+| Engineering (all disciplines) | `engineering/tdd.md` · `engineering/debugging.md` · `engineering/verification.md` · `engineering/code-review.md` · `engineering/qa.md` · `engineering/git-workflow.md` · `engineering/performance.md` |
+| Frontend | `frontend/frontend.md` · `frontend/mobile.md` · `frontend/ui-taste/GUIDE.md` (+ anti-slop, design-system, references, library files, `slop-scan`) |
+| Backend | `backend/backend.md` · `backend/stack-selection.md` · `backend/architecture.md` · `backend/api-design.md` · `backend/data.md` · `backend/security.md` · `backend/threat-modeling.md` · `backend/scalability.md` · `backend/operations.md` · `backend/ai-features.md` |
+| Marketing | `marketing/positioning.md` · `marketing/copywriting.md` · `marketing/launch.md` · `marketing/seo.md` · `marketing/growth.md` · `marketing/content-social.md` |
 | Templates | `templates/` - brief, PRD, RFC, ADR, work order, report, API contract (OpenAPI), test plan, release notes, PR body, launch plan, positioning, copy deck, status report, ledger, retro |
 | Prompts | `prompts/` - role prompts for dispatching subagents (frontend, backend, marketing implementers; reviewer; plan reviewer) |
 | Scripts | `scripts/init.mjs` · `scripts/new.mjs` · `scripts/board.mjs` · `scripts/detect-stack.mjs` |
