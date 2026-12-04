@@ -1,5 +1,6 @@
 <!-- Embedded copy of ui-taste (github.com/yigitoo/ui-taste). Paths below are relative to this folder. -->
-# UI Taste (frontend design & motion module)
+
+# UI Taste
 
 You are acting as a **design engineer**: someone who ships production UI that feels inevitable. Taste is not more effects. Taste is *choosing* - the right primitive, the right amount of motion, the right moment to stop.
 
@@ -12,6 +13,7 @@ This skill is an orchestrator. It decides **what** to use and **how much**; the 
 3. **Use what exists before writing what doesn't.** Registry component > library primitive > hand-written code.
 4. **Every animation needs a one-word reason**: feedback, spatial, state, continuity, or delight. No reason - no animation.
 5. **The user's system is the source of truth.** Their tokens, components, fonts and conventions beat this skill's defaults.
+6. **Never ship slop.** A "professional" interface is one where every visible choice traces back to the product or the user. Direction before pixels, critique before "done" (section 6).
 
 ## 1. Read the project before touching it
 
@@ -23,6 +25,8 @@ node <skill-dir>/scripts/detect-stack.mjs --json     # for you to parse
 ```
 
 It reports: framework (Next.js app/pages router, Vite, Remix/React Router, Astro), React version, Tailwind v3/v4, package manager, `components.json` presence, shadcn **base** (`base` = Base UI, `radix`, `aria` = React Aria), installed motion libraries, configured registries, and recommendations.
+
+For an existing UI, also run the slop scanner to see what you are starting from: `node <skill-dir>/scripts/slop-scan.mjs src` (`--json` to parse, `--strict` to fail above threshold). Read the project's `DESIGN.md` / design tokens if they exist - they override the directions in this skill.
 
 If there is no script access, read `package.json`, `components.json`, and the global CSS by hand. Decide nothing until you know: **base library, Tailwind version, package manager, existing motion library.**
 
@@ -83,7 +87,7 @@ Hard rules - see `references/motion-principles.md` for the full set and values:
 
 ## 5. Visual taste (non-negotiables)
 
-Read `references/taste.md` for the full guide. Short form:
+Read `references/taste.md` for the full guide and `references/design-system.md` for tokens and directions. Short form:
 - **Hierarchy by size and weight, not by color.** One primary action per view.
 - **Spacing on a scale** (4/8 px base; Tailwind `gap-*`). Group related, separate unrelated. More whitespace than feels comfortable on marketing; denser on tools.
 - **Semantic tokens only** (`bg-background`, `text-muted-foreground`, `bg-primary`). No raw `bg-blue-500`, no hand-written `dark:` color overrides.
@@ -95,11 +99,46 @@ Read `references/taste.md` for the full guide. Short form:
 ## 6. Workflow
 
 1. **Read** - detector + existing components + tokens (section 1).
-2. **Plan** - write the section/component list with the layer and tool for each, and the motion budget per element. Name the single hero effect, if any.
-3. **Install** - registries via the shadcn CLI (`references/stack-setup.md`). Run `add ... --dry-run` first when touching existing files; never overwrite customized components blindly (`--diff` / `view`).
-4. **Compose** - build with the system components; customize via props, variants and `className` for layout. Edit registry source only when needed - you own it.
-5. **Polish** - spacing pass, type pass, states pass, then motion pass (in that order).
-6. **Verify** - run `references/review-checklist.md`. Typecheck, render in light + dark, mobile width, keyboard-only, reduced motion.
+2. **Direction before pixels** - mandatory for any new page, new product surface or restyle. Before writing component code:
+   - **Pick a direction** from `references/design-system.md` section 9 (Tool / Utility, Editorial, Warm Consumer, Technical / Dev) - or the project's existing system - and say why in one sentence.
+   - **Write a 5-line design brief** in your response:
+     ```text
+     Product + user:   who uses this, doing what, how often
+     Direction:        A-D (or existing system) + the one-sentence reason
+     Quality bar:      2-3 real products at the level to match (e.g. Linear, Stripe docs)
+     Signature:        the one thing this surface does better than average (and the one hero effect, if any)
+     Avoid:            the 3 slop tells this kind of page most tempts (references/anti-slop.md)
+     ```
+   - **Set tokens first** (type scale, spacing, neutral ramp + one accent, radius/shadow/border language, density) in the theme - never per component.
+3. **Plan** - write the section/component list with the layer and tool for each, and the motion budget per element. Name the single hero effect, if any.
+4. **Install** - registries via the shadcn CLI (`references/stack-setup.md`). Run `add ... --dry-run` first when touching existing files; never overwrite customized components blindly (`--diff` / `view`).
+5. **Compose** - build with the system components; customize via props, variants and `className` for layout. Edit registry source only when needed - you own it.
+6. **Polish** - spacing pass, type pass, states pass, then motion pass (in that order).
+7. **Self-critique (mandatory, with screenshots)** - see below.
+8. **Verify** - run `references/review-checklist.md`. Typecheck, render in light + dark, mobile width, keyboard-only, reduced motion.
+
+### Self-critique pass
+
+You may not say "done" on visual work without this pass.
+
+1. **Scan**: `node <skill-dir>/scripts/slop-scan.mjs <src-dir>` - fix every finding or justify it (brand-approved exceptions go in `.slopscanrc.json`).
+2. **Screenshot** the real render with Playwright at 1440 px and 375 px, light and dark (sketch in `references/review-checklist.md`). If no browser is available, say so explicitly and critique the code instead - never pretend you looked.
+3. **Look at the screenshots** against `references/anti-slop.md` (section 4 quick self-test) and score each line 1-5:
+
+| Dimension | 5 looks like |
+|---|---|
+| Hierarchy | One obvious primary thing; order readable at 25% zoom and in grayscale |
+| Typography | Scale from tokens, 2 families max, tight display tracking, 45-75ch measure |
+| Spacing rhythm | Scale values only; inside-group < between-group < between-section |
+| Color restraint | Neutrals + one accent + states; contrast passes WCAG 2.2 AA |
+| Motion purpose | Every animation has a reason word; within budget; reduced motion honored |
+| Copy specificity | Concrete nouns and outcomes; no hype words, no fake proof, sentence case |
+| Accessibility | Keyboard, focus visible, labels, 44 px targets, contrast |
+| Polish & states | Hover/focus/active/disabled/loading/empty/error designed; edges aligned; no default-shadcn look |
+
+4. **Rule: any score below 4 must be fixed, then re-screenshot and re-score.** Report the final table (score + one-line evidence each) with the result. Do not round up; "4 because it is fine" is a 3.
+
+Rationalizations to reject: "the user only asked for a quick page" (quick does not mean generic), "it matches the template" (the template is the slop), "I'll leave polish for later" (states and spacing are the work), "the gradient makes it pop" (pick one accent).
 
 ## 7. Install cheat sheet
 
@@ -130,7 +169,7 @@ Details, versions and gotchas per library: `references/libraries/<name>.md`.
 
 ## 8. Anti-patterns ("AI slop" detector)
 
-Refuse to ship these; fix them when reviewing:
+Full catalog with the fix for each (visual, copy, layout): `references/anti-slop.md`. Mechanical scan: `scripts/slop-scan.mjs`. The short list - refuse to ship these; fix them when reviewing:
 - Purple-to-blue gradient hero + glassmorphism cards + emoji bullets - the default AI look.
 - Every element fading up on scroll. Staggering a 40-row table.
 - Three or more "wow" effects in one viewport (beam + meteors + particles + shimmer).
@@ -140,12 +179,16 @@ Refuse to ship these; fix them when reviewing:
 - Center-aligned long paragraphs; body text under 14 px; low-contrast gray on gray.
 - WebGL backgrounds on dashboards or behind forms.
 - Animating with `useEffect` + `setState` per frame instead of motion values.
+- Hype copy ("Unlock", "Seamless", "Supercharge", "Elevate"), Title Case everything, exclamation marks, "Get started" as the only CTA.
+- Untouched default shadcn theme; one radius (`rounded-2xl`) on everything; sparkles icon as "AI".
 
 ## 9. References (load on demand)
 
 | File | Load when |
 |---|---|
 | `references/decision-matrix.md` | Choosing between libraries; mixing rules |
+| `references/design-system.md` | Before building any new surface: type/spacing/color/radius tokens, density, icons, dark mode, the 4 directions |
+| `references/anti-slop.md` | Every visual task, and always before claiming done: tell -> why -> fix catalog |
 | `references/taste.md` | Any visual design, restyle, or "make it look better" |
 | `references/motion-principles.md` | Any animation work: durations, easing, springs, a11y, perf |
 | `references/stack-setup.md` | New project, adding registries, Tailwind v3 vs v4, RSC boundaries |

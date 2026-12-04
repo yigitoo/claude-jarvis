@@ -60,7 +60,7 @@ Select lenses by what the diff touches. For larger diffs (roughly 200+ changed l
 | **Performance** | Backend queries, loops, frontend bundles/renders | N+1 queries, unbounded queries/lists, O(n^2) on user-sized data, missing caching where the PRD has numbers, heavy dependencies added to the client bundle, layout shift, blocking work on the main thread |
 | **UX & accessibility** | Any UI change | All states present (loading, empty, error, success, partial), WCAG 2.2 AA (names/labels, keyboard, focus visible and not obscured, contrast, target size), destructive actions confirmed, copy matches the deck, visual choices consistent with `playbooks/frontend/ui-taste/GUIDE.md` |
 | **Tests** | Always | Behavior untested, tests asserting mocks, tests that cannot fail, missing edge/error cases from the acceptance criteria, flaky patterns (sleeps, real network), noisy output |
-| **Maintainability** | Diffs over ~100 lines (advisory) | Duplicated logic blocks, one-implementation abstractions, hand-rolled stdlib, files that grew past one responsibility, misleading names |
+| **Clean code** | Always for source code | DRY/SOLID per `playbooks/engineering/clean-code.md`: re-declared contract types, duplicated helpers/constants, fat route handlers, repeated `switch` on the same kind, concrete I/O deep in domain logic, files > ~300 lines, `any`, one-implementation abstractions, misleading names. Tag each finding with the principle violated |
 | **Second model** (optional) | High-risk diffs, if another model or CLI is available | An independent adversarial pass with the same inputs: "think like an attacker and a chaos engineer". Disagreements go to the merge step, not straight into findings |
 
 Rules for every lens:

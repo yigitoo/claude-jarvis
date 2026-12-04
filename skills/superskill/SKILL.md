@@ -107,7 +107,7 @@ Execution: `pm/orchestration.md` (dispatch, ledger, review loop, rulings). Board
 ## 6. Discipline contract (what every role does on every work order)
 
 1. Read the work order, its PRD section and its contract. Ask the PM *before* starting if something is unclear.
-2. Follow the discipline playbook; write tests first for behavior (`engineering/tdd.md`).
+2. Follow the discipline playbook; write tests first for behavior (`engineering/tdd.md`); keep code DRY/SOLID (`engineering/clean-code.md`).
 3. Stay inside scope. Found something worth doing? Note it in the report as a follow-up; don't do it.
 4. Verify with real commands; paste the evidence.
 5. Report with one status: **DONE**, **DONE_WITH_CONCERNS**, **BLOCKED**, or **NEEDS_CONTEXT** - plus files changed, evidence, and follow-ups.
@@ -127,7 +127,7 @@ Create with `node <skill-dir>/scripts/init.mjs` (idempotent). New docs: `node <s
 | Area | Files |
 |---|---|
 | PM | `pm/intake.md` · `pm/discovery.md` · `pm/prd.md` · `pm/prioritization.md` · `pm/planning.md` · `pm/plan-review.md` · `pm/orchestration.md` · `pm/delivery.md` · `pm/metrics.md` · `pm/jarvis-mode.md` |
-| Engineering (all disciplines) | `engineering/tdd.md` · `engineering/debugging.md` · `engineering/verification.md` · `engineering/code-review.md` · `engineering/qa.md` · `engineering/git-workflow.md` · `engineering/performance.md` |
+| Engineering (all disciplines) | `engineering/tdd.md` · `engineering/debugging.md` · `engineering/verification.md` · `engineering/code-review.md` · `engineering/qa.md` · `engineering/git-workflow.md` · `engineering/performance.md` · `engineering/clean-code.md` |
 | Frontend | `frontend/frontend.md` · `frontend/mobile.md` · `frontend/ui-taste/GUIDE.md` (+ anti-slop, design-system, references, library files, `slop-scan`) |
 | Backend | `backend/backend.md` · `backend/stack-selection.md` · `backend/architecture.md` · `backend/api-design.md` · `backend/data.md` · `backend/security.md` · `backend/threat-modeling.md` · `backend/scalability.md` · `backend/operations.md` · `backend/ai-features.md` |
 | Marketing | `marketing/positioning.md` · `marketing/copywriting.md` · `marketing/launch.md` · `marketing/seo.md` · `marketing/growth.md` · `marketing/content-social.md` |
