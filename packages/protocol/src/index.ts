@@ -583,7 +583,8 @@ export function speakableText(markdown: string): string {
     .replace(/https?:\/\/\S+/g, " ")
     .replace(/^\s*(?:[-*+]|\d+\.)\s+/gm, "")
     .replace(/[*_~>|]+/g, "")
-    .replace(/[ \t]+/g, " ")
-    .replace(/\n{2,}/g, "\n")
-    .trim();
+    .split("\n")
+    .map((line) => line.replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .join("\n");
 }

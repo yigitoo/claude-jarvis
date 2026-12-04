@@ -119,7 +119,7 @@ export const silenceWav = (): Uint8Array => encodeWav(new Int16Array(16_000));
 /** Copies the fake mlx_audio.server into `dir` as an executable. */
 export function fakeMlxAudioServer(dir: string): string {
   const target = join(dir, "mlx_audio.server");
-  copyFileSync(fileURLToPath(new URL("./fixtures/fake-mlx-audio-server.mjs", import.meta.url)), target);
+  copyFileSync(fileURLToPath(new URL("./fixtures/fake-mlx-audio-server.cjs", import.meta.url)), target);
   chmodSync(target, 0o755);
   return target;
 }

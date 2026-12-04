@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { ProblemSchema, splitSpeechSentences, speakableText, TTS_TEXT_MAX_CHARS, TtsStatusSchema, ttsSupportsLanguage, type TtsStatus } from "@superskill/protocol";
 import { ADMIN_HEADER, adminRoutes } from "../src/admin/contract.js";
+import { ConfigStore } from "../src/config/config.js";
 import { createContainer, type Container } from "../src/daemon/container.js";
 import { startDaemon } from "../src/daemon/server.js";
 import { ServiceError } from "../src/errors.js";
@@ -342,14 +343,16 @@ describe("text-to-speech routes", () => {
     const t = tmpDir();
     const home = join(t.dir, "home");
     const { overrides, bin } = routeSetup(false);
-    const daemon = await startDaemon({ home, port: 0, adapters: [quick], log: () => {}, speech: overrides });
-    cleanups.push(async () => {
-      await daemon.stop();
-      t.cleanup();
-    });
-    daemon.container.config.update((c) => {
+    const config = new ConfigStore(home);
+    config.init();
+    config.update((c) => {
       c.speech.tts.provider = "kokoro-mlx";
       c.speech.tts.binaryPath = bin;
+    });
+    const daemon = await startDaemon({ home, port: 0, adapters: [quick], log: () => {}, speech: overrides });
+    cleanups.push(async () => {
+      await daemon.close();
+      t.cleanup();
     });
     const secret = readFileSync(join(home, "admin.secret"), "utf8").trim();
     expect((await fetch(daemon.url + adminRoutes.ttsStatus)).status).toBe(403);

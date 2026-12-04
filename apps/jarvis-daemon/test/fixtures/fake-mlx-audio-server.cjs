@@ -1,11 +1,12 @@
 #!/usr/bin/env node
+// CommonJS on purpose: it is copied to a file named mlx_audio.server, and Node only runs ESM from known extensions.
 // Stand-in for mlx-audio's `mlx_audio.server` in tests: same --host/--port/--log-dir flags,
 // GET / and an OpenAI-style POST /v1/audio/speech (request fields from SpeechRequest in
 // mlx_audio/server.py of Blaizzy/mlx-audio). It answers a short 24 kHz WAV; it is not Kokoro.
 // FAKE_MLX_LOG: append {pid, args, origins} per start and {request} per speech call.
 // FAKE_MLX_CRASH: exit at once. FAKE_MLX_LOAD_MS: how long GET / answers 503.
-import { appendFileSync } from "node:fs";
-import { createServer } from "node:http";
+const { appendFileSync } = require("node:fs");
+const { createServer } = require("node:http");
 
 const args = process.argv.slice(2);
 const arg = (name) => args[args.indexOf(name) + 1];
