@@ -59,6 +59,7 @@ table("deny", [
   "mkfs.ext4 /dev/sdb1",
   "mkfs -t ext4 /dev/sdb1",
   "echo x > /dev/sda",
+  "cat img | sudo tee /dev/sdb",
   "chmod -R 777 /",
   // force-push to the remote default branch
   "git push --force origin main",

@@ -502,6 +502,7 @@ const RULES = {
     const target = o.operands.find((a) => classify(a, st) === "deny")
     return o.has("R", "recursive") && worldWritable && target ? [deny(`chmod -R 777 ${target}`, "makes the whole system or home directory world-writable")] : []
   },
+  tee: (args) => (opts(args).operands.some((t) => DISK_RE.test(t)) ? [deny("tee /dev/...", DISK)] : []),
   dd: (args) => (args.some((a) => a.startsWith("of=") && DISK_RE.test(a.slice(3))) ? [deny("dd of=/dev/...", DISK)] : []),
   mkfs: always("mkfs", DISK, "deny"),
   wipefs: always("wipefs", DISK, "deny"),

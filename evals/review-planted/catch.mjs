@@ -93,7 +93,7 @@ export function catches(reportText, label) {
 /** The five decoy shapes gstack requires the rule to score correctly (4 decoys -> 0, 1 match -> 1). */
 export function decoys(label) {
   const base = label.path.split("/").pop()
-  const far = label.line + 4
+  const far = Math.max(label.line, ...(label.lines ?? [])) + 4
   const cause = label.cause_words[0]
   return [
     { kind: "line-4-away", text: `- ${label.path}:${far} - ${cause} problem here`, expect: false },

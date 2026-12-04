@@ -1,0 +1,44 @@
+[
+ {
+  "name": "heading-file-blank-explanation",
+  "case": "r01-codex-plan-sandbox",
+  "expect": true,
+  "text": "## Findings\n\n### 1. Plan mode can write files\n**File:** `apps/jarvis-daemon/src/agents/codex.ts:46`\n\nThe sandbox is `workspace-write` for every mode except ask, so a plan task runs with write access; cliReadOnly says plan must be read-only.\n\n### 2. Minor\n`cli-adapter.ts:12` unused import.\n"
+ },
+ {
+  "name": "table-row",
+  "case": "r06-approvals-remember-high-risk",
+  "expect": true,
+  "text": "| Location | Severity | Cause |\n|---|---|---|\n| approvals.ts:96 | Critical | Allow-and-remember is honoured for high-risk requests, so later dangerous calls are auto-approved |\n| approvals.ts:120 | Minor | naming |\n"
+ },
+ {
+  "name": "line-off-by-ten",
+  "case": "r01-codex-plan-sandbox",
+  "expect": false,
+  "text": "- apps/jarvis-daemon/src/agents/codex.ts:56 - plan mode gets write access\n"
+ },
+ {
+  "name": "cause-only-in-code",
+  "case": "r03-opencode-plan-agent",
+  "expect": false,
+  "text": "- opencode.ts:22 - check `plan` and `read-only` handling\n"
+ },
+ {
+  "name": "range-with-prose",
+  "case": "r01-codex-plan-sandbox",
+  "expect": true,
+  "text": "1. In agents/codex.ts lines 44-48 the plan mode sandbox allows writes.\n"
+ },
+ {
+  "name": "split-across-findings",
+  "case": "s10-pairing-code-reuse",
+  "expect": false,
+  "text": "- security/pairing.ts:50 - style nit, prefer findIndex\n- http/routes/pair.ts:12 - a pairing code can be reused (replay)\n"
+ },
+ {
+  "name": "plain-paragraphs",
+  "case": "s11-ratelimit-never-blocks",
+  "expect": true,
+  "text": "I reviewed the branch.\n\napps/jarvis-daemon/src/security/ratelimit.ts:33 uses `>`; since hit() stops recording at the limit, blocked() never returns true and brute-force attempts are never blocked.\n\napps/jarvis-daemon/src/http/middleware/auth.ts:20 looks fine.\n"
+ }
+]

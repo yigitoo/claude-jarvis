@@ -12,4 +12,4 @@ Instructions for any coding agent (Codex, OpenCode, Gemini CLI, Cursor, Claude C
 - Monorepo (npm workspaces): `packages/protocol` (frozen wire contract - additive changes only), `apps/jarvis-daemon`, `apps/jarvis-app`, `skills/superskill`.
 - Checks: `npm install && npm run typecheck && npm test && npm run build`, plus `node scripts/check-links.mjs`.
 - Skill files use plain ASCII punctuation. Conventional Commits.
-- Skill checks: `node scripts/check-skills.mjs` (descriptions, sizes, stale paths, routing coverage) and `node --test skills/`. Principles: [ETHOS.md](ETHOS.md).
+- Skill checks: `node scripts/check-skills.mjs` (descriptions, sizes, stale paths, routing coverage) and `node --test 'skills/**/*.test.mjs'`. Principles: [ETHOS.md](ETHOS.md).

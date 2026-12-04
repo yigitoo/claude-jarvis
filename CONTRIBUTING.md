@@ -32,7 +32,7 @@ bash -n install.sh
 for f in $(git ls-files '*.mjs'); do node --check "$f"; done
 node scripts/check-skills.mjs                      # skill descriptions, sizes, stale paths, routing coverage
 node scripts/check-links.mjs                       # internal markdown links
-node --test skills/                                # skill script tests (zero-dependency)
+node --test 'skills/**/*.test.mjs'                 # skill script tests (zero-dependency)
 node skills/superskill/scripts/board.mjs --root examples/saas-waitlist
 ./install.sh --dir "$(mktemp -d)/skills" --agents  # install from your clone into a throwaway dir
 npm install && npm run typecheck && npm test       # Jarvis workspaces (daemon, app, protocol)

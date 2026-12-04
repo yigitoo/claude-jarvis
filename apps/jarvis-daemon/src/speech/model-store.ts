@@ -112,10 +112,10 @@ export class ModelStore {
   }
 
   private async run(e: CatalogEntry, signal?: AbortSignal): Promise<string> {
-    if (!e.sha256) throw new ServiceError(409, ProblemCode.conflict, "Model has no pinned hash", `${e.id} cannot be downloaded until its sha256 is pinned in the catalog.`);
-    ensureDir(this.dir);
     const final = this.pathOf(e);
     try {
+      if (!e.sha256) throw new ServiceError(409, ProblemCode.conflict, "Model has no pinned hash", `${e.id} cannot be downloaded until its sha256 is pinned in the catalog.`);
+      ensureDir(this.dir);
       if (this.isVerified(e.id)) {
         this.setProgress(e, { state: "done", receivedBytes: e.bytes, error: undefined });
         return final;

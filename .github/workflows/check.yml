@@ -13,8 +13,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Skill pack (frontmatter, names, cross-references, router coverage)
+      - name: Skill pack (descriptions, sizes, cross-references, stale paths, routing coverage)
         run: node scripts/check-skills.mjs
+      - name: Skill script tests (node --test)
+        run: node --test 'skills/**/*.test.mjs'
+      - name: SessionStart hook injects the router
+        run: node hooks/session-start.mjs | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const c=JSON.parse(s).hookSpecificOutput.additionalContext;if(!c.includes("name: superskill"))throw new Error("router not injected");console.log("ok",c.length,"chars")})'
       - name: Node scripts (node --check)
         run: |
           git ls-files '*.mjs' | grep -v '/node_modules/' | while read -r f; do
