@@ -93,7 +93,7 @@ describe("daemon engine", () => {
     expect(empty.calls).toContain("error:no-speech");
 
     const broken = setup(1, async () => {
-      throw new ApiError("engine_unavailable", "whisper-server is not running", 503);
+      throw new ApiError("http", "whisper-server is not running", 503);
     });
     await flush();
     broken.session.stop();
