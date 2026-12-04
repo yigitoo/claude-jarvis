@@ -42,6 +42,7 @@ export function registerAdmin(app: Hono<AppEnv>, d: HttpDeps, info: AdminInfo): 
     const all = d.tasks.list({ limit: Number.MAX_SAFE_INTEGER }).items;
     const body: AdminStatus = {
       name: d.config.get().name,
+      userName: d.config.get().user.name,
       version: d.version,
       pid: process.pid,
       port: info.port(),

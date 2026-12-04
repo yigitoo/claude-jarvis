@@ -27,6 +27,8 @@ export type PairCodeResponse = z.infer<typeof PairCodeResponseSchema>;
 
 export const AdminStatusSchema = z.object({
   name: z.string(),
+  /** From config user.name (local only); optional so older daemons still parse. */
+  userName: z.string().nullable().optional(),
   version: z.string(),
   pid: z.number().int(),
   port: z.number().int(),

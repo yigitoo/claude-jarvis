@@ -41,8 +41,12 @@ export type ActionConfig = z.infer<typeof ActionConfigSchema>;
 
 const defaultName = (): string => hostname().split(".")[0] || "computer";
 
+/** What Jarvis calls the person at this computer (`jarvis setup`). Stays in the local config only. */
+export const UserNameSchema = z.string().trim().min(1).max(64);
+
 export const ConfigSchema = z.object({
   name: z.string().min(1).max(64).default(defaultName),
+  user: z.object({ name: UserNameSchema.nullable().default(null) }).default({}),
   port: z.number().int().min(1).max(65535).default(DEFAULT_PORT),
   /** Base URL the phone uses, e.g. https://mybox.tail1234.ts.net (from `tailscale serve`). */
   publicUrl: z.string().url().nullable().default(null),
