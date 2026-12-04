@@ -26,7 +26,7 @@
   height: 1.05em;
   margin-left: 2px;
   vertical-align: text-bottom;
-  background: var(--accent);
+  background: var(--signal);
   border-radius: 1px;
   animation: jv-caret 1s steps(1) infinite;
 }

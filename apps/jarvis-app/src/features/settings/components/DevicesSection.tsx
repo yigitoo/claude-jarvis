@@ -36,7 +36,7 @@ export function DevicesSection() {
   return (
     <SettingsGroup title="Devices">
       {devices.isPending ? <Skeleton className="my-3 h-12" /> : null}
-      {devices.isError ? <p className="py-3 text-sm text-danger">{devices.error.message}</p> : null}
+      {devices.isError ? <p className="py-3 text-sm text-danger-text">{devices.error.message}</p> : null}
       <ul className="divide-y divide-line">
         {list.map((d) => (
           <DeviceRow key={d.id} device={d} />

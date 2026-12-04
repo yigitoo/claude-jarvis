@@ -11,7 +11,7 @@ export function HoldRing({ progress, label }: { progress: number; label: string 
         cy="24"
         r={R}
         fill="none"
-        stroke="var(--accent)"
+        stroke="var(--signal)"
         strokeWidth="3"
         strokeLinecap="round"
         strokeDasharray={CIRC}

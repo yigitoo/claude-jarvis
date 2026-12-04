@@ -7,10 +7,10 @@ type Size = "md" | "sm";
 
 const variants: Record<Variant, string> = {
   primary: "bg-primary text-primary-fg hover:opacity-90 disabled:opacity-40",
-  accent: "bg-accent text-accent-fg hover:opacity-90 disabled:opacity-40",
+  accent: "bg-signal text-signal-fg hover:opacity-90 disabled:opacity-40",
   secondary: "bg-surface text-fg border border-line-strong hover:bg-surface-2 disabled:opacity-50",
   ghost: "text-fg hover:bg-surface-2 disabled:opacity-40",
-  danger: "bg-surface text-danger border border-line-strong hover:bg-danger-soft disabled:opacity-50",
+  danger: "bg-surface text-danger-text border border-line-strong hover:bg-danger-soft disabled:opacity-50",
 };
 const sizes: Record<Size, string> = {
   // 44px on touch, 36px where a fine pointer exists (desktop density).

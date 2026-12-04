@@ -14,7 +14,7 @@ export function WakeIndicator() {
       title={text[state]}
       className={cx(
         "mr-1 inline-flex h-7 items-center gap-1.5 rounded-full border px-2 text-xs",
-        state === "heard" ? "border-accent text-accent" : "border-line text-muted",
+        state === "heard" ? "border-signal text-signal-text" : "border-line text-muted",
       )}
     >
       <AudioLines className={cx("size-3.5", state === "listening" && "motion-safe:animate-pulse")} aria-hidden="true" />

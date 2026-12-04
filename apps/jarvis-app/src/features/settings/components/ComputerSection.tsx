@@ -13,13 +13,13 @@ export function ComputerSection() {
   return (
     <SettingsGroup title="Computer">
       {!h ? (
-        <div className="py-3">{health.isError ? <p className="text-sm text-danger">{health.error.message}</p> : <Skeleton className="h-16" />}</div>
+        <div className="py-3">{health.isError ? <p className="text-sm text-danger-text">{health.error.message}</p> : <Skeleton className="h-16" />}</div>
       ) : (
         <>
           <SettingsRow label="Name">{h.name}</SettingsRow>
           <SettingsRow label="Connection">
             <span className="inline-flex items-center gap-1.5">
-              <span aria-hidden="true" className={cx("size-1.5 rounded-full", status === "live" ? "bg-ok" : "bg-warn")} />
+              <span aria-hidden="true" className={cx("size-1.5 rounded-full", status === "live" ? "bg-muted" : "bg-signal")} />
               {streamText[status]}
             </span>
           </SettingsRow>

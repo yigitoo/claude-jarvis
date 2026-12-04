@@ -12,11 +12,11 @@ function ToolLine({ item }: { item: ToolItem }) {
   return (
     <li className="flex min-h-7 items-start gap-2.5 py-1">
       <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center" aria-hidden="true">
-        {r === null ? <Spinner className="size-3.5 text-accent" /> : r.ok ? <Check className="size-3.5 text-subtle" /> : <X className="size-3.5 text-danger" />}
+        {r === null ? <Spinner className="size-3.5 text-signal-text" /> : r.ok ? <Check className="size-3.5 text-subtle" /> : <X className="size-3.5 text-danger-text" />}
       </span>
       <span className="min-w-0 flex-1 font-mono text-xs leading-5">
         <span className="text-fg">{item.tool}</span> <span className="break-words text-muted">{item.summary}</span>
-        {r && !r.ok ? <span className="block break-words text-danger">{r.summary}</span> : null}
+        {r && !r.ok ? <span className="block break-words text-danger-text">{r.summary}</span> : null}
         <span className="sr-only">{r === null ? "running" : r.ok ? "done" : "failed"}</span>
       </span>
     </li>

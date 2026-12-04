@@ -31,7 +31,7 @@
   margin-top: 0;
 }
 .prose-jv a {
-  color: var(--accent);
+  color: var(--signal);
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 2px;

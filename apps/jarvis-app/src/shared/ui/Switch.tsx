@@ -29,7 +29,7 @@ export function Switch({
         onClick={() => onChange(!checked)}
         className={cx(
           "pressable relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors",
-          checked ? "border-transparent bg-accent" : "border-line-strong bg-surface-3",
+          checked ? "border-transparent bg-signal" : "border-line-strong bg-surface-3",
         )}
       >
         <span

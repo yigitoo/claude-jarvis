@@ -7,9 +7,9 @@ import { useStreamStatus } from "../features/live/StreamStatusContext";
 import type { StreamStatus } from "../features/live/stream";
 
 const statusView: Record<StreamStatus, { text: string; dot: string }> = {
-  live: { text: "Live", dot: "bg-ok" },
-  connecting: { text: "Connecting", dot: "bg-warn" },
-  reconnecting: { text: "Reconnecting", dot: "bg-warn" },
+  live: { text: "Live", dot: "bg-muted" },
+  connecting: { text: "Connecting", dot: "bg-signal" },
+  reconnecting: { text: "Reconnecting", dot: "bg-signal" },
   idle: { text: "Offline", dot: "bg-subtle" },
   unauthorized: { text: "Signed out", dot: "bg-danger" },
 };

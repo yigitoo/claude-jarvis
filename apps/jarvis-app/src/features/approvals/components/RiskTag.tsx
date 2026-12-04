@@ -10,12 +10,12 @@ export function RiskTag({ risk }: { risk: Risk }) {
       className={cx(
         "inline-flex h-5 items-center gap-1.5 rounded-sm px-1.5 text-xs font-medium",
         risk === "high" && "bg-danger text-white",
-        risk === "medium" && "bg-warn-soft text-fg",
+        risk === "medium" && "bg-signal-soft text-fg",
         risk === "low" && "bg-surface-2 text-muted",
       )}
     >
       {risk !== "high" ? (
-        <span aria-hidden="true" className={cx("size-1.5 rounded-full", risk === "medium" ? "bg-warn" : "bg-subtle")} />
+        <span aria-hidden="true" className={cx("size-1.5 rounded-full", risk === "medium" ? "bg-signal" : "bg-subtle")} />
       ) : null}
       {riskLabel[risk]}
     </span>

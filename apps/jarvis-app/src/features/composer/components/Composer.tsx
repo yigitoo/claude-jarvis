@@ -52,7 +52,7 @@ export function Composer({ label, placeholder, onSubmit, disabled, disabledReaso
 
   return (
     <div className="flex flex-col gap-2">
-      <div className={cx("rounded-lg border bg-surface transition-colors", ptt.listening ? "border-accent" : "border-line-strong focus-within:border-fg/40", disabled && "opacity-70")}>
+      <div className={cx("rounded-lg border bg-surface transition-colors", ptt.listening ? "border-signal" : "border-line-strong focus-within:border-fg/40", disabled && "opacity-70")}>
         {withAttachments ? <AttachmentTray /> : null}
         <ComposerTextarea
           ref={taRef}

@@ -26,7 +26,7 @@ export function ApprovalCard({ approval, taskTitle, onNavigate }: { approval: Ap
         <RiskTag risk={approval.risk} />
         <span className="font-mono text-xs text-muted">{approval.tool}</span>
         <span
-          className={cx("ml-auto font-mono text-xs tabular-nums", left < URGENT_MS ? "text-danger" : "text-muted")}
+          className={cx("ml-auto font-mono text-xs tabular-nums", left < URGENT_MS ? "text-danger-text" : "text-muted")}
           aria-label={`Expires in ${countdown(left)}`}
         >
           {countdown(left)}
@@ -45,7 +45,7 @@ export function ApprovalCard({ approval, taskTitle, onNavigate }: { approval: Ap
       <ApprovalInput input={approval.input} />
 
       {resolve.isError ? (
-        <p role="alert" className="mt-3 text-sm text-danger">
+        <p role="alert" className="mt-3 text-sm text-danger-text">
           {resolve.error.message}
         </p>
       ) : null}

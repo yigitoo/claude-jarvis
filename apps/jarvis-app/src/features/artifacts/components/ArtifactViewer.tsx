@@ -30,7 +30,7 @@ export function ArtifactViewer({ artifact, onClose }: { artifact: Artifact; onCl
             <span aria-hidden="true">·</span>
             <span
               aria-live="polite"
-              className={cx("rounded-sm px-1 font-mono tabular-nums transition-colors duration-700", ticking && "bg-accent-soft text-accent duration-150")}
+              className={cx("rounded-sm px-1 font-mono tabular-nums transition-colors duration-700", ticking && "bg-signal-soft text-signal-text duration-150")}
             >
               v{artifact.version}
             </span>

@@ -1,53 +1,98 @@
 @import "tailwindcss";
-@import "@fontsource-variable/geist";
-@import "@fontsource-variable/geist-mono";
 @import "./styles/motion.css";
 @import "./styles/prose.css";
 @import "./styles/desktop.css";
 
 /*
- * Design tokens. One neutral ramp (cool, low chroma), one accent (signal blue),
- * status hues used only for status. Dark mode is designed separately, not inverted:
- * surfaces lighten with elevation and borders carry the structure.
+ * Design tokens: the "instrument" system in the Ember palette. Every colour, size, radius and
+ * shadow lives here; components use only these.
+ *
+ * - Neutral surfaces: near-black with ivory, or warm paper (a tint of ember-50) with graphite.
+ * - Ember-400 is the signal, used ONLY for live state: the voice pill's lit dots, listening,
+ *   running, the approvals count and the focus ring. Ember-600 is danger: high risk, stop.
+ * - The liquid ember gradient behind a 2px dot screen is the brand texture, used sparingly:
+ *   the home glow, the voice backdrop, pairing.
+ * - Surfaces separate by tone, not borders. Hairlines only on floating pills and inputs.
+ * - System fonts only: a system grotesk for UI and display, ui-monospace for numbers, code and
+ *   instrument labels.
  */
 :root {
   color-scheme: light dark;
-  /* light-dark(<light>, <dark>): one token, both themes. Theme override flips color-scheme. */
-  --bg: light-dark(oklch(0.982 0.002 260), oklch(0.155 0.004 260));
-  --surface: light-dark(oklch(1 0 0), oklch(0.19 0.005 260));
-  --surface-2: light-dark(oklch(0.962 0.003 260), oklch(0.225 0.006 260));
-  --surface-3: light-dark(oklch(0.935 0.004 260), oklch(0.26 0.007 260));
-  --border: light-dark(oklch(0.912 0.004 260), oklch(0.255 0.006 260));
-  --border-strong: light-dark(oklch(0.84 0.006 260), oklch(0.33 0.008 260));
-  --fg: light-dark(oklch(0.205 0.008 260), oklch(0.955 0.003 260));
-  --fg-muted: light-dark(oklch(0.47 0.01 260), oklch(0.72 0.009 260));
-  --fg-subtle: light-dark(oklch(0.6 0.01 260), oklch(0.56 0.009 260));
-  --accent: light-dark(oklch(0.55 0.16 250), oklch(0.72 0.13 248));
-  --accent-fg: light-dark(oklch(0.99 0 0), oklch(0.16 0.01 260));
-  --accent-soft: light-dark(oklch(0.55 0.16 250 / 0.1), oklch(0.72 0.13 248 / 0.14));
-  --ok: light-dark(oklch(0.56 0.12 155), oklch(0.74 0.12 155));
-  --warn: light-dark(oklch(0.6 0.13 70), oklch(0.81 0.12 80));
-  --warn-soft: light-dark(oklch(0.75 0.13 75 / 0.14), oklch(0.81 0.12 80 / 0.12));
-  --danger: light-dark(oklch(0.55 0.19 27), oklch(0.7 0.16 25));
-  --danger-soft: light-dark(oklch(0.6 0.2 27 / 0.1), oklch(0.7 0.16 25 / 0.13));
-  --primary: light-dark(oklch(0.205 0.008 260), oklch(0.955 0.003 260));
-  --primary-fg: light-dark(oklch(0.985 0 0), oklch(0.16 0.005 260));
-  --scrim: light-dark(oklch(0.2 0.01 260 / 0.28), oklch(0.05 0 0 / 0.55));
-  --shadow-ring: light-dark(oklch(0 0 0 / 0), oklch(1 0 0 / 0.05));
-  --shadow-near: light-dark(oklch(0.2 0.01 260 / 0.06), oklch(0 0 0 / 0.3));
-  --shadow-far: light-dark(oklch(0.2 0.01 260 / 0.14), oklch(0 0 0 / 0.6));
-  --elevation-pop: 0 0 0 1px var(--shadow-ring), 0 1px 2px var(--shadow-near), 0 10px 28px -8px var(--shadow-far);
-  --chart-2: light-dark(oklch(0.62 0.1 185), oklch(0.74 0.1 185));
-  --chart-3: light-dark(oklch(0.7 0.14 60), oklch(0.8 0.13 65));
-  --chart-4: light-dark(oklch(0.55 0.02 260), oklch(0.7 0.02 260));
-  --chart-5: light-dark(oklch(0.62 0.15 15), oklch(0.72 0.14 15));
-  --chart-6: light-dark(oklch(0.66 0.12 130), oklch(0.76 0.12 130));
-  /* Voice pill: near-black in both themes, like the hardware around the notch. Dots are canvas. */
-  --pill-bg: oklch(0.185 0 0);
-  --pill-border: oklch(0.285 0 0);
-  --pill-dot-off: oklch(0.255 0 0);
-  --pill-dot-on: oklch(0.985 0 0);
-  --pill-depth: inset 0 1px 0 oklch(1 0 0 / 0.045), 0 2px 6px -2px oklch(0 0 0 / 0.45);
+  /* Brand: "Ember". The only hues in the product; everything else is neutral. */
+  --ember-900: #5a0104;
+  --ember-600: #fe0102;
+  --ember-400: #fd9503;
+  --ember-50: #fde9d6;
+  --paper: light-dark(oklch(0.975 0.014 68), oklch(0.17 0 0));
+
+  /* Neutrals: warm paper (a light tint of ember-50) with graphite; near-black with ivory. */
+  --bg: var(--paper);
+  --bg-deep: light-dark(oklch(0.958 0.019 66), oklch(0.148 0 0));
+  --surface: light-dark(oklch(0.992 0.006 70), oklch(0.215 0 0));
+  --surface-2: light-dark(oklch(0.942 0.018 66), oklch(0.252 0 0));
+  --surface-3: light-dark(oklch(0.91 0.022 64), oklch(0.3 0 0));
+  --border: light-dark(oklch(0.3 0.02 50 / 0.11), oklch(1 0 0 / 0.075));
+  --border-strong: light-dark(oklch(0.3 0.02 50 / 0.2), oklch(1 0 0 / 0.14));
+  --fg: light-dark(oklch(0.24 0.008 50), oklch(0.958 0.006 75));
+  --fg-muted: light-dark(oklch(0.46 0.012 50), oklch(0.745 0.006 75));
+  --fg-subtle: light-dark(oklch(0.53 0.012 50), oklch(0.6 0.005 75));
+
+  /* Signal (live: listening, running, approvals count, focus, the pill's lit dots): ember.
+     --signal for dots, rings, fills and icons; --signal-text where it is small text (AA 4.5:1). */
+  --signal: light-dark(#b85f00, var(--ember-400));
+  --signal-text: light-dark(#a35300, var(--ember-400));
+  --signal-fg: oklch(0.17 0 0);
+  --signal-soft: color-mix(in oklab, var(--signal) 14%, transparent);
+  /* Danger (high risk, recording, stop): signal red. Dots, icons and fills; text uses --danger-text. */
+  --danger: var(--ember-600);
+  --danger-text: light-dark(#c40002, #ff5a4f);
+  --danger-soft: color-mix(in oklab, var(--ember-600) 12%, transparent);
+  /* Medium risk: a desaturated ochre, never the signal. */
+  --ochre: light-dark(oklch(0.55 0.06 75), oklch(0.74 0.05 80));
+  --primary: var(--fg);
+  --primary-fg: light-dark(oklch(0.99 0.005 70), oklch(0.17 0 0));
+  --scrim: light-dark(oklch(0.3 0.03 50 / 0.24), oklch(0.05 0 0 / 0.6));
+
+  /* Materials: a machined top-edge highlight, soft wide shadows only under floating things. */
+  --edge-light: light-dark(oklch(1 0 0 / 0.9), oklch(1 0 0 / 0.06));
+  --shadow-near: light-dark(oklch(0.35 0.04 50 / 0.08), oklch(0 0 0 / 0.35));
+  --shadow-far: light-dark(oklch(0.35 0.04 50 / 0.14), oklch(0 0 0 / 0.55));
+  --elevation-float: inset 0 1px 0 var(--edge-light), 0 0 0 1px var(--border), 0 2px 6px -2px var(--shadow-near), 0 16px 40px -16px var(--shadow-far);
+  --elevation-card: inset 0 1px 0 var(--edge-light), 0 1px 2px var(--shadow-near), 0 12px 28px -18px var(--shadow-far);
+  /* Folder card: the dark rounded card for artifacts and projects (#2b2b2b on dark). */
+  --folder: light-dark(oklch(0.992 0.006 70), oklch(0.27 0 0));
+
+  /* The liquid ember gradient (180deg through the four stops), seen through a 2px dot screen. */
+  --ember-liquid: linear-gradient(180deg, var(--ember-900) 0%, var(--ember-600) 38%, var(--ember-400) 70%, var(--ember-50) 100%);
+  --dot-screen: radial-gradient(circle at 1px 1px, oklch(0 0 0 / 0.42) 0.55px, transparent 0.95px) 0 0 / 2px 2px;
+
+  /* Charts get their own scoped data palette, led by the brand stops. */
+  --chart-1: light-dark(oklch(0.3 0.01 50), oklch(0.88 0.006 75));
+  --chart-2: light-dark(#b85f00, var(--ember-400));
+  --chart-3: light-dark(#8a0a0d, #ff6a5c);
+  --chart-4: light-dark(oklch(0.6 0.01 50), oklch(0.6 0.005 75));
+  --chart-5: light-dark(oklch(0.55 0.05 230), oklch(0.72 0.05 230));
+  --chart-6: light-dark(oklch(0.75 0.06 70), oklch(0.85 0.05 70));
+
+  /* Voice pill: near-black hardware in both themes. Lit dots are the signal. */
+  --pill-bg: oklch(0.16 0 0);
+  --pill-border: oklch(0.29 0 0);
+  --pill-dot-off: oklch(0.27 0 0);
+  --pill-dot-on: var(--ember-400);
+  --pill-depth: inset 0 1px 0 oklch(1 0 0 / 0.06), 0 2px 6px -2px oklch(0 0 0 / 0.45), 0 14px 32px -14px oklch(0 0 0 / 0.5);
+  /* Dot-matrix mark: graphite on paper, ivory on near-black. */
+  --dot-on: var(--fg);
+  --dot-off: light-dark(oklch(0.3 0.02 50 / 0.13), oklch(1 0 0 / 0.1));
+
+  /* Body size: 17px on touch, 15px where a fine pointer means desktop density. */
+  --fs-body: 17px;
+  --lh-body: 26px;
+}
+@media (pointer: fine) {
+  :root {
+    --fs-body: 15px;
+    --lh-body: 23px;
+  }
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -57,22 +102,30 @@
 }
 
 @theme inline {
-  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Inter, system-ui, Roboto, sans-serif;
+  /* Display grotesk for the one big moment (the greeting): SF Pro Display, Inter Display. */
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Display", Inter, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
 
-  /* Type scale: 12 / 13 / 15 / 17 / 22 / 28. Nothing else. */
-  --text-xs: 12px;
-  --text-xs--line-height: 16px;
-  --text-sm: 13px;
-  --text-sm--line-height: 18px;
-  --text-base: 15px;
-  --text-base--line-height: 22px;
-  --text-lg: 17px;
-  --text-lg--line-height: 24px;
-  --text-xl: 22px;
-  --text-xl--line-height: 28px;
-  --text-2xl: 28px;
-  --text-2xl--line-height: 34px;
+  /* Type scale: 11 (instrument label) / 13 / 15 / body 17 (15 desktop) / 20 / 26 / 40 (display). */
+  --text-micro: 11px;
+  --text-micro--line-height: 14px;
+  --text-micro--letter-spacing: 0.12em;
+  --text-xs: 13px;
+  --text-xs--line-height: 18px;
+  --text-sm: 15px;
+  --text-sm--line-height: 21px;
+  --text-base: var(--fs-body);
+  --text-base--line-height: var(--lh-body);
+  --text-lg: 20px;
+  --text-lg--line-height: 26px;
+  --text-lg--letter-spacing: -0.015em;
+  --text-xl: 26px;
+  --text-xl--line-height: 32px;
+  --text-xl--letter-spacing: -0.02em;
+  --text-display: 40px;
+  --text-display--line-height: 42px;
+  --text-display--letter-spacing: -0.035em;
 
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -83,25 +136,28 @@
   --color-fg: var(--fg);
   --color-muted: var(--fg-muted);
   --color-subtle: var(--fg-subtle);
-  --color-accent: var(--accent);
-  --color-accent-fg: var(--accent-fg);
-  --color-accent-soft: var(--accent-soft);
-  --color-ok: var(--ok);
-  --color-warn: var(--warn);
-  --color-warn-soft: var(--warn-soft);
+  --color-signal: var(--signal);
+  --color-signal-text: var(--signal-text);
+  --color-signal-fg: var(--signal-fg);
+  --color-signal-soft: var(--signal-soft);
+  --color-ochre: var(--ochre);
   --color-danger: var(--danger);
+  --color-danger-text: var(--danger-text);
+  --color-folder: var(--folder);
   --color-danger-soft: var(--danger-soft);
   --color-primary: var(--primary);
   --color-primary-fg: var(--primary-fg);
   --color-pill: var(--pill-bg);
   --color-pill-line: var(--pill-border);
 
+  /* Radius by size: controls 10, cards 18, sheets 24; pills and round buttons are full. */
   --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  --radius-md: 10px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
 
-  --shadow-pop: var(--elevation-pop);
+  --shadow-float: var(--elevation-float);
+  --shadow-card: var(--elevation-card);
   --shadow-pill: var(--pill-depth);
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -114,20 +170,21 @@
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    background: var(--bg);
+    background: var(--bg-deep);
   }
   body {
-    @apply bg-bg font-sans text-base text-fg;
-    font-feature-settings: "ss01", "cv11";
+    @apply font-sans text-base text-fg;
+    /* A 2% luminance fall from top to bottom: depth without decoration. */
+    background: linear-gradient(to bottom, var(--bg), var(--bg-deep)) fixed;
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior-y: none;
   }
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--signal);
     outline-offset: 2px;
   }
   ::selection {
-    background: var(--accent-soft);
+    background: var(--signal-soft);
   }
   button,
   [role="button"],
@@ -144,7 +201,6 @@
     transform 140ms var(--ease-out),
     background-color 120ms var(--ease-out),
     color 120ms var(--ease-out),
-    border-color 120ms var(--ease-out),
     opacity 120ms var(--ease-out);
   &:active:not(:disabled):not([aria-disabled="true"]) {
     transform: scale(0.97);
@@ -155,6 +211,24 @@
       opacity: 0.7;
     }
   }
+}
+
+/* Fine instrument label: 11px mono, wide tracking, low contrast. Never a big header. */
+@utility micro-label {
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  letter-spacing: var(--text-micro--letter-spacing);
+  text-transform: uppercase;
+  color: var(--fg-subtle);
+}
+
+/*
+ * The brand texture: the liquid ember gradient through a 2px dot screen (dither and dot-matrix
+ * are one family). Static, GPU-cheap, no images. Size and opacity are set where it is used.
+ */
+@utility ember-dither {
+  background: var(--dot-screen), var(--ember-liquid);
 }
 
 @utility safe-top {

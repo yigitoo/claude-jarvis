@@ -16,8 +16,8 @@ export function Toaster() {
           key={t.id}
           className="jv-toast pointer-events-auto flex min-h-11 max-w-sm items-center gap-2.5 rounded-lg border border-line bg-surface py-2 pr-1.5 pl-3 text-sm shadow-pop"
         >
-          {t.tone === "success" ? <Check className="size-4 shrink-0 text-ok" aria-hidden="true" /> : null}
-          {t.tone === "danger" ? <X className="size-4 shrink-0 text-danger" aria-hidden="true" /> : null}
+          {t.tone === "success" ? <Check className="size-4 shrink-0 text-muted" aria-hidden="true" /> : null}
+          {t.tone === "danger" ? <X className="size-4 shrink-0 text-danger-text" aria-hidden="true" /> : null}
           <span className={cx("min-w-0 flex-1")}>{t.message}</span>
           <button
             type="button"

@@ -7,7 +7,7 @@ export function StatusGlyph({ status, className }: { status: TaskStatus; classNa
   const c = cx("size-4 shrink-0", className);
   switch (status) {
     case "running":
-      return <Spinner className={cx(c, "text-accent")} />;
+      return <Spinner className={cx(c, "text-signal-text")} />;
     case "queued":
       return (
         <svg viewBox="0 0 16 16" className={cx(c, "text-subtle")} aria-hidden="true">
@@ -16,7 +16,7 @@ export function StatusGlyph({ status, className }: { status: TaskStatus; classNa
       );
     case "waiting_approval":
       return (
-        <svg viewBox="0 0 16 16" className={cx(c, "text-warn")} aria-hidden="true">
+        <svg viewBox="0 0 16 16" className={cx(c, "text-signal")} aria-hidden="true">
           <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
           <path d="M8 4.75v3.75" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
           <circle cx="8" cy="11" r="0.95" fill="currentColor" />
@@ -24,14 +24,14 @@ export function StatusGlyph({ status, className }: { status: TaskStatus; classNa
       );
     case "succeeded":
       return (
-        <svg viewBox="0 0 16 16" className={cx(c, "text-ok")} aria-hidden="true">
+        <svg viewBox="0 0 16 16" className={cx(c, "text-muted")} aria-hidden="true">
           <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
           <path d="M5.4 8.2l1.8 1.8 3.4-3.6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       );
     case "failed":
       return (
-        <svg viewBox="0 0 16 16" className={cx(c, "text-danger")} aria-hidden="true">
+        <svg viewBox="0 0 16 16" className={cx(c, "text-danger-text")} aria-hidden="true">
           <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
           <path d="M6 6l4 4M10 6l-4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
         </svg>

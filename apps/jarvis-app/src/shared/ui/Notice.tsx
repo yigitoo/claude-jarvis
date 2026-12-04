@@ -18,7 +18,7 @@ export function Notice({
       className={cx(
         "rounded-lg border px-4 py-3",
         tone === "neutral" && "border-line bg-surface",
-        tone === "warn" && "border-warn/30 bg-warn-soft",
+        tone === "warn" && "border-signal/30 bg-signal-soft",
         tone === "danger" && "border-danger/30 bg-danger-soft",
       )}
     >

@@ -5,7 +5,7 @@ import type { Config } from "vega-lite";
  * the type scale. Tokens use light-dark() + oklch(), which Vega's color math (d3-color)
  * can't parse: resolve them through the DOM (theme) and a canvas pixel (to rgb).
  */
-const SERIES_TOKENS = ["--accent", "--chart-2", "--chart-3", "--chart-4", "--chart-5", "--chart-6"] as const;
+const SERIES_TOKENS = ["--chart-1", "--chart-2", "--chart-3", "--chart-4", "--chart-5", "--chart-6"] as const;
 
 let probe: CanvasRenderingContext2D | null = null;
 
@@ -47,7 +47,7 @@ export function chartConfig(): Config {
     axisY: { domain: false, ticks: false },
     legend: { orient: "top", direction: "horizontal", labelColor: muted, titleColor: muted, labelFontSize: 12, titleFontSize: 12 },
     range: { category: SERIES_TOKENS.map(c) },
-    mark: { color: c("--accent") },
+    mark: { color: c("--chart-1") },
     bar: { cornerRadiusEnd: 2 },
     line: { strokeWidth: 2 },
     point: { filled: true, size: 36 },

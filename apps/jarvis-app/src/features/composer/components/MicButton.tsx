@@ -17,11 +17,11 @@ export function MicButton({ ptt, disabled }: { ptt: PushToTalk; disabled?: boole
       title={listening ? "Stop dictation" : "Dictate: tap, or hold to talk"}
       className={cx(
         "pressable relative inline-flex size-11 shrink-0 items-center justify-center rounded-md pointer-fine:size-8",
-        listening ? "bg-accent text-accent-fg" : "text-muted hover:bg-surface-2 hover:text-fg",
+        listening ? "bg-signal text-signal-fg" : "text-muted hover:bg-surface-2 hover:text-fg",
         dictation.state === "unsupported" && "opacity-50",
       )}
     >
-      {listening ? <span aria-hidden="true" className="absolute inset-0 rounded-md ring-2 ring-accent/40 motion-safe:animate-pulse" /> : null}
+      {listening ? <span aria-hidden="true" className="absolute inset-0 rounded-md ring-2 ring-signal/40 motion-safe:animate-pulse" /> : null}
       {dictation.state === "denied" ? (
         <MicOff className="size-5 pointer-fine:size-4" strokeWidth={1.75} aria-hidden="true" />
       ) : (
