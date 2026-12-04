@@ -14,6 +14,12 @@ const ACCENT: Record<string, { label: string; lang: string }> = {
   z: { label: "Mandarin", lang: "zh" },
 };
 
+/** "bm_george" -> "George". */
+export function kokoroVoiceName(id: string): string {
+  const name = id.split("_")[1] ?? id;
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
 export function kokoroVoiceLabel(id: string): string {
   const [prefix = "", name = id] = id.split("_");
   const accent = ACCENT[prefix[0] ?? ""]?.label;

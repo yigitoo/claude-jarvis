@@ -9,8 +9,8 @@ import { Segmented } from "../../../shared/ui/Segmented";
 import { SelectPill, type SelectOption } from "../../../shared/ui/SelectPill";
 import { Switch } from "../../../shared/ui/Switch";
 import { speak, stopSpeaking } from "../../voice/speech";
-import { rankVoices, useBrowserVoices, voiceLabel, type VoiceInfo } from "../../voice/tts/browserVoices";
-import { kokoroVoiceLabel, kokoroVoicesFor } from "../../voice/tts/kokoroVoices";
+import { pickVoice, rankVoices, useBrowserVoices, voiceLabel, type VoiceInfo } from "../../voice/tts/browserVoices";
+import { kokoroVoiceLabel, kokoroVoiceName, kokoroVoicesFor } from "../../voice/tts/kokoroVoices";
 import { useTtsStatus } from "../../voice/tts/useTtsStatus";
 import { speechLang, updateSettings, useSettings, type SpeakReplies } from "../store";
 
@@ -51,14 +51,15 @@ function nearestSpeed(rate: number): (typeof SPEEDS)[number] {
   return SPEEDS.reduce((a, b) => (Math.abs(Number(b) - rate) < Math.abs(Number(a) - rate) ? b : a));
 }
 
+/** A setting with its control on the right; the description runs full width below, so a picker never squeezes it. */
 function Row({ label, description, children }: { label: string; description?: string; children: ReactNode }) {
   return (
-    <div className="flex min-h-14 items-center justify-between gap-4 py-2">
-      <div className="min-w-0">
-        <p className="text-sm font-medium">{label}</p>
-        {description ? <p className="mt-0.5 text-sm text-muted">{description}</p> : null}
+    <div className="py-2">
+      <div className="flex min-h-10 items-center justify-between gap-4">
+        <p className="shrink-0 text-sm font-medium">{label}</p>
+        <div className="flex min-w-0 items-center gap-1">{children}</div>
       </div>
-      <div className="flex min-w-0 shrink-0 items-center gap-1">{children}</div>
+      {description ? <p className="pb-1 text-sm text-muted">{description}</p> : null}
     </div>
   );
 }
@@ -116,6 +117,8 @@ export function SpeakRepliesRows() {
   const kokoroVoices = status.data ? kokoroVoicesFor(status.data.voices, lang) : [];
   const defaultKokoro = status.data?.voice ?? "";
   const browserOptions = browserVoiceOptions(voices, lang);
+  const chosenBrowser = pickVoice(voices, lang, s.browserVoices[base]);
+  const browserVisible = chosenBrowser ? voiceLabel(chosenBrowser) : "System default";
   const hear = () => speak(SAMPLE[base] ?? SAMPLE.en!, lang);
 
   return (
@@ -138,8 +141,9 @@ export function SpeakRepliesRows() {
             <Row label="Kokoro voice">
               <SelectPill
                 label="Kokoro voice"
-                className="max-w-44"
+                className="max-w-48"
                 value={s.kokoroVoice ?? AUTO}
+                visibleLabel={kokoroVoiceName(s.kokoroVoice ?? defaultKokoro)}
                 options={[{ value: AUTO, label: `Default · ${kokoroVoiceLabel(defaultKokoro)}` }, ...kokoroVoices.map((v) => ({ value: v, label: kokoroVoiceLabel(v) }))]}
                 onChange={(v) => updateSettings({ kokoroVoice: v || null })}
               />
@@ -148,9 +152,10 @@ export function SpeakRepliesRows() {
           <Row label={usesKokoro ? "Browser voice" : "Voice"} description={usesKokoro ? "For languages Kokoro doesn't speak, like Türkçe." : undefined}>
             <SelectPill
               label={usesKokoro ? "Browser voice" : "Voice"}
-              className="max-w-44"
+              className="max-w-48"
               value={s.browserVoices[base] ?? AUTO}
               options={browserOptions}
+              visibleLabel={browserVisible}
               onChange={(v) => {
                 const { [base]: _drop, ...rest } = s.browserVoices;
                 updateSettings({ browserVoices: v ? { ...rest, [base]: v } : rest });
