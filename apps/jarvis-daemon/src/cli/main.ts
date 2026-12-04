@@ -9,6 +9,7 @@ import { devicesCommand } from "./commands/devices.js";
 import { doctorCommand } from "./commands/doctor.js";
 import { mcpCommand } from "./commands/mcp.js";
 import { pairCommand } from "./commands/pair.js";
+import { setupCommand } from "./commands/setup.js";
 import { speechCommand } from "./commands/speech.js";
 import { startCommand } from "./commands/start.js";
 import { statusCommand } from "./commands/status.js";
@@ -16,6 +17,7 @@ import { workspaceCommand } from "./commands/workspace.js";
 import { processIO, UsageError, type CliIO, type CommandHandler } from "./io.js";
 
 const COMMANDS: Record<string, CommandHandler> = {
+  setup: setupCommand,
   start: startCommand,
   pair: pairCommand,
   devices: devicesCommand,
@@ -31,6 +33,7 @@ const COMMANDS: Record<string, CommandHandler> = {
 
 const HELP = `jarvis ${VERSION} - drive Claude Code (and other coding agents) on this computer from your phone
 
+  jarvis setup [--yes] [--dry-run] [--step <name>]   guided setup: agent, folders, voice, phone, service
   jarvis start [--port N] [--lan]      run the daemon (127.0.0.1 only unless --lan)
   jarvis pair                          show a one-time QR code to pair a phone
   jarvis devices [revoke <id>]         list or revoke paired devices
