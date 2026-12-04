@@ -123,14 +123,14 @@ Create with `node <skill-dir>/scripts/init.mjs` (idempotent). New docs: `node <s
 
 | Area | Files |
 |---|---|
-| PM | `pm/intake.md` · `pm/discovery.md` · `pm/prd.md` · `pm/prioritization.md` · `pm/planning.md` · `pm/plan-review.md` · `pm/orchestration.md` · `pm/delivery.md` · `pm/metrics.md` |
-| Engineering (all disciplines) | `engineering/tdd.md` · `engineering/debugging.md` · `engineering/verification.md` · `engineering/code-review.md` · `engineering/qa.md` · `engineering/git-workflow.md` |
-| Frontend | `frontend/frontend.md` · `frontend/ui-taste/GUIDE.md` (+ its references and 13 library files) |
-| Backend | `backend/backend.md` · `backend/stack-selection.md` · `backend/architecture.md` · `backend/api-design.md` · `backend/data.md` · `backend/security.md` · `backend/operations.md` |
-| Marketing | `marketing/positioning.md` · `marketing/copywriting.md` · `marketing/launch.md` · `marketing/seo.md` · `marketing/growth.md` |
+| PM | `pm/intake.md`, `pm/discovery.md`, `pm/prd.md`, `pm/prioritization.md`, `pm/planning.md`, `pm/plan-review.md`, `pm/orchestration.md`, `pm/delivery.md`, `pm/metrics.md` |
+| Engineering (all disciplines) | `engineering/tdd.md`, `engineering/debugging.md`, `engineering/verification.md`, `engineering/code-review.md`, `engineering/qa.md`, `engineering/git-workflow.md` |
+| Frontend | `frontend/frontend.md`, `frontend/ui-taste/GUIDE.md` (+ its references and 13 library files) |
+| Backend | `backend/backend.md`, `backend/stack-selection.md`, `backend/architecture.md`, `backend/api-design.md`, `backend/data.md`, `backend/security.md`, `backend/operations.md` |
+| Marketing | `marketing/positioning.md`, `marketing/copywriting.md`, `marketing/launch.md`, `marketing/seo.md`, `marketing/growth.md` |
 | Templates | `templates/` - brief, PRD, RFC, ADR, work order, report, API contract (OpenAPI), test plan, release notes, PR body, launch plan, positioning, copy deck, status report, ledger, retro |
 | Prompts | `prompts/` - role prompts for dispatching subagents (frontend, backend, marketing implementers; reviewer; plan reviewer) |
-| Scripts | `scripts/init.mjs` · `scripts/new.mjs` · `scripts/board.mjs` · `scripts/detect-stack.mjs` |
+| Scripts | `scripts/init.mjs`, `scripts/new.mjs`, `scripts/board.mjs`, `scripts/detect-stack.mjs` |
 
 All paths are relative to this skill's directory (`playbooks/` prefix omitted in the tables above).
 
