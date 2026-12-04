@@ -1,4 +1,4 @@
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import type { AgentInfo } from "@superskill/protocol";
 import type { AuthHint } from "../agents/claude-detect.js";
 import type { ConfigStore } from "../config/config.js";
@@ -184,9 +184,17 @@ export class SetupWizard {
 
   // ---------- effects (all refused in --dry-run) ----------
 
+  /** `tailscale serve ...` rather than `/usr/bin/tailscale serve ...` when the name resolves to it. */
+  private display(spec: RunSpec): string {
+    const j = this.d.jarvisCommand;
+    if (spec.cmd === j.cmd && j.args.every((a, i) => spec.args[i] === a)) return formatCommand("jarvis", spec.args.slice(j.args.length));
+    const base = basename(spec.cmd);
+    return formatCommand(this.d.runner.which(base) === spec.cmd ? base : this.tilde(spec.cmd), spec.args);
+  }
+
   /** Runs a command through the injected runner, showing it first. Writes are only printed in --dry-run. */
   private async exec(spec: RunSpec): Promise<RunResult> {
-    const shown = formatCommand(this.tilde(spec.cmd), spec.args);
+    const shown = this.display(spec);
     if (spec.write) {
       this.report.commands.push(spec);
       if (this.o.dryRun) {
