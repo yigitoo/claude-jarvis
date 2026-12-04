@@ -59,3 +59,46 @@ export function encodeWav(samples: Int16Array, sampleRate = 16_000): Uint8Array 
   samples.forEach((s, i) => v.setInt16(44 + i * 2, s, true));
   return out;
 }
+
+/** Byte ranges of the fmt body and the data body of a WAV file. */
+function wavChunks(bytes: Uint8Array): { fmt: Uint8Array; data: Uint8Array } {
+  parseWav(bytes);
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let fmt: Uint8Array | null = null;
+  for (let at = RIFF_HEADER_BYTES; at + CHUNK_HEADER_BYTES <= bytes.length; ) {
+    const id = ascii(bytes, at);
+    const size = view.getUint32(at + 4, true);
+    const body = at + CHUNK_HEADER_BYTES;
+    if (id === "fmt ") fmt = bytes.subarray(body, body + size);
+    else if (id === "data" && fmt) return { fmt, data: bytes.subarray(body, Math.min(body + size, bytes.length)) };
+    at = body + size + (size % 2);
+  }
+  throw unsupportedAudio("WAV file has no readable fmt/data chunks.");
+}
+
+/** Joins WAV files with the same format into one (e.g. one file per spoken sentence). */
+export function concatWav(parts: readonly Uint8Array[]): Uint8Array {
+  if (parts.length === 0) throw unsupportedAudio("Nothing to join.");
+  const chunks = parts.map(wavChunks);
+  const fmt = chunks[0]!.fmt;
+  if (chunks.some((c) => c.fmt.length !== fmt.length || c.fmt.some((b, i) => b !== fmt[i]))) throw unsupportedAudio("WAV parts have different formats.");
+  const dataBytes = chunks.reduce((n, c) => n + c.data.length, 0);
+  const out = new Uint8Array(RIFF_HEADER_BYTES + CHUNK_HEADER_BYTES + fmt.length + CHUNK_HEADER_BYTES + dataBytes + (dataBytes % 2));
+  const v = new DataView(out.buffer);
+  const put = (at: number, s: string): void => [...s].forEach((ch, i) => v.setUint8(at + i, ch.charCodeAt(0)));
+  put(0, "RIFF");
+  v.setUint32(4, out.length - 8, true);
+  put(8, "WAVE");
+  put(12, "fmt ");
+  v.setUint32(16, fmt.length, true);
+  out.set(fmt, 20);
+  const dataAt = 20 + fmt.length;
+  put(dataAt, "data");
+  v.setUint32(dataAt + 4, dataBytes, true);
+  let at = dataAt + CHUNK_HEADER_BYTES;
+  for (const c of chunks) {
+    out.set(c.data, at);
+    at += c.data.length;
+  }
+  return out;
+}

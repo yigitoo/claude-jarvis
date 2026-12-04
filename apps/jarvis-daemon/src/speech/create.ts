@@ -68,11 +68,11 @@ export function createSpeechService(config: ConfigStore, vocabulary: () => Vocab
   return new SpeechService({ config: cfg, store, whisper, hex, parakeet, vocabulary });
 }
 
-/** Speech out: Kokoro-82M through mlx-audio (opt-in), behind the provider switch in speech.tts. */
-export function createTtsService(config: ConfigStore, o: SpeechOverrides = {}): TtsService {
+/** Kokoro-82M through mlx-audio, configured from speech.tts; `enabled` decides whether it may run. */
+export function createKokoroSynth(config: ConfigStore, enabled: () => boolean, o: SpeechOverrides = {}): KokoroMlxSynth {
   const cfg = () => config.get().speech.tts;
-  const kokoro = new KokoroMlxSynth({
-    enabled: () => cfg().provider === "kokoro-mlx",
+  return new KokoroMlxSynth({
+    enabled,
     launcher: () =>
       findMlxAudioServer({ binaryPath: cfg().binaryPath, python: cfg().python, env: o.lookupEnv, extraDirs: o.binaryDirs ?? [...userBinDirs(homedir()), ...HOMEBREW_BIN_DIRS] }),
     model: () => cfg().model,
@@ -81,5 +81,10 @@ export function createTtsService(config: ConfigStore, o: SpeechOverrides = {}): 
     probe: o.tts?.probe,
     env: o.tts?.env,
   });
-  return new TtsService(cfg, kokoro);
+}
+
+/** Speech out: Kokoro-82M through mlx-audio (opt-in), behind the provider switch in speech.tts. */
+export function createTtsService(config: ConfigStore, o: SpeechOverrides = {}): TtsService {
+  const cfg = () => config.get().speech.tts;
+  return new TtsService(cfg, createKokoroSynth(config, () => cfg().provider === "kokoro-mlx", o));
 }

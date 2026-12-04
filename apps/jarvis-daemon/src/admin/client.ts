@@ -58,6 +58,20 @@ export class AdminClient {
     return schema.parse(await res.json()) as S extends ZodTypeAny ? z.infer<S> : null;
   }
 
+  /** POST JSON, read raw bytes back (WAV from the text-to-speech route). */
+  async requestBytes(method: string, path: string, json: unknown, timeoutMs = ADMIN_REQUEST_TIMEOUT_MS): Promise<Uint8Array> {
+    const { url, secret } = this.base();
+    let res: Response;
+    try {
+      res = await fetch(url + path, { method, headers: { [ADMIN_HEADER]: secret, "Content-Type": "application/json" }, body: JSON.stringify(json), signal: AbortSignal.timeout(timeoutMs) });
+    } catch (err) {
+      if (err instanceof Error && err.name === "TimeoutError") throw new AdminRequestError(`${method} ${path} timed out`);
+      throw new DaemonNotRunningError();
+    }
+    if (!res.ok) throw new AdminRequestError(`${method} ${path} -> ${res.status} ${await res.text()}`);
+    return new Uint8Array(await res.arrayBuffer());
+  }
+
   async isRunning(): Promise<boolean> {
     const info = this.info();
     if (!info) return false;
