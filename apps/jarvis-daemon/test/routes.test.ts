@@ -1,9 +1,12 @@
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { Hono } from "hono";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { ActionSchema, ArtifactSchema, BrainPageSchema, DeviceSchema, GestureBindingSchema, HealthSchema, PairResponseSchema, ProblemSchema, TaskPageSchema, TaskSchema, WorkspaceSchema } from "@superskill/protocol";
 import { createContainer, type Container } from "../src/daemon/container.js";
 import { createApp } from "../src/http/app.js";
+import { registerStatic } from "../src/http/static.js";
+import type { AppEnv } from "../src/http/types.js";
 import { FullPageSchema } from "../src/brain/brain-store.js";
 import { FakeAdapter, body, makeWorkspace, tmpDir } from "./helpers.js";
 
@@ -205,5 +208,27 @@ describe("brain, artifacts, gestures, approvals", () => {
   it("unknown routes are problem+json 404", async () => {
     const { req, auth } = setup();
     await expectProblem(await req("/v1/nope", { headers: auth }), 404);
+  });
+});
+
+describe("static PWA", () => {
+  it("serves index.html for SPA routes like /hud, real files as-is, and never shadows the API", async () => {
+    const t = tmpDir();
+    cleanups.push(() => t.cleanup());
+    const dir = join(t.dir, "dist");
+    mkdirSync(join(dir, "assets"), { recursive: true });
+    writeFileSync(join(dir, "index.html"), "<!doctype html><title>Jarvis</title>");
+    writeFileSync(join(dir, "assets", "app.js"), "console.log(1)");
+    const app = new Hono<AppEnv>();
+    registerStatic(app, dir);
+    for (const path of ["/", "/hud", "/hud/", "/tasks/t_1"]) {
+      const res = await app.request(path);
+      expect(res.status, path).toBe(200);
+      expect(await res.text()).toContain("<title>Jarvis</title>");
+    }
+    expect(await (await app.request("/assets/app.js")).text()).toBe("console.log(1)");
+    expect((await app.request("/missing.js")).status).toBe(404);
+    expect((await app.request("/v1/nope")).status).toBe(404);
+    expect((await app.request("/../../etc/passwd")).status).not.toBe(500);
   });
 });

@@ -390,3 +390,30 @@
     @slot;
   }
 }
+
+/* Inside the desktop app only. */
+@custom-variant shell (&:where([data-shell="desktop"] *));
+/* macOS desktop app: the overlay titlebar puts the traffic lights in the top-left corner. */
+@custom-variant mac (&:where([data-shell="desktop"][data-platform="macos"] *));
+
+/* Desktop window chrome. Height matches apps/jarvis-desktop (traffic lights at 20,26). */
+:root {
+  --titlebar-h: 52px;
+  --traffic-lights-w: 84px;
+}
+
+/*
+ * Window drag strip (52px, matching apps/jarvis-desktop's traffic-light inset). Tauri reads
+ * data-tauri-drag-region; app-region covers webviews that honor the CSS property instead.
+ * Controls inside the strip stay clickable.
+ */
+:root[data-shell="desktop"] [data-tauri-drag-region] {
+  -webkit-app-region: drag;
+  app-region: drag;
+  -webkit-user-select: none;
+  user-select: none;
+}
+:root[data-shell="desktop"] [data-tauri-drag-region] :is(a, button, input, textarea, select, summary, [role="button"], [tabindex]) {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}

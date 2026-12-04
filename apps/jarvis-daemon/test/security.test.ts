@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { desktopPairLink } from "../src/cli/commands/pair.js";
 import { join } from "node:path";
 import { DeviceStore, generateToken, hashToken } from "../src/security/devices.js";
 import { PairingManager, generatePairCode } from "../src/security/pairing.js";
@@ -112,5 +113,11 @@ describe("redaction", () => {
     expect(JSON.stringify(out)).not.toContain("hunter2");
     expect(JSON.stringify(out)).not.toContain("t0ps3cret");
     expect(out.nested.ok).toBe("fine");
+  });
+});
+
+describe("desktop pair link", () => {
+  it("builds jarvis://pair/<CODE>", () => {
+    expect(desktopPairLink("ABCD2345")).toBe("jarvis://pair/ABCD2345");
   });
 });

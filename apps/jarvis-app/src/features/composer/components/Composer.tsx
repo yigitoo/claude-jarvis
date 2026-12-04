@@ -6,6 +6,7 @@ import { useVoiceCommandRouter } from "../../actions/hooks/useVoiceCommandRouter
 import { attachmentsStore, clearAttachments } from "../../vision/attachmentsStore";
 import { useComposer, type ComposerSubmit } from "../hooks/useComposer";
 import { usePushToTalk } from "../hooks/usePushToTalk";
+import { useComposerFocusRequests } from "../focusRequest";
 import { AttachmentTray } from "./AttachmentTray";
 import { ComposerStatus } from "./ComposerStatus";
 import { MicButton } from "./MicButton";
@@ -45,9 +46,14 @@ export function Composer({ label, placeholder, onSubmit, disabled, disabledReaso
     ta.style.height = `${Math.min(ta.scrollHeight, compact ? MAX_HEIGHT.compact : MAX_HEIGHT.full)}px`;
   }, [c.text, compact]);
 
+  const focusRequests = useComposerFocusRequests();
   useEffect(() => {
     if (autoFocus && prefersFinePointer()) taRef.current?.focus();
   }, [autoFocus]);
+  // An explicit request (desktop shortcut, HUD shown) focuses even on touch.
+  useEffect(() => {
+    if (autoFocus && focusRequests > 0) taRef.current?.focus();
+  }, [autoFocus, focusRequests]);
 
   async function send() {
     if (!canSend) return;

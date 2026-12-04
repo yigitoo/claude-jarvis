@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createRecognition, isRecognitionSupported, readResults, type Recognition } from "./recognition";
 import { micOwner } from "./micLock";
 import { parseWakeCommand } from "./wakeWord";
+import { wakePausedByShell } from "./wakeStore";
 
 export type WakeState = "off" | "unsupported" | "listening" | "heard" | "paused" | "denied";
 
@@ -14,6 +15,7 @@ const RESTART_DELAY_MS = 400;
 export function useWakeWord(enabled: boolean, lang: string, onCommand: (command: string) => void): WakeState {
   const [state, setState] = useState<WakeState>(enabled ? "paused" : "off");
   const owner = micOwner.use();
+  const shellPaused = wakePausedByShell.use();
   const [visible, setVisible] = useState(() => document.visibilityState === "visible");
   const onCommandRef = useRef(onCommand);
   onCommandRef.current = onCommand;
@@ -24,7 +26,7 @@ export function useWakeWord(enabled: boolean, lang: string, onCommand: (command:
     return () => document.removeEventListener("visibilitychange", onVis);
   }, []);
 
-  const active = enabled && visible && owner !== "dictation";
+  const active = enabled && visible && !shellPaused && owner !== "dictation";
 
   useEffect(() => {
     if (!enabled) return setState("off");

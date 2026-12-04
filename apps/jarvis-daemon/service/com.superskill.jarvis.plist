@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Jarvis daemon as a per-user LaunchAgent (runs only while you are logged in, as you).
+  Install:
+    1. Replace /usr/local/bin/jarvis with `command -v jarvis` and USERNAME with your login.
+    2. cp com.superskill.jarvis.plist ~/Library/LaunchAgents/
+    3. launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.superskill.jarvis.plist
+  Stop / uninstall:
+    launchctl bootout gui/$(id -u)/com.superskill.jarvis
+  Logs: ~/Library/Logs/jarvis.log
+  Binds 127.0.0.1 only. Expose it with "tailscale serve (bg) 7777"; see README. Never add the LAN flag here.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.superskill.jarvis</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/local/bin/jarvis</string>
+    <string>start</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <!-- launchd starts with a minimal PATH; include where node, claude, codex, gemini live. -->
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <dict>
+    <key>SuccessfulExit</key>
+    <false/>
+  </dict>
+  <key>ThrottleInterval</key>
+  <integer>10</integer>
+  <key>ProcessType</key>
+  <string>Interactive</string>
+  <key>StandardOutPath</key>
+  <string>/Users/USERNAME/Library/Logs/jarvis.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/USERNAME/Library/Logs/jarvis.log</string>
+</dict>
+</plist>

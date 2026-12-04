@@ -16,7 +16,10 @@
     "skipLibCheck": true,
     "noEmit": true,
     "types": ["vite/client", "@testing-library/jest-dom/vitest"],
-    "resolveJsonModule": true
+    "resolveJsonModule": true,
+    "paths": {
+      "@jarvis-desktop/bridge": ["../jarvis-desktop/ui/src/bridge-types.ts"]
+    }
   },
   "include": ["src", "vite.config.ts"]
 }

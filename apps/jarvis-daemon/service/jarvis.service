@@ -1,0 +1,31 @@
+# Jarvis daemon as a systemd *user* service (runs as you, never as root).
+# Install:
+#   mkdir -p ~/.config/systemd/user && cp jarvis.service ~/.config/systemd/user/
+#   (edit ExecStart if `command -v jarvis` is not ~/.local/bin/jarvis or /usr/local/bin/jarvis)
+#   systemctl --user daemon-reload && systemctl --user enable --now jarvis
+#   loginctl enable-linger "$USER"     # optional: keep running after logout
+# Logs: journalctl --user -u jarvis -f
+# Binds 127.0.0.1 only. Expose it with `tailscale serve --bg 7777` (do not add --lan here).
+
+[Unit]
+Description=Jarvis - drive Claude Code from your phone
+Documentation=https://github.com/superskill/superskill/tree/main/apps/jarvis-daemon
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+Environment=PATH=%h/.local/bin:%h/.npm-global/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/env jarvis start
+Restart=on-failure
+RestartSec=5
+# Graceful stop: running tasks are marked failed with a clear message.
+KillSignal=SIGTERM
+TimeoutStopSec=20
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=default.target

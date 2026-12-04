@@ -1,0 +1,195 @@
+# jarvis-daemon
+
+Jarvis is a small local service plus a `jarvis` CLI. It lets your phone drive Claude Code (and optionally Codex, Gemini CLI or OpenCode) on your own computer. You talk to the Jarvis PWA (`apps/jarvis-app`). The daemon runs the agent in a workspace you allowed and streams progress back. Risky tool calls wait for you to approve them on the phone.
+
+- The HTTP API is defined in `packages/protocol`, the single source of truth. Every input is validated with its zod schemas, and errors are RFC 9457 `application/problem+json`.
+- The daemon binds **127.0.0.1:7777** by default. The supported remote path is **Tailscale Serve** (HTTPS inside your tailnet). It never binds `0.0.0.0` unless you pass `--lan`, and `--lan` prints a loud warning.
+
+## Quick start
+
+Requires Node >= 20 and a signed-in Claude Code (`claude` once, or `ANTHROPIC_API_KEY`).
+
+```sh
+npm install && npm run build            # repo root (npm workspaces)
+npm link -w @superskill/jarvis-daemon   # puts `jarvis` on your PATH
+
+jarvis workspace add ~/code/my-app --name "My app"   # workspaces can ONLY be added from the CLI
+jarvis doctor                                        # checks Node, agents, Tailscale, config
+jarvis start                                         # 127.0.0.1:7777
+```
+
+In a second terminal, publish the daemon inside your tailnet over HTTPS. This follows the syntax at https://tailscale.com/kb/1242/tailscale-serve.
+
+```sh
+tailscale serve --bg 7777                 # shorthand for: tailscale serve --bg --https=443 http://127.0.0.1:7777
+tailscale serve status                    # shows https://<machine>.<tailnet>.ts.net
+jarvis config set publicUrl https://<machine>.<tailnet>.ts.net   # optional: auto-detected via `tailscale status --json`
+```
+
+To stop publishing, run `tailscale serve --https=443 off`; `tailscale serve reset` clears every Serve config. Do **not** use `tailscale funnel`, because it exposes Jarvis to the public internet.
+
+Pair the phone:
+
+```sh
+jarvis pair
+```
+
+This prints a QR code for `<publicUrl>/#pair=<CODE>`. The code is 8 characters, single use, and valid for 5 minutes. Below the QR it prints:
+
+- the code itself;
+- `jarvis://pair/<CODE>`, a one-click hand-off to the Jarvis desktop app.
+
+Scan the QR on a phone that is on your tailnet. Then use **Add to Home Screen** so the PWA gets a stable origin and microphone permission.
+
+### Running as a service
+
+- **macOS:** `service/com.superskill.jarvis.plist` is a per-user LaunchAgent. Install steps are in the file's header.
+- **Linux:** `service/jarvis.service` is a systemd **user** unit. Install it with `systemctl --user enable --now jarvis`.
+
+Both run as you, never as root, and both bind loopback only.
+
+## CLI
+
+| Command | What it does |
+| --- | --- |
+| `jarvis start [--port N] [--lan]` | Runs the daemon in the foreground. On Ctrl-C, running tasks are marked failed with a clear message. |
+| `jarvis pair` | Asks the running daemon for a one-time pairing code and prints the QR, URL and `jarvis://pair/<CODE>`. |
+| `jarvis devices [revoke <id>]` | Lists paired devices with their last-seen time, or revokes one. Revocation applies to the next request. |
+| `jarvis workspace add <path> [--name] \| list \| remove <id>` | Manages the folders agents may work in. |
+| `jarvis action add\|list\|remove` | Manages computer actions: open-app, open-url, open-path, media, and stored tasks. |
+| `jarvis brain search\|get\|add\|backlinks` | Works with the Markdown memory in `~/.jarvis/brain`. |
+| `jarvis mcp` | Runs a stdio MCP server exposing `brain_search`, `brain_get`, `brain_put`, `brain_backlinks` and `show_artifact`. |
+| `jarvis config get\|set <key> <value>` | Reads or sets `name`, `port`, `publicUrl`, `defaultAgent`, `autoApproveMedium`, `model`, `maxTurns` or `approvalTimeoutMs`. |
+| `jarvis status` / `jarvis doctor` | Shows daemon state, or a health check that also lists the agent adapters. |
+
+The config directory is resolved in this order:
+
+1. `$JARVIS_HOME`
+2. `~/.jarvis`, if it already exists
+3. `$XDG_CONFIG_HOME/jarvis`
+4. `~/.jarvis`
+
+Its contents:
+
+- `config.json`, `devices.json` (token hashes only), `gestures.json`
+- `tasks/*.json`
+- `idempotency.json`
+- `audit.jsonl`
+- `brain/`, `artifacts/`
+- `admin.secret`, `daemon.json`
+
+Secret-bearing files are written with mode `0600`.
+
+## Agents
+
+| Agent | How it runs | Approvals |
+| --- | --- | --- |
+| `claude-code` (default) | Uses the Claude Agent SDK `query()`. It loads user, project and local settings, so CLAUDE.md and the superskill skill apply. The Jarvis instructions are appended to the `claude_code` preset. | Full. A `PreToolUse` hook and `canUseTool` route **every** tool call through Jarvis policy and phone approvals. |
+| `codex` | `codex exec --json`. Ask mode uses `-s read-only`; plan and build use `-s workspace-write`. The approval policy is `never`, and Jarvis never uses full-auto or yolo. | Sandbox only; no per-tool approvals. |
+| `gemini` | `gemini -p ... -o stream-json`. Ask and plan use `--approval-mode plan`; build uses `auto_edit`. Optional `--sandbox` via `agents.gemini.sandbox`. | Sandbox only. |
+| `opencode` (experimental) | `opencode run --format json`. Ask and plan use `--agent plan`. Permissions are never auto-accepted. | Sandbox only. |
+
+You can set the default agent with `jarvis config set defaultAgent codex`. The phone can also choose an agent for each task.
+
+Follow-ups resume the previous agent session. Each workspace runs one task at a time and queues the rest. Cancelling a task aborts its agent.
+
+### Modes (Claude Code)
+
+- **ask**: read-only tools only (Read, Grep, Glob, LS, WebSearch/WebFetch and Jarvis MCP tools).
+- **plan**: read-only tools, and file writes only under `docs/superskill/**`. No shell commands that write.
+- **build**: everything, gated by the risk classifier:
+  - **low** risk is auto-allowed;
+  - **medium** risk is auto-allowed only if `autoApproveMedium` is true (the default is false);
+  - **high** risk always asks the phone.
+
+An approval that waits 10 minutes is denied. **Remember** applies only to the same tool and command pattern, for the rest of that task.
+
+## Brain, MCP and artifacts
+
+The brain lives in `~/.jarvis/brain/**.md`. Pages are Markdown with frontmatter and `[[wikilinks]]`, and support keyword search and backlinks.
+
+After each task, Jarvis writes `tasks/<date>-<slug>.md` and links it to `projects/<workspace>`. If the agent's answer ends with a `## Digest` section, Jarvis uses that section. The most relevant pages, size-bounded, are injected into each new prompt.
+
+To use the same tools from your own agent sessions:
+
+```sh
+claude mcp add jarvis -- jarvis mcp
+```
+
+```toml
+# ~/.codex/config.toml
+[mcp_servers.jarvis]
+command = "jarvis"
+args = ["mcp"]
+```
+
+`show_artifact {title, kind, content, placement?, id?}` saves a versioned artifact under `~/.jarvis/artifacts/<id>/v<n>.<ext>`; passing `id` updates the artifact in place. When the daemon is running, the PWA is notified at once.
+
+HTML artifacts are served at `/v1/artifacts/:id/view`. That route requires a bearer token in the `Authorization` header (never in the query string) and carries the sandbox CSP documented in the protocol.
+
+## Security model
+
+- **Network:**
+  - Loopback by default.
+  - Remote access goes through Tailscale Serve, which adds WireGuard and device identity and terminates TLS.
+  - `X-Forwarded-For` is trusted only when the TCP peer is loopback, which is the case for Tailscale Serve.
+- **Pairing:** 8-character codes, single use, 5-minute TTL. `/v1/pair` is rate-limited to 5 attempts per minute per IP.
+- **Tokens:**
+  - 32 random bytes, base64url.
+  - Shown once and stored as SHA-256 hashes.
+  - Compared in constant time.
+  - `lastSeenAt` is tracked, and tokens can be revoked from the CLI or the phone.
+  - Failed auth is rate-limited to 10 per minute per IP.
+- **Browser hardening:**
+  - Strict CSP and `frame-ancestors 'none'`.
+  - `Referrer-Policy: no-referrer` and `X-Content-Type-Options: nosniff`.
+  - CORS is same-origin only: no CORS headers are sent, and cross-origin requests that change state are rejected.
+- **Workspaces:**
+  - Workspaces can only be added from the CLI.
+  - `open-path` actions are confined to workspaces.
+  - Actions run with `execFile` (no shell), and URLs must be `http(s)`.
+- **Local admin API (`/_admin/*`):** used by `jarvis pair`, `status`, `devices` and `mcp`. A request is accepted only if all of these hold:
+  - the TCP peer is loopback;
+  - it carries no proxy headers;
+  - it presents the per-start secret from `admin.secret` (mode 0600), checked in constant time.
+
+  So a phone or tailnet peer can never mint pairing codes.
+- **Auditing:** an audit log records each request, approval and admin action as JSONL. Secrets are redacted from task text, tool summaries and stored results.
+
+### Threat model
+
+| Threat | Mitigation | Residual risk |
+| --- | --- | --- |
+| Stolen or unlocked phone | Run `jarvis devices revoke <id>` from the computer. High-risk tools still need an explicit approval tap, and approvals expire after 10 minutes. | Whoever holds an unlocked, paired phone can approve. Use a phone lock screen. |
+| Attacker on the same LAN or Wi-Fi | The default bind is 127.0.0.1, so nothing is reachable. Over Tailscale, traffic is end-to-end encrypted and only tailnet devices can connect. | With `--lan`, traffic is plain HTTP and tokens can be sniffed. Don't use `--lan` on untrusted networks. |
+| Pairing code brute force | 8 characters from a 31-symbol alphabet, a 5-minute TTL, single use, and 5 attempts per minute per IP. | Negligible. |
+| Token leak (logs, screenshots, backups) | Only hashes are stored. Tokens are never put in URLs and are redacted from logs. Run `jarvis devices revoke`. | A leaked token works until it is revoked. |
+| Prompt injection (a malicious repo, web page or file tells the agent to exfiltrate or destroy) | Mode policy applies: ask is read-only and plan writes only docs. High-risk commands (network uploads, `rm -rf`, `git push`, `sudo`, secret files, paths outside the workspace) always require phone approval, and the summary is shown verbatim. | Medium-risk actions you have approved, or approvals you tap carelessly. Read each approval. |
+| Malicious website calls the local API (CSRF, DNS rebinding) | Bearer tokens only, with no cookies, so a rebound page has no credential to send. Foreign `Origin` headers are refused, and no CORS headers are sent. | The unauthenticated `/v1/health` and `/v1/pair` (rate-limited) remain reachable. |
+| Cross-site HTML artifact | Rendered under a sandbox CSP (no network, no same-origin) and fetched with bearer auth. | None known. |
+| Other local users on the computer | Files are 0600 and bound to loopback. The admin API needs the 0600 secret. | Root or your own user account is fully trusted. |
+| Non-Claude agents | Each runs in its own sandbox mode and never in full-auto or yolo, but tools cannot be approved one by one. | Prefer `claude-code` for build tasks. |
+
+## Troubleshooting
+
+- **`jarvis pair` says the daemon is not running.** Start it with `jarvis start` or the service. `pair` talks to the daemon over loopback.
+- **Phone cannot load the page.**
+  - Check `tailscale serve status`, and confirm the phone is on the tailnet.
+  - Check that `publicUrl` matches the `https://….ts.net` URL.
+  - Open it once in Safari or Chrome before adding it to the Home Screen.
+- **Microphone is blocked.** The page must be served over HTTPS, which Tailscale Serve provides. Plain `http://<lan-ip>` won't get microphone access.
+- **"Claude Agent SDK native binary not found".** Reinstall dependencies on the target machine with `npm install`. The SDK binary is a platform-specific optional dependency.
+- **"not signed in".** Run `claude` once (or set `ANTHROPIC_API_KEY`), then check `jarvis doctor`.
+- **A task failed with "daemon restarted/stopped".** Send a follow-up; it resumes the same agent session.
+- **Queued image tasks failed after a restart.** Attachments are kept in memory only, so resend them.
+- **`npm install` ERESOLVE about zod.** The repo `.npmrc` sets `legacy-peer-deps=true`. The Agent SDK imports `zod/v4`, which zod 3.25 provides.
+
+## Development
+
+```sh
+npm test -w @superskill/jarvis-daemon        # vitest (fake agent runner, no network)
+npm run typecheck -w @superskill/jarvis-daemon
+npm run dev -w @superskill/jarvis-daemon      # tsx src/cli.ts start
+```
+
+The code is layered: thin HTTP routes call services, and services call stores. Adapters and action runners are registries. The clock, file paths, executor, agents and ID generator are injected in `src/daemon/container.ts`.
