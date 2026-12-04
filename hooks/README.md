@@ -4,7 +4,7 @@ Two hook scripts ship with the plugin. Both are plain Node (>= 18), no dependenc
 
 | Script | Event | Enabled by default? | What it does |
 |---|---|---|---|
-| `session-start.mjs` | `SessionStart` (`startup`, `clear`, `compact`) | Yes, via `hooks.json` when the plugin is enabled | Adds a 6-line reminder to Claude's context: superskill is installed; route product and software work through the `superskill` skill; names the role subagents. |
+| `session-start.mjs` | `SessionStart` (`startup`, `clear`, `compact`) | Yes, via `hooks.json` when the plugin is enabled | Injects the full router skill (`skills/superskill/SKILL.md`, read relative to the script) into Claude's context, plus the router folder path and the role subagent names. Runs again after `/clear` and compaction. |
 | `guard.mjs` | `PreToolUse` on `Bash` | **No - opt-in** | Stops a short list of destructive commands: blocks the catastrophic ones, asks you to confirm the risky ones. |
 
 `hooks.json` uses the plugin hook format (`{"hooks": {...}}`) and runs `node "${CLAUDE_PLUGIN_ROOT}/hooks/session-start.mjs"`. Claude Code merges plugin hooks with your user and project hooks.
