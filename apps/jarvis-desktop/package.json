@@ -8,6 +8,7 @@
   "scripts": {
     "build:ui": "node scripts/build-ui.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --test src-tauri/bridge.test.mjs",
     "tauri": "tauri",
     "dev": "tauri dev",
     "bundle": "tauri build",

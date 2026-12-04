@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { usePageVisible } from "../../../shared/hooks/usePageVisible";
 import { useMediaQuery } from "../../../shared/hooks/useMediaQuery";
 import type { VoicePhase } from "../voiceMode";
+import { readOutputDb } from "../tts/outputMeter";
 import { SILENT_DB } from "./autoLevel";
 import { createPillRenderer } from "./pillRenderer";
 import { PILL_LAYOUTS, type PillSize } from "./pillSizes";
@@ -38,8 +39,9 @@ const STAGES: Record<PillMode, Pick<Frame, "stage" | "look" | "agent">> = {
 
 function loudnessFor(mode: PillMode, seconds: number, mic: MicMeter): number {
   if (mode === "listening") return mic.read();
-  // Speech synthesis can't be measured: the agent speaks with Hex's synthetic voice.
-  if (mode === "replying") return demoLoudness(seconds);
+  // Kokoro's WAVs play through Web Audio and are measured; speechSynthesis can't be, so the
+  // agent speaks with Hex's synthetic voice.
+  if (mode === "replying") return readOutputDb() ?? demoLoudness(seconds);
   return SILENT_DB;
 }
 

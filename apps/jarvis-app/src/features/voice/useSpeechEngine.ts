@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../shared/api";
 import { queryKeys } from "../../shared/api/queryKeys";
+import { noteHeardLanguage } from "./conversation/thread";
 import { createDaemonEngine } from "./daemonEngine";
 import { selectEngine, type SpeechEngine } from "./engine";
 import { acquireCapture, isCaptureSupported, releaseCapture } from "./pcmCapture";
@@ -9,7 +10,13 @@ import { webSpeechEngine } from "./webSpeechEngine";
 
 const STATUS_STALE_MS = 30_000;
 
-const daemonEngine = createDaemonEngine({ acquire: acquireCapture, release: releaseCapture, transcribe: (wav, q, signal) => api.transcribe(wav, q, signal) });
+const daemonEngine = createDaemonEngine({ acquire: acquireCapture, release: releaseCapture, transcribe: (wav, q, signal) =>
+    api.transcribe(wav, q, signal).then((r) => {
+      // The reply is spoken in the language the question was heard in.
+      noteHeardLanguage(r.language);
+      return r;
+    }),
+});
 
 /** GET /v1/speech/status; an older daemon without it (404) just means "not ready". */
 export const useSpeechStatus = () =>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { beginVoiceTurn } from "./conversation/beginTurn";
 import type { SpeechSession } from "./engine";
 import type { SpeechError } from "./speechErrors";
 import { useListeningSignal } from "./useListeningSignal";
@@ -42,6 +43,8 @@ export function useDictation(lang: string, onFinal: (text: string) => void): Dic
 
   const start = useCallback(() => {
     if (!engine) return;
+    // Barge-in, and unlock audio for the reply inside this press (iOS Safari).
+    beginVoiceTurn();
     session.current?.abort();
     setError(null);
     // A replaced session's late events must not touch the new one's state.

@@ -19,8 +19,12 @@ export interface SpeakerDeps {
 }
 
 export interface Speaker {
-  /** Speaks a reply sentence by sentence; resolves when it is over (finished or cancelled). */
-  speak(text: string, lang: string): Promise<ReplyRoute>;
+  /**
+   * Speaks a reply sentence by sentence; resolves when it is over (finished or cancelled).
+   * `explicit`: the user asked for this reading ("Read aloud"), so "Speak replies: Off" uses the
+   * browser voice instead of staying silent.
+   */
+  speak(text: string, lang: string, options?: { explicit?: boolean }): Promise<ReplyRoute>;
   /** Barge-in: drop the queue and stop the audio now. */
   cancel(): void;
   readonly speaking: boolean;
@@ -44,9 +48,10 @@ export function createSpeaker(deps: SpeakerDeps): Speaker {
     deps.dispatch({ type: "speak-end" });
   };
 
-  async function speak(text: string, lang: string): Promise<ReplyRoute> {
+  async function speak(text: string, lang: string, options: { explicit?: boolean } = {}): Promise<ReplyRoute> {
     cancel();
-    const s = deps.settings();
+    const settings = deps.settings();
+    const s = settings.speakReplies === "off" && options.explicit ? { ...settings, speakReplies: "browser" as const } : settings;
     const sentences = splitSpeechSentences(text);
     if (s.speakReplies === "off" || sentences.length === 0) return "off";
     const ctrl = new AbortController();

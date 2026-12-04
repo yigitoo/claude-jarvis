@@ -4,6 +4,7 @@ import { api } from "../../../shared/api";
 import { queryKeys } from "../../../shared/api/queryKeys";
 import { upsertTask } from "../cache";
 import { dispatchVoice } from "../../voice/voiceMode";
+import { rememberVoiceTurn, voiceTurnRequest } from "../../voice/conversation/thread";
 
 const TASK_PAGE_SIZE = 30;
 const TASK_STALE_MS = 5_000;
@@ -25,11 +26,15 @@ export type NewTask = Omit<CreateTaskRequest, "mode" | "source"> & Partial<Pick<
 export function useCreateTask() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ req, idempotencyKey }: { req: NewTask; idempotencyKey: string }) => api.createTask(req, idempotencyKey),
+    // A spoken request is a conversation turn: "ask" unless it asks for work, continuing the thread.
+    mutationFn: ({ req, idempotencyKey }: { req: NewTask; idempotencyKey: string }) => api.createTask(voiceTurnRequest(req), idempotencyKey),
     onSuccess: (task, { req }) => {
       upsertTask(qc, task);
       // A spoken request: the voice pill shows "thinking" until this task finishes.
-      if (req.source === "voice") dispatchVoice({ type: "submitted", taskId: task.id });
+      if (req.source === "voice") {
+        rememberVoiceTurn(task);
+        dispatchVoice({ type: "submitted", taskId: task.id });
+      }
     },
   });
 }
