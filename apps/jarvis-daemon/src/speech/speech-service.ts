@@ -1,7 +1,7 @@
 import type { SpeechDownloadProgress, SpeechModel, SpeechStatus, TranscriptionQuery, TranscriptionResult } from "@superskill/protocol";
 import type { Config } from "../config/schema.js";
 import { errorMessage } from "../errors.js";
-import { downloadHint, INSTALL_HINT, speechDisabled, speechFailed } from "./errors.js";
+import { INSTALL_HINT, speechDisabled, speechFailed } from "./errors.js";
 import type { ModelStore } from "./model-store.js";
 import { EngineUnavailableError, type SpeechEngine } from "./types.js";
 import { buildVocabularyPrompt, composePrompt, type VocabularySources } from "./vocabulary.js";
@@ -87,26 +87,10 @@ export class SpeechService {
 
   /** Starts a download in the background and returns its current progress (for the 202 route). */
   startDownload(id: string): SpeechDownloadProgress {
-    this.d.store.entry(id);
+    const entry = this.d.store.entry(id);
     // Failures are recorded in the progress the status route shows.
     this.d.store.download(id).catch(() => undefined);
-    return this.d.store.progress(id) ?? { modelId: id, state: "downloading", receivedBytes: 0, totalBytes: this.d.store.entry(id).bytes };
-  }
-
-  /** Awaitable download (CLI without a running daemon). */
-  download(id: string, signal?: AbortSignal): Promise<string> {
-    return this.d.store.download(id, signal);
-  }
-
-  /** Model ids needed for the configured setup that are not verified yet. */
-  missingModels(): string[] {
-    const cfg = this.d.config();
-    return [cfg.model, cfg.vadModel].filter((id): id is string => id !== null && !this.d.store.isVerified(id));
-  }
-
-  hintForMissing(): string | undefined {
-    const missing = this.missingModels();
-    return missing.length ? missing.map(downloadHint).join(" ") : undefined;
+    return this.d.store.progress(id) ?? { modelId: id, state: "downloading", receivedBytes: 0, totalBytes: entry.bytes };
   }
 
   async dispose(): Promise<void> {
