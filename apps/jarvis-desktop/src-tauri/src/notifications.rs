@@ -32,7 +32,10 @@ pub fn notify<R: Runtime>(app: &AppHandle<R>, request: &NotificationRequest) -> 
     if app_has_focus(app) {
         return Ok(());
     }
-    let mut builder = app.notification().builder().title(clip(&request.title, MAX_TITLE_CHARS));
+    let mut builder = app
+        .notification()
+        .builder()
+        .title(clip(&request.title, MAX_TITLE_CHARS));
     if let Some(body) = request.body.as_deref().filter(|b| !b.is_empty()) {
         builder = builder.body(clip(body, MAX_BODY_CHARS));
     }

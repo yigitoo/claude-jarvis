@@ -14,7 +14,7 @@ type Handler = (s: MockState, ctx: Ctx) => void | Promise<void>;
 type RouteName = keyof typeof routes;
 
 const brainList = () =>
-  Object.entries(brainPages).map(([slug, p]) => BrainPageSchema.parse({ slug, title: p.title, type: p.type, updatedAt: iso(slug.length * 3_600_000), excerpt: p.markdown.slice(0, 140).replace(/\[\[|\]\]|\*\*/g, "") }));
+  Object.entries(brainPages).map(([slug, p]) => BrainPageSchema.parse({ slug, title: p.title, type: p.type, updatedAt: iso(slug.length * 3_600_000), excerpt: p.markdown.replace(/\[\[|\]\]|\*\*|^#+ |^- /gm, "").replace(/\s+/g, " ").slice(0, 160) }));
 
 const handlers: Record<RouteName, Handler> = {
   health: (s, c) => json(c, HealthSchema, s.health),

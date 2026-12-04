@@ -32,7 +32,10 @@ pub fn bridged_builder<'a, R: Runtime>(
 }
 
 /// Navigation guard: same-origin daemon pages and bundled pages stay, web links open outside.
-fn navigation_guard<R: Runtime>(app: AppHandle<R>, origin: DaemonOrigin) -> impl Fn(&Url) -> bool + Send + 'static {
+fn navigation_guard<R: Runtime>(
+    app: AppHandle<R>,
+    origin: DaemonOrigin,
+) -> impl Fn(&Url) -> bool + Send + 'static {
     move |url: &Url| match decide(url, &origin) {
         Navigation::Allow => true,
         Navigation::OpenExternally => {
@@ -58,5 +61,7 @@ pub fn reveal<R: Runtime>(window: &WebviewWindow<R>) {
 
 /// True if any of this app's windows has keyboard focus.
 pub fn app_has_focus<R: Runtime>(app: &AppHandle<R>) -> bool {
-    app.webview_windows().values().any(|w| w.is_focused().unwrap_or(false))
+    app.webview_windows()
+        .values()
+        .any(|w| w.is_focused().unwrap_or(false))
 }

@@ -41,20 +41,35 @@ mod tests {
     use crate::config::default_origin;
 
     fn decide_str(s: &str) -> Navigation {
-        decide(&Url::parse(s).unwrap_or_else(|e| panic!("{s}: {e}")), &default_origin())
+        decide(
+            &Url::parse(s).unwrap_or_else(|e| panic!("{s}: {e}")),
+            &default_origin(),
+        )
     }
 
     #[test]
     fn allows_bundled_and_daemon() {
-        assert_eq!(decide_str("tauri://localhost/index.html"), Navigation::Allow);
-        assert_eq!(decide_str("http://tauri.localhost/index.html"), Navigation::Allow);
+        assert_eq!(
+            decide_str("tauri://localhost/index.html"),
+            Navigation::Allow
+        );
+        assert_eq!(
+            decide_str("http://tauri.localhost/index.html"),
+            Navigation::Allow
+        );
         assert_eq!(decide_str("http://127.0.0.1:7777/hud"), Navigation::Allow);
     }
 
     #[test]
     fn sends_other_web_links_out_and_blocks_the_rest() {
-        assert_eq!(decide_str("http://127.0.0.1:8080/"), Navigation::OpenExternally);
-        assert_eq!(decide_str("https://github.com/yigitoo/jarvis"), Navigation::OpenExternally);
+        assert_eq!(
+            decide_str("http://127.0.0.1:8080/"),
+            Navigation::OpenExternally
+        );
+        assert_eq!(
+            decide_str("https://github.com/yigitoo/jarvis"),
+            Navigation::OpenExternally
+        );
         assert_eq!(decide_str("http://localhost/"), Navigation::OpenExternally);
         assert_eq!(decide_str("file:///etc/passwd"), Navigation::Block);
         assert_eq!(decide_str("javascript:alert(1)"), Navigation::Block);

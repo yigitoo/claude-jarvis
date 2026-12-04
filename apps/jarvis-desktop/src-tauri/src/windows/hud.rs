@@ -49,7 +49,9 @@ pub fn show<R: Runtime>(app: &AppHandle<R>) {
 }
 
 pub fn hide<R: Runtime>(app: &AppHandle<R>) {
-    let Some(window) = app.get_webview_window(LABEL) else { return };
+    let Some(window) = app.get_webview_window(LABEL) else {
+        return;
+    };
     if let Err(err) = window.hide() {
         log::warn!("could not hide HUD: {err}");
     }

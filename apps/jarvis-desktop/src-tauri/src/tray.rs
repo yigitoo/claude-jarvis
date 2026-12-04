@@ -31,23 +31,56 @@ fn approvals_label(count: u32) -> String {
 }
 
 pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
-    let item = |action: Action, text: &str, accel: Option<&str>| MenuItem::with_id(app, action.id(), text, true, accel);
+    let item = |action: Action, text: &str, accel: Option<&str>| {
+        MenuItem::with_id(app, action.id(), text, true, accel)
+    };
     let show = item(Action::ShowMain, "Show Jarvis", None)?;
     let command = item(Action::NewCommand, "Command…", None)?;
-    let approvals = MenuItem::with_id(app, Action::ShowApprovals.id(), approvals_label(0), false, None::<&str>)?;
-    let listening = CheckMenuItem::with_id(app, Action::ToggleListening.id(), "Pause listening", true, false, None::<&str>)?;
+    let approvals = MenuItem::with_id(
+        app,
+        Action::ShowApprovals.id(),
+        approvals_label(0),
+        false,
+        None::<&str>,
+    )?;
+    let listening = CheckMenuItem::with_id(
+        app,
+        Action::ToggleListening.id(),
+        "Pause listening",
+        true,
+        false,
+        None::<&str>,
+    )?;
     let login_enabled = app.autolaunch().is_enabled().unwrap_or(false);
-    let launch_at_login =
-        CheckMenuItem::with_id(app, Action::ToggleLaunchAtLogin.id(), "Open at login", true, login_enabled, None::<&str>)?;
+    let launch_at_login = CheckMenuItem::with_id(
+        app,
+        Action::ToggleLaunchAtLogin.id(),
+        "Open at login",
+        true,
+        login_enabled,
+        None::<&str>,
+    )?;
     let quit = item(Action::Quit, "Quit Jarvis", Some("CmdOrCtrl+Q"))?;
     let separator = || PredefinedMenuItem::separator(app);
 
     let menu = Menu::with_items(
         app,
-        &[&show, &command, &separator()?, &approvals, &separator()?, &listening, &launch_at_login, &separator()?, &quit],
+        &[
+            &show,
+            &command,
+            &separator()?,
+            &approvals,
+            &separator()?,
+            &listening,
+            &launch_at_login,
+            &separator()?,
+            &quit,
+        ],
     )?;
 
-    let builder = TrayIconBuilder::with_id(TRAY_ID).tooltip(TOOLTIP).menu(&menu);
+    let builder = TrayIconBuilder::with_id(TRAY_ID)
+        .tooltip(TOOLTIP)
+        .menu(&menu);
     let builder = if cfg!(target_os = "macos") {
         builder.icon_templated(Image::from_bytes(TEMPLATE_ICON)?)
     } else {
@@ -58,12 +91,21 @@ pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
         }
     };
     builder.build(app)?;
-    app.manage(TrayItems { approvals, listening, launch_at_login });
+    app.manage(TrayItems {
+        approvals,
+        listening,
+        launch_at_login,
+    });
     Ok(())
 }
 
-fn with_items<R: Runtime>(app: &AppHandle<R>, update: impl FnOnce(&TrayItems<R>) -> tauri::Result<()>) {
-    let Some(items) = app.try_state::<TrayItems<R>>() else { return };
+fn with_items<R: Runtime>(
+    app: &AppHandle<R>,
+    update: impl FnOnce(&TrayItems<R>) -> tauri::Result<()>,
+) {
+    let Some(items) = app.try_state::<TrayItems<R>>() else {
+        return;
+    };
     if let Err(err) = update(&items) {
         log::warn!("tray update failed: {err}");
     }

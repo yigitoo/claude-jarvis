@@ -27,7 +27,7 @@ export function BrainScreen() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <ScreenHeader title="Brain" subtitle={pages !== undefined ? `${pages} pages of shared memory` : "Shared memory"} />
+      <ScreenHeader title="Brain" backHref={null} subtitle={pages !== undefined ? `${pages} pages of shared memory` : "Shared memory"} />
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-3xl px-4 py-4 wide:px-6">
           <label htmlFor={inputId} className="sr-only">Search the brain</label>

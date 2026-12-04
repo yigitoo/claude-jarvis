@@ -62,7 +62,10 @@ pub fn show_daemon<R: Runtime>(app: &AppHandle<R>) {
 pub fn show_onboarding<R: Runtime>(app: &AppHandle<R>) {
     let Some(window) = get(app) else { return };
     // The bundled page's URL is whatever Tauri served first; rebuild it from the current one.
-    let url = window.url().ok().and_then(|current| onboarding_url(&current));
+    let url = window
+        .url()
+        .ok()
+        .and_then(|current| onboarding_url(&current));
     match url {
         Some(url) => navigate(app, url, MainView::Onboarding),
         None => log::warn!("cannot resolve onboarding page URL"),
@@ -83,7 +86,10 @@ fn onboarding_url(current: &Url) -> Option<Url> {
 
 fn navigate<R: Runtime>(app: &AppHandle<R>, url: Url, view: MainView) {
     let Some(window) = get(app) else { return };
-    log::info!("main window -> {view:?} ({})", url.origin().ascii_serialization());
+    log::info!(
+        "main window -> {view:?} ({})",
+        url.origin().ascii_serialization()
+    );
     match window.navigate(url) {
         Ok(()) => app.state::<AppState>().set_view(view),
         Err(err) => log::warn!("main window navigation failed: {err}"),

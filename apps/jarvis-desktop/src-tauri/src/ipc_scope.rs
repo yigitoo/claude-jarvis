@@ -17,8 +17,11 @@ use crate::{
 
 const ONBOARDING_CAPABILITY: &str = "onboarding";
 const BRIDGE_CAPABILITY: &str = "daemon-bridge";
-const ONBOARDING_CORE_PERMISSIONS: &[&str] =
-    &["core:event:allow-listen", "core:event:allow-unlisten", "core:window:allow-start-dragging"];
+const ONBOARDING_CORE_PERMISSIONS: &[&str] = &[
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-start-dragging",
+];
 
 /// `desktop_notify` -> `allow-desktop-notify` (the permission tauri-build generates).
 fn permission_for(command: &str) -> String {
@@ -26,12 +29,17 @@ fn permission_for(command: &str) -> String {
 }
 
 fn with_commands(capability: CapabilityBuilder, commands: &[&str]) -> CapabilityBuilder {
-    commands.iter().fold(capability, |cap, command| cap.permission(permission_for(command)))
+    commands.iter().fold(capability, |cap, command| {
+        cap.permission(permission_for(command))
+    })
 }
 
 pub fn grant_all<R: Runtime>(app: &AppHandle<R>, origin: &DaemonOrigin) -> tauri::Result<()> {
     let onboarding = ONBOARDING_CORE_PERMISSIONS.iter().fold(
-        with_commands(CapabilityBuilder::new(ONBOARDING_CAPABILITY).window(main_window::LABEL), ONBOARDING_COMMANDS),
+        with_commands(
+            CapabilityBuilder::new(ONBOARDING_CAPABILITY).window(main_window::LABEL),
+            ONBOARDING_COMMANDS,
+        ),
         |cap, permission| cap.permission(*permission),
     );
     app.add_capability(onboarding)?;
@@ -48,6 +56,9 @@ mod tests {
 
     #[test]
     fn maps_command_to_generated_permission() {
-        assert_eq!(permission_for("desktop_set_pending_approvals"), "allow-desktop-set-pending-approvals");
+        assert_eq!(
+            permission_for("desktop_set_pending_approvals"),
+            "allow-desktop-set-pending-approvals"
+        );
     }
 }

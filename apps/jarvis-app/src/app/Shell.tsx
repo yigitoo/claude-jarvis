@@ -33,7 +33,7 @@ export function Shell() {
         <aside
           aria-label="Command"
           className={cx(
-            "safe-top min-h-0 flex-col wide:flex wide:w-[400px] wide:shrink-0 wide:border-r wide:border-line xl:w-[440px]",
+            "safe-top min-h-0 min-w-0 flex-col wide:flex wide:w-[400px] wide:shrink-0 wide:border-r wide:border-line xl:w-[440px]",
             atHome ? "flex flex-1 wide:flex-none" : "hidden",
           )}
         >

@@ -48,7 +48,9 @@ pub fn init_script(window_label: &str, origin: &DaemonOrigin, app_version: &str)
         ("__JARVIS_APP_VERSION__", js_literal(app_version)),
     ]
     .iter()
-    .fold(TEMPLATE.to_owned(), |script, (placeholder, value)| script.replace(placeholder, value))
+    .fold(TEMPLATE.to_owned(), |script, (placeholder, value)| {
+        script.replace(placeholder, value)
+    })
 }
 
 fn js_literal<T: Serialize + ?Sized>(value: &T) -> String {
@@ -63,7 +65,9 @@ pub fn dispatch<R: Runtime>(app: &AppHandle<R>, labels: &[&str], event: BridgeEv
         event.detail()
     );
     for label in labels {
-        let Some(window) = app.get_webview_window(label) else { continue };
+        let Some(window) = app.get_webview_window(label) else {
+            continue;
+        };
         if let Err(err) = window.eval(script.as_str()) {
             log::warn!("bridge event {} to {label} failed: {err}", event.name());
         }

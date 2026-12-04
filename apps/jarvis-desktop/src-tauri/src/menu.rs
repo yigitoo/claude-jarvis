@@ -19,13 +19,21 @@ pub fn install<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     Ok(())
 }
 
-fn item<R: Runtime>(app: &AppHandle<R>, action: Action, text: &str, accel: Option<&str>) -> tauri::Result<MenuItem<R>> {
+fn item<R: Runtime>(
+    app: &AppHandle<R>,
+    action: Action,
+    text: &str,
+    accel: Option<&str>,
+) -> tauri::Result<MenuItem<R>> {
     MenuItem::with_id(app, action.id(), text, true, accel)
 }
 
 fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let sep = || PredefinedMenuItem::separator(app);
-    let about = AboutMetadata { name: Some(APP_NAME.into()), ..Default::default() };
+    let about = AboutMetadata {
+        name: Some(APP_NAME.into()),
+        ..Default::default()
+    };
 
     let app_menu = Submenu::with_items(
         app,
@@ -35,7 +43,12 @@ fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
             &PredefinedMenuItem::about(app, None, Some(about))?,
             &sep()?,
             &item(app, Action::NewCommand, "New Command", Some("CmdOrCtrl+N"))?,
-            &item(app, Action::ToggleHud, "Show HUD", Some(shortcuts::HUD_SHORTCUT))?,
+            &item(
+                app,
+                Action::ToggleHud,
+                "Show HUD",
+                Some(shortcuts::HUD_SHORTCUT),
+            )?,
             &sep()?,
             &PredefinedMenuItem::services(app, None)?,
             &sep()?,
@@ -66,7 +79,11 @@ fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         app,
         "View",
         true,
-        &[&item(app, Action::Reload, "Reload", Some("CmdOrCtrl+R"))?, &sep()?, &PredefinedMenuItem::fullscreen(app, None)?],
+        &[
+            &item(app, Action::Reload, "Reload", Some("CmdOrCtrl+R"))?,
+            &sep()?,
+            &PredefinedMenuItem::fullscreen(app, None)?,
+        ],
     )?;
 
     let window_menu = Submenu::with_items(
@@ -82,7 +99,20 @@ fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         ],
     )?;
 
-    let help_menu = Submenu::with_items(app, "Help", true, &[&item(app, Action::OpenSetupGuide, "Jarvis Setup Guide", None)?])?;
+    let help_menu = Submenu::with_items(
+        app,
+        "Help",
+        true,
+        &[&item(
+            app,
+            Action::OpenSetupGuide,
+            "Jarvis Setup Guide",
+            None,
+        )?],
+    )?;
 
-    Menu::with_items(app, &[&app_menu, &edit_menu, &view_menu, &window_menu, &help_menu])
+    Menu::with_items(
+        app,
+        &[&app_menu, &edit_menu, &view_menu, &window_menu, &help_menu],
+    )
 }

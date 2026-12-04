@@ -19,12 +19,20 @@ pub struct DesktopState {
 }
 
 #[tauri::command]
-pub fn desktop_notify<R: Runtime>(app: AppHandle<R>, title: String, body: Option<String>) -> CommandResult<()> {
+pub fn desktop_notify<R: Runtime>(
+    app: AppHandle<R>,
+    title: String,
+    body: Option<String>,
+) -> CommandResult<()> {
     notifications::notify(&app, &NotificationRequest { title, body })
 }
 
 #[tauri::command]
-pub fn desktop_set_pending_approvals<R: Runtime>(app: AppHandle<R>, state: State<'_, AppState>, count: u32) {
+pub fn desktop_set_pending_approvals<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, AppState>,
+    count: u32,
+) {
     state.set_pending_approvals(count);
     tray::set_pending_approvals(&app, count);
     main_window::set_badge(&app, count);
@@ -37,10 +45,18 @@ pub fn desktop_hide_hud<R: Runtime>(app: AppHandle<R>) {
 
 /// Brings the main window forward, optionally at a daemon path such as `/tasks/abc`.
 #[tauri::command]
-pub fn desktop_show_main<R: Runtime>(app: AppHandle<R>, state: State<'_, AppState>, path: Option<String>) -> CommandResult<()> {
+pub fn desktop_show_main<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, AppState>,
+    path: Option<String>,
+) -> CommandResult<()> {
     hud::hide(&app);
     if let Some(path) = path {
-        let url = state.origin.join("/").join(&path).map_err(|err| err.to_string())?;
+        let url = state
+            .origin
+            .join("/")
+            .join(&path)
+            .map_err(|err| err.to_string())?;
         if !path.starts_with('/') || !state.origin.same_origin(&url) {
             return Err("path must be a same-origin absolute path like /tasks/123".into());
         }
@@ -52,5 +68,8 @@ pub fn desktop_show_main<R: Runtime>(app: AppHandle<R>, state: State<'_, AppStat
 
 #[tauri::command]
 pub fn desktop_state(state: State<'_, AppState>) -> DesktopState {
-    DesktopState { listening_paused: state.listening_paused(), pending_approvals: state.pending_approvals() }
+    DesktopState {
+        listening_paused: state.listening_paused(),
+        pending_approvals: state.pending_approvals(),
+    }
 }

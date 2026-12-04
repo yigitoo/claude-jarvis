@@ -30,7 +30,10 @@ export default function ChartArtifact({ content, artifact }: ArtifactRendererPro
     let finalize: (() => void) | undefined;
     let cancelled = false;
     setError(null);
-    embed(el, { width: "container", ...content } as VisualizationSpec, {
+    // The viewer header already shows the title; don't repeat it inside the chart.
+    const { title, ...rest } = content as VisualizationSpec & { title?: unknown };
+    const spec = (title === artifact.title ? rest : content) as VisualizationSpec;
+    embed(el, { width: "container", ...spec } as VisualizationSpec, {
       renderer: "svg",
       actions: false,
       ast: true,
@@ -48,7 +51,7 @@ export default function ChartArtifact({ content, artifact }: ArtifactRendererPro
       cancelled = true;
       finalize?.();
     };
-  }, [content, theme, systemDark]);
+  }, [content, artifact.title, theme, systemDark]);
 
   if (!isSpec(content)) return <InvalidContent kind="chart" />;
   if (error) return <InvalidContent kind="chart" detail={error} />;

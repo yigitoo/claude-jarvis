@@ -1,13 +1,14 @@
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { PairResponseSchema, TaskDetailSchema, TaskSchema, type JarvisEvent, type Task } from "@superskill/protocol";
+import { ApprovalSchema, BrainPageSchema, PairResponseSchema, TaskDetailSchema, TaskPageSchema, TaskSchema, type JarvisEvent, type Task } from "@superskill/protocol";
+import { FullPageSchema } from "../src/brain/brain-store.js";
 import { AdminClient } from "../src/admin/client.js";
 import { ADMIN_HEADER, PairCodeResponseSchema, adminRoutes } from "../src/admin/contract.js";
 import { pathsFor } from "../src/config/paths.js";
 import { ConfigStore } from "../src/config/config.js";
 import { createContainer } from "../src/daemon/container.js";
 import { startDaemon, type RunningDaemon } from "../src/daemon/server.js";
-import { FakeAdapter, makeWorkspace, openSse, tmpDir } from "./helpers.js";
+import { FakeAdapter, body, makeWorkspace, openSse, tmpDir } from "./helpers.js";
 
 /** Scripted "Claude": asks to delete the build dir (high risk -> phone approval), then finishes. */
 const fake = new FakeAdapter(async function* (input) {
@@ -37,6 +38,7 @@ const auth = (): Record<string, string> => ({ Authorization: `Bearer ${token}` }
 const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
   fetch(base + path, { method: "POST", headers: { ...auth(), "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
 const isTask = (id: string, status: Task["status"]) => (e: JarvisEvent) => e.type === "task.updated" && e.task.id === id && e.task.status === status;
+const pendingApprovals = () => body(fetch(`${base}/v1/approvals?status=pending`, { headers: auth() }), ApprovalSchema.array());
 
 beforeAll(async () => {
   t = tmpDir();
@@ -104,10 +106,10 @@ describe("end to end: pair -> task -> approval -> completion", () => {
   });
 
   it("wrote a brain digest for the finished task (using the agent's ## Digest)", async () => {
-    const hits = await (await fetch(`${base}/v1/brain/search?q=build%20folder`, { headers: auth() })).json();
+    const hits = await body(fetch(`${base}/v1/brain/search?q=build%20folder`, { headers: auth() }), BrainPageSchema.array());
     const digest = hits.find((h: { slug: string }) => h.slug.startsWith("tasks/"));
     expect(digest).toBeTruthy();
-    const page = await (await fetch(`${base}/v1/brain/pages/${digest.slug}`, { headers: auth() })).json();
+    const page = await body(fetch(`${base}/v1/brain/pages/${digest?.slug}`, { headers: auth() }), FullPageSchema);
     expect(page.markdown).toContain("Cleaned the build output");
     expect(page.markdown).toContain("`src/clean.ts`");
     expect(page.markdown).toContain("[[projects/");
@@ -120,7 +122,8 @@ describe("end to end: pair -> task -> approval -> completion", () => {
     const task = TaskSchema.parse(await res.json());
     const created = await first.next((e) => e.type === "task.updated" && e.task.id === task.id);
     first.close();
-    const ap = (await (await fetch(`${base}/v1/approvals?status=pending`, { headers: auth() })).json())[0];
+    const [ap] = await pendingApprovals();
+    if (!ap) throw new Error("expected a pending approval");
     await post(`/v1/approvals/${ap.id}`, { decision: "deny", message: "keep it" });
 
     const second = await openSse(`${base}/v1/events`, { ...auth(), "Last-Event-ID": String(created.seq) });
@@ -132,23 +135,24 @@ describe("end to end: pair -> task -> approval -> completion", () => {
   });
 
   it("resumes the previous session for follow-ups and queues per workspace", async () => {
-    const list = (await (await fetch(`${base}/v1/tasks?limit=10`, { headers: auth() })).json()).items as Task[];
+    const list = (await body(fetch(`${base}/v1/tasks?limit=10`, { headers: auth() }), TaskPageSchema)).items;
     const prev = list.find((x) => x.status === "succeeded")!;
     const a = TaskSchema.parse(await (await post("/v1/tasks", { workspaceId: wsId, prompt: "Follow up", continueTaskId: prev.id })).json());
     const b = TaskSchema.parse(await (await post("/v1/tasks", { workspaceId: wsId, prompt: "Queued behind" })).json());
-    await expect.poll(async () => (await (await fetch(`${base}/v1/approvals?status=pending`, { headers: auth() })).json()).length).toBe(1);
+    await expect.poll(async () => (await pendingApprovals()).length).toBe(1);
     expect(fake.inputs.at(-1)?.resumeSessionId).toBe(`sess-${prev.id}`);
     expect(TaskDetailSchema.parse(await (await fetch(`${base}/v1/tasks/${b.id}`, { headers: auth() })).json()).task.status).toBe("queued");
 
     const cancelled = TaskSchema.parse(await (await post(`/v1/tasks/${a.id}/cancel`, {})).json());
     expect(["running", "waiting_approval", "cancelled"]).toContain(cancelled.status);
     await expect.poll(async () => TaskDetailSchema.parse(await (await fetch(`${base}/v1/tasks/${a.id}`, { headers: auth() })).json()).task.status).toBe("cancelled");
-    await expect.poll(async () => (await (await fetch(`${base}/v1/approvals?status=pending`, { headers: auth() })).json()).length).toBe(1);
+    await expect.poll(async () => (await pendingApprovals()).length).toBe(1);
     expect(fake.inputs.at(-1)?.taskId).toBe(b.id);
   });
 
   it("marks running tasks failed after a restart", async () => {
-    const pending = (await (await fetch(`${base}/v1/approvals?status=pending`, { headers: auth() })).json())[0];
+    const [pending] = await pendingApprovals();
+    if (!pending) throw new Error("expected a pending approval");
     await daemon.close();
     const c = createContainer({ home, adapters: [fake] });
     const task = c.deps.tasks.get(pending.taskId).task;

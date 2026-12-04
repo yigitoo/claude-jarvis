@@ -16,10 +16,12 @@ const INTERVAL: Duration = Duration::from_secs(3);
 pub const DAEMON_STATUS_EVENT: &str = "daemon-status";
 
 pub fn start<R: Runtime>(app: AppHandle<R>) {
-    let spawned = thread::Builder::new().name("daemon-watcher".into()).spawn(move || loop {
-        check_now(&app);
-        thread::sleep(INTERVAL);
-    });
+    let spawned = thread::Builder::new()
+        .name("daemon-watcher".into())
+        .spawn(move || loop {
+            check_now(&app);
+            thread::sleep(INTERVAL);
+        });
     if let Err(err) = spawned {
         log::error!("could not start daemon watcher: {err}");
     }

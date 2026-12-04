@@ -51,7 +51,10 @@ impl AppState {
     }
 
     /// Applies `change` to the config and persists it.
-    pub fn update_config(&self, change: impl FnOnce(&mut DesktopConfig)) -> Result<(), ConfigError> {
+    pub fn update_config(
+        &self,
+        change: impl FnOnce(&mut DesktopConfig),
+    ) -> Result<(), ConfigError> {
         let mut guard = lock(&self.config);
         change(&mut guard);
         self.store.save(&guard)

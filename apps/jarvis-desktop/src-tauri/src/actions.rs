@@ -89,7 +89,11 @@ fn toggle_listening<R: Runtime>(app: &AppHandle<R>) {
 fn toggle_launch_at_login<R: Runtime>(app: &AppHandle<R>) {
     let launcher = app.autolaunch();
     let enabled = launcher.is_enabled().unwrap_or(false);
-    let result = if enabled { launcher.disable() } else { launcher.enable() };
+    let result = if enabled {
+        launcher.disable()
+    } else {
+        launcher.enable()
+    };
     if let Err(err) = result {
         log::warn!("could not change launch at login: {err}");
     }

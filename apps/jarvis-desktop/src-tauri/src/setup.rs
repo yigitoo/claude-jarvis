@@ -41,7 +41,10 @@ fn listen_for_deep_links<R: Runtime>(app: &AppHandle<R>) {
     }
     let handle = app.clone();
     app.deep_link().on_open_url(move |event| {
-        event.urls().iter().for_each(|url| handle_deep_link(&handle, url));
+        event
+            .urls()
+            .iter()
+            .for_each(|url| handle_deep_link(&handle, url));
     });
 }
 

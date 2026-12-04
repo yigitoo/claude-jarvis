@@ -17,7 +17,7 @@ export function ActionsScreen() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <ScreenHeader
-        title="Actions"
+        title="Actions" backHref={null}
         actions={
           <Link href="/gestures" className="pressable inline-flex h-9 items-center gap-1.5 rounded-md border border-line-strong px-3 text-sm font-medium hover:bg-surface-2">
             <Hand className="size-4" strokeWidth={1.75} aria-hidden="true" />

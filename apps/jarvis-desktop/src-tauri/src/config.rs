@@ -22,7 +22,10 @@ pub struct DesktopConfig {
 
 impl Default for DesktopConfig {
     fn default() -> Self {
-        Self { daemon_url: DEFAULT_DAEMON_URL.to_owned(), onboarded: false }
+        Self {
+            daemon_url: DEFAULT_DAEMON_URL.to_owned(),
+            onboarded: false,
+        }
     }
 }
 
@@ -44,7 +47,7 @@ impl fmt::Display for ConfigError {
             Self::InvalidUrl(detail) => write!(f, "That is not a valid address ({detail})."),
             Self::UnsupportedScheme(s) => write!(f, "Use an http:// or https:// address, not {s}://."),
             Self::InsecureRemote => write!(f, "Remote addresses must use https:// (for example from tailscale serve). Plain http:// is only allowed for 127.0.0.1."),
-            Self::HasPath => write!(f, "Enter only the address, without a path (for example http://127.0.0.1:7777)."),
+            Self::HasPath => write!(f, "Enter only the address, without a path (for example {DEFAULT_DAEMON_URL})."),
             Self::OverriddenByEnv => write!(f, "{DAEMON_URL_ENV} is set, so the saved address would be ignored. Unset it first."),
             Self::Io(err) => write!(f, "Could not save settings: {err}"),
             Self::Json(err) => write!(f, "Settings file is not valid JSON: {err}"),
@@ -110,7 +113,9 @@ pub struct ConfigStore {
 
 impl ConfigStore {
     pub fn new(config_dir: PathBuf) -> Self {
-        Self { path: config_dir.join(CONFIG_FILE) }
+        Self {
+            path: config_dir.join(CONFIG_FILE),
+        }
     }
 
     pub fn load(&self) -> DesktopConfig {
@@ -150,7 +155,8 @@ pub fn resolve_origin(config: &DesktopConfig, env_value: Option<String>) -> Daem
 
 pub fn default_origin() -> DaemonOrigin {
     // The constant is a known-good address; parse failure here is a programming error.
-    DaemonOrigin::parse(DEFAULT_DAEMON_URL).unwrap_or_else(|err| panic!("DEFAULT_DAEMON_URL invalid: {err}"))
+    DaemonOrigin::parse(DEFAULT_DAEMON_URL)
+        .unwrap_or_else(|err| panic!("DEFAULT_DAEMON_URL invalid: {err}"))
 }
 
 #[cfg(test)]
@@ -166,9 +172,18 @@ mod tests {
 
     #[test]
     fn rejects_insecure_remote_paths_and_other_schemes() {
-        assert!(matches!(DaemonOrigin::parse("http://192.168.1.5:7777"), Err(ConfigError::InsecureRemote)));
-        assert!(matches!(DaemonOrigin::parse("http://127.0.0.1:7777/app"), Err(ConfigError::HasPath)));
-        assert!(matches!(DaemonOrigin::parse("file:///etc/passwd"), Err(ConfigError::UnsupportedScheme(_))));
+        assert!(matches!(
+            DaemonOrigin::parse("http://192.168.1.5:7777"),
+            Err(ConfigError::InsecureRemote)
+        ));
+        assert!(matches!(
+            DaemonOrigin::parse("http://127.0.0.1:7777/app"),
+            Err(ConfigError::HasPath)
+        ));
+        assert!(matches!(
+            DaemonOrigin::parse("file:///etc/passwd"),
+            Err(ConfigError::UnsupportedScheme(_))
+        ));
         assert!(DaemonOrigin::parse("not a url").is_err());
     }
 
@@ -176,7 +191,10 @@ mod tests {
     fn env_override_wins_and_bad_values_fall_back() {
         let cfg = DesktopConfig::default();
         let env = Some("https://box.example.ts.net".to_owned());
-        assert_eq!(resolve_origin(&cfg, env).as_str(), "https://box.example.ts.net");
+        assert_eq!(
+            resolve_origin(&cfg, env).as_str(),
+            "https://box.example.ts.net"
+        );
         let bad = Some("ftp://nope".to_owned());
         assert_eq!(resolve_origin(&cfg, bad).as_str(), DEFAULT_DAEMON_URL);
     }

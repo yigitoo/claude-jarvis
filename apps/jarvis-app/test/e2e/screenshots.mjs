@@ -7,7 +7,7 @@ import { APP_DIR, chromium, devices, pairedContext, startMock } from "./harness.
 const OUT = resolve(process.argv[2] ?? join(APP_DIR, "..", "..", "docs", "jarvis", "screenshots"));
 const phone = { ...devices["iPhone 15"] };
 const desktop = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 };
-const SETTLE_MS = 450;
+const SETTLE_MS = 900;
 
 /** name, path, device, optional step to reach the state. */
 const shots = [
@@ -37,7 +37,7 @@ async function shoot(browser, baseUrl, scheme, [name, path, kind, step]) {
   const ctx = await pairedContext(browser, { ...(kind === "phone" ? phone : desktop), colorScheme: scheme });
   const page = await ctx.newPage();
   await page.goto(baseUrl + path);
-  await page.waitForLoadState("networkidle");
+  await page.waitForLoadState("load");
   if (step) await step(page);
   await page.waitForTimeout(step ? SETTLE_MS * 2 : SETTLE_MS);
   await page.screenshot({ path: join(OUT, `${kind}-${name}-${scheme}.png`) });
@@ -49,7 +49,7 @@ async function shootPair(browser, baseUrl, scheme) {
     const ctx = await browser.newContext({ ...opts, colorScheme: scheme, reducedMotion: "reduce" });
     const page = await ctx.newPage();
     await page.goto(`${baseUrl}/#pair=K7Q4M2XP`);
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
     await page.screenshot({ path: join(OUT, `${kind}-pair-${scheme}.png`) });
     await ctx.close();
   }
@@ -59,7 +59,7 @@ async function shootHud(browser, baseUrl, scheme) {
   const ctx = await pairedContext(browser, { viewport: { width: 440, height: 320 }, deviceScaleFactor: 2, colorScheme: scheme });
   const page = await ctx.newPage();
   await page.goto(`${baseUrl}/#/hud`);
-  await page.waitForLoadState("networkidle");
+  await page.waitForLoadState("load");
   await page.screenshot({ path: join(OUT, `desktop-hud-${scheme}.png`), omitBackground: false });
   await ctx.close();
 }

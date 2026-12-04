@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-import type { BrainPage } from "@superskill/protocol";
+import { z } from "zod";
+import { BrainPageSchema, type BrainPage } from "@superskill/protocol";
 import { BRAIN_EXCERPT_CHARS, BRAIN_SEARCH_DEFAULT_LIMIT } from "../constants.js";
 import { isoAt, systemClock, type Clock } from "../util/clock.js";
 import { ensureDir, writeFileAtomic } from "../util/fs.js";
@@ -30,11 +31,9 @@ export interface PutPageInput {
   meta?: Record<string, string>;
 }
 
-export interface FullPage {
-  page: BrainPage;
-  markdown: string;
-  backlinks: string[];
-}
+/** GET /v1/brain/pages/:slug response (shape documented in the protocol comment). */
+export const FullPageSchema = z.object({ page: BrainPageSchema, markdown: z.string(), backlinks: z.array(z.string()) });
+export type FullPage = z.infer<typeof FullPageSchema>;
 
 /**
  * gbrain-style memory: plain Markdown files with frontmatter + [[wikilinks]] under

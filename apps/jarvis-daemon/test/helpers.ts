@@ -2,6 +2,7 @@ import { mkdtempSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { JarvisEvent } from "@superskill/protocol";
+import type { z, ZodTypeAny } from "zod";
 import type { AgentAdapter, AgentDetection, AgentEvent, AgentRunInput } from "../src/agents/types.js";
 import type { Clock } from "../src/util/clock.js";
 
@@ -59,7 +60,7 @@ export async function openSse(url: string, headers: Record<string, string>): Pro
   const queue: JarvisEvent[] = [];
   const ids: string[] = [];
   let buf = "";
-  let waiter: (() => void) | null = null;
+  let waiter = null as (() => void) | null;
   void (async () => {
     try {
       for (;;) {
@@ -95,4 +96,9 @@ export async function openSse(url: string, headers: Record<string, string>): Pro
     }
   }
   return { next, ids, close: () => ac.abort() };
+}
+
+/** Parse a JSON response with a schema (keeps tests strictly typed). */
+export async function body<S extends ZodTypeAny>(res: Response | Promise<Response>, schema: S): Promise<z.infer<S>> {
+  return schema.parse(await (await res).json()) as z.infer<S>;
 }

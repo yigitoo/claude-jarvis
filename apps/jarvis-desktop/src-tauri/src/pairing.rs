@@ -25,8 +25,13 @@ pub enum PairCodeError {
 impl fmt::Display for PairCodeError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Length(len) => write!(f, "A pairing code has {MIN_CODE_LEN}-{MAX_CODE_LEN} characters; this one has {len}."),
-            Self::Character(c) => write!(f, "Pairing codes use only letters and digits, not {c:?}."),
+            Self::Length(len) => write!(
+                f,
+                "A pairing code has {MIN_CODE_LEN}-{MAX_CODE_LEN} characters; this one has {len}."
+            ),
+            Self::Character(c) => {
+                write!(f, "Pairing codes use only letters and digits, not {c:?}.")
+            }
         }
     }
 }
@@ -71,8 +76,14 @@ mod tests {
     #[test]
     fn rejects_bad_codes() {
         assert_eq!(normalize_code("abc"), Err(PairCodeError::Length(3)));
-        assert_eq!(normalize_code("abcd/efgh"), Err(PairCodeError::Character('/')));
-        assert_eq!(normalize_code("ABCD#EFGH"), Err(PairCodeError::Character('#')));
+        assert_eq!(
+            normalize_code("abcd/efgh"),
+            Err(PairCodeError::Character('/'))
+        );
+        assert_eq!(
+            normalize_code("ABCD#EFGH"),
+            Err(PairCodeError::Character('#'))
+        );
     }
 
     #[test]

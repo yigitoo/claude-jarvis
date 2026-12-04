@@ -1,10 +1,11 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { DeviceSchema, HealthSchema, PairResponseSchema, ProblemSchema, TaskPageSchema, TaskSchema, WorkspaceSchema } from "@superskill/protocol";
+import { ActionSchema, ArtifactSchema, BrainPageSchema, DeviceSchema, GestureBindingSchema, HealthSchema, PairResponseSchema, ProblemSchema, TaskPageSchema, TaskSchema, WorkspaceSchema } from "@superskill/protocol";
 import { createContainer, type Container } from "../src/daemon/container.js";
 import { createApp } from "../src/http/app.js";
-import { FakeAdapter, makeWorkspace, tmpDir } from "./helpers.js";
+import { FullPageSchema } from "../src/brain/brain-store.js";
+import { FakeAdapter, body, makeWorkspace, tmpDir } from "./helpers.js";
 
 const cleanups: Array<() => void | Promise<void>> = [];
 afterEach(async () => {
@@ -162,9 +163,9 @@ describe("brain, artifacts, gestures, approvals", () => {
   it("serves brain search and multi-segment page slugs", async () => {
     const { container, req, auth } = setup();
     container.deps.brain.put("projects/acme/decisions/auth", { title: "Auth", body: "Passkeys for [[projects/acme]]" });
-    const hits = await (await req("/v1/brain/search?q=passkeys", { headers: auth })).json();
-    expect(hits[0].slug).toBe("projects/acme/decisions/auth");
-    const page = await (await req("/v1/brain/pages/projects/acme/decisions/auth", { headers: auth })).json();
+    const hits = await body(req("/v1/brain/search?q=passkeys", { headers: auth }), BrainPageSchema.array());
+    expect(hits[0]?.slug).toBe("projects/acme/decisions/auth");
+    const page = await body(req("/v1/brain/pages/projects/acme/decisions/auth", { headers: auth }), FullPageSchema);
     expect(page.markdown).toContain("Passkeys");
     await expectProblem(await req("/v1/brain/pages/nope", { headers: auth }), 404);
     await expectProblem(await req("/v1/brain/search", { headers: auth }), 422);
@@ -177,9 +178,9 @@ describe("brain, artifacts, gestures, approvals", () => {
     const res = await req(`/v1/artifacts/${a.id}/view`, { headers: auth });
     expect(res.headers.get("content-security-policy")).toBe("default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'");
     expect(await res.text()).toBe("<p>x</p>");
-    expect((await (await json("PATCH", `/v1/artifacts/${a.id}`, { pinned: true })).json()).pinned).toBe(true);
+    expect((await body(json("PATCH", `/v1/artifacts/${a.id}`, { pinned: true }), ArtifactSchema)).pinned).toBe(true);
     await expectProblem(await json("PATCH", `/v1/artifacts/${a.id}`, { title: "hack" }), 422);
-    const list = await (await req("/v1/artifacts?pinned=true", { headers: auth })).json();
+    const list = await body(req("/v1/artifacts?pinned=true", { headers: auth }), ArtifactSchema.array());
     expect(list).toHaveLength(1);
     expect((await req(`/v1/artifacts/${a.id}`, { method: "DELETE", headers: auth })).status).toBe(204);
   });
@@ -189,8 +190,8 @@ describe("brain, artifacts, gestures, approvals", () => {
     container.config.addAction({ name: "Pause", kind: "media", target: "play-pause", phrases: ["pause"], confirm: false });
     await expectProblem(await json("PUT", "/v1/gestures", [{ gesture: "Open_Palm", actionId: "ghost" }]), 422);
     expect((await json("PUT", "/v1/gestures", [{ gesture: "Open_Palm", actionId: "pause" }])).status).toBe(200);
-    expect(await (await req("/v1/gestures", { headers: auth })).json()).toEqual([{ gesture: "Open_Palm", actionId: "pause", holdMs: 600 }]);
-    const actions = await (await req("/v1/actions", { headers: auth })).json();
+    expect(await body(req("/v1/gestures", { headers: auth }), GestureBindingSchema.array())).toEqual([{ gesture: "Open_Palm", actionId: "pause", holdMs: 600 }]);
+    const actions = await body(req("/v1/actions", { headers: auth }), ActionSchema.array());
     expect(actions[0]).toMatchObject({ id: "pause", kind: "media", phrases: ["pause"] });
   });
 
