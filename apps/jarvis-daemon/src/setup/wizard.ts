@@ -7,6 +7,7 @@ import { UserNameSchema, type Config } from "../config/schema.js";
 import type { Check } from "../cli/checks.js";
 import type { CliIO } from "../cli/io.js";
 import { PromptInterrupted, type Choice, type Prompter } from "../cli/prompt.js";
+import { box, columns, formatElapsed, glyphs, mark, paint, startSpinner, stepHeader, type LiveOutput, type Spinner, type Style, type Tone } from "../cli/ui.js";
 import { formatCommand, type RunResult, type RunSpec, type Runner } from "./runner.js";
 import { launchAgentLog, launchAgentPath, LAUNCH_AGENT_LABEL, renderLaunchAgent, renderSystemdUnit, systemdUnitPath } from "./service.js";
 
@@ -25,7 +26,7 @@ const TITLES: Record<StepName, string> = {
   voice: "Voice",
   phone: "Phone access",
   service: "Background service",
-  pair: "Pair your phone",
+  pair: "Pairing",
   summary: "Summary",
 };
 
@@ -40,9 +41,25 @@ const MB = 1024 * 1024;
 const DAEMON_WAIT_MS = 15_000;
 const DAEMON_POLL_MS = 500;
 
-export interface Style {
-  color: boolean;
-  unicode: boolean;
+export type { Style } from "../cli/ui.js";
+
+/** Bundle id of the Jarvis desktop app (apps/jarvis-desktop/src-tauri/tauri.conf.json). */
+export const DESKTOP_BUNDLE_ID = "io.github.yigitoo.jarvis";
+/** One-click pairing link the desktop app handles (src-tauri/src/deep_link.rs). */
+export const desktopPairUrl = (code: string): string => `jarvis://pair/${encodeURIComponent(code)}`;
+
+type Missing = "git" | "whisper" | "tailscale";
+
+/**
+ * The Homebrew command that installs a missing tool here, or null when there is no safe
+ * one (no Homebrew, or it would need sudo). Only these are ever offered; nothing else is run.
+ */
+export function brewInstallArgs(pkg: Missing, platform: NodeJS.Platform, hasBrew: boolean): string[] | null {
+  if (!hasBrew || (platform !== "darwin" && platform !== "linux")) return null;
+  if (pkg === "git") return ["install", "git"];
+  if (pkg === "whisper") return ["install", "whisper-cpp"];
+  // The Tailscale app is a cask (macOS only); on Linux tailscaled needs root, so it is printed, never run.
+  return platform === "darwin" ? ["install", "--cask", "tailscale"] : null;
 }
 
 /** One speech model the voice step may download. */
@@ -91,8 +108,11 @@ export interface SetupDeps {
     models(): SpeechModelInfo[];
     whisperBinary(): string | null;
     parakeetBinary(): string | null;
-    /** Downloads and verifies models with progress (the `jarvis speech download` code path). */
-    download(ids: string[]): Promise<number>;
+    /**
+     * Downloads and verifies models (the `jarvis speech download` code path). Progress lines go to
+     * `progress` when given (errors flagged), otherwise to the CLI output.
+     */
+    download(ids: string[], progress?: (line: string, isError?: boolean) => void): Promise<number>;
   };
   files: {
     exists(path: string): boolean;
@@ -100,6 +120,14 @@ export interface SetupDeps {
     write(path: string, data: string): void;
   };
   sleep(ms: number): Promise<void>;
+  /** The terminal, for spinners. Omitted or null: plain lines only (pipes, logs, tests). */
+  live?: LiveOutput | null;
+  /** Clock for elapsed times (default Date.now). */
+  now?: () => number;
+  /** Shown in the header. */
+  version?: string;
+  /** Asks the running daemon for a fresh single-use pairing code (desktop app pairing). */
+  pairCode?(): Promise<{ code: string }>;
 }
 
 export interface SetupOptions {
@@ -109,6 +137,8 @@ export interface SetupOptions {
   dryRun: boolean;
   /** Run only this step (and re-run it even when it is already done). */
   step?: StepName;
+  /** With --yes: also run the offered Homebrew installs (never sudo, never another package manager). */
+  installDeps?: boolean;
 }
 
 type Outcome = "configured" | "already" | "skipped" | "needs" | "failed";
@@ -127,12 +157,24 @@ export class SetupReport {
   }
 }
 
-const ANSI = { bold: [1, 22], dim: [2, 22], green: [32, 39], yellow: [33, 39], red: [31, 39], cyan: [36, 39] } as const;
+/** The next 2-3 commands worth running, most useful first. */
+export function nextCommands(r: SetupReport, s: { dryRun: boolean; daemonRunning: boolean; paired: boolean }): Array<[string, string]> {
+  const out: Array<[string, string]> = [];
+  if (s.dryRun) out.push(["jarvis setup", "do it for real"]);
+  if (r.failed.length || r.needs.length) out.push(["jarvis doctor", "check what is still missing"]);
+  if (!s.dryRun && !s.daemonRunning) out.push(["jarvis start", "start Jarvis in this terminal"]);
+  out.push(s.paired ? ["jarvis pair", "pair another device"] : ["jarvis pair", "pair your phone"]);
+  out.push(["jarvis setup --step <name>", "re-run one step"]);
+  return out.slice(0, 3);
+}
 
 export class SetupWizard {
   readonly report = new SetupReport();
   private userName: string | null = null;
   private serviceRunning = false;
+  private daemonUp = false;
+  private paired = false;
+  private phoneUrl: string | null = null;
 
   constructor(
     private readonly d: SetupDeps,
@@ -141,16 +183,17 @@ export class SetupWizard {
 
   // ---------- output ----------
 
-  private paint(kind: keyof typeof ANSI, s: string): string {
-    if (!this.d.style.color) return s;
-    const [a, b] = ANSI[kind];
-    return `\u001b[${a}m${s}\u001b[${b}m`;
+  private paint(kind: Tone, s: string): string {
+    return paint(this.d.style, kind, s);
   }
-  private mark(kind: "ok" | "warn" | "fail"): string {
-    const u = this.d.style.unicode;
-    if (kind === "ok") return this.paint("green", u ? "✓" : "ok");
-    if (kind === "warn") return this.paint("yellow", u ? "!" : "!!");
-    return this.paint("red", u ? "✗" : "xx");
+  private mark(kind: "ok" | "warn" | "fail" | "skip"): string {
+    return mark(this.d.style, kind);
+  }
+  private now(): number {
+    return (this.d.now ?? Date.now)();
+  }
+  private spinner(label: string, start?: string): Spinner {
+    return startSpinner({ label, style: this.d.style, live: this.d.live ?? null, out: (l) => this.out(l), now: this.d.now, indent: "    ", start });
   }
   private out(s = ""): void {
     this.d.io.out(s);
@@ -167,29 +210,38 @@ export class SetupWizard {
   private note(s: string): void {
     this.out(`    ${this.paint("dim", s)}`);
   }
+  /** A paragraph of plain explanation under a step header. */
+  private say(s: string): void {
+    this.out(`  ${s}`);
+  }
   private tilde(p: string): string {
     return p === this.d.home || p.startsWith(this.d.home + "/") ? `~${p.slice(this.d.home.length)}` : p;
   }
 
   // ---------- questions (logged when answered by default) ----------
 
+  /** How a question answered by --yes is shown: `? Question → answer`. */
+  private answered(q: string, a: string): void {
+    this.out(`  ${this.paint("dim", "?")} ${q} ${this.paint("dim", glyphs(this.d.style).arrow)} ${a} ${this.paint("dim", "(default)")}`);
+  }
+
   private async text(q: string, def?: string): Promise<string> {
     if (this.o.yes) {
-      this.note(`${q} -> ${def || "(none)"}`);
+      this.answered(q, def || "(none)");
       return def ?? "";
     }
     return this.d.prompt.text(q, def);
   }
   private async confirm(q: string, def: boolean): Promise<boolean> {
     if (this.o.yes) {
-      this.note(`${q} -> ${def ? "yes" : "no"}`);
+      this.answered(q, def ? "yes" : "no");
       return def;
     }
     return this.d.prompt.confirm(q, def);
   }
   private async select<T extends string>(q: string, choices: readonly Choice<T>[], def: T): Promise<T> {
     if (this.o.yes) {
-      this.note(`${q} -> ${choices.find((c) => c.value === def)?.label ?? def}`);
+      this.answered(q, choices.find((c) => c.value === def)?.label ?? def);
       return def;
     }
     return this.d.prompt.select(q, choices, def);
@@ -208,15 +260,44 @@ export class SetupWizard {
   /** Runs a command through the injected runner, showing it first. Writes are only printed in --dry-run. */
   private async exec(spec: RunSpec): Promise<RunResult> {
     const shown = this.display(spec);
-    if (spec.write) {
-      this.report.commands.push(spec);
-      if (this.o.dryRun) {
-        this.out(`    ${this.paint("cyan", "would run:")} ${shown}`);
-        return { code: 0, stdout: "", stderr: "" };
-      }
-      this.out(`    ${this.paint("cyan", "$")} ${shown}`);
+    if (!spec.write) return this.d.runner.run(spec);
+    this.report.commands.push(spec);
+    if (this.o.dryRun) {
+      this.out(`    ${this.paint("cyan", "would run:")} ${shown}`);
+      return { code: 0, stdout: "", stderr: "" };
     }
-    return this.d.runner.run(spec);
+    // Commands that print (installers) get the terminal; quiet ones get a spinner on a TTY.
+    if (spec.inherit || spec.detachedLog || !this.d.live) {
+      this.out(`    ${this.paint("cyan", "$")} ${shown}`);
+      return this.d.runner.run(spec);
+    }
+    const sp = this.spinner(shown);
+    const r = await this.d.runner.run(spec);
+    sp.stop(`    ${this.paint("cyan", "$")} ${shown} ${this.paint("dim", formatElapsed(sp.elapsedMs()))}`);
+    return r;
+  }
+
+  /**
+   * Offers a Homebrew install for a missing tool and runs it after a yes (or with --yes
+   * --install-deps). Returns true when it ran and exited 0 (or would, in --dry-run).
+   */
+  private async offerInstall(pkg: Missing, what: string): Promise<boolean> {
+    const brew = this.d.runner.which("brew");
+    const args = brewInstallArgs(pkg, this.d.platform, !!brew);
+    if (!brew || !args) return false;
+    const shown = formatCommand("brew", args);
+    let go: boolean;
+    if (this.o.yes) {
+      go = this.o.installDeps === true;
+      this.out(`  ${this.paint("dim", "?")} Install ${what} with \`${shown}\`? ${this.paint("dim", glyphs(this.d.style).arrow)} ${go ? "yes (--install-deps)" : `no ${this.paint("dim", "(--yes installs nothing; add --install-deps to allow)")}`}`);
+    } else go = await this.d.prompt.confirm(`Install ${what} now? This runs \`${shown}\`.`, true);
+    if (!go) return false;
+    const t0 = this.now();
+    const r = await this.exec({ cmd: brew, args, write: true, inherit: true, timeoutMs: 30 * 60_000 });
+    if (this.o.dryRun) return true;
+    if (r.code === 0) this.ok(`Installed ${what} ${this.paint("dim", `(${formatElapsed(this.now() - t0)})`)}`);
+    else this.fail(`\`${shown}\` exited with ${r.code}.`);
+    return r.code === 0;
   }
 
   private updateConfig(what: string, fn: (cfg: Config) => void): void {
@@ -243,15 +324,18 @@ export class SetupWizard {
     const steps = only ? [only] : STEP_NAMES;
     try {
       for (const s of steps) {
-        if (s !== "welcome" && s !== "summary") this.out(`\n${this.paint("bold", `[${WORK_STEPS.indexOf(s) + 1}/${WORK_STEPS.length}] ${TITLES[s]}`)}`);
+        if (s !== "welcome" && s !== "summary") {
+          this.out("");
+          this.out(stepHeader(this.d.style, WORK_STEPS.indexOf(s) + 1, WORK_STEPS.length, TITLES[s]));
+        }
         await this.runStep(s, only === s);
       }
       if (only && only !== "summary") this.summary();
     } catch (err) {
       if (err instanceof PromptInterrupted) {
         this.out("");
-        this.out("Setup stopped. Steps already finished are kept.");
-        this.out("Run `jarvis setup` to continue; finished steps are skipped.");
+        this.out(`${this.mark("skip")} Setup stopped. Steps already finished are kept.`);
+        this.out(`  Run \`jarvis setup\` to continue; finished steps are skipped.`);
         return 130;
       }
       throw err;
@@ -289,14 +373,15 @@ export class SetupWizard {
   // ---------- 1. welcome ----------
 
   private welcome(): void {
-    this.out(this.paint("bold", "Jarvis setup"));
-    this.out("");
-    this.out("This sets up Jarvis on this computer in a few short steps: your name, a");
-    this.out("coding agent, project folders, voice, phone access over Tailscale, and pairing.");
-    this.out("Finished steps are skipped. Every command is shown before it runs.");
+    const g = glyphs(this.d.style);
+    const version = this.d.version ? ` ${this.paint("dim", `${g.sep} v${this.d.version}`)}` : "";
+    this.out(`${this.paint("bold", "Jarvis setup")}${version}`);
+    this.out(`${WORK_STEPS.length} short steps: your name, a coding agent, project folders, voice,`);
+    this.out("phone access over Tailscale, a background service and pairing.");
+    this.out(this.paint("dim", "Finished steps are skipped and every command is shown before it runs."));
     if (this.o.dryRun) this.out(this.paint("yellow", "Dry run: nothing will be changed."));
-    if (this.o.yes) this.out("Using defaults for every question (--yes).");
-    this.out("Press Ctrl-C at any time and run `jarvis setup` later to continue.");
+    if (this.o.yes) this.out(this.paint("dim", `Using the default for every question (--yes)${this.o.installDeps ? "; Homebrew installs allowed (--install-deps)" : ""}.`));
+    this.out(this.paint("dim", "Ctrl-C stops at any point; run `jarvis setup` to pick up where you left off."));
   }
 
   // ---------- 1b. name ----------
@@ -379,9 +464,17 @@ export class SetupWizard {
         this.report.add("needs", line);
       }
     }
-    const git = this.d.runner.which("git");
-    if (git) this.ok("git: found");
-    else this.warn(`git: not found - ${this.installHint("git")}`);
+    if (this.d.runner.which("git")) {
+      this.ok("git: found");
+      return;
+    }
+    this.warn("git: not found. Jarvis uses it to suggest project folders and show changes.");
+    if ((await this.offerInstall("git", "git")) && (this.o.dryRun || this.d.runner.which("git"))) {
+      if (!this.o.dryRun) this.report.add("configured", "git (Homebrew)");
+      return;
+    }
+    this.note(`Install: ${this.installHint("git")}`);
+    this.report.add("needs", `install git: ${this.installHint("git")}`);
   }
 
   private installHint(pkg: "git" | "whisper" | "tailscale"): string {
@@ -463,8 +556,8 @@ export class SetupWizard {
       this.report.add("already", `workspaces: ${existing.map((w) => w.name).join(", ")}`);
       return;
     }
-    this.out("  Jarvis only works inside folders you allow here. You can add more later");
-    this.out("  with `jarvis workspace add <path>`.");
+    this.say("Jarvis only works inside folders you allow here. Add more later with");
+    this.say("`jarvis workspace add <path>`.");
     const top = await this.gitTop(this.d.cwd);
     const known = (p: string): boolean => this.d.config.get().workspaces.some((w) => resolve(w.path) === p);
     let suggestion = top && top !== resolve(this.d.home) && !known(top) ? top : undefined;
@@ -514,7 +607,7 @@ export class SetupWizard {
       this.report.add("skipped", "skill pack: curl -fsSL https://raw.githubusercontent.com/yigitoo/claude-jarvis/main/install.sh | bash");
       return;
     }
-    this.out("  The superskill skills teach Claude Code how to plan, build, review and ship.");
+    this.say("The superskill skills teach Claude Code how to plan, build, review and ship.");
     if (!(await this.confirm(`Install them into ${this.tilde(dest)}?`, true))) {
       this.report.add("skipped", "skill pack: jarvis setup --step skills");
       return;
@@ -556,8 +649,8 @@ export class SetupWizard {
       this.report.add("already", `voice: ${s.provider}`);
       return true;
     }
-    this.out("  Talk to Jarvis from your phone. Audio is transcribed on this computer and");
-    this.out("  never leaves it.");
+    this.say("Talk to Jarvis from your phone. Audio is transcribed on this computer and");
+    this.say("never leaves it.");
     const choices: Choice<"whisper" | "parakeet" | "skip">[] = [
       { value: "whisper", label: "Whisper", hint: "multilingual, including Turkish" },
       ...(parakeet ? [{ value: "parakeet" as const, label: "Parakeet Unified", hint: "English only, faster; Whisper stays as fallback" }] : []),
@@ -579,16 +672,23 @@ export class SetupWizard {
     let ok = true;
     if (missing.length) {
       const total = Math.round(missing.reduce((n, m) => n + m.bytes, 0) / MB);
-      this.out(`  Models: ${missing.map((m) => m.id).join(", ")} (${total} MB from huggingface.co, checked against pinned sha256).`);
-      if (await this.confirm("Download them now?", true)) {
-        if (this.o.dryRun) this.note(`would run: jarvis speech download ${missing.map((m) => m.id).join(" ")}`);
+      this.say(`Models: ${missing.map((m) => m.id).join(", ")}`);
+      this.note(`${total} MB from huggingface.co, checked against pinned sha256.`);
+      if (await this.confirm(`Download them now (${total} MB)?`, true)) {
+        if (this.o.dryRun) this.out(`    ${this.paint("cyan", "would run:")} jarvis speech download ${missing.map((m) => m.id).join(" ")}`);
         else {
-          const code = await this.d.speech.download(missing.map((m) => m.id));
+          const label = `Downloading ${total} MB of speech models`;
+          const sp = this.spinner(label, `  ${this.paint("dim", glyphs(this.d.style).dot)} ${label}...`);
+          const code = await this.d.speech.download(
+            missing.map((m) => m.id),
+            (line, isError) => (isError ? sp.log(`  ${this.mark("fail")} ${line}`) : sp.update(`${label} ${this.paint("dim", glyphs(this.d.style).sep)} ${line}`)),
+          );
+          const took = this.paint("dim", `(${formatElapsed(sp.elapsedMs())})`);
           if (code !== 0) {
             ok = false;
-            this.fail("Download did not finish.");
+            sp.stop(`  ${this.mark("fail")} Download did not finish ${took}`);
             this.report.add("failed", `voice models: jarvis speech download ${missing.map((m) => m.id).join(" ")}`);
-          }
+          } else sp.stop(`  ${this.mark("ok")} Downloaded and verified ${missing.length} model${missing.length === 1 ? "" : "s"} ${took}`);
         }
       } else {
         ok = false;
@@ -597,14 +697,15 @@ export class SetupWizard {
     } else this.ok("Models are downloaded and verified.");
 
     if (!this.d.speech.whisperBinary()) {
-      ok = false;
       const hint = this.installHint("whisper");
-      this.warn("whisper-server not found.");
-      if (hint.startsWith("brew ") && this.d.runner.which("brew") && !this.o.yes && (await this.confirm(`Run \`${hint}\` now?`, true))) {
-        const r = await this.exec({ cmd: "brew", args: hint.split(" ").slice(1), write: true, inherit: true });
-        if (r.code === 0) ok = true;
-        else this.report.add("needs", `install whisper.cpp: ${hint}`);
-      } else this.report.add("needs", `install whisper.cpp: ${hint}`);
+      this.warn("whisper-server (whisper.cpp) not found; it runs the speech models.");
+      const installed = await this.offerInstall("whisper", "whisper.cpp");
+      // In --dry-run nothing was installed, so the summary still lists it.
+      if (!installed || this.o.dryRun || !this.d.speech.whisperBinary()) {
+        ok = false;
+        if (!installed) this.note(`Install: ${hint}`);
+        this.report.add("needs", `install whisper.cpp: ${hint}`);
+      }
     }
     if (pick === "parakeet" && !this.d.speech.parakeetBinary()) {
       ok = false;
@@ -684,13 +785,22 @@ export class SetupWizard {
   private async phone(forced: boolean): Promise<void> {
     const port = this.d.config.get().port;
     const serveArgs = ["serve", "--bg", String(port)];
-    const ts = this.d.runner.which("tailscale");
+    let ts = this.d.runner.which("tailscale");
     if (!ts) {
       this.warn("Tailscale is not installed. It gives your phone a private HTTPS address for Jarvis.");
-      this.note(`Install: ${this.installHint("tailscale")}`);
-      this.note("Then sign in on this computer and your phone, and run `jarvis setup --step phone`.");
-      this.report.add("needs", `install Tailscale: ${this.installHint("tailscale")}`);
-      return;
+      const installed = await this.offerInstall("tailscale", "Tailscale");
+      if (installed && !this.o.dryRun) ts = this.d.runner.which("tailscale");
+      if (!ts) {
+        if (installed) {
+          this.note("Open Tailscale, sign in on this computer and your phone, then run `jarvis setup --step phone`.");
+          this.report.add("needs", "open Tailscale and sign in, then jarvis setup --step phone");
+        } else {
+          this.note(`Install: ${this.installHint("tailscale")}`);
+          this.note("Then sign in on this computer and your phone, and run `jarvis setup --step phone`.");
+          this.report.add("needs", `install Tailscale: ${this.installHint("tailscale")}`);
+        }
+        return;
+      }
     }
     const st = await this.exec({ cmd: ts, args: ["status", "--json"], write: false, timeoutMs: 5000 });
     let dns: string | null = null;
@@ -719,18 +829,22 @@ export class SetupWizard {
     const url = dns ? `https://${dns}` : "your tailnet address";
     if (served && !forced) {
       this.ok(`Jarvis is served inside your tailnet at ${url}.`);
+      if (dns) this.phoneUrl = url;
       this.report.add("already", `phone access: ${url}`);
       return;
     }
-    this.out(`  This publishes Jarvis at ${url}, reachable only from your own tailnet devices.`);
-    this.out("  It does not use Funnel, so nothing is exposed to the public internet.");
+    this.say(`This publishes Jarvis at ${url}, reachable only from your own tailnet devices.`);
+    this.say("It does not use Funnel, so nothing is exposed to the public internet.");
     if (!(await this.confirm(`Run \`tailscale ${serveArgs.join(" ")}\` now?`, true))) {
       this.report.add("skipped", `phone access: tailscale ${serveArgs.join(" ")}`);
       return;
     }
     const r = await this.exec({ cmd: ts, args: serveArgs, write: true, inherit: true, timeoutMs: 60_000 });
     if (r.code === 0) {
-      if (!this.o.dryRun) this.ok(`Served at ${url}.`);
+      if (!this.o.dryRun) {
+        this.ok(`Served at ${url}.`);
+        if (dns) this.phoneUrl = url;
+      }
       this.report.add("configured", `phone access: ${url}`);
     } else {
       this.fail(`tailscale serve exited with ${r.code}.`);
@@ -810,12 +924,68 @@ export class SetupWizard {
     return this.d.daemonRunning();
   }
 
+  /** Where the Jarvis desktop app is installed (macOS bundle, or the jarvis:// handler on Linux), or null. */
+  async findDesktopApp(): Promise<string | null> {
+    if (this.d.platform === "darwin") {
+      for (const dir of ["/Applications", join(this.d.home, "Applications")]) {
+        const app = join(dir, "Jarvis.app");
+        if (this.d.files.read(join(app, "Contents", "Info.plist"))?.includes(DESKTOP_BUNDLE_ID)) return app;
+      }
+      const mdfind = this.d.runner.which("mdfind");
+      if (!mdfind) return null;
+      const r = await this.d.runner.run({ cmd: mdfind, args: [`kMDItemCFBundleIdentifier == '${DESKTOP_BUNDLE_ID}'`], write: false, timeoutMs: 3000 });
+      return r.code === 0 ? r.stdout.split("\n").map((l) => l.trim()).find((l) => l.endsWith(".app")) ?? null : null;
+    }
+    if (this.d.platform === "linux") {
+      const xdg = this.d.runner.which("xdg-mime");
+      if (!xdg || !this.d.runner.which("xdg-open")) return null;
+      const r = await this.d.runner.run({ cmd: xdg, args: ["query", "default", "x-scheme-handler/jarvis"], write: false, timeoutMs: 3000 });
+      return r.code === 0 && r.stdout.trim() ? r.stdout.trim() : null;
+    }
+    return null;
+  }
+
+  private async pairDesktop(app: string): Promise<void> {
+    this.say(`The Jarvis desktop app is installed (${this.tilde(app)}).`);
+    if (!(await this.confirm("Pair the desktop app with this computer too?", true))) {
+      this.report.add("skipped", "desktop app: run `jarvis pair` and open the jarvis:// link it prints");
+      return;
+    }
+    const opener = this.d.platform === "darwin" ? "open" : "xdg-open";
+    if (this.o.dryRun || !this.d.pairCode) {
+      if (this.o.dryRun) this.out(`    ${this.paint("cyan", "would run:")} ${opener} jarvis://pair/<code>`);
+      else this.report.add("skipped", "desktop app: run `jarvis pair` and open the jarvis:// link it prints");
+      return;
+    }
+    let code: string;
+    try {
+      code = (await this.d.pairCode()).code;
+    } catch (err) {
+      this.fail(`Could not get a pairing code: ${err instanceof Error ? err.message : String(err)}`);
+      this.report.add("failed", "desktop app: jarvis pair");
+      return;
+    }
+    const r = await this.exec({ cmd: this.d.runner.which(opener) ?? opener, args: [desktopPairUrl(code)], write: true, timeoutMs: 10_000 });
+    if (r.code === 0) {
+      this.ok("Sent a pairing link to the desktop app. Confirm it there.");
+      this.report.add("configured", "desktop app: pairing link opened (confirm in the app)");
+    } else {
+      this.fail(`${opener} exited with ${r.code}.`);
+      this.report.add("failed", "desktop app: jarvis pair, then open the jarvis:// link it prints");
+    }
+  }
+
   private async pair(): Promise<void> {
     let running = await this.d.daemonRunning();
-    if (!running && this.serviceRunning && !this.o.dryRun) running = await this.waitForDaemon();
+    if (!running && this.serviceRunning && !this.o.dryRun) {
+      const sp = this.spinner("Waiting for Jarvis to start");
+      running = await this.waitForDaemon();
+      sp.stop();
+    }
     if (!running) {
       const log = join(this.d.config.paths.home, "daemon.log");
       if (this.o.yes || !(await this.confirm(`Start Jarvis in the background now? (log: ${this.tilde(log)})`, true))) {
+        this.out(`  ${this.mark("skip")} Jarvis is not running, so pairing waits. Run \`jarvis start\`, then \`jarvis pair\`.`);
         this.report.add("skipped", "pairing: run `jarvis start`, then `jarvis pair`");
         return;
       }
@@ -825,20 +995,26 @@ export class SetupWizard {
         this.note("would show the pairing QR code");
         return;
       }
+      const sp = this.spinner("Starting Jarvis");
       running = await this.waitForDaemon();
+      sp.stop();
       if (!running) {
         this.fail(`Jarvis did not start. See ${this.tilde(log)}.`);
         this.report.add("failed", "start: jarvis start (in a terminal) to see the error");
         return;
       }
-      this.ok("Jarvis is running.");
-    } else this.ok("Jarvis is running.");
+    }
+    this.daemonUp = true;
+    this.ok("Jarvis is running.");
     if (this.o.yes) {
+      this.out(`  ${this.mark("skip")} Pairing needs you at the screen; run \`jarvis pair\` when your phone is ready.`);
       this.report.add("skipped", "pairing: run `jarvis pair` when your phone is ready");
       return;
     }
-    this.out("  Pairing codes are single use and expire after 5 minutes.");
-    if (!(await this.confirm("Show the pairing QR code now?", true))) {
+    const app = await this.findDesktopApp();
+    if (app) await this.pairDesktop(app);
+    this.say("Pairing codes are single use and expire after 5 minutes.");
+    if (!(await this.confirm("Show the QR code for your phone now?", true))) {
       this.report.add("skipped", "pairing: jarvis pair");
       return;
     }
@@ -847,30 +1023,49 @@ export class SetupWizard {
       return;
     }
     const code = await this.d.pair();
-    this.report.add(code === 0 ? "configured" : "failed", code === 0 ? "pairing code shown" : "pairing: jarvis pair");
+    if (code === 0) this.paired = true;
+    this.report.add(code === 0 ? "configured" : "failed", code === 0 ? "phone pairing code shown" : "pairing: jarvis pair");
   }
 
   // ---------- 10. summary ----------
 
-  private summary(): void {
+  /** The closing panel: what was done, what needs you, and the next commands. */
+  summaryLines(): string[] {
     const r = this.report;
-    this.out("");
-    this.out(this.paint("bold", this.o.dryRun ? "Dry run finished. Nothing was changed." : `Setup finished${this.userName ? `, ${this.userName}` : ""}.`));
-    const list = (title: string, xs: string[]): void => {
+    const st = this.d.style;
+    const dim = (s: string): string => this.paint("dim", s);
+    const lines: string[] = [];
+    const title = this.o.dryRun
+      ? "Dry run finished. Nothing was changed."
+      : r.failed.length
+        ? `Setup finished with ${r.failed.length} problem${r.failed.length === 1 ? "" : "s"}${this.userName ? `, ${this.userName}` : ""}.`
+        : `Setup finished${this.userName ? `, ${this.userName}` : ""}.`;
+    lines.push(this.paint("bold", title));
+    const section = (heading: string, xs: string[], m: string, tone?: Tone): void => {
       if (!xs.length) return;
-      this.out("");
-      this.out(`${title}`);
-      xs.forEach((x) => this.out(`  - ${x}`));
+      lines.push("");
+      lines.push(tone ? this.paint(tone, heading) : this.paint("bold", heading));
+      for (const x of xs) lines.push(`  ${m} ${x}`);
     };
-    list(this.o.dryRun ? "Would configure:" : "Configured:", r.configured);
-    list("Already set:", r.already);
-    list("Skipped:", r.skipped);
-    list("Failed:", r.failed);
-    list("Needs you:", r.needs);
+    section(this.o.dryRun ? "Would configure:" : "Configured:", r.configured, this.o.dryRun ? dim(glyphs(st).dot) : mark(st, "ok"));
+    section("Already set:", r.already, mark(st, "ok"));
+    section("Failed:", r.failed, mark(st, "fail"), "red");
+    section("Needs you:", r.needs, mark(st, "warn"), "yellow");
+    section("Skipped:", r.skipped, mark(st, "skip"));
+    if (this.phoneUrl) {
+      lines.push("");
+      lines.push(`${this.paint("bold", "On your phone:")} ${this.paint("cyan", this.phoneUrl)}`);
+    }
+    lines.push("");
+    lines.push(this.paint("bold", "Next:"));
+    const next = nextCommands(r, { dryRun: this.o.dryRun, daemonRunning: this.daemonUp || this.serviceRunning, paired: this.paired });
+    for (const l of columns(next.map(([c, why]) => [this.paint("cyan", c), dim(why)] as const))) lines.push(`  ${l}`);
+    if (next.some(([c]) => c.includes("--step"))) lines.push(dim(`  Steps: ${WORK_STEPS.join(", ")}`));
+    return lines;
+  }
+
+  private summary(): void {
     this.out("");
-    this.out("Next:");
-    this.out("  jarvis doctor               check everything");
-    this.out("  jarvis pair                 pair another phone");
-    this.out("  jarvis setup --step <name>  re-run one step (" + WORK_STEPS.join(", ") + ")");
+    for (const l of box(this.d.style, this.summaryLines())) this.out(l);
   }
 }

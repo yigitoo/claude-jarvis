@@ -5,11 +5,12 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { parseSetupArgs } from "../src/cli/commands/setup.js";
 import type { CliIO } from "../src/cli/io.js";
 import { UsageError } from "../src/cli/io.js";
-import { parseAnswer, PromptInterrupted, type Choice, type Prompter } from "../src/cli/prompt.js";
+import { formatChoices, parseAnswer, PromptInterrupted, type Choice, type Prompter } from "../src/cli/prompt.js";
+import { box, columns, formatElapsed, startSpinner, stepHeader, stripAnsi, visibleWidth, wrap } from "../src/cli/ui.js";
 import { ConfigStore } from "../src/config/config.js";
 import { assertAllowed, ForbiddenCommandError, formatCommand, processRunner, type RunResult, type RunSpec, type Runner } from "../src/setup/runner.js";
 import { launchAgentPath, renderLaunchAgent, renderSystemdUnit, systemdUnitPath } from "../src/setup/service.js";
-import { SetupWizard, type SetupDeps, type SetupOptions, type SpeechModelInfo } from "../src/setup/wizard.js";
+import { brewInstallArgs, DESKTOP_BUNDLE_ID, nextCommands, SetupReport, SetupWizard, type SetupDeps, type SetupOptions, type SpeechModelInfo } from "../src/setup/wizard.js";
 import { tmpDir } from "./helpers.js";
 
 // ---------- fakes ----------
@@ -338,7 +339,7 @@ describe("jarvis setup: phone access", () => {
     await run(w, { yes: true, step: "phone" });
     expect(w.runner.calls.filter((c) => c.cmd.includes("tailscale"))).toEqual([]);
     expect(w.io.text()).toContain("Tailscale is not installed");
-    expect(w.io.text()).toMatch(/Needs you:\n {2}- install Tailscale: curl -fsSL https:\/\/tailscale.com\/install.sh \| sh/);
+    expect(w.io.text()).toMatch(/Needs you: +│\n│ {3}! install Tailscale: curl -fsSL https:\/\/tailscale.com\/install.sh \| sh/);
   });
 
   it("asks for sign-in when Tailscale is not running", async () => {
@@ -444,7 +445,7 @@ describe("jarvis setup: speech out", () => {
     await run(w, { step: "voice" });
     expect(w.runner.writes()).toEqual([]);
     expect(w.io.text()).toContain("uv tool install");
-    expect(w.io.text()).toMatch(/Needs you:\n {2}- Kokoro/);
+    expect(w.io.text()).toMatch(/Needs you: +│\n│ {3}! Kokoro/);
   });
 
   it("--yes keeps the browser voice and never installs anything", async () => {
@@ -509,7 +510,8 @@ describe("service files", () => {
 
 describe("setup arguments and helpers", () => {
   it("parses flags and rejects unknown steps", () => {
-    expect(parseSetupArgs(["--yes", "--dry-run", "--step", "voice"])).toEqual({ yes: true, dryRun: true, step: "voice" });
+    expect(parseSetupArgs(["--yes", "--dry-run", "--step", "voice"])).toEqual({ yes: true, dryRun: true, installDeps: false, step: "voice" });
+    expect(parseSetupArgs(["--yes", "--install-deps"]).installDeps).toBe(true);
     expect(() => parseSetupArgs(["--step", "nope"])).toThrow(UsageError);
     expect(() => parseSetupArgs(["--bogus"])).toThrow(UsageError);
   });
@@ -536,5 +538,203 @@ describe("setup arguments and helpers", () => {
     } finally {
       cleanup();
     }
+  });
+});
+
+describe("jarvis setup: installs missing tools only after asking", () => {
+  const noWhisper = (w: World): void => {
+    w.deps.speech.whisperBinary = () => null;
+    for (const m of w.models) m.verified = true;
+  };
+
+  it("offers `brew install whisper-cpp` and runs it after a yes", async () => {
+    const w = world({ platform: "darwin", bins: { brew: "/opt/homebrew/bin/brew" }, prompt: new ScriptedPrompter(["1", true, ""]) });
+    noWhisper(w);
+    await run(w, { step: "voice" });
+    expect(w.runner.writes()).toEqual(["brew install whisper-cpp"]);
+    expect(w.io.text()).toContain("$ brew install whisper-cpp");
+    expect(w.io.text()).toContain("Installed whisper.cpp");
+  });
+
+  it("a no runs nothing and lists the command under Needs you", async () => {
+    const w = world({ platform: "darwin", bins: { brew: "/opt/homebrew/bin/brew" }, prompt: new ScriptedPrompter(["1", false, ""]) });
+    noWhisper(w);
+    await run(w, { step: "voice" });
+    expect(w.runner.writes()).toEqual([]);
+    expect(w.io.text()).toMatch(/! install whisper\.cpp: brew install whisper-cpp/);
+  });
+
+  it("--yes installs nothing unless --install-deps is given", async () => {
+    const a = world({ platform: "darwin", bins: { brew: "/opt/homebrew/bin/brew", tailscale: null } });
+    noWhisper(a);
+    await run(a, { yes: true });
+    expect(a.runner.writes().filter((c) => c.startsWith("brew"))).toEqual([]);
+    expect(a.io.text()).toContain("add --install-deps to allow");
+
+    const b = world({ platform: "darwin", bins: { brew: "/opt/homebrew/bin/brew", tailscale: null } });
+    noWhisper(b);
+    await run(b, { yes: true, installDeps: true });
+    expect(b.runner.writes().filter((c) => c.startsWith("brew"))).toEqual(["brew install whisper-cpp", "brew install --cask tailscale"]);
+  });
+
+  it("--dry-run shows the install and runs nothing", async () => {
+    const w = world({ platform: "darwin", bins: { brew: "/opt/homebrew/bin/brew", tailscale: null }, prompt: new ScriptedPrompter([true]) });
+    await run(w, { step: "phone", dryRun: true });
+    expect(w.runner.calls.filter((c) => c.write)).toEqual([]);
+    expect(w.io.text()).toContain("would run: brew install --cask tailscale");
+    expect(w.io.text()).toMatch(/Needs you/);
+  });
+
+  it("never offers an install that needs sudo", () => {
+    expect(brewInstallArgs("tailscale", "linux", true)).toBeNull();
+    expect(brewInstallArgs("whisper", "linux", false)).toBeNull();
+    expect(brewInstallArgs("whisper", "win32", true)).toBeNull();
+    expect(brewInstallArgs("tailscale", "darwin", true)).toEqual(["install", "--cask", "tailscale"]);
+    expect(brewInstallArgs("git", "darwin", true)).toEqual(["install", "git"]);
+  });
+});
+
+describe("jarvis setup: pairing", () => {
+  function withDesktopApp(w: World): void {
+    w.written.set("/Applications/Jarvis.app/Contents/Info.plist", `<key>CFBundleIdentifier</key><string>${DESKTOP_BUNDLE_ID}</string>`);
+    w.deps.pairCode = async () => ({ code: "ABCD2345" });
+    w.daemon.running = true;
+  }
+
+  it("pairs the desktop app through its jarvis:// link, then shows the phone QR", async () => {
+    const w = world({ platform: "darwin", bins: { open: "/usr/bin/open" }, prompt: new ScriptedPrompter([true, true]) });
+    withDesktopApp(w);
+    await run(w, { step: "pair" });
+    expect(w.runner.writes()).toEqual(["open jarvis://pair/ABCD2345"]);
+    expect(w.paired).toBe(1);
+    const text = w.io.text();
+    expect(text).toContain("The Jarvis desktop app is installed (/Applications/Jarvis.app)");
+    expect(text).toContain("desktop app: pairing link opened");
+  });
+
+  it("ignores another app called Jarvis.app", async () => {
+    const w = world({ platform: "darwin", prompt: new ScriptedPrompter([false]) });
+    withDesktopApp(w);
+    w.written.set("/Applications/Jarvis.app/Contents/Info.plist", "<string>com.example.other</string>");
+    await run(w, { step: "pair" });
+    expect(w.runner.writes()).toEqual([]);
+    expect(w.io.text()).not.toContain("desktop app is installed");
+  });
+
+  it("--dry-run requests no code and opens nothing", async () => {
+    let asked = 0;
+    const w = world({ platform: "darwin", prompt: new ScriptedPrompter([true, true]) });
+    withDesktopApp(w);
+    w.deps.pairCode = async () => {
+      asked++;
+      return { code: "X" };
+    };
+    await run(w, { step: "pair", dryRun: true });
+    expect(asked).toBe(0);
+    expect(w.paired).toBe(0);
+    expect(w.runner.calls.filter((c) => c.write)).toEqual([]);
+    expect(w.io.text()).toContain("would run: open jarvis://pair/<code>");
+  });
+});
+
+describe("jarvis setup: summary", () => {
+  it("is framed, honest about skipped steps, and lists at most three next commands", async () => {
+    const w = world({ replies: { "tailscale serve status --json": { stdout: SERVED } } });
+    await run(w, { yes: true });
+    const lines = w.io.lines;
+    const top = lines.findIndex((l) => l.startsWith("╭"));
+    const bottom = lines.findIndex((l) => l.startsWith("╰"));
+    expect(top).toBeGreaterThan(0);
+    const panel = lines.slice(top, bottom + 1);
+    expect(new Set(panel.map(visibleWidth)).size).toBe(1); // every row the same width
+    const text = panel.join("\n");
+    expect(text).toContain("On your phone: https://box.tail123.ts.net");
+    expect(text).toMatch(/Skipped:[\s\S]*pairing/);
+    expect(text).not.toMatch(/Configured:[^]*pairing code shown/);
+    const next = panel.slice(panel.findIndex((l) => l.includes("Next:")) + 1, -1).filter((l) => l.includes("jarvis "));
+    expect(next.length).toBeLessThanOrEqual(3);
+  });
+
+  it("nextCommands puts the useful command first", () => {
+    const r = new SetupReport();
+    expect(nextCommands(r, { dryRun: true, daemonRunning: false, paired: false })[0]).toEqual(["jarvis setup", "do it for real"]);
+    r.add("needs", "x");
+    expect(nextCommands(r, { dryRun: false, daemonRunning: true, paired: true }).map((x) => x[0])).toEqual(["jarvis doctor", "jarvis pair", "jarvis setup --step <name>"]);
+    expect(nextCommands(new SetupReport(), { dryRun: false, daemonRunning: false, paired: false }).map((x) => x[0])).toEqual(["jarvis start", "jarvis pair", "jarvis setup --step <name>"]);
+  });
+
+  it("shows step headers with progress", async () => {
+    const w = world();
+    await run(w, { yes: true, step: "workspaces" });
+    expect(w.io.text()).toContain("Step 4 of 9 · Workspaces");
+  });
+});
+
+describe("terminal ui helpers", () => {
+  const plain = { color: false, unicode: true };
+  const ascii = { color: false, unicode: false };
+  const color = { color: true, unicode: true };
+
+  it("wraps on word boundaries with a hanging indent and breaks long words", () => {
+    expect(wrap("short", 10)).toEqual(["short"]);
+    expect(wrap("one two three four", 9, "  ")).toEqual(["one two", "  three", "  four"]);
+    expect(wrap("  ab cd", 6, "    ")).toEqual(["  ab", "    cd"]);
+    expect(wrap("abcdefghij", 4)).toEqual(["abcd", "efgh", "ij"]);
+    for (const l of wrap("x ".repeat(50) + "y".repeat(30), 20, "  ")) expect(l.length).toBeLessThanOrEqual(20);
+  });
+
+  it("draws a box whose rows all have the same width, colors included", () => {
+    const rows = box(color, ["\u001b[1mbold\u001b[22m", "a longer line here", ""]);
+    expect(new Set(rows.map(visibleWidth)).size).toBe(1);
+    expect(stripAnsi(rows[0]!)).toMatch(/^╭─+╮$/);
+    expect(box(ascii, ["hi"])).toEqual(["+----+", "| hi |", "+----+"]);
+    const wrapped = box(plain, ["  ! " + "word ".repeat(30)], 40);
+    expect(wrapped.every((r) => visibleWidth(r) <= 40)).toBe(true);
+    expect(wrapped.length).toBeGreaterThan(3);
+  });
+
+  it("formats elapsed time", () => {
+    expect(formatElapsed(420)).toBe("0.4s");
+    expect(formatElapsed(9_990)).toBe("9.9s");
+    expect(formatElapsed(12_300)).toBe("12s");
+    expect(formatElapsed(65_000)).toBe("1m 05s");
+    expect(formatElapsed(3_720_000)).toBe("1h 02m");
+  });
+
+  it("respects color off and ASCII terminals", () => {
+    expect(stepHeader(plain, 3, 9, "Workspaces")).toBe("Step 3 of 9 · Workspaces");
+    expect(stepHeader(ascii, 3, 9, "Workspaces")).toBe("Step 3 of 9 - Workspaces");
+    expect(stepHeader(color, 1, 2, "X")).toContain("\u001b[");
+    expect(columns([["a", "x"], ["abc", "y"], ["z", ""]])).toEqual(["a     x", "abc   y", "z"]);
+  });
+
+  it("lists select choices aligned with the default marked", () => {
+    const lines = formatChoices(
+      [
+        { value: "w", label: "Whisper", hint: "multilingual" },
+        { value: "s", label: "Not now" },
+      ],
+      "w",
+      ascii,
+    );
+    expect(lines).toEqual(["    > 1  Whisper   multilingual, default", "      2  Not now"]);
+  });
+
+  it("spinner animates only on a terminal and prints one final line", async () => {
+    const outLines: string[] = [];
+    const frames: string[] = [];
+    let t = 0;
+    const sp = startSpinner({ label: "Working", style: plain, live: { write: (c) => frames.push(c) }, out: (l) => outLines.push(l), now: () => t, intervalMs: 1 });
+    t = 1500;
+    await new Promise((r) => setTimeout(r, 5));
+    sp.stop("done");
+    expect(frames.some((f) => f.includes("Working") && f.includes("1.5s"))).toBe(true);
+    expect(outLines).toEqual(["done"]);
+
+    const plainLines: string[] = [];
+    const p = startSpinner({ label: "Working", style: plain, live: null, out: (l) => plainLines.push(l), start: "· Working..." });
+    p.update("ignored");
+    p.stop("✓ Worked");
+    expect(plainLines).toEqual(["· Working...", "✓ Worked"]);
   });
 });

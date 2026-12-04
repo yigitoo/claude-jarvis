@@ -16,6 +16,7 @@
 #
 # Options (or environment variables):
 #   -y, --yes        take defaults, ask nothing          JARVIS_YES=1
+#   --install-deps   with --yes: run the Homebrew installs it would offer (never sudo)
 #   --no-onboard     stop after installing; skip `jarvis setup`
 #   --ref <ref>      branch, tag or commit to install     JARVIS_REF   (default: main)
 #   --dir <path>     where the code goes                  JARVIS_DIR   (default: ~/.jarvis/app)
@@ -34,12 +35,18 @@ main() {
   JARVIS_BIN_DIR="${JARVIS_BIN_DIR:-$HOME/.local/bin}"
   JARVIS_CONFIG_DIR="${JARVIS_HOME:-$HOME/.jarvis}"
   YES="${JARVIS_YES:-0}"
+  INSTALL_DEPS=0
   ONBOARD=1
   UNINSTALL=0
+  LOG=""
+  REPORTED=0
+  T_START="$(now)"
+  retry_cmd "$@"
 
   while [ $# -gt 0 ]; do
     case "$1" in
       -y|--yes) YES=1 ;;
+      --install-deps) INSTALL_DEPS=1 ;;
       --no-onboard) ONBOARD=0 ;;
       --uninstall) UNINSTALL=1 ;;
       --ref) [ $# -ge 2 ] || die "--ref needs a branch, tag or commit"; JARVIS_REF="$2"; shift ;;
@@ -69,27 +76,31 @@ main() {
     return 0
   fi
 
-  say "${BOLD}Jarvis installer${RESET}"
-  ok "$OS_LABEL $ARCH"
+  trap on_exit EXIT
+  header
+  section "Checking your system"
   check_prereqs
+  section "Installing Jarvis"
   fetch_code
   install_deps
   build
   write_shim
   path_hint
+  success_panel
 
   if [ "$ONBOARD" = 0 ]; then
-    say ""
-    say "Installed. Next: ${BOLD}jarvis setup${RESET}"
     return 0
   fi
-  say ""
-  say "Starting ${BOLD}jarvis setup${RESET}..."
+  setup_args=""
+  if [ "$INSTALL_DEPS" = 1 ]; then setup_args="--install-deps"; fi
   export JARVIS_LAUNCHER="$SHIM"
+  trap - EXIT
   if [ "$YES" = 1 ] || [ "$INTERACTIVE" = 0 ]; then
-    exec "$SHIM" setup --yes
+    # shellcheck disable=SC2086 # setup_args is empty or one fixed flag
+    exec "$SHIM" setup --yes $setup_args
   fi
-  exec "$SHIM" setup </dev/tty
+  # shellcheck disable=SC2086
+  exec "$SHIM" setup $setup_args </dev/tty
 }
 
 usage() {
@@ -99,6 +110,7 @@ Jarvis installer for macOS and Linux
   curl -fsSL https://jarvis.yigito.com/install.sh | sh -s -- [options]
 
   -y, --yes        take defaults, ask nothing (JARVIS_YES=1)
+  --install-deps   with --yes: run the Homebrew installs it would offer (never sudo)
   --no-onboard     install only; skip `jarvis setup`
   --ref <ref>      branch, tag or commit (JARVIS_REF, default: main)
   --dir <path>     install location (JARVIS_DIR, default: ~/.jarvis/app)
@@ -111,15 +123,22 @@ USAGE
 
 # ---------- output ----------
 
+# Colors only on a terminal, never with NO_COLOR or TERM=dumb. Spinners only on a
+# terminal (not in CI); everywhere else each step prints plain lines.
 setup_style() {
-  BOLD="" DIM="" RED="" GREEN="" YELLOW="" RESET=""
+  ESC="$(printf '\033')"
+  BOLD="" DIM="" RED="" GREEN="" YELLOW="" CYAN="" RESET=""
   if [ -t 1 ] && [ -z "${NO_COLOR+x}" ] && [ "${TERM:-}" != dumb ]; then
-    ESC="$(printf '\033')"
-    BOLD="${ESC}[1m" DIM="${ESC}[2m" RED="${ESC}[31m" GREEN="${ESC}[32m" YELLOW="${ESC}[33m" RESET="${ESC}[0m"
+    BOLD="${ESC}[1m" DIM="${ESC}[2m" RED="${ESC}[31m" GREEN="${ESC}[32m" YELLOW="${ESC}[33m" CYAN="${ESC}[36m" RESET="${ESC}[0m"
   fi
+  SPIN=0
+  if [ -t 1 ] && [ "${TERM:-dumb}" != dumb ] && [ -z "${CI:-}" ]; then SPIN=1; fi
+  CLR="${ESC}[2K"
+  SPIN_DELAY=1
+  if [ "$SPIN" = 1 ] && sleep 0.1 2>/dev/null; then SPIN_DELAY=0.1; fi
   case "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" in
-    *UTF-8*|*utf-8*|*UTF8*|*utf8*) M_OK="✓" M_WARN="!" M_FAIL="✗" M_DOT="·" ;;
-    *) M_OK="ok" M_WARN="!!" M_FAIL="xx" M_DOT="-" ;;
+    *UTF-8*|*utf-8*|*UTF8*|*utf8*) UNI=1 M_OK="✓" M_WARN="!" M_FAIL="✗" M_DOT="·" B_TL="╭" B_TR="╮" B_BL="╰" B_BR="╯" B_H="─" B_V="│" ;;
+    *) UNI=0 M_OK="ok" M_WARN="!!" M_FAIL="xx" M_DOT="-" B_TL="+" B_TR="+" B_BL="+" B_BR="+" B_H="-" B_V="|" ;;
   esac
 }
 
@@ -129,7 +148,123 @@ warn() { printf '  %s%s%s %s\n' "$YELLOW" "$M_WARN" "$RESET" "$*"; }
 fail() { printf '  %s%s%s %s\n' "$RED" "$M_FAIL" "$RESET" "$*" >&2; }
 note() { printf '    %s%s%s\n' "$DIM" "$*" "$RESET"; }
 step() { printf '  %s%s%s %s\n' "$DIM" "$M_DOT" "$RESET" "$*"; }
-die() { fail "$*"; exit 1; }
+die() { fail "$*"; REPORTED=1; exit 1; }
+section() { printf '\n%s%s%s\n' "$BOLD" "$*" "$RESET"; }
+dim() { printf '%s%s%s' "$DIM" "$*" "$RESET"; }
+
+header() {
+  say "${BOLD}Jarvis installer${RESET} $(dim "$M_DOT $OS_LABEL $ARCH")"
+  if [ -d "$JARVIS_DIR/.git" ]; then
+    say "Updates Jarvis in $(tilde "$JARVIS_DIR") to $JARVIS_REF. Usually under a minute."
+  else
+    say "Installs Jarvis into $(tilde "$JARVIS_DIR") and the jarvis command into $(tilde "$JARVIS_BIN_DIR")."
+    say "$(dim "Takes about 1-3 minutes the first time, most of it npm install.")"
+  fi
+  say "$(dim "No sudo. Nothing is installed system-wide without asking.")"
+}
+
+# 0:12 style elapsed time: 7s, 1m 05s.
+fmt_secs() {
+  if [ "$1" -lt 60 ]; then printf '%ss' "$1"; else printf '%sm %02ds' "$(($1 / 60))" "$(($1 % 60))"; fi
+}
+
+# The command that runs this installer again with the same options (shown on failure).
+retry_cmd() {
+  RETRY_CMD="curl -fsSL https://jarvis.yigito.com/install.sh | sh"
+  if [ $# -gt 0 ]; then
+    RETRY_CMD="$RETRY_CMD -s --"
+    for a in "$@"; do
+      case "$a" in
+        *[!A-Za-z0-9._/=:@+-]*|"") RETRY_CMD="$RETRY_CMD $(sq "$a")" ;;
+        *) RETRY_CMD="$RETRY_CMD $a" ;;
+      esac
+    done
+  fi
+}
+
+retry_hint() {
+  {
+    printf '\n'
+    if [ -n "$LOG" ] && [ -f "$LOG" ]; then printf '  %-10s %s\n' "Full log" "$(tilde "$LOG")"; fi
+    printf '  %-10s %s\n' "Retry" "$RETRY_CMD"
+  } >&2
+}
+
+# Any exit that was not already explained (set -e, Ctrl-C) still gets the log and retry lines.
+on_exit() {
+  rc=$?
+  if [ "$rc" = 0 ] || [ "$REPORTED" = 1 ]; then return; fi
+  if [ "$SPIN" = 1 ]; then printf '\r%s' "$CLR"; fi
+  if [ "$rc" = 130 ]; then fail "Stopped. Nothing was removed; run it again to continue."; else fail "The install stopped unexpectedly (exit $rc)."; fi
+  retry_hint
+}
+
+# One spinner frame for counter $1.
+frame() {
+  if [ "$UNI" = 1 ]; then
+    case $(($1 % 10)) in 0) printf '⠋' ;; 1) printf '⠙' ;; 2) printf '⠹' ;; 3) printf '⠸' ;; 4) printf '⠼' ;; 5) printf '⠴' ;; 6) printf '⠦' ;; 7) printf '⠧' ;; 8) printf '⠇' ;; *) printf '⠏' ;; esac
+  else
+    case $(($1 % 4)) in 0) printf '|' ;; 1) printf '/' ;; 2) printf '%s' '-' ;; *) printf '\\' ;; esac
+  fi
+}
+
+# spin_wait pid label t0: animates until pid exits, then returns its exit status.
+spin_wait() {
+  _i=0
+  while kill -0 "$1" 2>/dev/null; do
+    _i=$((_i + 1))
+    printf '\r%s  %s%s%s %s %s%s%s' "$CLR" "$CYAN" "$(frame "$_i")" "$RESET" "$2" "$DIM" "$(fmt_secs $(($(now) - $3)))" "$RESET"
+    sleep "$SPIN_DELAY"
+  done
+  printf '\r%s' "$CLR"
+  _rc=0
+  wait "$1" || _rc=$?
+  return "$_rc"
+}
+
+# Display width of a string (colors stripped).
+vlen() { printf '%s' "$1" | sed "s/${ESC}\[[0-9;]*m//g" | wc -m | tr -d ' '; }
+repeat() {
+  _r="" _n="$2"
+  while [ "$_n" -gt 0 ]; do _r="$_r$1"; _n=$((_n - 1)); done
+  printf '%s' "$_r"
+}
+
+# box line...: a framed panel (ASCII without a UTF-8 locale).
+box() {
+  _w=0
+  for _l in "$@"; do
+    _n="$(vlen "$_l")"
+    if [ "$_n" -gt "$_w" ]; then _w="$_n"; fi
+  done
+  printf '  %s%s%s%s%s\n' "$DIM" "$B_TL" "$(repeat "$B_H" $((_w + 2)))" "$B_TR" "$RESET"
+  for _l in "$@"; do
+    _n="$(vlen "$_l")"
+    printf '  %s%s%s %s%s %s%s%s\n' "$DIM" "$B_V" "$RESET" "$_l" "$(repeat ' ' $((_w - _n)))" "$DIM" "$B_V" "$RESET"
+  done
+  printf '  %s%s%s%s%s\n' "$DIM" "$B_BL" "$(repeat "$B_H" $((_w + 2)))" "$B_BR" "$RESET"
+}
+
+success_panel() {
+  took="$(fmt_secs $(($(now) - T_START)))"
+  if [ "$ONBOARD" = 1 ]; then
+    next="jarvis setup starts now and asks a few questions."
+  elif [ "$SHIM_ON_PATH" = 1 ]; then
+    next="Run ${BOLD}jarvis setup${RESET} to configure it."
+  else
+    next="Run ${BOLD}$(tilde "$SHIM") setup${RESET} to configure it."
+  fi
+  say ""
+  box "${GREEN}${M_OK}${RESET} ${BOLD}Jarvis is installed${RESET}  $(dim "v$VERSION $M_DOT $JARVIS_REF @ $REV $M_DOT $took")" \
+    "" \
+    "$(dim "Code    ") $(tilde "$JARVIS_DIR")" \
+    "$(dim "Command ") $(tilde "$SHIM")" \
+    "$(dim "Config  ") $(tilde "$JARVIS_CONFIG_DIR")" \
+    "$(dim "Log     ") $(tilde "$LOG")" \
+    "" \
+    "$next"
+  say ""
+}
 
 # Questions are read from /dev/tty so they work under `curl | sh`.
 setup_tty() {
@@ -145,13 +280,13 @@ ask_yn() {
   fi
   if [ "$2" = y ]; then hint="[Y/n]"; else hint="[y/N]"; fi
   while :; do
-    printf '? %s %s ' "$1" "$hint" >/dev/tty
+    printf '  %s?%s %s %s%s%s ' "$CYAN" "$RESET" "$1" "$DIM" "$hint" "$RESET" >/dev/tty
     IFS= read -r answer </dev/tty || answer=""
     case "$answer" in
       "") [ "$2" = y ]; return ;;
       y|Y|yes|YES|e|E|evet) return 0 ;;
       n|N|no|NO|h|H|hayir) return 1 ;;
-      *) printf '  Answer y or n.\n' >/dev/tty ;;
+      *) printf '    Answer y or n.\n' >/dev/tty ;;
     esac
   done
 }
@@ -164,20 +299,32 @@ tilde() {
 
 now() { date +%s; }
 
-# run_logged "doing" "done" cmd... : one line on success, the log tail on failure.
+# run_logged "doing" "done" cmd... (empty "done": silent on success): a spinner (or one plain line) while it runs, one line
+# on success, and on failure the log tail, the log path and the command to retry.
 run_logged() {
   label="$1"
   done_label="$2"
   shift 2
-  step "$label..."
   t0="$(now)"
-  if "$@" >>"$LOG" 2>&1; then
-    ok "$done_label ($(($(now) - t0))s)"
+  if [ "$SPIN" = 1 ]; then
+    "$@" >>"$LOG" 2>&1 &
+    pid=$!
+    trap 'kill "$pid" 2>/dev/null; exit 130' INT TERM
+    if spin_wait "$pid" "$label" "$t0"; then rc=0; else rc=$?; fi
+    trap - INT TERM
   else
-    fail "$label failed. Last lines of $(tilde "$LOG"):"
-    tail -n 25 "$LOG" | sed 's/^/      /' >&2
-    exit 1
+    step "$label..."
+    if "$@" >>"$LOG" 2>&1; then rc=0; else rc=$?; fi
   fi
+  if [ "$rc" = 0 ]; then
+    if [ -n "$done_label" ]; then ok "$done_label $(dim "$(fmt_secs $(($(now) - t0)))")"; fi
+    return 0
+  fi
+  fail "$label failed after $(fmt_secs $(($(now) - t0))) (exit $rc). Last lines of the log:"
+  tail -n 20 "$LOG" | sed 's/^/      /' >&2
+  REPORTED=1
+  retry_hint
+  exit 1
 }
 
 # ---------- platform and prerequisites ----------
@@ -228,19 +375,25 @@ fix_for() {
   esac
 }
 
-# Offer to run a fix only when interactive, only for brew (no sudo), default no.
+# Offers to run a fix only for Homebrew (no sudo): asked when interactive, run without
+# asking only with --yes --install-deps. Anything else is printed for you to run.
 offer_fix() {
   fix="$(fix_for "$1")"
-  note "Fix: $fix"
   case "$fix" in
     "brew install "*)
-      if ask_yn "Run \`$fix\` now?" n; then
-        # shellcheck disable=SC2086 # fix is one of our fixed brew commands above
-        brew ${fix#brew } || true
-        return 0
+      if [ "$INTERACTIVE" = 1 ]; then
+        if ! ask_yn "Install it now with \`$fix\`?" y; then note "Fix: $fix"; return 1; fi
+      elif [ "$INSTALL_DEPS" != 1 ]; then
+        note "Fix: $fix   (or re-run with --install-deps to let the installer run it)"
+        return 1
       fi
+      printf '    %s$%s %s\n' "$CYAN" "$RESET" "$fix"
+      # shellcheck disable=SC2086 # fix is one of our fixed brew commands above
+      brew ${fix#brew } || return 1
+      return 0
       ;;
   esac
+  note "Fix: $fix"
   return 1
 }
 
@@ -269,10 +422,22 @@ check_prereqs() {
   fi
   [ -z "$missing" ] || die "Missing:$missing. Install it, then run this again."
 
-  # Optional: report, never block.
-  if command -v claude >/dev/null 2>&1; then ok "Claude Code"; else warn "Claude Code CLI not found (used to sign in). $(fix_for claude)"; fi
-  if command -v tailscale >/dev/null 2>&1; then ok "Tailscale"; else warn "Tailscale not found (needed for phone access): $(fix_for tailscale)"; fi
-  if command -v whisper-server >/dev/null 2>&1; then ok "whisper.cpp"; else warn "whisper.cpp not found (optional, for voice): $(fix_for whisper)"; fi
+  # Optional: report, never block. `jarvis setup` offers the Homebrew ones.
+  later=""
+  if [ "$ONBOARD" = 1 ] && [ "$PM" = brew ]; then later=1; fi
+  if command -v claude >/dev/null 2>&1; then ok "Claude Code"; else warn "Claude Code CLI not found (used to sign in)"; note "Install: $(fix_for claude)"; fi
+  if command -v tailscale >/dev/null 2>&1; then
+    ok "Tailscale"
+  else
+    warn "Tailscale not found (needed for phone access)"
+    if [ -n "$later" ] && [ "$OS" = macos ]; then note "jarvis setup offers to install it."; else note "Install: $(fix_for tailscale)"; fi
+  fi
+  if command -v whisper-server >/dev/null 2>&1; then
+    ok "whisper.cpp"
+  else
+    warn "whisper.cpp not found (optional, for voice)"
+    if [ -n "$later" ]; then note "jarvis setup offers to install it."; else note "Install: $(fix_for whisper)"; fi
+  fi
 }
 
 # ---------- code ----------
@@ -298,12 +463,7 @@ fetch_code() {
   LOG="$JARVIS_DIR/.jarvis-install.log"
   : >"$LOG"
   before="$(git -C "$JARVIS_DIR" rev-parse -q --verify HEAD 2>/dev/null || true)"
-  step "Fetching $JARVIS_REF..."
-  if ! git -C "$JARVIS_DIR" fetch -q --depth 1 origin "$JARVIS_REF" >>"$LOG" 2>&1; then
-    fail "Could not fetch $JARVIS_REF from $JARVIS_REPO."
-    tail -n 5 "$LOG" | sed 's/^/      /' >&2
-    exit 1
-  fi
+  run_logged "Fetching $JARVIS_REF from $(printf '%s' "$JARVIS_REPO" | sed 's#^https://github.com/##; s#\.git$##')" "" git -C "$JARVIS_DIR" fetch -q --depth 1 origin "$JARVIS_REF"
   git -C "$JARVIS_DIR" -c advice.detachedHead=false checkout -q --force --detach FETCH_HEAD
   : >"$JARVIS_DIR/.jarvis-installed"
   REV="$(git -C "$JARVIS_DIR" rev-parse --short HEAD)"
@@ -373,13 +533,16 @@ write_shim() {
   } >"$tmp"
   chmod 755 "$tmp"
   mv -f "$tmp" "$SHIM"
-  ok "Launcher $(tilde "$SHIM") ($("$SHIM" --version))"
+  VERSION="$("$SHIM" --version)"
+  ok "Launcher $(tilde "$SHIM") $(dim "v$VERSION")"
 }
 
 path_hint() {
+  SHIM_ON_PATH=1
   case ":$PATH:" in
     *":$JARVIS_BIN_DIR:"*) return ;;
   esac
+  SHIM_ON_PATH=0
   dir="$JARVIS_BIN_DIR"
   case "$dir" in "$HOME"/*) dir="\$HOME/${dir#"$HOME"/}" ;; esac
   warn "$(tilde "$JARVIS_BIN_DIR") is not on your PATH. Add it for your shell:"

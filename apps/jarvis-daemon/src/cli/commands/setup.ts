@@ -4,6 +4,7 @@ import { dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { AdminClient } from "../../admin/client.js";
+import { adminRoutes, PairCodeResponseSchema } from "../../admin/contract.js";
 import { claudeAuthHint } from "../../agents/claude-detect.js";
 import type { ConfigStore } from "../../config/config.js";
 import { ConfigSchema } from "../../config/schema.js";
@@ -14,17 +15,20 @@ import { checkKokoroTts, enableKokoroTts } from "../../speech/tts/setup.js";
 import { processRunner } from "../../setup/runner.js";
 import { SetupWizard, STEP_NAMES, type SetupDeps, type StepName, type Style } from "../../setup/wizard.js";
 import { findOnPath } from "../../util/which.js";
+import { VERSION } from "../../version.js";
 import { agentRegistry, prerequisiteChecks } from "../checks.js";
 import { UsageError, type CliIO, type CommandHandler } from "../io.js";
 import { DefaultsPrompter, ReadlinePrompter } from "../prompt.js";
 import { pairCommand } from "./pair.js";
 import { speechCommand } from "./speech.js";
 
-const USAGE = `usage: jarvis setup [--yes] [--dry-run] [--step <${STEP_NAMES.join("|")}>]
+const USAGE = `usage: jarvis setup [--yes] [--dry-run] [--install-deps] [--step <${STEP_NAMES.join("|")}>]
 
-  --yes        take every default, ask nothing (CI, scripted installs)
-  --dry-run    show what would change and which commands would run; change nothing
-  --step NAME  run one step again, even if it is already done`;
+  --yes           take every default, ask nothing (CI, scripted installs)
+  --dry-run       show what would change and which commands would run; change nothing
+  --install-deps  with --yes: also run the offered Homebrew installs (whisper.cpp,
+                  Tailscale, git). Never sudo, never another package manager.
+  --step NAME     run one step again, even if it is already done`;
 
 /** Unicode markers unless the terminal is unlikely to render them. */
 export function detectStyle(env: NodeJS.ProcessEnv, platform: NodeJS.Platform, isTTY: boolean): Style {
@@ -50,10 +54,11 @@ export function realSetupDeps(io: CliIO, config: ConfigStore, interactive: boole
   const launcher = process.env.JARVIS_LAUNCHER;
   const jarvisPath = launcher && isAbsolute(launcher) && existsSync(launcher) ? launcher : findOnPath("jarvis");
   const script = process.argv[1];
+  const style = detectStyle(process.env, process.platform, process.stdout.isTTY === true);
   return {
     io,
     config,
-    prompt: interactive ? new ReadlinePrompter() : new DefaultsPrompter(),
+    prompt: interactive ? new ReadlinePrompter(undefined, style) : new DefaultsPrompter(),
     runner: processRunner,
     platform: process.platform,
     env: process.env,
@@ -65,7 +70,10 @@ export function realSetupDeps(io: CliIO, config: ConfigStore, interactive: boole
     // Node will not spawn a .cmd launcher without a shell, so Windows always uses node + this script.
     jarvisCommand: jarvisPath && process.platform !== "win32" ? { cmd: jarvisPath, args: [] } : { cmd: process.execPath, args: script ? [script] : [] },
     repoRoot: findRepoRoot(),
-    style: detectStyle(process.env, process.platform, process.stdout.isTTY === true),
+    style,
+    live: process.stdout.isTTY === true && process.env.TERM !== "dumb" && !process.env.CI ? process.stdout : null,
+    version: VERSION,
+    pairCode: () => new AdminClient(config.paths).request("POST", adminRoutes.pairCode, PairCodeResponseSchema),
     prerequisites: () => prerequisiteChecks(config),
     detectAgents: () => agentRegistry(config).detectAll(),
     claudeAuth: () => claudeAuthHint(),
@@ -84,7 +92,8 @@ export function realSetupDeps(io: CliIO, config: ConfigStore, interactive: boole
       },
       whisperBinary: () => findWhisperServer({ configured: config.get().speech.binaryPath }),
       parakeetBinary: () => findTranscribeCli({ configured: config.get().speech.parakeet.binaryPath }),
-      download: (ids) => speechCommand(["download", ...ids], { io, config }),
+      download: (ids, progress) =>
+        speechCommand(["download", ...ids], { io: progress ? { ...io, out: (l = "") => progress(l), err: (l) => progress(l, true) } : io, config }),
     },
     files: {
       exists: (p) => existsSync(p),
@@ -107,20 +116,21 @@ export function realSetupDeps(io: CliIO, config: ConfigStore, interactive: boole
 export interface SetupArgs {
   yes: boolean;
   dryRun: boolean;
+  installDeps: boolean;
   step?: StepName;
 }
 
 export function parseSetupArgs(args: string[]): SetupArgs {
   let parsed;
   try {
-    parsed = parseArgs({ args, options: { yes: { type: "boolean", short: "y", default: false }, "dry-run": { type: "boolean", default: false }, step: { type: "string" }, help: { type: "boolean", short: "h", default: false } }, strict: true });
+    parsed = parseArgs({ args, options: { yes: { type: "boolean", short: "y", default: false }, "dry-run": { type: "boolean", default: false }, "install-deps": { type: "boolean", default: false }, step: { type: "string" }, help: { type: "boolean", short: "h", default: false } }, strict: true });
   } catch (err) {
     throw new UsageError(`${err instanceof Error ? err.message : String(err)}\n${USAGE}`);
   }
   const v = parsed.values;
   if (v.help) throw new UsageError(USAGE);
   if (v.step !== undefined && !(STEP_NAMES as readonly string[]).includes(v.step)) throw new UsageError(`Unknown step "${v.step}".\n${USAGE}`);
-  return { yes: v.yes === true, dryRun: v["dry-run"] === true, step: v.step as StepName | undefined };
+  return { yes: v.yes === true, dryRun: v["dry-run"] === true, installDeps: v["install-deps"] === true, step: v.step as StepName | undefined };
 }
 
 /** `jarvis setup`: interactive onboarding. With no terminal it takes the defaults. */

@@ -1,4 +1,5 @@
 import { createInterface, type Interface } from "node:readline/promises";
+import { columns, glyphs, paint, type Style } from "./ui.js";
 
 /** Raised when the user presses Ctrl-C (or closes stdin) during a question. */
 export class PromptInterrupted extends Error {
@@ -46,6 +47,19 @@ export const parseAnswer = {
   },
 };
 
+const PLAIN: Style = { color: false, unicode: false };
+
+/** The numbered, aligned choice list a select question shows (pure, for tests). */
+export function formatChoices<T extends string>(choices: readonly Choice<T>[], def: T, style: Style = PLAIN): string[] {
+  const rows = choices.map((c, i) => {
+    const isDef = c.value === def;
+    const label = `${paint(style, "dim", `${i + 1}`)}  ${isDef ? paint(style, "bold", c.label) : c.label}`;
+    const hint = [c.hint, isDef ? "default" : ""].filter(Boolean).join(", ");
+    return [label, hint ? paint(style, "dim", hint) : ""] as const;
+  });
+  return columns(rows).map((l, i) => `    ${choices[i]!.value === def ? paint(style, "cyan", glyphs(style).arrow.slice(-1)) : " "} ${l}`.trimEnd());
+}
+
 export interface PromptStreams {
   input: NodeJS.ReadableStream;
   output: NodeJS.WritableStream;
@@ -57,7 +71,17 @@ export interface PromptStreams {
  * PromptInterrupted.
  */
 export class ReadlinePrompter implements Prompter {
-  constructor(private readonly streams: PromptStreams = { input: process.stdin, output: process.stdout }) {}
+  constructor(
+    private readonly streams: PromptStreams = { input: process.stdin, output: process.stdout },
+    private readonly style: Style = PLAIN,
+  ) {}
+
+  private q(question: string): string {
+    return `  ${paint(this.style, "cyan", "?")} ${paint(this.style, "bold", question)}`;
+  }
+  private dim(s: string): string {
+    return paint(this.style, "dim", s);
+  }
 
   private async ask(q: string): Promise<string> {
     const rl: Interface = createInterface({ input: this.streams.input, output: this.streams.output, terminal: (this.streams.input as { isTTY?: boolean }).isTTY === true });
@@ -81,25 +105,26 @@ export class ReadlinePrompter implements Prompter {
   }
 
   async text(question: string, def?: string): Promise<string> {
-    const a = (await this.ask(`? ${question}${def ? ` (${def})` : ""} `)).trim();
+    const a = (await this.ask(`${this.q(question)}${def ? ` ${this.dim(`(${def})`)}` : ""} `)).trim();
     return a === "" ? (def ?? "") : a;
   }
 
   async confirm(question: string, def: boolean): Promise<boolean> {
     for (;;) {
-      const v = parseAnswer.confirm(await this.ask(`? ${question} ${def ? "[Y/n]" : "[y/N]"} `), def);
+      const v = parseAnswer.confirm(await this.ask(`${this.q(question)} ${this.dim(def ? "[Y/n]" : "[y/N]")} `), def);
       if (v !== null) return v;
-      this.streams.output.write("  Answer y or n.\n");
+      this.streams.output.write(`    ${this.dim("Answer y or n.")}\n`);
     }
   }
 
   async select<T extends string>(question: string, choices: readonly Choice<T>[], def: T): Promise<T> {
-    this.streams.output.write(`? ${question}\n`);
-    choices.forEach((c, i) => this.streams.output.write(`  ${i + 1}) ${c.label}${c.value === def ? " (default)" : ""}${c.hint ? ` - ${c.hint}` : ""}\n`));
+    this.streams.output.write(`${this.q(question)}\n`);
+    for (const line of formatChoices(choices, def, this.style)) this.streams.output.write(`${line}\n`);
+    const n = choices.findIndex((c) => c.value === def) + 1;
     for (;;) {
-      const v = parseAnswer.select(await this.ask(`  Choose 1-${choices.length}: `), choices, def);
+      const v = parseAnswer.select(await this.ask(`    ${this.dim(`Choose 1-${choices.length}${n ? ` [${n}]` : ""}:`)} `), choices, def);
       if (v !== null) return v;
-      this.streams.output.write(`  Type a number from 1 to ${choices.length}.\n`);
+      this.streams.output.write(`    ${this.dim(`Type a number from 1 to ${choices.length}.`)}\n`);
     }
   }
 

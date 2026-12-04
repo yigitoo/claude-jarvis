@@ -91,13 +91,20 @@ function Install-Jarvis {
       return $LASTEXITCODE
     } finally { $ErrorActionPreference = $prev }
   }
+  $Retry = 'irm https://jarvis.yigito.com/install.ps1 | iex'
+  function Show-Retry {
+    Write-Host ''
+    if ($script:Log -and (Test-Path $script:Log)) { Write-Host "  Full log   $(Tilde $script:Log)" }
+    Write-Host "  Retry      $Retry"
+  }
   function Invoke-Logged([string]$doing, [string]$done, [string]$exe, [string[]]$argv) {
     Write-Host "  - $doing..."
     $t0 = Get-Date
     $code = Invoke-Native $exe $argv $script:Log
     if ($code -ne 0) {
-      Fail "$doing failed. Last lines of $(Tilde $script:Log):"
-      Get-Content $script:Log -Tail 25 | ForEach-Object { Write-Host "      $_" }
+      Fail "$doing failed (exit $code). Last lines of the log:"
+      Get-Content $script:Log -Tail 20 | ForEach-Object { Write-Host "      $_" }
+      Show-Retry
       Die "$doing failed (exit $code)"
     }
     Ok ("{0} ({1}s)" -f $done, [int]((Get-Date) - $t0).TotalSeconds)
@@ -130,7 +137,10 @@ function Install-Jarvis {
     return
   }
 
+  $tStart = Get-Date
   Write-Host 'Jarvis installer (Windows, experimental)'
+  if (Test-Path (Join-Path $Dir '.git')) { Note "Updates Jarvis in $(Tilde $Dir). Usually under a minute." }
+  else { Note 'Takes about 1-3 minutes the first time, most of it npm install. No administrator rights.' }
   Ok "Windows $([Environment]::OSVersion.Version) $env:PROCESSOR_ARCHITECTURE"
 
   # ---------- WSL is the recommended path ----------
@@ -178,7 +188,7 @@ function Install-Jarvis {
   $script:Log = Join-Path $Dir '.jarvis-install.log'
   Set-Content -Path $script:Log -Value '' -Encoding UTF8
   Write-Host "  - Fetching $Ref..."
-  if ((Invoke-Native 'git' @('-C', $Dir, 'fetch', '-q', '--depth', '1', 'origin', $Ref) $script:Log) -ne 0) { Die "Could not fetch $Ref from $Repo. See $(Tilde $script:Log)." }
+  if ((Invoke-Native 'git' @('-C', $Dir, 'fetch', '-q', '--depth', '1', 'origin', $Ref) $script:Log) -ne 0) { Fail "Could not fetch $Ref from $Repo."; Show-Retry; Die "fetch failed" }
   if ((Invoke-Native 'git' @('-C', $Dir, '-c', 'advice.detachedHead=false', 'checkout', '-q', '--force', '--detach', 'FETCH_HEAD') $script:Log) -ne 0) { Die 'git checkout failed.' }
   Set-Content -Path (Join-Path $Dir '.jarvis-installed') -Value '' -Encoding ASCII
   $rev = (& git -C $Dir rev-parse --short HEAD)
@@ -236,9 +246,16 @@ function Install-Jarvis {
   }
   if (($env:Path -split ';') -notcontains $BinDir) { $env:Path = "$env:Path;$BinDir" }
 
-  if ($NoOnboard) { Write-Host ''; Write-Host 'Installed. Next: jarvis setup'; return }
+  $took = [int]((Get-Date) - $tStart).TotalSeconds
   Write-Host ''
-  Write-Host 'Starting jarvis setup...'
+  Ok "Jarvis is installed (v$(& $Shim --version), $Ref @ $rev, ${took}s)"
+  Note "Code     $(Tilde $Dir)"
+  Note "Command  $(Tilde $Shim)"
+  Note "Config   $(Tilde $ConfigDir)"
+  Note "Log      $(Tilde $script:Log)"
+  Write-Host ''
+  if ($NoOnboard) { Write-Host 'Next: run jarvis setup to configure it.'; return }
+  Write-Host 'jarvis setup starts now and asks a few questions.'
   $env:JARVIS_LAUNCHER = $Shim
   if ($Yes -or -not $interactive) { & $Shim setup --yes } else { & $Shim setup }
 }
