@@ -43,6 +43,20 @@ describe("usePushToTalk", () => {
     expect(mic.start).toHaveBeenCalledTimes(1);
   });
 
+  it("reports a hold while the pointer is down, so the hint can say that letting go sends", () => {
+    const { result, rerender } = renderHook(() => usePushToTalk("en-US", () => undefined));
+    now = 1000;
+    act(() => result.current.handlers.onPointerDown(down("touch")));
+    rerender();
+    expect(result.current.holding).toBe(true);
+    now = 1100;
+    act(() => result.current.handlers.onPointerUp());
+    rerender();
+    // A short tap left it listening as a toggle: not a hold any more.
+    expect(result.current.listening).toBe(true);
+    expect(result.current.holding).toBe(false);
+  });
+
   it("a short mouse press toggles: the first tap starts, the second tap stops", () => {
     const { result, rerender } = renderHook(() => usePushToTalk("en-US", () => undefined));
     now = 1000;

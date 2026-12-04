@@ -122,8 +122,8 @@ artifacts.
 1. Start the daemon: `jarvis start`. The window notices within a few seconds.
 2. Run `jarvis pair` in Terminal and type the 8-character code into the window, or open
    `jarvis://pair/<CODE>`.
-3. The app opens the web app with the code, and the web app pairs itself (POST /v1/pair) the
-   same way a phone does. This computer becomes a normal, revocable device.
+3. The app opens the web app with the code filled in; click **Pair** (POST /v1/pair), the
+   same way a phone pairs. This computer becomes a normal, revocable device.
 
 To point the app at a different daemon, use **Change** next to the address (the app
 restarts), or set `JARVIS_DAEMON_URL` for one launch. Plain `http://` is accepted only for

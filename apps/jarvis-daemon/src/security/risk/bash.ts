@@ -78,6 +78,17 @@ function writeTargets(cmd: string): string[] {
   return [...redirects, ...tees].filter((t) => t && !SAFE_SINKS_RE.test(t));
 }
 
+const PATH_SINKS_RE = /^\/dev\/(null|stdin|stdout|stderr)$/;
+
+/** Path-like arguments (absolute, home or parent-relative) that resolve outside the workspace. */
+function outsideReadPaths(cmd: string, workspace: string): string[] {
+  const args = splitCommands(cmd).flatMap((c) => stripEnvPrefix(c).split(/\s+/).slice(1));
+  return args
+    .map((a) => unquote(a.replace(/^-[^=]*=/, "")))
+    .filter((a) => /^(\/|~|\.\.(\/|$))/.test(a) && !PATH_SINKS_RE.test(a))
+    .filter((a) => !isInside(workspace, a.replace(/^~/, homedir())));
+}
+
 function classifySingle(c: string): { risk: Risk; auto: boolean } {
   const s = stripEnvPrefix(c);
   const words = s.split(/\s+/);
@@ -104,6 +115,8 @@ export function classifyBash(command: string, workspace: string): Pick<Classific
   const high = highRiskReason(cmd, workspace);
   if (high) return { risk: "high", reason: high, autoApprovable: false };
   if (SUBSTITUTION_RE.test(cmd)) return { risk: "medium", reason: "Command substitution", autoApprovable: false };
+  const outside = outsideReadPaths(cmd, workspace)[0];
+  if (outside) return { risk: "medium", reason: `Reads outside the workspace: ${outside}`, autoApprovable: false };
   const parts = splitCommands(cmd).map(classifySingle);
   const auto = parts.every((p) => p.auto);
   const risk: Risk = parts.some((p) => p.risk === "medium") || writeTargets(cmd).length > 0 ? "medium" : "low";

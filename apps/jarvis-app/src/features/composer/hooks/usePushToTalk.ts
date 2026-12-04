@@ -13,6 +13,8 @@ export function usePushToTalk(lang: string, onPhrase: (t: string) => void) {
   const [note, setNote] = useState<string | null>(null);
   const pressedAt = useRef(0);
   const pointerUpAt = useRef(-Infinity);
+  /** A pointer is down on the button: letting go is what sends. */
+  const [holding, setHolding] = useState(false);
   const listening = dictation.state === "listening";
   /** Listening, or waiting for the computer to transcribe what was said. */
   const busy = listening || dictation.state === "transcribing";
@@ -50,13 +52,18 @@ export function usePushToTalk(lang: string, onPhrase: (t: string) => void) {
       } catch {
         // Not an active pointer (synthetic event): nothing to capture.
       }
+      setHolding(!listening);
       toggle();
     },
     onPointerUp: () => {
       pointerUpAt.current = performance.now();
+      setHolding(false);
       release();
     },
-    onPointerCancel: release,
+    onPointerCancel: () => {
+      setHolding(false);
+      release();
+    },
     // Keyboard and assistive-technology activation. The click that ends a pointer press was
     // already handled on pointer-down (older Safari's click carries no pointerType, hence the time).
     onClick: (e: MouseEvent) => {
@@ -66,5 +73,5 @@ export function usePushToTalk(lang: string, onPhrase: (t: string) => void) {
     },
   };
 
-  return { dictation, listening, busy, message: note ?? dictation.error, handlers, begin, stop: dictation.stop };
+  return { dictation, listening, holding: holding && listening, busy, message: note ?? dictation.error, handlers, begin, stop: dictation.stop };
 }
