@@ -11,7 +11,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "node test/e2e/smoke.mjs",
+    "test:e2e": "node test/e2e/smoke.mjs && node test/e2e/voice.mjs",
     "mock": "node test/mock/server.ts --port 7777",
     "icons": "node scripts/gen-icons.mjs",
     "screenshots": "node test/e2e/screenshots.mjs",

@@ -42,8 +42,6 @@ async function talk(page, words) {
   await page.getByRole("button", { name: /Jarvis is listening/ }).tap();
 }
 
-const phase = (page) => page.locator(".jv-pill").first().getAttribute("data-mode").catch(() => null);
-
 async function english(browser, baseUrl) {
   const t = await phone(browser, baseUrl, { speakReplies: "kokoro", voiceLang: "en-US", kokoroVoice: "bm_fable", speechRate: 1.15 });
   const { page } = t;
@@ -127,7 +125,7 @@ async function silent(browser, baseUrl) {
     await page.waitForURL(/#\/t\//);
     await page.getByText("Done.", { exact: false }).first().waitFor();
     await page.waitForTimeout(500);
-    assert.equal(await phase(page), null);
+    assert.equal(await page.locator(".jv-pill").count(), 0, "a pill is still on screen");
     assert.deepEqual(await page.evaluate(() => window.__spoken), []);
     assert.deepEqual(t.tts, []);
   });

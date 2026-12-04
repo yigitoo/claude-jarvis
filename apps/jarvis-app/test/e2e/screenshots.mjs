@@ -4,6 +4,7 @@ import { mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { APP_DIR, chromium, DEV_TOKEN, devices, pairedContext, startMock, withDesktopBridge } from "./harness.mjs";
 import { shootVoicePill } from "./voicePillShots.mjs";
+import { shootTts } from "./ttsShots.mjs";
 
 const OUT = resolve(process.argv[2] ?? join(APP_DIR, "..", "..", "docs", "jarvis", "screenshots"));
 const phone = { ...devices["iPhone 15"], deviceScaleFactor: 2 };
@@ -117,6 +118,7 @@ const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gestur
 const only = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
 try {
   if (!only || only.test("voice-pill")) await shootVoicePill(browser, mock.baseUrl, OUT);
+  if (!only || only.test("voice-tts")) await shootTts(browser, mock.baseUrl, OUT);
   for (const scheme of (process.env.SCHEMES ?? "dark,light").split(",")) {
     if (!only || only.test("pair")) await shootPair(browser, mock.baseUrl, scheme);
     if (!only || only.test("hud")) await shootDesktopApp(browser, mock.baseUrl, scheme);
