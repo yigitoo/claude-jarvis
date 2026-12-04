@@ -58,3 +58,38 @@ export function findTranscribeCli({ configured, env = process.env, extraDirs = H
   if (fromEnv) return executable(fromEnv) ? fromEnv : null;
   return findExecutable(TRANSCRIBE_CLI_NAMES, env, extraDirs);
 }
+
+/** mlx-audio's server entry point (`pip install "mlx-audio[server]"` or `uv tool install mlx-audio`). */
+export const MLX_AUDIO_SERVER_NAMES = ["mlx_audio.server"] as const;
+
+/** Environment override for the mlx_audio.server path (wins over PATH, loses to config). */
+export const MLX_AUDIO_SERVER_ENV = "JARVIS_MLX_AUDIO_SERVER";
+
+/** Where `uv tool install` and `pip install --user` put entry points. */
+export const userBinDirs = (home: string): string[] => [join(home, ".local", "bin")];
+
+/** How to start mlx-audio's server: an entry-point executable, or a Python with `-m mlx_audio.server`. */
+export interface MlxAudioLauncher {
+  bin: string;
+  /** Arguments before the server's own flags ([] or ["-m", "mlx_audio.server"]). */
+  prefix: string[];
+}
+
+export interface MlxAudioLookup {
+  /** speech.tts.binaryPath: the mlx_audio.server executable; when set it is the only candidate. */
+  binaryPath: string | null;
+  /** speech.tts.python: a Python that has mlx-audio installed (used when binaryPath is unset). */
+  python: string | null;
+  env?: NodeJS.ProcessEnv;
+  extraDirs?: readonly string[];
+}
+
+/** Resolves mlx-audio's server: config binaryPath, config python, $JARVIS_MLX_AUDIO_SERVER, PATH, then user and Homebrew bins. */
+export function findMlxAudioServer({ binaryPath, python, env = process.env, extraDirs = HOMEBREW_BIN_DIRS }: MlxAudioLookup): MlxAudioLauncher | null {
+  if (binaryPath) return executable(binaryPath) ? { bin: binaryPath, prefix: [] } : null;
+  if (python) return executable(python) ? { bin: python, prefix: ["-m", "mlx_audio.server"] } : null;
+  const fromEnv = env[MLX_AUDIO_SERVER_ENV];
+  if (fromEnv) return executable(fromEnv) ? { bin: fromEnv, prefix: [] } : null;
+  const found = findExecutable(MLX_AUDIO_SERVER_NAMES, env, extraDirs);
+  return found ? { bin: found, prefix: [] } : null;
+}
