@@ -68,10 +68,10 @@ Create a todo for every checklist item below. Finish one skill completely before
 
 ### SHIP
 
-- [ ] `node scripts/check-skills.mjs` passes for the new skill (frontmatter, name == folder, description starts with "Use ", <= 1024 chars, no `playbooks/` paths, sibling links resolve).
-- [ ] `wc -l` within budget: SKILL.md 200-450 lines (hard ceiling 500), each reference 80-300 lines.
+- [ ] `node scripts/check-skills.mjs` passes for the new skill (frontmatter, name == folder, description starts with "Use " and has no workflow summary, size limits, no `playbooks/` paths, sibling links resolve).
+- [ ] Size within budget: SKILL.md under 500 words where possible and under 20,000 bytes (hard limit, `wc -c`); no minimum. Depth goes to references.
 - [ ] Every bundled script runs (`bash scripts/x.sh --help`, a real input); every code snippet was executed or type-checked.
-- [ ] A router row in `skills/superskill/SKILL.md` section 3 (the router's owner adds it - send them the trigger phrase and skill name if that is not you).
+- [ ] A row in `skills/superskill/references/routing.md` (the router's owner adds it - send them the trigger phrase and skill name if that is not you).
 - [ ] Cross-references from the skills that come before/after it (their Integration sections).
 - [ ] Do not commit unless the workflow says so (`git-workflow`); the lead commits pack changes.
 
@@ -205,13 +205,13 @@ Rerun: 3/3 ran the suite before reporting.
 | RED | 3+ scenarios x 3+ runs without the skill | Verbatim choices and rationalizations |
 | GREEN | Minimal SKILL.md for observed failures | Same runs, now compliant |
 | REFACTOR | Counter each new rationalization | Two clean rounds; meta-test answer |
-| SHIP | `node scripts/check-skills.mjs`, line budgets, run scripts/snippets, router row | Checker output, `wc -l` |
+| SHIP | `node scripts/check-skills.mjs`, size budget, run scripts/snippets, routing row | Checker output, `wc -w` / `wc -c` |
 
 ## Integration
 
 - **REQUIRED BACKGROUND:** `test-driven-development` (the cycle this skill adapts).
 - **Uses:** `orchestrating-agents` (dispatching test subagents in parallel), `verification-before-completion` (evidence before "the skill works"), `git-workflow` (commit conventions when shipping).
-- **Pack files:** `skills/superskill/SKILL.md` (router; one row per skill), `scripts/check-skills.mjs` and `scripts/check-links.mjs` (repo checks), `install.sh` (installs every `skills/*` folder side by side, so siblings resolve as `../<skill>/`).
+- **Pack files:** `skills/superskill/SKILL.md` (bootstrap, injected at session start), `skills/superskill/references/routing.md` (one row per skill), `scripts/check-skills.mjs` and `scripts/check-links.mjs` (repo checks), `install.sh` (installs every `skills/*` folder side by side, so siblings resolve as `../<skill>/`).
 - **References:** `references/pack-conventions.md`, `references/testing-skills-with-subagents.md`, `references/discovery-and-descriptions.md`.
 
 Adapted from obra/superpowers writing-skills (MIT).

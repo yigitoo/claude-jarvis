@@ -7,7 +7,8 @@ Part of `writing-skills`. Read before creating or restructuring any skill in thi
 ```
 skills/
   superskill/                 router + operating model + shared assets
-    SKILL.md                  routes user intent to skills (one row per skill)
+    SKILL.md                  bootstrap rules, injected in full at session start (<= 600 words)
+    references/               operating-model.md, routing.md (one row per skill), <harness>-tools.md
     templates/                work-order.md, report.md, prd.md, rfc.md, adr.md, test-plan.md, pr-body.md, ...
     prompts/                  reviewer.md, plan-reviewer.md, *-implementer.md (subagent dispatch prompts)
     scripts/                  init.mjs, new.mjs, board.mjs, detect-stack.mjs
@@ -35,17 +36,17 @@ description: Use when <concrete triggering situations, symptoms, phrases> - <wha
 ```
 
 - `name`: lowercase letters, digits, single hyphens; 1-64 chars; identical to the folder name. Prefer verb-first or gerund names that say what you do (`writing-plans`, `systematic-debugging`, `shipping-releases`).
-- `description`: starts with `Use when`, third person, <= 1024 characters, no workflow summary. See `discovery-and-descriptions.md`.
+- `description`: starts with `Use when`, third person, triggers and symptoms only, ideally 300 characters or fewer (the checker warns above 500, errors above 1024). No workflow summary: the checker rejects "Gives" / "gives the". See `discovery-and-descriptions.md`.
 - No other frontmatter fields unless the whole pack adopts them (other fields break uploads outside Claude Code).
 
 ## SKILL.md body
 
-Target 200-450 lines; hard ceiling 500 (Agent Skills guidance). Sections, in order:
+Aim for under 500 words where possible. SKILL.md must stay under 20,000 bytes: Claude Code re-attaches skills truncated at about 20k characters after compaction, so anything past that is lost. There is no minimum - a short skill that works beats a long one. The router `superskill/SKILL.md` is capped at 600 words. Sections, in order (skip any that add nothing):
 
 1. `# Title` and **Overview** - the core principle in 1-2 sentences.
 2. **When to use** - concrete situations; **when not** to use it and which skill to use instead.
-3. **The Iron Law** in a code block - only if the discipline has one.
-4. **The process** - numbered steps; checklists with `- [ ]` and the instruction to create a todo per item.
+3. **Core rule** - one or two plain sentences. An **Iron Law** (code block, absolute wording, loophole closers) is reserved for discipline skills where agents were seen to break the rule under pressure: today `test-driven-development`, `verification-before-completion`, `systematic-debugging`, `writing-skills`, `product-intake` (HARD-GATE), `orchestrating-agents`, `git-workflow`, `security-hardening`. Reference skills get clarity, not persuasion. A rule the agent cannot obey (it has no phone, no production access) is written as a conditional on an observable fact: "If no physical device was used, report DONE_WITH_CONCERNS and list what was not verified."
+4. **The process** - numbered steps; checklists with `- [ ]`. Only discipline skills tell the agent to create a todo per item; reference checklists are for lookup.
 5. **Worked example(s)** - good vs bad, real code or text. No `foo`/`bar`, no `<placeholder>`-only examples.
 6. **Common rationalizations** - `| Excuse | Reality |`, from observed behavior.
 7. **Red flags - STOP** - short self-check list.
@@ -53,7 +54,7 @@ Target 200-450 lines; hard ceiling 500 (Agent Skills guidance). Sections, in ord
 9. **Integration** - which skills come before/after (by name), which shared templates/prompts/scripts it uses, which references it has.
 10. Attribution footer when adapting outside work: `Adapted from obra/superpowers <skill> (MIT).` / `garrytan/gstack <skill> (MIT)`.
 
-Push depth into `references/*.md` (80-300 lines each). Each reference starts with one line saying which skill it belongs to and when to load it. References never chain to other references.
+Push depth into `references/*.md` (no fixed size; keep each one about one topic). Each reference starts with one line saying which skill it belongs to and when to load it. References never chain to other references.
 
 ## Cross-references
 
@@ -77,7 +78,7 @@ Fixed skill names (use exactly):
 - Marketing: `positioning`, `copywriting`, `launch-planning`, `seo`, `growth-experiments`, `content-and-social`
 - Learning and thinking: `tutoring`, `reading-papers`, `math-reasoning`, `ml-research`, `rapid-prototyping`, `deep-research`, `data-analysis`, `philosophical-dialogue`, `explaining-visually`
 
-A new skill name must not collide with these; add it to the router.
+A new skill name must not collide with these; add it to `superskill/references/routing.md` and the roles table in `superskill/references/operating-model.md`.
 
 ## Workspace conventions (unchanged across the pack)
 
@@ -106,14 +107,14 @@ docs/superskill/
 ## Shipping checklist
 
 ```bash
-node scripts/check-skills.mjs          # frontmatter, names, descriptions, links, router coverage
+node scripts/check-skills.mjs          # frontmatter, descriptions, sizes, links, stale paths, routing coverage
 node scripts/check-links.mjs           # markdown links resolve
-wc -l skills/<name>/SKILL.md skills/<name>/references/*.md
+wc -w -c skills/<name>/SKILL.md
 ```
 
 - [ ] Checker clean for the new/changed skill.
-- [ ] Line budgets respected.
+- [ ] Size budget respected (words aimed under 500, bytes under 20,000).
 - [ ] Scripts run with `--help` and on a real input; snippets executed or type-checked.
-- [ ] Router row added (or requested from the router's owner).
+- [ ] Routing row added to `superskill/references/routing.md` (or requested from the router's owner).
 - [ ] Integration sections of neighboring skills mention the new skill where it fits.
 - [ ] Baseline and GREEN scenario results summarized in the PR or report (scenario, runs, before/after behavior).

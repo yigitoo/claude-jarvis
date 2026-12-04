@@ -21,7 +21,7 @@ Frontmatter values:
   prd:        path#section of the PRD this serves
   contract:   path to the frozen contract (OpenAPI, event schema, or copy deck); "none" if not applicable
   owner:      agent or person executing it
-Guidance: writing-plans. The executor follows SKILL.md section 6 and reports with templates/report.md.
+Guidance: writing-plans. The executor follows the discipline contract in references/operating-model.md and reports with templates/report.md.
 -->
 
 # {{ID}}: {{TITLE}}

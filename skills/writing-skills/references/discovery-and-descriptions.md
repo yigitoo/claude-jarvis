@@ -5,7 +5,7 @@ Part of `writing-skills`. Load when writing or changing a skill's name or descri
 ## How agents find skills
 
 1. At session start the agent sees every skill's `name` and `description` (roughly 100 tokens each), nothing else.
-2. A task arrives; the agent matches it against descriptions (and, in this pack, the router table in `superskill`).
+2. A task arrives; the agent matches it against descriptions (and, in this pack, the fallback table in `superskill/references/routing.md`).
 3. It opens the SKILL.md it chose and scans the overview and headings.
 4. It loads references and examples only when the SKILL.md tells it to.
 
@@ -58,7 +58,7 @@ Put the words a searching agent would use into the description and the headings:
 Two skills whose descriptions match the same task make selection random. When adding a skill:
 
 1. List the 3-5 task phrasings it should own.
-2. Check them against the router table and the descriptions of neighbors (`grep -h '^description:' skills/*/SKILL.md`).
+2. Check them against `superskill/references/routing.md` and the descriptions of neighbors (`grep -h '^description:' skills/*/SKILL.md`).
 3. Resolve overlaps by scoping each description and adding "when NOT to use - use `<other>` instead" to both bodies. Example: `performance-optimization` (find and fix the slow part) vs `scalability` (targets, load tests, capacity).
 
 ## Headings and overview

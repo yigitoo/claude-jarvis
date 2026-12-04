@@ -41,7 +41,7 @@ status: draft
 
 ## Size
 
-<!-- XS | S | M | L - and the signals that put it there (SKILL.md section 3). -->
+<!-- XS | S | M | L - and the signals that put it there (sizing table: superskill references/operating-model.md, "Size the work"). -->
 
 ## Constraints
 
