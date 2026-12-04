@@ -4,7 +4,7 @@ import { speechError } from "../speechErrors";
 import { FAILED_HOLD_MS } from "../voiceMode";
 
 /** After the hand-off, the main window takes the pill over within this time, or it failed. */
-export const HANDOFF_TIMEOUT_MS = 6000;
+export const HANDOFF_TIMEOUT_MS = 10_000;
 
 export interface TalkTurnDeps {
   /** The current speech engine (engine.ts), or null if this window has none. */
