@@ -15,13 +15,14 @@ function fakeMicAndSpeech() {
   navigator.mediaDevices.getUserMedia = async () => new AudioContext().createMediaStreamDestination().stream;
   AnalyserNode.prototype.getByteFrequencyData = function (bins) {
     if (!window.__voice) return bins.fill(0);
-    // Harmonics of a ~180 Hz voice under two formant humps, with a little frame-to-frame jitter.
+    // Speech at arm's length in dB: falling ~0.5 dB per bin, two formant bumps, some jitter;
+    // mapped to bytes the way the analyser does (-90..-25 dB -> 0..255).
     const t = performance.now();
     for (let i = 0; i < bins.length; i++) {
-      const harmonic = 0.55 + 0.45 * Math.cos((i * Math.PI) / 1.9);
-      const formants = 0.9 * Math.exp(-(((i - 6) / 5) ** 2)) + 0.6 * Math.exp(-(((i - 22) / 7) ** 2)) + 0.25;
-      const jitter = 0.85 + 0.15 * Math.sin(t / 70 + i * 2.3);
-      bins[i] = Math.min(255, 255 * Math.min(1, formants) * harmonic * jitter * Math.exp(-i / 60));
+      const formants = 7 * Math.exp(-(((i - 6) / 4) ** 2)) + 5 * Math.exp(-(((i - 24) / 6) ** 2));
+      const jitter = 4 * Math.sin(t / 70 + i * 2.3) + 3 * Math.sin(i * 7.1);
+      const db = -36 - 0.5 * i + formants + jitter;
+      bins[i] = Math.max(0, Math.min(255, ((db + 90) / 65) * 255));
     }
   };
   // Chromium ships an unprefixed SpeechRecognition that can't work headless; replace both.

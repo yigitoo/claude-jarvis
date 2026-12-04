@@ -29,6 +29,8 @@ const EDGE_FLOOR = 0.3;
 export const NOISE_FLOOR = 0.32;
 /** Above the gate, levels are curved so only strong bands reach the outer rows. */
 const LEVEL_CURVE = 1.35;
+/** Band widths grow with this power, so low pitches get about one analyser bin each. */
+const BAND_CURVE = 1.6;
 /** Voice band mapped onto the half-width (centre = low, ends = high). */
 const VOICE_BAND_HZ = [90, 5000] as const;
 /** Smoothing time constants: fast rise, slower fall. */
@@ -81,18 +83,23 @@ export function voiceBins(sampleRate: number, binCount: number): [number, number
 }
 
 /**
- * Analyser byte spectrum -> column levels. The voice band is split into HALF log-spaced bands
- * (low pitch in the middle, high at the ends), mirrored, and gated so room noise stays at 0.
+ * Analyser byte spectrum -> column levels. The voice band is split into HALF bands that widen
+ * toward high pitches (low in the middle, high at the ends), gated so room noise stays at 0,
+ * softened across neighbours so it reads as one waveform, and mirrored.
  */
 export function spectrumToLevels(bins: Uint8Array, [lo, hi]: [number, number], out: Float32Array = newLevels()): Float32Array {
-  const ratio = hi / lo;
-  return mirror(out, (h) => {
-    const start = Math.floor(lo * Math.pow(ratio, h / HALF));
-    const end = Math.max(start + 1, Math.floor(lo * Math.pow(ratio, (h + 1) / HALF)));
+  const edge = (h: number) => Math.floor(lo + (hi - lo) * Math.pow(h / HALF, BAND_CURVE));
+  const half = Float32Array.from({ length: HALF }, (_, h) => {
+    const start = edge(h);
+    const end = Math.max(start + 1, edge(h + 1));
     let sum = 0;
     for (let i = start; i < end; i++) sum += bins[i] ?? 0;
     const v = sum / (end - start) / 255;
     return Math.pow(clamp01((v - NOISE_FLOOR) / (1 - NOISE_FLOOR)), LEVEL_CURVE);
+  });
+  return mirror(out, (h) => {
+    const here = half[h] ?? 0;
+    return 0.25 * (half[h - 1] ?? here) + 0.5 * here + 0.25 * (half[h + 1] ?? here);
   });
 }
 
