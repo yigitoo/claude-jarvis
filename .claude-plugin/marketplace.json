@@ -1,0 +1,17 @@
+{
+  "name": "superskill",
+  "description": "superskill - one skill that runs a whole product team (PM, frontend with ui-taste, backend, marketing, QA).",
+  "owner": {
+    "name": "Yiğit Gümüş",
+    "url": "https://github.com/yigitoo"
+  },
+  "plugins": [
+    {
+      "name": "superskill",
+      "source": "./",
+      "description": "A PM lead that writes PRDs, contracts and work orders and directs frontend, backend and marketing agents to industry standards.",
+      "category": "productivity",
+      "tags": ["product-management", "fullstack", "marketing", "ui-design", "tdd"]
+    }
+  ]
+}
