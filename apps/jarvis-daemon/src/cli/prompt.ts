@@ -51,30 +51,32 @@ export interface PromptStreams {
   output: NodeJS.WritableStream;
 }
 
-/** Line-based prompter on node:readline/promises. Ctrl-C rejects with PromptInterrupted. */
+/**
+ * Line-based prompter on node:readline/promises. A fresh interface per question, so the
+ * terminal is back in normal mode while setup runs other commands. Ctrl-C rejects with
+ * PromptInterrupted.
+ */
 export class ReadlinePrompter implements Prompter {
-  private readonly rl: Interface;
-  private interrupted = false;
-  private readonly aborter = new AbortController();
-
-  constructor(private readonly streams: PromptStreams = { input: process.stdin, output: process.stdout }) {
-    this.rl = createInterface({ input: streams.input, output: streams.output, terminal: (streams.input as { isTTY?: boolean }).isTTY === true });
-    this.rl.on("SIGINT", () => {
-      this.interrupted = true;
-      this.aborter.abort();
-    });
-    this.rl.on("close", () => {
-      this.interrupted = true;
-      this.aborter.abort();
-    });
-  }
+  constructor(private readonly streams: PromptStreams = { input: process.stdin, output: process.stdout }) {}
 
   private async ask(q: string): Promise<string> {
-    if (this.interrupted) throw new PromptInterrupted();
+    const rl: Interface = createInterface({ input: this.streams.input, output: this.streams.output, terminal: (this.streams.input as { isTTY?: boolean }).isTTY === true });
+    const ac = new AbortController();
+    let answered = false;
+    rl.once("SIGINT", () => ac.abort());
+    rl.once("close", () => {
+      if (!answered) ac.abort();
+    });
     try {
-      return await this.rl.question(q, { signal: this.aborter.signal });
+      const a = await rl.question(q, { signal: ac.signal });
+      answered = true;
+      return a;
     } catch {
+      this.streams.output.write("\n");
       throw new PromptInterrupted();
+    } finally {
+      answered = true;
+      rl.close();
     }
   }
 
@@ -93,7 +95,7 @@ export class ReadlinePrompter implements Prompter {
 
   async select<T extends string>(question: string, choices: readonly Choice<T>[], def: T): Promise<T> {
     this.streams.output.write(`? ${question}\n`);
-    choices.forEach((c, i) => this.streams.output.write(`  ${i + 1}) ${c.label}${c.value === def ? " (default)" : ""}${c.hint ? `  - ${c.hint}` : ""}\n`));
+    choices.forEach((c, i) => this.streams.output.write(`  ${i + 1}) ${c.label}${c.value === def ? " (default)" : ""}${c.hint ? ` - ${c.hint}` : ""}\n`));
     for (;;) {
       const v = parseAnswer.select(await this.ask(`  Choose 1-${choices.length}: `), choices, def);
       if (v !== null) return v;
@@ -101,9 +103,7 @@ export class ReadlinePrompter implements Prompter {
     }
   }
 
-  close(): void {
-    this.rl.close();
-  }
+  close(): void {}
 }
 
 /** Never asks: every question takes its default (`--yes`, or no terminal). */
