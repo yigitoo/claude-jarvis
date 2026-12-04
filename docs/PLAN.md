@@ -47,7 +47,7 @@ Anti-persona: teams wanting a hosted multi-tenant SaaS agent platform (not v1).
 - Frontend: architecture + a11y (WCAG 2.2 AA) + Core Web Vitals + mobile/PWA, and **ui-taste** for design with an anti-slop system (direction before pixels, design tokens, scored self-critique with screenshots, `slop-scan`).
 - Backend: stack selection ("boring tech"), modular monolith first, contract-first OpenAPI + RFC 9457, data/migrations, **security** (OWASP Top 10:2025 + ASVS 5.0 + LLM Top 10), **threat modeling** (STRIDE), **scalability** (capacity math, load tests, resilience), operations (OTel, SLOs, DORA), AI features.
 - Marketing: positioning, copy deck (copy keys consumed by FE), launch, SEO, growth, content/social.
-- Templates (16), role prompts (5), scripts (`init`, `new`, `board`, `detect-stack`), Claude Code plugin (agents + hooks incl. opt-in destructive-command guard).
+- Templates (16), role prompts (5), scripts (`init`, `new`, `board`, `detect-stack`), Claude Code plugin (agents + hooks incl. a destructive-command guard, on by default).
 - **Assistant-agnostic packaging:** Claude Code skill/plugin; `AGENTS.md` entry for Codex/OpenCode; Gemini CLI context file; Cursor rule pointer. Same skills, thin per-assistant shims.
 
 ### P2 - Jarvis daemon (the hands)

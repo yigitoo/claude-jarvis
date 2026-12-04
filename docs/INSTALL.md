@@ -38,7 +38,7 @@ The first command registers this repository as a marketplace (its `.claude-plugi
 
 - the skill (`skills/superskill`),
 - four subagents: `superskill-frontend`, `superskill-backend`, `superskill-marketing`, `superskill-reviewer` (`agents/`),
-- a SessionStart hook that injects the full router skill at startup, after `/clear` and after compaction (`hooks/hooks.json`). Other assistants get no bootstrap hook: point their instruction file (`AGENTS.md`, `GEMINI.md`) at `skills/superskill/SKILL.md`. The destructive-command guard in `hooks/` is opt-in - see the hooks folder for how to enable it.
+- a SessionStart hook that injects the full router skill at startup, after `/clear` and after compaction (`hooks/hooks.json`). Other assistants get no bootstrap hook: point their instruction file (`AGENTS.md`, `GEMINI.md`) at `skills/superskill/SKILL.md`. The destructive-command guard (`hooks/guard.mjs`) is on by default: it denies catastrophic Bash commands and asks before destructive ones. Set `SUPERSKILL_GUARD=off` to disable it; see [hooks/README.md](../hooks/README.md).
 
 Update with `/plugin marketplace update superskill`, remove with `/plugin uninstall superskill@superskill`.
 

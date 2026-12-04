@@ -55,7 +55,7 @@ https://github.com/garrytan/gstack
 | `review` (and the review panel) | `code-review` - specialist lenses, AUTO-FIXED vs ASK classification |
 | `qa`, `qa-only` | `browser-qa` - real-browser QA, regression test per bug |
 | `ship`, `document-release`, `land-and-deploy`, `canary`, `benchmark`, `build-check`, `retro` | `shipping-releases`, `operations-sre`, `templates/pr-body.md` (evidence "receipt"), `templates/retro.md` |
-| `careful`, `guard` | `hooks/` (repo root) - opt-in destructive-command guard |
+| `careful`, `guard` | `hooks/` (repo root) - destructive-command guard, on by default (`hooks/guard.mjs`, `hooks/guard.test.mjs`) |
 | `ETHOS.md` | `docs/PHILOSOPHY.md` - measure, delete what loses, keep passive context small |
 
 superskill does not include gstack's browser daemon, binaries or any material gstack itself derived from third parties.

@@ -1,5 +1,5 @@
 {
-  "description": "superskill: SessionStart routing reminder. The destructive-command guard (hooks/guard.mjs) is opt-in - see hooks/README.md.",
+  "description": "superskill: SessionStart routing reminder and the destructive-command guard (PreToolUse on Bash; set SUPERSKILL_GUARD=off to disable) - see hooks/README.md.",
   "hooks": {
     "SessionStart": [
       {
@@ -8,6 +8,18 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/guard.mjs\"",
             "timeout": 10
           }
         ]

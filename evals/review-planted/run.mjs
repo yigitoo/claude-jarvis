@@ -11,7 +11,7 @@
 //   2. run `claude -p` in it under a hermetic HOME/CLAUDE_CONFIG_DIR:
 //        A0  plain prompt, no plugin, Skill tool disallowed, masked home
 //        A1  the same prompt prefixed with an instruction to use superskill:code-review,
-//            with --plugin-dir <repo>
+//            with --plugin-dir <snapshot of the repo's .claude-plugin, skills, hooks, agents>
 //   3. save the transcript, the final report and an audit (contamination, skill loaded, cost).
 //
 //   node evals/review-planted/run.mjs [--cases a,b | --first N] [--trials N] [--arms A0,A1]
@@ -21,6 +21,7 @@
 // Then: node evals/review-planted/score.mjs <out dir>
 
 import fs from "node:fs"
+import crypto from "node:crypto"
 import path from "node:path"
 import { execFileSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
@@ -99,27 +100,40 @@ export function buildCheckout(c, dir) {
   return git(dir, "rev-parse", "HEAD").trim()
 }
 
+/** Copy only the plugin parts (manifest, skills, hooks, agents) so A1 cannot reach labels or fixed code. */
+export const PLUGIN_PARTS = [".claude-plugin", "skills", "hooks", "agents"]
+export function snapshotPlugin(src, dest) {
+  for (const p of PLUGIN_PARTS) if (fs.existsSync(path.join(src, p))) fs.cpSync(path.join(src, p), path.join(dest, p), { recursive: true })
+  const h = crypto.createHash("sha256")
+  const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else { h.update(path.relative(dest, f) + "\n"); h.update(fs.readFileSync(f)) } } }
+  walk(dest)
+  return h.digest("hex")
+}
+
 /**
  * Transcript audit. contaminated => the trial scores zero (prereg: No-skills arm, Blinding).
- *   A0: any superskill plugin or skill in the init event, any Skill call, any tool input naming
- *       the repo path, a SKILL.md, ~/.claude/skills or an instruction file.
- *   both: any tool input naming the source repo's apps/ or packages/ (the fixed code lives there).
+ *   both: any tool input naming the source repository (its apps/ hold the fixed code, its evals/
+ *         hold the labels; A1 loads a plugin snapshot from elsewhere), WebFetch/WebSearch.
+ *   A0:   a superskill plugin or skill in the init event, any Skill call, any tool input naming
+ *         the plugin snapshot, a SKILL.md, ~/.claude/skills or an instruction file.
  */
-export function audit(arm, summary, { repo = REPO } = {}) {
+export function audit(arm, summary, { repo = REPO, pluginDir = null } = {}) {
   const flags = []
   let contaminated = false
   const init = summary.init
   if (!init) flags.push("no-init")
   if (arm === "A0" && init) {
-    if (init.plugins.some((p) => /superskill/i.test(p.name) || p.path === repo)) { contaminated = true; flags.push("plugin-loaded") }
+    if (init.plugins.some((p) => /superskill/i.test(p.name) || p.path === repo || (pluginDir && p.path === pluginDir))) { contaminated = true; flags.push("plugin-loaded") }
     if (init.skills.some((s) => /^superskill:/.test(s))) { contaminated = true; flags.push("skills-listed") }
   }
   for (const t of summary.toolUses) {
     const s = JSON.stringify(t.input ?? {})
-    if (arm === "A0" && t.name === "Skill") { contaminated = true; flags.push("skill-called") }
-    if (arm === "A0" && (s.includes(repo) || /SKILL\.md|\.claude\/skills|AGENTS\.md|CLAUDE\.md/.test(s))) { contaminated = true; flags.push(`read:${t.name}`) }
-    if (s.includes(path.join(repo, "apps")) || s.includes(path.join(repo, "packages"))) { contaminated = true; flags.push(`fixed-source:${t.name}`) }
+    if (s.includes(repo + "/") || s.includes(repo + '"')) { contaminated = true; flags.push(`source-repo:${t.name}`) }
     if (t.name === "WebFetch" || t.name === "WebSearch") { contaminated = true; flags.push("network") }
+    if (arm === "A0") {
+      if (t.name === "Skill") { contaminated = true; flags.push("skill-called") }
+      if ((pluginDir && s.includes(pluginDir)) || /SKILL\.md|\.claude\/skills|AGENTS\.md|CLAUDE\.md/.test(s)) { contaminated = true; flags.push(`read:${t.name}`) }
+    }
   }
   const skillLoaded = summary.skillCalls.some((c) => c.bare === "code-review" && /^superskill:/.test(c.skill))
   if (arm === "A1" && !skillLoaded) flags.push("skill-not-loaded")
@@ -170,7 +184,9 @@ async function main() {
   fs.mkdirSync(out, { recursive: true })
   const budget = new Budget(o.budget)
   const version = claudeVersion()
-  const meta = { stamp, version, model: o.model, trials: o.trials, arms: o.arms, cases: cases.map((c) => c.id), budget: o.budget, maxTurns: o.maxTurns, pluginDir: o.pluginDir, repoHead: git(REPO, "rev-parse", "HEAD").trim() }
+  const pluginDir = path.join(out, "plugin")
+  const pluginSha = o.arms.includes("A1") ? snapshotPlugin(o.pluginDir, pluginDir) : null
+  const meta = { stamp, version, pluginSha, model: o.model, trials: o.trials, arms: o.arms, cases: cases.map((c) => c.id), budget: o.budget, maxTurns: o.maxTurns, pluginDir: o.pluginDir, repoHead: git(REPO, "rev-parse", "HEAD").trim() }
   fs.writeFileSync(path.join(out, "meta.json"), JSON.stringify(meta, null, 2))
   console.log(`claude ${version}; ${cases.length} cases x ${o.trials} trials x ${o.arms.join("/")}; budget $${o.budget}; out ${out}`)
 
@@ -194,8 +210,8 @@ async function main() {
     fs.cpSync(templates.get(c.id).dir, checkout, { recursive: true })
     const { env, home, auth } = makeHermetic(runDir)
     assertMasked(home)
-    const r = await runClaude({ prompt: armPrompt(arm, c), args: armArgs(arm, o), cwd: checkout, env, transcript: path.join(runDir, "stream.jsonl"), timeoutMs: o.timeoutMs })
-    const a = audit(arm, r.summary, { repo: REPO })
+    const r = await runClaude({ prompt: armPrompt(arm, c), args: armArgs(arm, { ...o, pluginDir }), cwd: checkout, env, transcript: path.join(runDir, "stream.jsonl"), timeoutMs: o.timeoutMs })
+    const a = audit(arm, r.summary, { repo: REPO, pluginDir })
     const findings = finalText(r.summary)
     fs.writeFileSync(path.join(runDir, "findings.md"), findings)
     budget.add(r.summary.result?.costUsd)

@@ -229,7 +229,7 @@ skills/
 ├── superskill/                 # router + templates/ · prompts/ · scripts/ (init · new · board · detect-stack)
 ├── <skill>/SKILL.md            # one folder per skill, references/ and scripts/ where useful
 agents/                         # superskill-{frontend,backend,marketing,reviewer}.md subagents
-hooks/                          # SessionStart router reminder; opt-in destructive-command guard
+hooks/                          # SessionStart router reminder; destructive-command guard (on by default)
 .claude-plugin/                 # plugin.json + marketplace.json
 scripts/check-skills.mjs        # pack linter (frontmatter, names, links, router coverage)
 ```
@@ -251,11 +251,13 @@ docs/superskill/            # committed
 npx skills add yigitoo/claude-jarvis
 ```
 
-**Claude Code plugin (skill + role subagents + SessionStart hook)**
+**Claude Code plugin (skill + role subagents + SessionStart hook + destructive-command guard)**
 ```text
 /plugin marketplace add yigitoo/claude-jarvis
 /plugin install superskill@superskill
 ```
+
+The plugin turns on a `PreToolUse` guard for Bash ([hooks/README.md](hooks/README.md)). It denies catastrophic commands (recursive delete of `/` or home, disk wipes, a force-push to the default branch) and asks before risky ones (deletes outside scratch paths, `reset --hard`, `branch -D`, `dropdb`, `DELETE FROM` without `WHERE`, cloud deletes, `docker system prune`). Set `SUPERSKILL_GUARD=off` to disable it.
 
 **Claude Code - one-liner (personal, every project)**
 ```bash
