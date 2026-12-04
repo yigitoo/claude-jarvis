@@ -1,7 +1,6 @@
 import type { Hono } from "hono";
 import { z } from "zod";
-import { IdSchema, PatchArtifactRequestSchema } from "@superskill/protocol";
-import { ARTIFACT_HTML_CSP } from "../middleware/security-headers.js";
+import { ARTIFACT_HTML_CSP, IdSchema, PatchArtifactRequestSchema } from "@superskill/protocol";
 import { notFound } from "../../errors.js";
 import type { HttpDeps } from "../deps.js";
 import { routeOf } from "../route-table.js";

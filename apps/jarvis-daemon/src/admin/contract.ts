@@ -8,12 +8,15 @@ import { DeviceSchema, IdSchema } from "@superskill/protocol";
  */
 export const ADMIN_HEADER = "x-jarvis-admin";
 
+/** Every admin route lives under this prefix (never shadowed by the PWA fallback). */
+export const ADMIN_PREFIX = "/_admin";
+
 export const adminRoutes = {
-  pairCode: "/_admin/pair-code",
-  status: "/_admin/status",
-  devices: "/_admin/devices",
-  revokeDevice: "/_admin/devices/:id",
-  artifactChanged: "/_admin/artifacts/:id/changed",
+  pairCode: `${ADMIN_PREFIX}/pair-code`,
+  status: `${ADMIN_PREFIX}/status`,
+  devices: `${ADMIN_PREFIX}/devices`,
+  revokeDevice: `${ADMIN_PREFIX}/devices/:id`,
+  artifactChanged: `${ADMIN_PREFIX}/artifacts/:id/changed`,
 } as const;
 
 export const PairCodeResponseSchema = z.object({ code: z.string(), url: z.string(), expiresAt: z.string() });

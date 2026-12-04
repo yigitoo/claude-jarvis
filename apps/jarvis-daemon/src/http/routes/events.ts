@@ -1,11 +1,9 @@
 import type { Hono } from "hono";
 import { streamSSE, type SSEStreamingApi } from "hono/streaming";
-import type { JarvisEvent } from "@superskill/protocol";
+import { LAST_EVENT_ID_HEADER, type JarvisEvent } from "@superskill/protocol";
 import type { HttpDeps } from "../deps.js";
 import { routeOf } from "../route-table.js";
 import type { AppEnv } from "../types.js";
-
-const LAST_EVENT_ID_HEADER = "last-event-id";
 
 function parseLastEventId(raw: string | undefined): number | null {
   if (raw === undefined || !/^\d{1,15}$/.test(raw.trim())) return null;

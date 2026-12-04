@@ -1,4 +1,4 @@
-import type { TableCell, TableContent } from "../../shared/api/schemas";
+import type { TableCell, TableContent } from "@superskill/protocol";
 
 export type SortDir = "ascending" | "descending";
 export interface SortState {

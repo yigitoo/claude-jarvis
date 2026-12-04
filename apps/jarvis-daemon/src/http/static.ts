@@ -1,6 +1,8 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import type { Hono } from "hono";
+import { API_PREFIX } from "@superskill/protocol";
+import { ADMIN_PREFIX } from "../admin/contract.js";
 import type { AppEnv } from "./types.js";
 
 const MIME: Record<string, string> = {
@@ -56,7 +58,7 @@ export function registerStatic(app: Hono<AppEnv>, appDir: string | null): void {
   if (!appDir || !existsSync(join(appDir, "index.html"))) return;
   const root = resolve(appDir);
   app.get("*", (c, next) => {
-    if (c.req.path.startsWith("/v1/") || c.req.path.startsWith("/_admin/")) return next();
+    if (c.req.path.startsWith(`${API_PREFIX}/`) || c.req.path.startsWith(`${ADMIN_PREFIX}/`)) return next();
     const file = safeFile(root, c.req.path);
     if (file) return fileResponse(file, root);
     if (extname(c.req.path)) return next();

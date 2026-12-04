@@ -1,3 +1,5 @@
+import { PAIR_FRAGMENT_PREFIX } from "@superskill/protocol";
+
 const ROOT_PATHS = new Set(["/", "/index.html"]);
 
 /**
@@ -7,6 +9,6 @@ const ROOT_PATHS = new Set(["/", "/index.html"]);
  */
 export function pathToHashRoute(): void {
   const { pathname, search, hash } = window.location;
-  if (ROOT_PATHS.has(pathname) || hash.startsWith("#/") || hash.startsWith("#pair=")) return;
+  if (ROOT_PATHS.has(pathname) || hash.startsWith("#/") || hash.startsWith(PAIR_FRAGMENT_PREFIX)) return;
   window.history.replaceState(null, "", `/${search}#${pathname}`);
 }

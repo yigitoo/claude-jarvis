@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
+import { IDEMPOTENCY_KEY_HEADER, LAST_EVENT_ID_HEADER } from "@superskill/protocol";
 import { task } from "../../test/fixtures";
 import { ApiError } from "./errors";
 import { resolveRoute } from "./http";
-import { createApiClient, IDEMPOTENCY_HEADER, LAST_EVENT_ID_HEADER } from "./client";
+import { createApiClient } from "./client";
 
 const TOKEN = "device-token";
 
@@ -40,7 +41,7 @@ describe("createApiClient", () => {
     expect(url).toBe("http://daemon/v1/tasks");
     expect(init.method).toBe("POST");
     expect(headers.get("Authorization")).toBe(`Bearer ${TOKEN}`);
-    expect(headers.get(IDEMPOTENCY_HEADER)).toBe("key-123");
+    expect(headers.get(IDEMPOTENCY_KEY_HEADER)).toBe("key-123");
     expect(JSON.parse(String(init.body))).toMatchObject({ workspaceId: "ws_1", prompt: "Hi", mode: "build", source: "text" });
     expect(created.id).toBe("t_1");
   });

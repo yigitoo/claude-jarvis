@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
-import { TableContentSchema, type TableCell } from "../../../shared/api/schemas";
+import { TableContentSchema, type TableCell } from "@superskill/protocol";
 import { cx } from "../../../shared/lib/cx";
 import { isNumericColumn, nextSort, sortRows, type SortState } from "../tableSort";
 import { InvalidContent } from "./InvalidContent";

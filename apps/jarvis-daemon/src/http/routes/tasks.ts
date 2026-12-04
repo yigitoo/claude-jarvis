@@ -1,7 +1,7 @@
 import type { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
-import { CreateTaskRequestSchema, IdSchema, TaskStatusSchema } from "@superskill/protocol";
+import { CreateTaskRequestSchema, IDEMPOTENCY_KEY_HEADER, IdSchema, TaskStatusSchema } from "@superskill/protocol";
 import { BODY_LIMIT_TASK_BYTES, TASK_PAGE_DEFAULT, TASK_PAGE_MAX } from "../../constants.js";
 import { ProblemCode, ServiceError } from "../../errors.js";
 import { IdempotencyStore } from "../../tasks/idempotency.js";
@@ -18,8 +18,6 @@ const ListQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(TASK_PAGE_MAX).default(TASK_PAGE_DEFAULT),
 });
 
-const IDEMPOTENCY_HEADER = "idempotency-key";
-
 export function registerTasks(app: Hono<AppEnv>, d: HttpDeps): void {
   const list = routeOf("listTasks");
   app.on(list.method, list.path, (c) => c.json(d.tasks.list(query(c, ListQuerySchema))));
@@ -32,7 +30,7 @@ export function registerTasks(app: Hono<AppEnv>, d: HttpDeps): void {
   app.on(create.method, create.path, limit, async (c) => {
     const body = await jsonBody(c, CreateTaskRequestSchema);
     const device = c.get("device");
-    const key = c.req.header(IDEMPOTENCY_HEADER);
+    const key = c.req.header(IDEMPOTENCY_KEY_HEADER);
     if (key === undefined) {
       const task = d.tasks.create(body, device.id);
       c.set("auditTaskId", task.id);

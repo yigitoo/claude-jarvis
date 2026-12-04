@@ -5,7 +5,9 @@ import { pathsFor } from "../config/paths.js";
 import { LOOPBACK_HOST } from "../constants.js";
 import { createApp } from "../http/app.js";
 import { detectTailscaleUrl } from "../tailscale.js";
+import { nowIso } from "../util/clock.js";
 import { writeJson } from "../util/fs.js";
+import { loopbackUrl } from "../util/url.js";
 import { createContainer, type ContainerOptions } from "./container.js";
 
 export const LAN_HOST = "0.0.0.0";
@@ -49,16 +51,16 @@ export async function startDaemon(o: StartOptions): Promise<RunningDaemon> {
   void detectTailscaleUrl().then((u) => (tailscaleUrl = u));
   const app = createApp(container.deps, {
     port: () => bound,
-    publicUrl: () => container.config.get().publicUrl ?? tailscaleUrl ?? `http://${LOOPBACK_HOST}:${bound}`,
+    publicUrl: () => container.config.get().publicUrl ?? tailscaleUrl ?? loopbackUrl(bound),
   });
   const { server, port: bound } = await listen(app.fetch, host, port);
-  const info: DaemonInfo = { pid: process.pid, host, port: bound, startedAt: new Date().toISOString() };
+  const info: DaemonInfo = { pid: process.pid, host, port: bound, startedAt: nowIso() };
   writeJson(container.config.paths.daemonInfo, info);
   log(`Jarvis daemon listening on http://${host === LAN_HOST ? "<all interfaces>" : host}:${bound}`);
   return {
     port: bound,
     host,
-    url: `http://${LOOPBACK_HOST}:${bound}`,
+    url: loopbackUrl(bound),
     async close() {
       await container.shutdown();
       await new Promise<void>((r) => {

@@ -1,4 +1,4 @@
-import type { Attachment, CreateTaskRequest, JarvisEvent, Task, TaskDetail, TaskPage, TaskStatus } from "@superskill/protocol";
+import { isTerminalTaskStatus, type Attachment, type CreateTaskRequest, type JarvisEvent, type Task, type TaskDetail, type TaskPage, type TaskStatus } from "@superskill/protocol";
 import type { AgentRegistry } from "../agents/registry.js";
 import type { ApprovalManager } from "../approvals/approvals.js";
 import type { ConfigStore } from "../config/config.js";
@@ -13,7 +13,7 @@ import { decodeCursor, encodeCursor } from "./cursor.js";
 import type { PermissionGate } from "./permission-gate.js";
 import { jarvisInstructions } from "./system-prompt.js";
 import { runTask, type RunOutcome } from "./task-runner.js";
-import { ACTIVE_STATUSES, TERMINAL_STATUSES, type TaskRecord, type TaskStore } from "./task-store.js";
+import { ACTIVE_STATUSES, type TaskRecord, type TaskStore } from "./task-store.js";
 
 export type FinishedListener = (task: Task, record: TaskRecord, ws: WorkspaceConfig) => void;
 /** Brain notes relevant to a prompt (empty string when none). */
@@ -108,7 +108,7 @@ export class TaskService {
     if (!prev) throw notFound(`Task ${req.continueTaskId}`);
     if (prev.task.workspaceId !== req.workspaceId) throw conflict("A follow-up must use the same workspace as the task it continues.");
     if ((prev.task.agent ?? "claude-code") !== agentId) throw conflict("A follow-up must use the same agent as the task it continues.");
-    if (!TERMINAL_STATUSES.has(prev.task.status)) throw conflict("The task being continued is still running; wait for it or cancel it first.");
+    if (!isTerminalTaskStatus(prev.task.status)) throw conflict("The task being continued is still running; wait for it or cancel it first.");
     if (!this.deps.agents.get(prev.task.agent ?? "claude-code").supportsResume) throw conflict("This agent cannot continue previous sessions.");
   }
 
@@ -163,7 +163,7 @@ export class TaskService {
     const rec = this.deps.store.get(id);
     if (!rec) throw notFound(`Task ${id}`);
     if (rec.task.status === "cancelled") return rec.task;
-    if (TERMINAL_STATUSES.has(rec.task.status)) throw conflict(`Task already ${rec.task.status}.`);
+    if (isTerminalTaskStatus(rec.task.status)) throw conflict(`Task already ${rec.task.status}.`);
     if (rec.task.status === "queued") {
       const q = this.queues.get(rec.task.workspaceId) ?? [];
       this.queues.set(rec.task.workspaceId, q.filter((x) => x !== id));

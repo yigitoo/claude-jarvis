@@ -1,13 +1,12 @@
 import type { Hono } from "hono";
-import { z } from "zod";
-import { GestureBindingSchema } from "@superskill/protocol";
+import { GestureBindingsSchema, GestureSchema } from "@superskill/protocol";
 import type { HttpDeps } from "../deps.js";
 import { routeOf } from "../route-table.js";
 import type { AppEnv } from "../types.js";
 import { jsonBody } from "../validate.js";
 
-const MAX_BINDINGS = GestureBindingSchema.shape.gesture.options.length;
-const PutGesturesSchema = z.array(GestureBindingSchema).max(MAX_BINDINGS);
+/** At most one binding per gesture. */
+const PutGesturesSchema = GestureBindingsSchema.max(GestureSchema.options.length);
 
 export function registerGestures(app: Hono<AppEnv>, d: HttpDeps): void {
   const get = routeOf("getGestures");

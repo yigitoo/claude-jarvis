@@ -15,7 +15,6 @@ export interface TaskRecord {
 }
 
 export const ACTIVE_STATUSES: ReadonlySet<TaskStatus> = new Set(["running", "waiting_approval"]);
-export const TERMINAL_STATUSES: ReadonlySet<TaskStatus> = new Set(["succeeded", "failed", "cancelled"]);
 
 export interface TaskQuery {
   workspaceId?: string;

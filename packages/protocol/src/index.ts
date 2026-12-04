@@ -338,3 +338,28 @@ export const routes = {
   patchArtifact: "PATCH /v1/artifacts/:id",
   deleteArtifact: "DELETE /v1/artifacts/:id",
 } as const;
+
+// ---------- shared wire constants and shapes (additive; previously documented only in comments) ----------
+/** Request header on POST /v1/tasks: the same key within 24h returns the same task. Header names are case-insensitive. */
+export const IDEMPOTENCY_KEY_HEADER = "Idempotency-Key" as const;
+/** Request header on GET /v1/events: replay buffered events after this seq. */
+export const LAST_EVENT_ID_HEADER = "Last-Event-ID" as const;
+/** Sandbox CSP for html artifacts (GET /v1/artifacts/:id/view and the app's srcdoc iframe). */
+export const ARTIFACT_HTML_CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'" as const;
+/** URL fragment of the pairing link `jarvis pair` prints: <baseUrl>/#pair=<code>. */
+export const PAIR_FRAGMENT_PREFIX = "#pair=" as const;
+
+/** Statuses a task never leaves. Every other status is still active (queued or running). */
+export const TERMINAL_TASK_STATUSES: ReadonlySet<TaskStatus> = new Set<TaskStatus>(["succeeded", "failed", "cancelled"]);
+export const isTerminalTaskStatus = (s: TaskStatus): boolean => TERMINAL_TASK_STATUSES.has(s);
+
+/** Content of a `table` artifact: { columns: string[], rows: (string|number|null)[][] }. */
+export const TableContentSchema = z.object({
+  columns: z.array(z.string()),
+  rows: z.array(z.array(z.union([z.string(), z.number(), z.null()]))),
+});
+export type TableContent = z.infer<typeof TableContentSchema>;
+export type TableCell = TableContent["rows"][number][number];
+
+/** GET /v1/gestures response and PUT /v1/gestures body. */
+export const GestureBindingsSchema = z.array(GestureBindingSchema);

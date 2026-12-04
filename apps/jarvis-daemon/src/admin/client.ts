@@ -1,8 +1,10 @@
 import type { z, ZodTypeAny } from "zod";
 import type { Paths } from "../config/paths.js";
-import { ADMIN_REQUEST_TIMEOUT_MS, LOOPBACK_HOST } from "../constants.js";
+import { ADMIN_REQUEST_TIMEOUT_MS } from "../constants.js";
 import type { DaemonInfo } from "../daemon/server.js";
+import { routeOf } from "../http/route-table.js";
 import { readJson } from "../util/fs.js";
+import { loopbackUrl } from "../util/url.js";
 import { ADMIN_HEADER } from "./contract.js";
 import { readAdminSecret } from "./secret.js";
 
@@ -17,6 +19,8 @@ export class AdminRequestError extends Error {
   override name = "AdminRequestError";
 }
 
+const HEALTH_PATH = routeOf("health").path;
+
 /** CLI -> daemon over loopback with the local admin secret. */
 export class AdminClient {
   constructor(private readonly paths: Paths) {}
@@ -29,7 +33,7 @@ export class AdminClient {
     const info = this.info();
     const secret = readAdminSecret(this.paths.adminSecret);
     if (!info || !secret) throw new DaemonNotRunningError();
-    return { url: `http://${LOOPBACK_HOST}:${info.port}`, secret };
+    return { url: loopbackUrl(info.port), secret };
   }
 
   async request<S extends ZodTypeAny | null>(method: string, path: string, schema: S): Promise<S extends ZodTypeAny ? z.infer<S> : null> {
@@ -49,7 +53,7 @@ export class AdminClient {
     const info = this.info();
     if (!info) return false;
     try {
-      const res = await fetch(`http://${LOOPBACK_HOST}:${info.port}/v1/health`, { signal: AbortSignal.timeout(ADMIN_REQUEST_TIMEOUT_MS) });
+      const res = await fetch(`${loopbackUrl(info.port)}${HEALTH_PATH}`, { signal: AbortSignal.timeout(ADMIN_REQUEST_TIMEOUT_MS) });
       return res.ok;
     } catch {
       return false;

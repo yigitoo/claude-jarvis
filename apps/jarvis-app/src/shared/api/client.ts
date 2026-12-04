@@ -22,6 +22,9 @@ import {
   TaskPageSchema,
   TaskSchema,
   WorkspaceSchema,
+  GestureBindingsSchema,
+  IDEMPOTENCY_KEY_HEADER,
+  LAST_EVENT_ID_HEADER,
   type Approval,
   type GestureBinding,
   type TaskStatus,
@@ -29,7 +32,6 @@ import {
   type PatchArtifactRequest,
 } from "@superskill/protocol";
 import { createHttp, type HttpOptions } from "./http";
-import { GestureBindingsSchema } from "./schemas";
 
 export interface ListTasksParams {
   workspaceId?: string;
@@ -37,9 +39,6 @@ export interface ListTasksParams {
   cursor?: string;
   limit?: number;
 }
-
-export const IDEMPOTENCY_HEADER = "Idempotency-Key";
-export const LAST_EVENT_ID_HEADER = "Last-Event-ID";
 
 export function createApiClient(opts: HttpOptions = {}) {
   const http = createHttp(opts);
@@ -57,7 +56,7 @@ export function createApiClient(opts: HttpOptions = {}) {
     getTask: (taskId: string) => http.json(TaskDetailSchema, "getTask", id(taskId)),
     /** Reuse the same key when retrying the same submission: the daemon returns the same task. */
     createTask: (req: z.input<typeof CreateTaskRequestSchema>, idempotencyKey: string) =>
-      http.json(TaskSchema, "createTask", { body: CreateTaskRequestSchema.parse(req), headers: { [IDEMPOTENCY_HEADER]: idempotencyKey } }),
+      http.json(TaskSchema, "createTask", { body: CreateTaskRequestSchema.parse(req), headers: { [IDEMPOTENCY_KEY_HEADER]: idempotencyKey } }),
     cancelTask: (taskId: string) => http.json(TaskSchema, "cancelTask", id(taskId)),
 
     listApprovals: (status: Approval["status"] = "pending") => http.json(z.array(ApprovalSchema), "listApprovals", { query: { status } }),

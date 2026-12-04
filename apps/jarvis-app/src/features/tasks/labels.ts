@@ -1,4 +1,4 @@
-import type { TaskMode, TaskStatus } from "@superskill/protocol";
+import { isTerminalTaskStatus, type TaskMode, type TaskStatus } from "@superskill/protocol";
 
 export const statusLabel: Record<TaskStatus, string> = {
   queued: "Queued",
@@ -16,4 +16,5 @@ export const modeHint: Record<TaskMode, string> = {
   build: "Full pipeline with code edits. Risky steps ask you first.",
 };
 
-export const isActive = (s: TaskStatus) => s === "queued" || s === "running" || s === "waiting_approval";
+/** Queued or running (anything not terminal). */
+export const isActive = (s: TaskStatus): boolean => !isTerminalTaskStatus(s);

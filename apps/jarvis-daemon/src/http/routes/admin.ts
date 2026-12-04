@@ -1,6 +1,6 @@
 import type { Hono, MiddlewareHandler } from "hono";
-import { IdSchema } from "@superskill/protocol";
-import { ADMIN_HEADER, adminRoutes, type AdminStatus, type PairCodeResponse } from "../../admin/contract.js";
+import { IdSchema, PAIR_FRAGMENT_PREFIX } from "@superskill/protocol";
+import { ADMIN_HEADER, ADMIN_PREFIX, adminRoutes, type AdminStatus, type PairCodeResponse } from "../../admin/contract.js";
 import { ProblemCode, notFound } from "../../errors.js";
 import { safeEqual } from "../../util/crypto.js";
 import { isLoopback, isProxied, socketAddress } from "../client-ip.js";
@@ -28,11 +28,11 @@ function requireAdmin(secret: string): MiddlewareHandler<AppEnv> {
 /** Local admin API used by the `jarvis` CLI. */
 export function registerAdmin(app: Hono<AppEnv>, d: HttpDeps, info: AdminInfo): void {
   if (!d.adminSecret) return;
-  app.use("/_admin/*", requireAdmin(d.adminSecret));
+  app.use(`${ADMIN_PREFIX}/*`, requireAdmin(d.adminSecret));
 
   app.post(adminRoutes.pairCode, (c) => {
     const { code, expiresAt } = d.pairing.create();
-    const body: PairCodeResponse = { code, url: `${info.publicUrl()}/#pair=${code}`, expiresAt: expiresAt.toISOString() };
+    const body: PairCodeResponse = { code, url: `${info.publicUrl()}/${PAIR_FRAGMENT_PREFIX}${code}`, expiresAt: expiresAt.toISOString() };
     return c.json(body);
   });
 

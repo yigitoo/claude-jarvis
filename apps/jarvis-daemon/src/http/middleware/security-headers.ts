@@ -1,4 +1,5 @@
 import type { MiddlewareHandler } from "hono";
+import { API_PREFIX } from "@superskill/protocol";
 
 /** CSP for the PWA shell (everything same-origin; inline styles allowed for UI libraries). */
 export const APP_CSP = [
@@ -18,9 +19,6 @@ export const APP_CSP = [
   "frame-ancestors 'none'",
 ].join("; ");
 
-/** Exactly the sandbox CSP documented in the protocol for html artifacts. */
-export const ARTIFACT_HTML_CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'";
-
 const COMMON: Record<string, string> = {
   "Referrer-Policy": "no-referrer",
   "X-Content-Type-Options": "nosniff",
@@ -35,5 +33,5 @@ export const securityHeaders: MiddlewareHandler = async (c, next) => {
   for (const [k, v] of Object.entries(COMMON)) c.res.headers.set(k, v);
   if (!c.res.headers.has("Content-Security-Policy")) c.res.headers.set("Content-Security-Policy", APP_CSP);
   if (!c.res.headers.has("X-Frame-Options")) c.res.headers.set("X-Frame-Options", "DENY");
-  if (c.req.path.startsWith("/v1/") && !c.res.headers.has("Cache-Control")) c.res.headers.set("Cache-Control", "no-store");
+  if (c.req.path.startsWith(`${API_PREFIX}/`) && !c.res.headers.has("Cache-Control")) c.res.headers.set("Cache-Control", "no-store");
 };

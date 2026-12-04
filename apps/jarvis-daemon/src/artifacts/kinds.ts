@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Artifact } from "@superskill/protocol";
+import { TableContentSchema, type Artifact } from "@superskill/protocol";
 
 export type ArtifactKind = Artifact["kind"];
 
@@ -11,10 +11,8 @@ export interface ArtifactKindHandler {
   decode(raw: string): unknown;
 }
 
-const TableSchema = z.object({
-  columns: z.array(z.string()).min(1),
-  rows: z.array(z.array(z.union([z.string(), z.number(), z.null()]))),
-});
+/** The daemon is stricter than readers: a stored table has at least one column. */
+const TableSchema = TableContentSchema.extend({ columns: TableContentSchema.shape.columns.min(1) });
 
 /** Vega-Lite specs must inline their data: any remote `url` would be a network fetch from the app. */
 function hasRemoteUrl(v: unknown, depth = 0): boolean {
