@@ -75,7 +75,7 @@ The agent does this for you on the first M or L task. Have an existing docs layo
 
 Plugin users only. Off by default. When on, Bash commands such as `rm -rf` outside scratch folders, force-push, `git reset --hard`, `DROP TABLE`, `terraform destroy`, `kubectl delete` or `npm publish` make Claude Code ask you first. Turn it on with any of:
 
-- the plugin option **destructive_guard** (set it when you enable the plugin, or in `/config`),
+- the plugin option **destructive_guard**: `/plugin configure superskill@superskill` (or the `/config` panel),
 - `export SUPERSKILL_GUARD=1` before starting Claude Code,
 - an empty file `.superskill/guard` in the project.
 
