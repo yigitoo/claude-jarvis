@@ -10,9 +10,9 @@ use crate::{state::AppState, voice::VoiceState};
 pub const LABEL: &str = "voice";
 const PATH: &str = "/voice";
 const TITLE: &str = "Jarvis Voice";
-/// The page's pill is 220x52 (apps/jarvis-app dotGrid.ts `PILL`), centred with room for its
-/// hairline shadow.
-const SIZE: (f64, f64) = (236.0, 64.0);
+/// The page's compact pill is 136x32 (apps/jarvis-app pill/pillSizes.ts `compact`), centred with
+/// room for its contact shadow and the 0.9 -> 1 enter spring's overshoot.
+const SIZE: (f64, f64) = (168.0, 56.0);
 
 /// Shows the pill for any state but `Off`, hides it for `Off`. The page reads the state itself
 /// (bridge `getState` on load, then `voice-state` events).

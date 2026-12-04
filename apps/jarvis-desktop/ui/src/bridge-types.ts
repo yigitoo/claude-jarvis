@@ -12,8 +12,10 @@ export type DesktopEventName = "command" | "approvals" | "listening" | "hud-show
 /**
  * Voice mode as the desktop pill window shows it. "listening" and "speaking" look the same
  * there: the pill window measures the microphone itself, so no audio levels cross the bridge.
+ * Added later (older desktop apps refuse them): "transcribing" (released, waiting for text),
+ * "done" (a brief wipe before off) and "failed" (coral, briefly).
  */
-export type VoiceState = "off" | "listening" | "speaking" | "thinking" | "replying";
+export type VoiceState = "off" | "listening" | "speaking" | "thinking" | "replying" | "transcribing" | "done" | "failed";
 
 export interface DesktopEventDetail {
   command: null;

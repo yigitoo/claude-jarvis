@@ -16,6 +16,9 @@ pub enum VoiceState {
     Speaking,
     Thinking,
     Replying,
+    Transcribing,
+    Done,
+    Failed,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -108,6 +111,16 @@ mod tests {
     fn states_use_the_bridge_spelling() {
         let parsed: Result<VoiceState, _> = serde_json::from_str("\"replying\"");
         assert_eq!(parsed.ok(), Some(VoiceState::Replying));
+        let added: Result<Vec<VoiceState>, _> =
+            serde_json::from_str("[\"transcribing\", \"done\", \"failed\"]");
+        assert_eq!(
+            added.ok(),
+            Some(vec![
+                VoiceState::Transcribing,
+                VoiceState::Done,
+                VoiceState::Failed
+            ])
+        );
         assert!(serde_json::from_str::<VoiceState>("\"shouting\"").is_err());
     }
 }
