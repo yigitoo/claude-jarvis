@@ -3,7 +3,7 @@ import { ShieldAlert, type LucideIcon } from "lucide-react";
 import { navItems, secondaryNavItems } from "../../shared/lib/nav";
 import { useActions } from "../actions/hooks/useActions";
 import { useTriggerAction } from "../actions/hooks/useTriggerAction";
-import { actionIcon } from "../actions/labels";
+import { actionIcon, distinctPhrase } from "../actions/labels";
 import { openApprovalsSheet } from "../approvals/sheetStore";
 
 export interface PaletteItem {

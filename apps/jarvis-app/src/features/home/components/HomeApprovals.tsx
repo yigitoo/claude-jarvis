@@ -1,36 +1,35 @@
 import { useQueryClient } from "@tanstack/react-query";
-import type { TaskDetail } from "@superskill/protocol";
+import type { Task, TaskDetail } from "@superskill/protocol";
 import { queryKeys } from "../../../shared/api/queryKeys";
 import { usePendingApprovals } from "../../approvals/cache";
 import { ApprovalCard } from "../../approvals/components/ApprovalCard";
 import { useApprovalsSheet } from "../../approvals/sheetStore";
-import { SectionHeader } from "../../../shared/ui/SectionHeader";
+import { TaskGroup } from "./TaskGroup";
 
-/** What needs you, inline: the most urgent request as a full card, the rest one tap away. */
-export function HomeApprovals() {
+/**
+ * "Needs you": the most urgent request as a full card (high risk first), the rest one tap
+ * away, then tasks that wait on you but whose request has not reached this device yet.
+ */
+export function HomeApprovals({ tasks, count, now }: { tasks: Task[]; count: number; now: number }) {
   const pending = usePendingApprovals();
   const { open } = useApprovalsSheet();
   const qc = useQueryClient();
-  if (pending.length === 0) return null;
   const first = [...pending].sort((a, b) => Number(b.risk === "high") - Number(a.risk === "high"))[0];
-  if (!first) return null;
-  const title = qc.getQueryData<TaskDetail>(queryKeys.task(first.taskId))?.task.title;
+  const title = first ? qc.getQueryData<TaskDetail>(queryKeys.task(first.taskId))?.task.title : undefined;
   const more = pending.length - 1;
+  if (!first && tasks.length === 0) return null;
   return (
-    <section aria-labelledby="needs-you" className="flex flex-col gap-2">
-      <SectionHeader
-        id="needs-you"
-        action={
-          more > 0 ? (
-            <button type="button" onClick={open} className="inline-flex h-8 items-center rounded-full px-2 text-xs text-muted hover:text-fg">
+    <TaskGroup id="needs-you" title="Needs you" count={count} tasks={tasks} now={now}>
+      {first ? (
+        <div className="flex flex-col gap-1">
+          <ApprovalCard approval={first} taskTitle={title} />
+          {more > 0 ? (
+            <button type="button" onClick={open} className="pressable inline-flex h-11 items-center self-end rounded-md px-3 text-sm text-muted hover:bg-surface-2 hover:text-fg pointer-fine:h-8">
               {more} more waiting
             </button>
-          ) : null
-        }
-      >
-        Needs you
-      </SectionHeader>
-      <ApprovalCard approval={first} taskTitle={title} />
-    </section>
+          ) : null}
+        </div>
+      ) : null}
+    </TaskGroup>
   );
 }
