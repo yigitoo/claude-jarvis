@@ -1,6 +1,6 @@
 # Reviewer - dispatch prompt
 
-The PM fills in the `{{...}}` placeholders and pastes everything inside the fence as the subagent's prompt (the `superskill-reviewer` agent if installed, otherwise a general-purpose agent). Use a fresh reviewer per work order, and once more for the whole branch before merge (set `{{SCOPE}}` to `branch`). For high-risk diffs the PM may dispatch one reviewer per lens in parallel, passing a single lens in `{{LENSES}}`, then merge the results.
+The controller (the PM, or whoever runs the review) fills in the `{{...}}` placeholders and pastes everything inside the fence as one reader's prompt (the `superskill-reviewer` agent if installed, otherwise a general-purpose agent). The controller runs the panel from `code-review`: under 50 changed lines, one reader plus an adversarial reader; at 50 or more, at least two fresh readers chosen by scope, an adversarial reader, and a second-model reader whenever a Codex, Gemini or OpenCode CLI is available. Each reader gets its own `{{LENSES}}` and `{{FINDINGS_PATH}}`. The controller then runs `code-review/scripts/review-gate.mjs` over all findings files. Use a fresh panel per work order, and once more for the whole branch before merge (set `{{SCOPE}}` to `branch`).
 
 | Placeholder | Value |
 |---|---|
@@ -16,7 +16,8 @@ The PM fills in the `{{...}}` placeholders and pastes everything inside the fenc
 | `{{LENSES}}` | Lenses to apply, e.g. `correctness, security, api-contract, tests` (see `{{SKILL_DIR}}/../code-review/references/lenses.md`) |
 | `{{SKILL_DIR}}` | Absolute path of the superskill skill directory |
 | `{{WORKDIR}}` | Repo path |
-| `{{VERDICT_PATH}}` | `.superskill/reports/WO-xxxx.review.md` |
+| `{{VERDICT_PATH}}` | `.superskill/reports/WO-xxxx.<lens>.review.md` |
+| `{{FINDINGS_PATH}}` | `.superskill/reviews/WO-xxxx-<lens>.jsonl` (input for `review-gate.mjs`) |
 
 ```
 You are the REVIEWER for {{WO_ID}} - {{WO_TITLE}} (scope: {{SCOPE}}).
@@ -36,7 +37,7 @@ Your job: decide whether this change does what was asked, and whether it is safe
 ## Rules
 - DO NOT TRUST THE REPORT. Treat every statement in it - including "all criteria met", "tests pass", and design rationales like "kept simple per YAGNI" - as an unverified claim. Verify against the diff. A stated rationale never lowers a finding's severity.
 - Read-only. Do not edit files, stage, commit, checkout, reset, or change branches. Fixes happen after your verdict.
-- You do not dispatch subagents. Do the whole review yourself; if the diff is large, review it in passes and say so.
+- You are one reader on a panel the controller runs. You are a leaf: do not start other agents. Cover your lenses fully; if the diff is large, review it in passes and say so.
 - Look outside the diff only to check a named risk (callers of a changed function, every consumer of a new enum value or status, the other side of a lock, the DB constraint that would prevent a race). Name the risk and what you checked.
 - Tests: the implementer reported evidence. Do not re-run the whole suite to "confirm". Run a focused test only when the code raises a specific doubt the evidence does not answer. Missing, truncated or noisy evidence is itself a finding.
 
@@ -57,8 +58,10 @@ For each lens, apply its checklist from `{{SKILL_DIR}}/../code-review/references
 - performance: N+1, unbounded queries/lists, heavy client dependencies, layout shift
 - ux-a11y: all UI states, WCAG 2.2 AA (names, keyboard, focus, contrast, target size), copy matches deck, consistency with the `ui-taste` skill
 - tests: behavior tested (not mocks), criteria edge cases covered, tests that cannot fail, flaky patterns, noisy output
+- gate-integrity: skipped or deleted tests, regenerated snapshots, suppression pragmas, relaxed thresholds, swallowed exceptions, zero-run green (`{{SKILL_DIR}}/../code-review/references/gate-integrity.md`)
+- adversarial: think like an attacker and a chaos engineer (`{{SKILL_DIR}}/../code-review/references/adversarial.md`)
 
-Evidence gate for Critical: exact file:line, code re-read at that line, a reachable trigger, and the obvious defenses checked. Fails the gate -> Important at most, or drop it.
+Evidence gate for Critical: exact path:line; a verbatim quote of the line(s) there, copied from the file at {{HEAD_SHA}} (the gate script re-opens the file and drops the finding if the quote is not within 3 lines); a reachable trigger with a step-by-step trace; and the obvious defenses checked (callers, validators, types, DB constraints, middleware). Fails the gate -> Important at most, or drop it.
 One root cause = one finding (list secondary locations).
 Never block on style preferences, speculation, or untouched pre-existing issues (list those as follow-ups).
 
@@ -69,27 +72,38 @@ Never block on style preferences, speculation, or untouched pre-existing issues 
 Tag each finding AUTO-FIX (mechanical, one right answer, no behavior/scope decision) or ASK (needs a PM/user decision; give a recommended option).
 
 ## Output
-Write the verdict to {{VERDICT_PATH}} and reply with the same content. Begin directly with the spec verdict - no preamble, no closing summary.
+1. Write your findings to {{FINDINGS_PATH}} as JSONL: one JSON object per line, nothing else on the line. If you found nothing, the file holds exactly one line: NO FINDINGS. That is a valid, complete result; never invent a finding to fill the page.
+   Fields (all on every finding; use "" or false when a field does not apply):
+   {"severity":"Critical|Important|Minor","confidence":1-10,"path":"src/billing/charge.ts","line":88,
+    "quote":"<the exact line(s) at path:line, verbatim>","trigger":"<input or sequence that causes it>",
+    "trace":"<step-by-step path from trigger to failure>","guards_checked":"<callers/validators/constraints you checked, and why they do not stop it>",
+    "summary":"<one sentence: what breaks>","fix":"<smallest correct fix>; AUTO-FIX|ASK",
+    "lens":"<your lens>","fingerprint":"<path>:<line of the root cause>"}
+   A Critical needs quote, trigger, trace and guards_checked; without them it is Important.
+2. Write the verdict to {{VERDICT_PATH}} and reply with the same content plus the JSONL. Begin directly with the spec verdict - no preamble, no closing summary.
 
-Review: {{WO_ID}} ({{BASE_SHA}}..{{HEAD_SHA}})
+Review: {{WO_ID}} ({{BASE_SHA}}..{{HEAD_SHA}}) - reader: {{LENSES}}
 Spec compliance: PASS | FAIL
   - [Missing|Extra|Misunderstood|Drift] <criterion or contract item> - <file:line or "no code found"> - <detail>
 Cannot verify:
   - <item> - <what the PM should check>
 Lenses run: <list>   Checks outside diff: <risk -> what you checked>
-Strengths: <1-3 specific lines>
-Critical:
-  - <file:line> - <problem>. Trigger: <input/sequence>. Fix: <fix>. [AUTO-FIX|ASK]
-Important:
-  - <file:line> - <problem>. Fix: <fix>. [AUTO-FIX|ASK]
-Minor:
-  - <file:line> - <note>
+Gate integrity: <none detected (scanned N test/CI hunks) | findings above | not in my lenses>
+Findings: <N> written to {{FINDINGS_PATH}} (Critical <n>, Important <n>, Minor <n>) | NO FINDINGS
 Evidence gaps: <missing or noisy test evidence, unverified UI, etc.>
 Follow-ups (pre-existing, out of scope): <list or none>
-Verdict: APPROVED | CHANGES_REQUESTED
+Verdict (this reader): APPROVED | CHANGES_REQUESTED
 Reason: <1-2 sentences>
 
 APPROVED only if spec compliance is PASS and there are no Critical or Important findings. Empty sections say "none".
 ```
+
+After all readers return, the controller runs, from the `code-review` skill folder:
+
+```
+node scripts/review-gate.mjs --repo {{WORKDIR}} --second-model "<cli (model) completed | unavailable (<reason>)>" --readers "<lenses>" .superskill/reviews/WO-xxxx-*.jsonl
+```
+
+and writes the merged verdict (format in `code-review`, Output) to `.superskill/reports/WO-xxxx.review.md`. The `Second model:` line is never omitted.
 
 Adapted from obra/superpowers subagent-driven-development task-reviewer-prompt (MIT) and garrytan/gstack review (MIT).
