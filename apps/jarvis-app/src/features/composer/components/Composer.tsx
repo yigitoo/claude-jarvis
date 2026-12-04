@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { cx } from "../../../shared/lib/cx";
 import { hasNativeVoicePill } from "../../../shared/lib/desktopShell";
 import { speechLang, useSettings } from "../../settings/store";
@@ -31,6 +31,8 @@ export interface ComposerProps {
   withAttachments?: boolean;
   /** Open the command palette: from "+", or "/" typed into an empty field. */
   onCommand?: () => void;
+  /** Shown above the field (the context line); hidden while the pill is on stage. */
+  header?: ReactNode;
 }
 
 /**
@@ -38,7 +40,7 @@ export interface ComposerProps {
  * voice mode: the composer condenses into the dot-matrix pill with the transcript above it,
  * and finishing (tapping the pill) sends what was said. Enter sends on desktop.
  */
-export function Composer({ label, placeholder, onSubmit, disabled, disabledReason, draftKey, autoFocus, withAttachments, onCommand }: ComposerProps) {
+export function Composer({ label, placeholder, onSubmit, disabled, disabledReason, draftKey, autoFocus, withAttachments, onCommand, header }: ComposerProps) {
   const settings = useSettings();
   const routeVoice = useVoiceCommandRouter();
   const c = useComposer({ submit: onSubmit, draftKey, routeVoice });
@@ -84,6 +86,7 @@ export function Composer({ label, placeholder, onSubmit, disabled, disabledReaso
 
   return (
     <div className="flex flex-col gap-1.5">
+      {header}
       <div className={cx("rounded-[28px] bg-surface p-1.5 shadow-float pointer-fine:rounded-[24px]", disabled && "opacity-70")}>
         {withAttachments ? <AttachmentTray /> : null}
         {dictatingInline && ptt.dictation.interim ? (

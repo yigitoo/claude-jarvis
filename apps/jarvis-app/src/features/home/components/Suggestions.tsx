@@ -24,7 +24,7 @@ export function Suggestions() {
           </li>
         ))}
         <li>
-          <button type="button" onClick={openPalette} className="pressable flex min-h-14 w-full items-center gap-3.5 rounded-md px-3 text-left text-muted hover:bg-surface-2 hover:text-fg pointer-fine:min-h-11">
+          <button type="button" onClick={openPalette} className="pressable flex min-h-12 w-full items-center gap-3.5 rounded-md px-3 text-left text-muted hover:bg-surface-2 hover:text-fg pointer-fine:min-h-11">
             <kbd className="inline-flex size-4.5 shrink-0 items-center justify-center font-mono text-sm">/</kbd>
             <span className="flex-1 text-base">All commands</span>
             <ChevronRight className="size-4 shrink-0" aria-hidden="true" />

@@ -14,10 +14,10 @@ export function ActiveTasks({ tasks }: { tasks: Task[] }) {
     <ul aria-label="In progress" className="flex flex-col">
       {live.map((t) => (
         <li key={t.id}>
-          <Link href={`/t/${t.id}`} className="pressable flex min-h-14 items-center gap-3.5 rounded-md px-3 hover:bg-surface-2">
+          <Link href={`/t/${t.id}`} className="pressable flex min-h-12 items-center gap-3.5 rounded-md px-3 hover:bg-surface-2 pointer-fine:min-h-11">
             <StatusGlyph status={t.status} />
             <span className="min-w-0 flex-1 truncate text-base">{t.title}</span>
-            <span className="font-mono text-xs text-signal-text">{statusLabel[t.status]}</span>
+            <span className="shrink-0 text-xs text-signal-text">{statusLabel[t.status]}</span>
             <ChevronRight className="size-4 shrink-0 text-subtle" aria-hidden="true" />
           </Link>
         </li>

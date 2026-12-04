@@ -222,6 +222,11 @@
   color: var(--fg-subtle);
 }
 
+/* Scroll areas fade into the dock instead of being cut by it. */
+@utility fade-edges {
+  mask-image: linear-gradient(to bottom, transparent 0, black 12px, black calc(100% - 28px), transparent 100%);
+}
+
 @utility safe-top {
   padding-top: env(safe-area-inset-top);
 }

@@ -39,7 +39,7 @@ export function TaskStream({ detail }: { detail: TaskDetail }) {
       <p className="sr-only" role="status">
         Status: {statusLabel[task.status]}
       </p>
-      <div ref={ref} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto">
+      <div ref={ref} onScroll={onScroll} className="fade-edges min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-[68ch] flex-col gap-6 px-5 pt-4 pb-8 wide:px-8">
           <PromptBubble task={task} />
           <Transcript events={events} running={running} />

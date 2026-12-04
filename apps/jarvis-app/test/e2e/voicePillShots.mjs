@@ -26,9 +26,14 @@ function fakeMicAndSpeech() {
     }
   };
   // Chromium ships an unprefixed SpeechRecognition that can't work headless; replace both.
+  // While window.__transcript is set, the recognizer reports it as interim (not final) words.
   window.SpeechRecognition = window.webkitSpeechRecognition = class {
     start() {
       setTimeout(() => this.onstart?.(), 10);
+      setTimeout(() => {
+        const text = window.__transcript;
+        if (text) this.onresult?.({ resultIndex: 0, results: { length: 1, 0: { isFinal: false, length: 1, 0: { transcript: text } } } });
+      }, 40);
     }
     stop() {
       setTimeout(() => this.onend?.(), 10);
@@ -54,16 +59,20 @@ async function shootWindow(browser, baseUrl, out, [name, voiceState, speaking]) 
   await ctx.close();
 }
 
-async function shootPhone(browser, baseUrl, out) {
-  const ctx = await pairedContext(browser, { ...devices["iPhone 15"], ...motion });
+const TRANSCRIPT = "Summarize yesterday's commits and open a PR for the docs fix";
+
+/** Full voice mode on a phone: "Talk to Jarvis" turns the composer into the pill + transcript. */
+async function shootPhone(browser, baseUrl, out, scheme) {
+  const ctx = await pairedContext(browser, { ...devices["iPhone 15"], deviceScaleFactor: 2, ...motion, colorScheme: scheme });
   await ctx.addInitScript(fakeMicAndSpeech);
+  await ctx.addInitScript((t) => (window.__transcript = t), TRANSCRIPT);
   const page = await ctx.newPage();
   await page.goto(`${baseUrl}/#/`);
-  await page.getByRole("button", { name: "Dictate" }).first().tap();
+  await page.getByRole("button", { name: "Talk to Jarvis" }).first().tap();
   await page.evaluate(() => (window.__voice = true));
   await page.getByRole("button", { name: /Jarvis is listening/ }).waitFor();
   await page.waitForTimeout(SETTLE_MS);
-  await page.screenshot({ path: join(out, "app-voice-pill-phone-dark.png") });
+  await page.screenshot({ path: join(out, `app-voice-pill-phone-${scheme}.png`) });
   await ctx.close();
 }
 
@@ -75,5 +84,5 @@ export async function shootVoicePill(browser, baseUrl, out) {
     ["replying", "replying", false],
   ];
   for (const s of states) await shootWindow(browser, baseUrl, out, s);
-  await shootPhone(browser, baseUrl, out);
+  for (const scheme of ["dark", "light"]) await shootPhone(browser, baseUrl, out, scheme);
 }

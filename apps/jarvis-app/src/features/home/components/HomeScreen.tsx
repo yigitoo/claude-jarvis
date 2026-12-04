@@ -1,3 +1,4 @@
+import { cx } from "../../../shared/lib/cx";
 import { ScreenHeader } from "../../../shared/ui/ScreenHeader";
 import { usePendingApprovals } from "../../approvals/cache";
 import { DeviceStatus, useDeviceName } from "../../computer/components/DeviceStatus";
@@ -32,10 +33,19 @@ export function HomeScreen() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <ScreenHeader title={name} subtitle={<DeviceStatus />} backHref={null} actions={<WakeIndicator />} />
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex min-h-full w-full max-w-[600px] flex-col justify-center gap-10 px-3 py-8">
-          <Greeting line={statusLine(approvals, running)} />
+      <ScreenHeader
+        title={
+          <span className="inline-flex items-center gap-2">
+            {name}
+            <DeviceStatus dotOnly />
+          </span>
+        }
+        backHref={null}
+        actions={<WakeIndicator />}
+      />
+      <div className="fade-edges min-h-0 flex-1 overflow-y-auto">
+        <div className={cx("mx-auto flex min-h-full w-full max-w-[600px] flex-col gap-8 px-3 py-6", !approvals && "justify-center")}>
+          <Greeting line={statusLine(approvals, running)} compact={approvals > 0} />
           <div className="flex flex-col gap-4">
             <HomeApprovals />
             <ActiveTasks tasks={tasks} />

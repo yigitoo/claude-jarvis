@@ -18,13 +18,15 @@ export function useDeviceName(): string {
   return health.data?.name ?? credentials.get()?.computerName ?? "Computer";
 }
 
-/** The computer's live connection state as a dot and a word. */
-export function DeviceStatus({ className }: { className?: string }) {
+/** The computer's live connection state as a dot and a word (`dotOnly`: the word is for screen readers). */
+export function DeviceStatus({ className, dotOnly }: { className?: string; dotOnly?: boolean }) {
   const view = statusView[useStreamStatus()];
   return (
-    <span className={cx("inline-flex items-center gap-1.5 text-xs text-muted", className)}>
+    <span className={cx("inline-flex items-center gap-1.5 text-xs text-muted", className)} title={view.text}>
       <span aria-hidden="true" className={cx("size-1.5 rounded-full", view.dot)} />
-      <span role="status">{view.text}</span>
+      <span role="status" className={dotOnly ? "sr-only" : undefined}>
+        {view.text}
+      </span>
     </span>
   );
 }

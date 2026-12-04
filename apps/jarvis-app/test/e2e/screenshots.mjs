@@ -6,7 +6,7 @@ import { APP_DIR, chromium, DEV_TOKEN, devices, pairedContext, startMock, withDe
 import { shootVoicePill } from "./voicePillShots.mjs";
 
 const OUT = resolve(process.argv[2] ?? join(APP_DIR, "..", "..", "docs", "jarvis", "screenshots"));
-const phone = { ...devices["iPhone 15"] };
+const phone = { ...devices["iPhone 15"], deviceScaleFactor: 2 };
 const desktop = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 };
 const SETTLE_MS = 900;
 
