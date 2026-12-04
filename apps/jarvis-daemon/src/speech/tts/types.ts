@@ -26,6 +26,6 @@ export interface SpeechSynth {
   readonly id: "kokoro-mlx";
   status(): Promise<SynthStatus>;
   /** WAV bytes for `text`. Throws a ServiceError (tts_language_unsupported, tts_unavailable, tts_failed). */
-  synthesize(text: string, options: SynthesizeOptions): Promise<Uint8Array>;
+  synthesize(text: string, options: SynthesizeOptions): Promise<Uint8Array<ArrayBuffer>>;
   dispose(): Promise<void>;
 }

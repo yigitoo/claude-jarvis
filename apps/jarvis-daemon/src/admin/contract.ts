@@ -20,6 +20,8 @@ export const adminRoutes = {
   speechStatus: `${ADMIN_PREFIX}/speech/status`,
   speechTranscribe: `${ADMIN_PREFIX}/speech/transcriptions`,
   speechDownload: `${ADMIN_PREFIX}/speech/models/:id/download`,
+  ttsStatus: `${ADMIN_PREFIX}/speech/tts/status`,
+  ttsSynthesize: `${ADMIN_PREFIX}/speech/tts`,
 } as const;
 
 export const PairCodeResponseSchema = z.object({ code: z.string(), url: z.string(), expiresAt: z.string() });

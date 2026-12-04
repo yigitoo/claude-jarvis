@@ -9,7 +9,7 @@ import type { HttpDeps } from "../deps.js";
 import { problem } from "../problem.js";
 import type { AppEnv } from "../types.js";
 import { param } from "../validate.js";
-import { speechBodyLimit, speechHandlers } from "./speech.js";
+import { speechBodyLimit, speechHandlers, ttsBodyLimit, ttsHandlers } from "./speech.js";
 
 export interface AdminInfo {
   port: () => number;
@@ -72,6 +72,9 @@ export function registerAdmin(app: Hono<AppEnv>, d: HttpDeps, info: AdminInfo): 
   app.get(adminRoutes.speechStatus, speech.status);
   app.post(adminRoutes.speechTranscribe, speechBodyLimit, speech.transcribe);
   app.post(adminRoutes.speechDownload, speech.download);
+  const tts = ttsHandlers(d);
+  app.get(adminRoutes.ttsStatus, tts.status);
+  app.post(adminRoutes.ttsSynthesize, ttsBodyLimit, tts.synthesize);
 
   app.post(adminRoutes.artifactChanged, (c) => {
     const id = param(c, "id", IdSchema);

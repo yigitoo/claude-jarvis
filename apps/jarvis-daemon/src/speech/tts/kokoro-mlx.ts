@@ -180,7 +180,7 @@ export class KokoroMlxSynth implements SpeechSynth {
     return { available: true, state: this.sidecar.state, detail, languages: KOKORO_LANGUAGE_TAGS, voices };
   }
 
-  async synthesize(text: string, options: SynthesizeOptions): Promise<Uint8Array> {
+  async synthesize(text: string, options: SynthesizeOptions): Promise<Uint8Array<ArrayBuffer>> {
     const why = await this.unavailable();
     if (why) throw ttsUnavailable(why.hint ? `${why.detail}. ${why.hint}` : why.detail);
     const choice = chooseKokoroVoice(options.voice, options.lang);

@@ -39,7 +39,7 @@ export class TtsService {
   }
 
   /** WAV bytes for one request (the app sends one sentence at a time). */
-  async synthesize(req: TtsRequest, signal?: AbortSignal): Promise<Uint8Array> {
+  async synthesize(req: TtsRequest, signal?: AbortSignal): Promise<Uint8Array<ArrayBuffer>> {
     const cfg = this.config();
     if (cfg.provider !== "kokoro-mlx") throw ttsUnavailable(cfg.provider === "off" ? OFF_DETAIL : `${BROWSER_DETAIL} ${KOKORO_HINT}`);
     return this.kokoro.synthesize(req.text, { voice: req.voice ?? cfg.voice, speed: req.speed ?? cfg.speed, lang: req.lang, signal });
