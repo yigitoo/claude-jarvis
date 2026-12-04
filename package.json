@@ -13,6 +13,13 @@
   "scripts": {
     "build": "npm run build --workspaces --if-present",
     "test": "node --test hooks/guard.test.mjs && npm run test --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test:skills": "node tests/skill-triggering/run.mjs",
+    "test:skills:selftest": "node tests/skill-triggering/run.mjs --self-test",
+    "eval:review": "node evals/review-planted/run.mjs",
+    "eval:review:score": "node evals/review-planted/score.mjs",
+    "eval:guard-replay": "node evals/guard-replay/run.mjs",
+    "eval:inventory": "node scripts/skill-inventory.mjs",
+    "eval:selftest": "node tests/skill-triggering/run.mjs --self-test && node evals/review-planted/score.mjs --self-test && node evals/guard-replay/run.mjs --self-test && node scripts/skill-inventory.mjs --check"
   }
 }
