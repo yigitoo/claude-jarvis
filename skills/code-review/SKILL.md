@@ -33,8 +33,15 @@ The reviewer gets crafted context, never your session history. Your reasoning is
 
 1. **Record the range.** Work order: `BASE_SHA` from the start of the WO; branch: `git merge-base origin/main HEAD`. `HEAD_SHA=$(git rev-parse HEAD)`.
 2. **Self-review first** (not the official review): read your own diff top to bottom, run the `clean-code` checklist, and make sure the report's evidence is fresh (`verification-before-completion`).
-3. **Pick lenses** from the panel below by what the diff touches.
-4. **Fill and dispatch** `../superskill/prompts/reviewer.md` (a fresh subagent per work order; the `superskill-reviewer` agent if installed). Placeholders it needs:
+3. **Size the panel** by changed lines (`git diff --numstat BASE..HEAD | awk '{n+=$1+$2} END {print n+0}'`):
+
+| Diff | Panel (each reader a fresh subagent, dispatched in parallel) |
+|---|---|
+| Under 50 lines | 1 reader (lenses by scope) + 1 adversarial reader |
+| 50 lines or more | At least 2 fresh readers chosen by scope (correctness + tests always; security, data, api-contract, ux-a11y, performance or ai by what the diff touches) + 1 adversarial reader + 1 second-model reader whenever a Codex, Gemini or OpenCode CLI is available |
+
+   Readers are leaf agents: they never dispatch anyone. **The controller runs the panel** - the PM in `orchestrating-agents`, or you when reviewing directly. Adversarial prompt and the second-model procedure: `references/adversarial.md`. If no second-model CLI is usable, the report says `Second model: unavailable (<reason>)`; the line is never omitted.
+4. **Fill and dispatch** `../superskill/prompts/reviewer.md` once per reader (the `superskill-reviewer` agent if installed), each with its own `{{LENSES}}`. Placeholders it needs:
 
 | Give the reviewer | Source |
 |---|---|
@@ -44,8 +51,9 @@ The reviewer gets crafted context, never your session history. Your reasoning is
 | Binding constraints | Global constraints from the plan, verbatim |
 | Lenses | e.g. `correctness, security, api-contract, tests` |
 
-5. **Scale with risk.** Roughly 200+ changed lines, or anything touching auth, money, data migrations or PII: dispatch one reviewer per lens in parallel (fresh contexts), then merge findings - deduplicate by root cause, keep the highest severity, and drop findings that only one lens raised without evidence.
-6. The author never performs the official review of their own work.
+5. **Gate and merge.** Concatenate every reader's JSONL and run `node scripts/review-gate.mjs --repo <workdir> --second-model "<status>" --readers "<list>" <files...>` from this skill's folder (or by absolute path). It re-opens each `path:line`, drops findings whose quote is not within 3 lines, demotes a Critical without a quote, trigger or guards check to Important, merges by fingerprint and prints the report. A finding only one reader raised is kept if it passes the gate - single readers find most of the unique bugs.
+6. **Read the merged findings as the lead** before they count: drop style-only returns, hypotheticals with no reaching input, and "I would have designed it differently" with no failing case, saying why. Then write the verdict (Output below).
+7. The author never performs the official review of their own work.
 
 ## Part 2 - Performing a review
 
@@ -76,7 +84,9 @@ Spec failures come first: no point polishing code that does the wrong thing.
 | Performance | Queries, loops over user-sized data, client bundles, render paths |
 | UX & accessibility | Any UI change |
 | AI features | Prompts, model calls, tool use, RAG, evals |
-| Second model (optional) | High-risk diffs, if another model/CLI is available: an independent adversarial pass |
+| Gate integrity | Any hunk in tests, CI, lint/type config, snapshots, thresholds or error handling (`references/gate-integrity.md`) |
+| Adversarial | Always, as its own reader (`references/adversarial.md`) |
+| Second model | 50+ lines, whenever a CLI is available (`references/adversarial.md`) |
 
 The per-lens checklists live in `references/lenses.md`. Read the sections for the lenses you selected; do not work from memory.
 
@@ -92,11 +102,11 @@ Rules for every lens:
 A finding may be **Critical** only if all four hold:
 
 1. An exact `path:line` (not just a file).
-2. You re-read the code at that line.
-3. A reachable trigger: the input or sequence that causes the failure.
-4. You checked the obvious defenses (callers, validators, types, DB constraints, middleware) and they do not prevent it.
+2. A **verbatim quote** of the line(s) at that location, copied from the file at HEAD (not from memory, not paraphrased). `review-gate.mjs` checks it within 3 lines; a quote that is not there drops the finding.
+3. A reachable trigger and a trace: the input or sequence that causes the failure, step by step.
+4. You checked the obvious defenses (callers, validators, types, DB constraints, middleware) and they do not prevent it (`guards_checked`).
 
-Fails the gate -> at most Important (with lower confidence), or drop it.
+Fails the gate -> at most Important (with lower confidence), or drop it. The gate script enforces 2 and the presence of 3 and 4; the reasoning in them is yours.
 
 ### Severity and action
 
@@ -113,8 +123,13 @@ One root cause = one finding (list secondary locations). Each finding is also ta
 
 ### Output
 
+Each reader returns JSONL (one finding per line, or `NO FINDINGS`) plus its spec verdict; the field list is in `../superskill/prompts/reviewer.md`. The controller's merged verdict:
+
 ```
 Review: WO-0007 (a1b2c3d..d4e5f6a)
+Panel: correctness+tests, security, adversarial (3 readers, 212 changed lines)
+Second model: unavailable (codex not installed; gemini not authenticated)
+Gate integrity: none detected (scanned 6 test hunks)
 Spec compliance: FAIL
   - [Missing] AC-3 "rate limit returns 429 with Retry-After" - no code found (src/api/limits.ts has no 429 path)
 Cannot verify: none
@@ -184,7 +199,9 @@ On GitHub, reply in the inline thread (`gh api repos/{owner}/{repo}/pulls/{pr}/c
 |---|---|
 | "CI is green, so it's fine" | Review exists for what CI misses: races, authz, migrations, contract drift. |
 | "The report says all criteria are met" | Claims. Read the diff. |
-| "Small diff, skip the review" | Small diffs carry auth bypasses too. Scale lenses down, not to zero. |
+| "Small diff, skip the review" | Small diffs carry auth bypasses too. Under 50 lines is still one reader plus the adversarial pass. |
+| "One careful reader is enough" | Extra fresh readers and a second model find bugs one reader misses. Run the panel. |
+| "No second model here, leave the line out" | Missing coverage is reported: `Second model: unavailable (<reason>)`. |
 | "I'll list everything I noticed" | Noise hides the Critical. Real, located findings only. |
 | "This might be a problem somewhere" | No trigger, no Critical. Verify or drop. |
 | "I'll fix it while reviewing" | Review is read-only. Fixes go through the fix step with tests. |
@@ -197,7 +214,8 @@ On GitHub, reply in the inline thread (`gh api repos/{owner}/{repo}/pulls/{pr}/c
 ## Red flags - STOP
 
 - A finding without `path:line`.
-- A Critical without a trigger.
+- A Critical without a trigger, a verbatim quote or a guards check.
+- A review report with no `Second model:` line.
 - Editing files during a review.
 - Starting fixes while some findings are still unclear.
 - "You're absolutely right" / "Thanks for" in a reply.
@@ -208,7 +226,9 @@ On GitHub, reply in the inline thread (`gh api repos/{owner}/{repo}/pulls/{pr}/c
 
 | Step | Output |
 |---|---|
-| Request | Range + WO + report + contract + lenses -> `../superskill/prompts/reviewer.md` |
+| Request | Range + WO + report + contract + lenses -> `../superskill/prompts/reviewer.md`, one per reader |
+| Panel | < 50 lines: 1 reader + adversarial. >= 50: 2+ readers + adversarial + second model if available |
+| Gate | `node scripts/review-gate.mjs --repo <dir> --second-model "<status>" <jsonl...>` |
 | Pass 1 | Spec PASS/FAIL with Missing/Extra/Misunderstood/Drift |
 | Pass 2 | Findings per lens, evidence gate, severity, AUTO-FIX/ASK |
 | Verdict | APPROVED only with spec PASS and no Critical/Important |
@@ -220,6 +240,7 @@ On GitHub, reply in the inline thread (`gh api repos/{owner}/{repo}/pulls/{pr}/c
 - **Lens sources:** `security-hardening`, `threat-modeling`, `data-modeling`, `api-design`, `performance-optimization`, `frontend-architecture`, `ui-taste`, `building-ai-features`.
 - **After:** `orchestrating-agents` (fix loop, caps, rulings), `git-workflow` (finish the branch), `shipping-releases` (Gate C).
 - **Shared assets:** `../superskill/prompts/reviewer.md` (dispatch prompt), `../superskill/templates/pr-body.md` (review record), `../superskill/templates/report.md`.
-- **Reference:** `references/lenses.md` - per-lens checklists.
+- **References:** `references/lenses.md` (per-lens checklists), `references/adversarial.md` (adversarial and second-model readers), `references/gate-integrity.md` (shortcuts that turn checks green).
+- **Script:** `scripts/review-gate.mjs` (tests: `scripts/review-gate.test.mjs`).
 
 Adapted from obra/superpowers requesting-code-review and receiving-code-review (MIT) and garrytan/gstack review (MIT).
