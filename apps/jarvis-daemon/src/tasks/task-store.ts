@@ -13,6 +13,8 @@ export interface TaskRecord {
   events: JarvisEvent[];
   filesTouched: string[];
   attachmentCount: number;
+  /** How the request arrived (CreateTaskRequest.source); absent in records written before it was kept. */
+  source?: "text" | "voice";
 }
 
 export const ACTIVE_STATUSES: ReadonlySet<TaskStatus> = new Set(["running", "waiting_approval"]);

@@ -25,6 +25,7 @@ import { PairingManager } from "../security/pairing.js";
 import { RateLimiter } from "../security/ratelimit.js";
 import { IdempotencyStore } from "../tasks/idempotency.js";
 import { createSpeechService, createTtsService, daemonVocabulary, type SpeechOverrides } from "../speech/create.js";
+import { personaProvider } from "../persona/persona.js";
 import { PermissionGate } from "../tasks/permission-gate.js";
 import { TaskService } from "../tasks/task-service.js";
 import { TaskStore } from "../tasks/task-store.js";
@@ -84,6 +85,7 @@ export function createContainer(o: ContainerOptions): Container {
       const b = config.get().brain;
       return b.enabled ? brainContext(brain, `${ws.name} ${prompt}`, { pages: b.contextPages, chars: b.contextChars }) : "";
     },
+    persona: personaProvider(config),
     clock,
   });
   const taskService = tasks;

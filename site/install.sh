@@ -164,14 +164,15 @@ tilde() {
 
 now() { date +%s; }
 
-# run_logged "label" cmd... : one line on success, the log tail on failure.
+# run_logged "doing" "done" cmd... : one line on success, the log tail on failure.
 run_logged() {
   label="$1"
-  shift
+  done_label="$2"
+  shift 2
   step "$label..."
   t0="$(now)"
   if "$@" >>"$LOG" 2>&1; then
-    ok "$label ($(($(now) - t0))s)"
+    ok "$done_label ($(($(now) - t0))s)"
   else
     fail "$label failed. Last lines of $(tilde "$LOG"):"
     tail -n 25 "$LOG" | sed 's/^/      /' >&2
@@ -277,6 +278,8 @@ check_prereqs() {
 # ---------- code ----------
 
 fetch_code() {
+  # The config dir holds secrets; create it private (the daemon checks for go-rwx).
+  if [ ! -d "$JARVIS_CONFIG_DIR" ]; then (umask 077 && mkdir -p "$JARVIS_CONFIG_DIR"); fi
   mkdir -p "$(dirname "$JARVIS_DIR")"
   if [ -d "$JARVIS_DIR/.git" ]; then
     if [ -n "$(git -C "$JARVIS_DIR" status --porcelain --untracked-files=no 2>/dev/null)" ]; then
@@ -324,7 +327,7 @@ install_deps() {
   fi
   cd "$JARVIS_DIR"
   # Only what the daemon and the phone app need (not the desktop shell).
-  run_logged "Installing dependencies (npm $mode)" env ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm "$mode" --no-audit --no-fund --include=dev \
+  run_logged "Installing dependencies (npm $mode)" "Installed dependencies" env ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm "$mode" --no-audit --no-fund --include=dev \
     -w packages/protocol -w apps/jarvis-daemon -w apps/jarvis-app
   printf '%s\n' "$stamp" >"$stamp_file"
 }
@@ -338,8 +341,8 @@ build() {
     return
   fi
   cd "$JARVIS_DIR"
-  run_logged "Building the daemon" npm run build -w @superskill/jarvis-daemon
-  run_logged "Building the phone app" npm run build -w @superskill/jarvis-app
+  run_logged "Building the daemon" "Built the daemon" npm run build -w @superskill/jarvis-daemon
+  run_logged "Building the phone app" "Built the phone app" npm run build -w @superskill/jarvis-app
   printf '%s\n' "$head" >"$stamp_file"
 }
 

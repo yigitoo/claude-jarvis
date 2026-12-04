@@ -7,10 +7,14 @@ const MODE_RULES: Record<TaskMode, string> = {
   build: "Mode: BUILD. Run the full superskill pipeline, including code changes. Risky actions are sent to the user's phone for approval; if one is denied, adapt instead of retrying the same action.",
 };
 
-/** Jarvis instructions appended to the agent's system prompt (or inlined for CLI agents). */
-export function jarvisInstructions(mode: TaskMode, computerName: string, brainContext: string): string {
+/**
+ * Jarvis instructions appended to the agent's system prompt (or inlined for CLI agents).
+ * `persona` (src/persona) comes first: who Jarvis is, plus the voice-mode rules for spoken tasks.
+ */
+export function jarvisInstructions(mode: TaskMode, computerName: string, brainContext: string, persona = ""): string {
   const t = JARVIS_TOOL_NAMES;
   return [
+    persona,
     `You are being driven remotely by the user's phone through Jarvis on the computer "${computerName}".`,
     "Use the superskill skill (skills/superskill) for any product or engineering work: follow its router, pipeline and work-order flow.",
     MODE_RULES[mode],

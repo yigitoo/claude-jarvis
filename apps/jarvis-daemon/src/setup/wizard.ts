@@ -509,7 +509,7 @@ export class SetupWizard {
     const agents = await this.confirm(`Also add the four role subagents to ${this.tilde(join(this.d.home, ".claude", "agents"))}?`, true);
     const r = await this.exec({ cmd: bash, args: [script, ...(agents ? ["--agents"] : [])], write: true, inherit: true });
     if (r.code === 0) {
-      this.ok("Skill pack installed.");
+      if (!this.o.dryRun) this.ok("Skill pack installed.");
       this.report.add("configured", `skill pack${agents ? " and subagents" : ""}`);
     } else {
       this.fail(`The skill-pack installer exited with ${r.code}.`);
@@ -646,7 +646,7 @@ export class SetupWizard {
     }
     const r = await this.exec({ cmd: ts, args: serveArgs, write: true, inherit: true, timeoutMs: 60_000 });
     if (r.code === 0) {
-      this.ok(`Served at ${url}.`);
+      if (!this.o.dryRun) this.ok(`Served at ${url}.`);
       this.report.add("configured", `phone access: ${url}`);
     } else {
       this.fail(`tailscale serve exited with ${r.code}.`);
@@ -699,16 +699,16 @@ export class SetupWizard {
       const domain = `gui/${this.d.uid ?? 501}`;
       if (existing !== null) await this.exec({ cmd: "launchctl", args: ["bootout", `${domain}/${LAUNCH_AGENT_LABEL}`], write: true });
       code = (await this.exec({ cmd: "launchctl", args: ["bootstrap", domain, path], write: true })).code;
-      if (code === 0) this.note(`Logs: ${this.tilde(launchAgentLog(this.d.home))}`);
+      if (code === 0 && !this.o.dryRun) this.note(`Logs: ${this.tilde(launchAgentLog(this.d.home))}`);
     } else {
       code = (await this.exec({ cmd: "systemctl", args: ["--user", "daemon-reload"], write: true })).code;
       if (code === 0) code = (await this.exec({ cmd: "systemctl", args: ["--user", "enable", "--now", "jarvis"], write: true })).code;
       if (code === 0 && existing !== null) code = (await this.exec({ cmd: "systemctl", args: ["--user", "restart", "jarvis"], write: true })).code;
-      if (code === 0) this.note("Logs: journalctl --user -u jarvis -f. To keep it running after logout: loginctl enable-linger");
+      if (code === 0 && !this.o.dryRun) this.note("Logs: journalctl --user -u jarvis -f. To keep it running after logout: loginctl enable-linger");
     }
     if (code === 0) {
       this.serviceRunning = true;
-      this.ok("Background service installed.");
+      if (!this.o.dryRun) this.ok("Background service installed.");
       this.report.add("configured", "background service");
     } else {
       this.fail(`Service manager exited with ${code}.`);

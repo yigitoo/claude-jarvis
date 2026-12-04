@@ -29,6 +29,8 @@ export interface TaskServiceDeps {
   config: ConfigStore;
   tools: readonly JarvisTool[];
   context: ContextProvider;
+  /** Jarvis persona for a task (voice = spoken request); empty or absent = none. */
+  persona?: (voice: boolean) => string;
   clock?: Clock;
   newId?: IdGenerator;
 }
@@ -136,7 +138,7 @@ export class TaskService {
       agent: adapter.id,
     };
     const attachments = req.attachments ?? [];
-    this.deps.store.put({ task, sessionId: null, events: [], filesTouched: [], attachmentCount: attachments.length });
+    this.deps.store.put({ task, sessionId: null, events: [], filesTouched: [], attachmentCount: attachments.length, source: req.source });
     if (attachments.length) this.pendingAttachments.set(task.id, attachments);
     this.deps.bus.publish({ type: "task.updated", task });
     this.enqueue(task);
@@ -239,7 +241,7 @@ export class TaskService {
           adapter,
           workspacePath: ws.path,
           resumeSessionId: prev?.sessionId ?? null,
-          systemAppend: jarvisInstructions(rec.task.mode, cfg.name, this.deps.context(rec.task.prompt, ws)),
+          systemAppend: jarvisInstructions(rec.task.mode, cfg.name, this.deps.context(rec.task.prompt, ws), this.deps.persona?.(rec.source === "voice") ?? ""),
           attachments,
           tools: this.deps.tools,
           model: cfg.model,
