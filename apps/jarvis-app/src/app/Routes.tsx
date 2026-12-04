@@ -1,26 +1,32 @@
+import { lazy, Suspense, type ComponentType } from "react";
 import { Route, Switch } from "wouter";
 import { TaskDetailScreen } from "../features/tasks/components/TaskDetailScreen";
-import { SettingsScreen } from "../features/settings/components/SettingsScreen";
-import { BrainScreen } from "../features/brain/components/BrainScreen";
-import { BrainPageScreen } from "../features/brain/components/BrainPageScreen";
-import { ArtifactsScreen } from "../features/artifacts/components/ArtifactsScreen";
-import { ActionsScreen } from "../features/actions/components/ActionsScreen";
-import { GestureScreen } from "../features/vision/components/GestureScreen";
 import { safeDecode } from "../shared/lib/safeDecode";
 import { DesktopEmpty } from "./DesktopEmpty";
 
-/** Main-pane routes (the home column is always the sidebar on desktop). */
+// Secondary screens are code-split; the command + task path stays in the main chunk.
+const named = <K extends string>(load: () => Promise<Record<K, ComponentType>>, key: K) => lazy(() => load().then((m) => ({ default: m[key] })));
+const ArtifactsScreen = named(() => import("../features/artifacts/components/ArtifactsScreen"), "ArtifactsScreen");
+const ActionsScreen = named(() => import("../features/actions/components/ActionsScreen"), "ActionsScreen");
+const GestureScreen = named(() => import("../features/vision/components/GestureScreen"), "GestureScreen");
+const BrainScreen = named(() => import("../features/brain/components/BrainScreen"), "BrainScreen");
+const SettingsScreen = named(() => import("../features/settings/components/SettingsScreen"), "SettingsScreen");
+const BrainPageScreen = lazy(() => import("../features/brain/components/BrainPageScreen").then((m) => ({ default: m.BrainPageScreen })));
+
+/** Main-pane routes (the home column is the sidebar on desktop). */
 export function Routes() {
   return (
-    <Switch>
-      <Route path="/t/:id">{(p) => <TaskDetailScreen key={p.id} id={p.id} />}</Route>
-      <Route path="/artifacts" component={ArtifactsScreen} />
-      <Route path="/actions" component={ActionsScreen} />
-      <Route path="/gestures" component={GestureScreen} />
-      <Route path="/brain" component={BrainScreen} />
-      <Route path="/brain/:slug">{(p) => <BrainPageScreen key={p.slug} slug={safeDecode(p.slug)} />}</Route>
-      <Route path="/settings" component={SettingsScreen} />
-      <Route component={DesktopEmpty} />
-    </Switch>
+    <Suspense fallback={null}>
+      <Switch>
+        <Route path="/t/:id">{(p) => <TaskDetailScreen key={p.id} id={p.id} />}</Route>
+        <Route path="/artifacts" component={ArtifactsScreen} />
+        <Route path="/actions" component={ActionsScreen} />
+        <Route path="/gestures" component={GestureScreen} />
+        <Route path="/brain" component={BrainScreen} />
+        <Route path="/brain/:slug">{(p) => <BrainPageScreen key={p.slug} slug={safeDecode(p.slug)} />}</Route>
+        <Route path="/settings" component={SettingsScreen} />
+        <Route component={DesktopEmpty} />
+      </Switch>
+    </Suspense>
   );
 }

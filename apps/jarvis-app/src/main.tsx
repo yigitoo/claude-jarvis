@@ -1,23 +1,22 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
-import { App } from "./App";
-import { applyTheme, getSettings } from "./lib/settings";
-import { consumePairHash } from "./lib/pairHash";
+import { App } from "./app/App";
+import { applyTheme, getSettings } from "./features/settings/store";
+import { consumePairHash } from "./features/auth/pairHash";
+import { markShell } from "./shared/lib/desktopShell";
+import { registerServiceWorker } from "./shared/lib/serviceWorker";
 
+markShell();
 applyTheme(getSettings().theme);
 consumePairHash();
 
-createRoot(document.getElementById("root")!).render(
+const root = document.getElementById("root");
+if (!root) throw new Error("#root missing from index.html");
+createRoot(root).render(
   <StrictMode>
     <App />
   </StrictMode>,
 );
 
-if ("serviceWorker" in navigator && import.meta.env.PROD) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch(() => {
-      /* offline shell is a nice-to-have */
-    });
-  });
-}
+registerServiceWorker();

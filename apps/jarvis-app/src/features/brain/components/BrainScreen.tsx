@@ -29,7 +29,7 @@ export function BrainScreen() {
     <div className="flex min-h-0 flex-1 flex-col">
       <ScreenHeader title="Brain" subtitle={pages !== undefined ? `${pages} pages of shared memory` : "Shared memory"} />
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-3xl px-4 py-4 lg:px-6">
+        <div className="mx-auto w-full max-w-3xl px-4 py-4 wide:px-6">
           <label htmlFor={inputId} className="sr-only">Search the brain</label>
           <div className="flex h-11 items-center gap-2 rounded-md border border-line-strong bg-surface px-3 focus-within:border-fg/40 pointer-fine:h-9">
             <Search className="size-4 shrink-0 text-subtle" aria-hidden="true" />

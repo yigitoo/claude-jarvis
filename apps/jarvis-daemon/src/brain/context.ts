@@ -15,13 +15,14 @@ export function brainContext(brain: BrainStore, query: string, opts: BrainContex
   const hits = brain.related(query, opts.pages);
   if (hits.length === 0) return "";
   const header = "Relevant notes from the Jarvis brain (may be stale; verify before relying on them):";
-  let budget = opts.chars - header.length;
+  const separator = "\n\n";
+  let budget = opts.chars - header.length - separator.length;
   const parts: string[] = [];
   for (const h of hits) {
     if (budget <= 0) break;
     const chunk = truncate(`### ${h.page.title} ([[${h.page.slug}]])\n${h.body.trim()}`, budget);
     parts.push(chunk);
-    budget -= chunk.length + 2;
+    budget -= chunk.length + separator.length;
   }
-  return `${header}\n\n${parts.join("\n\n")}`;
+  return `${header}${separator}${parts.join(separator)}`;
 }

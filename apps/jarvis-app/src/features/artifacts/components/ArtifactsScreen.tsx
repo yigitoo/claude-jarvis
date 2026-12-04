@@ -1,4 +1,4 @@
-import { DESKTOP_QUERY, useMediaQuery } from "../../../shared/hooks/useMediaQuery";
+import { useIsWide } from "../../../shared/hooks/useMediaQuery";
 import { ScreenHeader } from "../../../shared/ui/ScreenHeader";
 import { Skeleton } from "../../../shared/ui/Skeleton";
 import { useArtifactList } from "../hooks/useArtifacts";
@@ -13,12 +13,12 @@ const SPLIT_KEY = "jarvis.split.artifacts";
 export function ArtifactsScreen() {
   const list = useArtifactList(null);
   const openId = openArtifactId.use();
-  const desktop = useMediaQuery(DESKTOP_QUERY);
+  const desktop = useIsWide();
 
   const listPane = (
     <div className="flex h-full min-h-0 flex-col">
       <ScreenHeader title="Artifacts" subtitle="Reports, tables and charts from your tasks" />
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 lg:px-6">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 wide:px-6">
         {list.isPending ? <Skeleton className="h-40 rounded-lg" /> : <ArtifactList artifacts={list.data ?? []} selectedId={openId} onOpen={openArtifact} />}
       </div>
     </div>

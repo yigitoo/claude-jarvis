@@ -1,22 +1,24 @@
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { Router } from "wouter";
+import { Route, Router, Switch } from "wouter";
 import { useHashLocation } from "wouter/use-hash-location";
-import { credentials } from "./lib/auth";
-import { makeQueryClient } from "./lib/queries";
-import { LiveProvider } from "./lib/live";
-import { pendingPairCode } from "./lib/pairHash";
-import { PairScreen } from "./screens/Pair";
-import { Shell } from "./screens/Shell";
+import { credentials } from "../shared/auth/credentials";
+import { LiveProvider } from "../features/live/LiveProvider";
+import { pendingPairCode } from "../features/auth/pairHash";
+import { PairScreen } from "../features/auth/components/PairScreen";
+import { HudScreen } from "../features/hud/HudScreen";
+import { eventHandlers, resyncHandlers } from "./eventHandlers";
+import { makeQueryClient } from "./queryClient";
+import { Shell } from "./Shell";
 
 export function App() {
   const [qc] = useState(makeQueryClient);
-  const cred = useSyncExternalStore(credentials.subscribe, credentials.get);
+  const cred = credentials.use();
   const [repair, setRepair] = useState(() => pendingPairCode() !== null);
 
-  return (
-    <QueryClientProvider client={qc}>
-      {!cred || repair ? (
+  if (!cred || repair) {
+    return (
+      <QueryClientProvider client={qc}>
         <PairScreen
           initialCode={pendingPairCode() ?? ""}
           alreadyPairedWith={cred?.computerName ?? null}
@@ -26,13 +28,20 @@ export function App() {
           }}
           onCancel={cred ? () => setRepair(false) : undefined}
         />
-      ) : (
-        <Router hook={useHashLocation}>
-          <LiveProvider key={cred.deviceId}>
-            <Shell />
-          </LiveProvider>
-        </Router>
-      )}
+      </QueryClientProvider>
+    );
+  }
+
+  return (
+    <QueryClientProvider client={qc}>
+      <Router hook={useHashLocation}>
+        <LiveProvider key={cred.deviceId} handlers={eventHandlers} onResync={resyncHandlers}>
+          <Switch>
+            <Route path="/hud" component={HudScreen} />
+            <Route component={Shell} />
+          </Switch>
+        </LiveProvider>
+      </Router>
     </QueryClientProvider>
   );
 }

@@ -1,3 +1,5 @@
+import type { Config } from "vega-lite";
+
 /**
  * Vega-Lite config built from the app's design tokens, so charts match light/dark and
  * the type scale. Tokens use light-dark() + oklch(), which Vega's color math (d3-color)
@@ -27,19 +29,19 @@ export function resolveCssColor(cssVar: string): string {
   return a === 255 ? `rgb(${r}, ${g}, ${b})` : `rgba(${r}, ${g}, ${b}, ${(a / 255).toFixed(3)})`;
 }
 
-export function chartConfig() {
+export function chartConfig(): Config {
   const c = (v: string) => resolveCssColor(v);
   const font = getComputedStyle(document.body).fontFamily;
   const fg = c("--fg");
   const muted = c("--fg-muted");
   const grid = c("--border");
-  const axis = { domainColor: grid, gridColor: grid, tickColor: grid, labelColor: muted, titleColor: muted, labelFontSize: 12, titleFontSize: 12, titleFontWeight: 500 };
+  const axis: Config["axis"] = { domainColor: grid, gridColor: grid, tickColor: grid, labelColor: muted, titleColor: muted, labelFontSize: 12, titleFontSize: 12, titleFontWeight: 500 };
   return {
     background: "transparent",
     font,
     padding: 8,
     view: { stroke: "transparent" },
-    title: { color: fg, fontSize: 15, fontWeight: 600, anchor: "start" as const },
+    title: { color: fg, fontSize: 15, fontWeight: 600, anchor: "start" },
     axis,
     axisX: { grid: false },
     axisY: { domain: false, ticks: false },

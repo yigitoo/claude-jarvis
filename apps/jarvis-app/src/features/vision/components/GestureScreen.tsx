@@ -29,7 +29,7 @@ export function GestureScreen() {
     <div className="flex min-h-0 flex-1 flex-col">
       <ScreenHeader title="Gestures" backHref="/actions" />
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-4 lg:px-6">
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-4 wide:px-6">
           <section aria-label="Camera" className="flex flex-col gap-3">
             <Switch
               checked={camera.state !== "off"}

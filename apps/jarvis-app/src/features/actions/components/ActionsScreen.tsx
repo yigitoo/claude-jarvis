@@ -26,7 +26,7 @@ export function ActionsScreen() {
         }
       />
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-3xl px-4 py-4 lg:px-6">
+        <div className="mx-auto w-full max-w-3xl px-4 py-4 wide:px-6">
           <p className="max-w-prose text-sm text-muted">
             Things your computer can do in one step. They're defined on the computer (<code className="font-mono">jarvis action add</code>); here you can run them by
             tapping, by saying their phrase, or with a gesture.

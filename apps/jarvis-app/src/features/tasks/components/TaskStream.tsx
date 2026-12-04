@@ -41,7 +41,7 @@ export function TaskStream({ detail }: { detail: TaskDetail }) {
         Status: {statusLabel[task.status]}
       </p>
       <div ref={ref} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-[72ch] flex-col gap-6 px-4 py-5 lg:px-6">
+        <div className="mx-auto flex w-full max-w-[72ch] flex-col gap-6 px-4 py-5 wide:px-6">
           <PromptCard task={task} />
           <Transcript events={events} running={running} />
           {approvals.map((a) => (

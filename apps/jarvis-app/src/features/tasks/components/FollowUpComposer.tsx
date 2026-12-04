@@ -10,7 +10,7 @@ export function FollowUpComposer({ task }: { task: Task }) {
   const [, navigate] = useLocation();
   const busy = isActive(task.status);
   return (
-    <div className="safe-bottom shrink-0 border-t border-line bg-bg px-3 pt-3 pb-3 lg:px-6">
+    <div className="safe-bottom shrink-0 border-t border-line bg-bg px-3 pt-3 pb-3 wide:px-6">
       <div className="mx-auto w-full max-w-[72ch]">
         <Composer
           compact

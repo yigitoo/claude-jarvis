@@ -374,3 +374,19 @@
     }
   }
 }
+
+/* HUD route in the desktop shell: let native vibrancy show through. */
+:root[data-hud="true"],
+:root[data-hud="true"] body {
+  background: transparent;
+}
+
+/* Desktop layout at any width inside the desktop shell, or at >= 1024px anywhere. */
+@custom-variant wide {
+  @media (min-width: 1024px) {
+    @slot;
+  }
+  &:where([data-shell="desktop"] *) {
+    @slot;
+  }
+}

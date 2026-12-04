@@ -46,15 +46,15 @@ export function Sheet({
       }}
       className="jv-sheet"
     >
-      <div className="pointer-events-none flex h-full items-end justify-center lg:items-stretch lg:justify-end">
+      <div className="pointer-events-none flex h-full items-end justify-center wide:items-stretch wide:justify-end">
         <section
           className={cx(
             "jv-sheet-panel pointer-events-auto flex max-h-[88dvh] w-full flex-col rounded-t-xl border border-b-0 border-line bg-bg shadow-pop",
-            "lg:max-h-none lg:rounded-none lg:border-y-0 lg:border-r-0",
-            wide ? "lg:w-[560px]" : "lg:w-[440px]",
+            "wide:max-h-none wide:rounded-none wide:border-y-0 wide:border-r-0",
+            wide ? "wide:w-[560px]" : "wide:w-[440px]",
           )}
         >
-          <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 rounded-full bg-line-strong lg:hidden" />
+          <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 rounded-full bg-line-strong wide:hidden" />
           <header className="flex min-h-14 items-center gap-2 border-b border-line pr-2 pl-5">
             <div className="min-w-0 flex-1 py-2">
               <h2 id={titleId} className="text-lg font-semibold tracking-tight">

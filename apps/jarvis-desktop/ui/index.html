@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Jarvis</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="main.js"></script>
+  </head>
+  <body>
+    <div class="titlebar" data-tauri-drag-region></div>
+
+    <main class="page" aria-live="polite">
+      <header class="intro">
+        <img class="app-icon" src="icon.png" alt="" width="64" height="64" />
+        <h1 id="title">Connecting to Jarvis</h1>
+        <p id="lead" class="lead">Looking for the Jarvis service on this computer.</p>
+      </header>
+
+      <section class="group" aria-label="Connection">
+        <div class="row">
+          <span class="row-label">Jarvis service</span>
+          <span class="status" id="status" data-state="checking">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="status-text">Checking</span>
+          </span>
+        </div>
+        <div class="row">
+          <span class="row-label">Address</span>
+          <span class="row-value">
+            <code id="address" class="mono">-</code>
+            <button type="button" class="link" id="change-address">Change</button>
+          </span>
+        </div>
+        <form class="row row-form" id="address-form" hidden>
+          <label class="visually-hidden" for="address-input">Daemon address</label>
+          <input id="address-input" class="field mono" type="url" inputmode="url" spellcheck="false" autocomplete="off" required />
+          <button type="button" class="button" id="address-cancel">Cancel</button>
+          <button type="submit" class="button primary">Save and restart</button>
+          <p class="hint" id="address-hint">Use http://127.0.0.1:&lt;port&gt; on this computer, or an https address from tailscale serve.</p>
+          <p class="error" id="address-error" role="alert" hidden></p>
+        </form>
+      </section>
+
+      <section id="state-offline" class="steps" hidden>
+        <ol>
+          <li>
+            <h2>Install the service</h2>
+            <p>From a clone of the Jarvis repository, run <code class="mono">npm install</code> and put <code class="mono">jarvis</code> on your PATH. <button type="button" class="link" id="setup-guide">Open the setup guide</button></p>
+          </li>
+          <li>
+            <h2>Start it</h2>
+            <div class="command">
+              <code class="mono">jarvis start</code>
+              <button type="button" class="button small" data-copy="jarvis start">Copy</button>
+            </div>
+            <p class="hint">Leave it running. This window opens Jarvis as soon as the service answers.</p>
+          </li>
+        </ol>
+        <div class="actions">
+          <button type="button" class="button primary" id="retry">Check again</button>
+          <span class="hint" id="retry-hint">Checks again automatically.</span>
+        </div>
+      </section>
+
+      <section id="state-pair" class="steps" hidden>
+        <ol>
+          <li>
+            <h2>Get a pairing code</h2>
+            <div class="command">
+              <code class="mono">jarvis pair</code>
+              <button type="button" class="button small" data-copy="jarvis pair">Copy</button>
+            </div>
+            <p class="hint">Run it in Terminal. The code works once and expires after 5 minutes.</p>
+          </li>
+          <li>
+            <h2>Enter it here</h2>
+            <form id="pair-form" class="pair-form" novalidate>
+              <label class="visually-hidden" for="pair-code">Pairing code</label>
+              <input id="pair-code" class="field code mono" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345" aria-describedby="pair-error" />
+              <button type="submit" class="button primary" id="pair-submit" disabled>Pair</button>
+            </form>
+            <p class="error" id="pair-error" role="alert" hidden></p>
+          </li>
+        </ol>
+        <div class="actions">
+          <button type="button" class="link" id="skip-pair">This computer is already paired - open Jarvis</button>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

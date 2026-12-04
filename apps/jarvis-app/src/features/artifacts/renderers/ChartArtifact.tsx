@@ -52,5 +52,5 @@ export default function ChartArtifact({ content, artifact }: ArtifactRendererPro
 
   if (!isSpec(content)) return <InvalidContent kind="chart" />;
   if (error) return <InvalidContent kind="chart" detail={error} />;
-  return <div ref={ref} role="img" aria-label={artifact.title} className="w-full px-4 py-4 lg:px-6" />;
+  return <div ref={ref} role="img" aria-label={artifact.title} className="w-full px-4 py-4 wide:px-6" />;
 }

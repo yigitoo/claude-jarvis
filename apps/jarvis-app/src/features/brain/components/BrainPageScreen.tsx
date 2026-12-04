@@ -14,7 +14,7 @@ export function BrainPageScreen({ slug }: { slug: string }) {
     <div className="flex min-h-0 flex-1 flex-col">
       <ScreenHeader backHref="/brain" title={p?.title ?? slug} subtitle={<span className="font-mono">{slug}</span>} />
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <article className="mx-auto w-full max-w-[68ch] px-4 py-5 lg:px-6">
+        <article className="mx-auto w-full max-w-[68ch] px-4 py-5 wide:px-6">
           {page.isPending ? <Skeleton className="h-48 rounded-lg" /> : null}
           {page.isError ? <Notice tone="danger" title="Couldn't open this page">{page.error.message}</Notice> : null}
           {p ? (

@@ -1,4 +1,4 @@
-import { DESKTOP_QUERY, useMediaQuery } from "../../../shared/hooks/useMediaQuery";
+import { useIsWide } from "../../../shared/hooks/useMediaQuery";
 import { ResizableSplit } from "../../../shared/ui/ResizableSplit";
 import { Notice } from "../../../shared/ui/Notice";
 import { Skeleton } from "../../../shared/ui/Skeleton";
@@ -14,7 +14,7 @@ function TaskLoading() {
   return (
     <div className="flex flex-col">
       <ScreenHeader title={<Skeleton className="h-4 w-48" />} />
-      <div className="mx-auto flex w-full max-w-[72ch] flex-col gap-3 px-4 py-5 lg:px-6">
+      <div className="mx-auto flex w-full max-w-[72ch] flex-col gap-3 px-4 py-5 wide:px-6">
         <Skeleton className="h-3 w-40" />
         <Skeleton className="h-16 rounded-lg" />
         <Skeleton className="h-3 w-4/5" />
@@ -28,13 +28,13 @@ function TaskLoading() {
 export function TaskDetailScreen({ id }: { id: string }) {
   const task = useTask(id);
   const artifactId = openArtifactId.use();
-  const desktop = useMediaQuery(DESKTOP_QUERY);
+  const desktop = useIsWide();
 
   if (task.isError) {
     return (
       <div className="flex flex-col">
         <ScreenHeader title="Task" />
-        <div className="p-4 lg:p-6">
+        <div className="p-4 wide:p-6">
           <Notice tone="danger" title="Couldn't open this task">{task.error.message}</Notice>
         </div>
       </div>

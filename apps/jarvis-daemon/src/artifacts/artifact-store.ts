@@ -4,7 +4,7 @@ import { ArtifactSchema, IdSchema, type Artifact } from "@superskill/protocol";
 import { ARTIFACT_MAX_BYTES } from "../constants.js";
 import { isoAt, systemClock, type Clock } from "../util/clock.js";
 import { readJson, writeFileAtomic, writeJson } from "../util/fs.js";
-import { newId, type IdGenerator } from "../util/id.js";
+import { newId as defaultNewId, type IdGenerator } from "../util/id.js";
 import { ARTIFACT_KINDS, type ArtifactKind } from "./kinds.js";
 
 export class ArtifactError extends Error {
@@ -29,7 +29,7 @@ export class ArtifactStore {
   constructor(
     private readonly dir: string,
     private readonly clock: Clock = systemClock,
-    private readonly newId: IdGenerator = newId,
+    private readonly newId: IdGenerator = defaultNewId,
   ) {}
 
   private metaPath(id: string): string {

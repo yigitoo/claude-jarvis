@@ -21,7 +21,7 @@ export function ArtifactViewer({ artifact, onClose }: { artifact: Artifact; onCl
 
   return (
     <section aria-label={artifact.title} className="flex h-full min-h-0 flex-col bg-bg">
-      <header className="flex min-h-14 shrink-0 items-center gap-2 border-b border-line pr-2 pl-4 lg:pl-5">
+      <header className="flex min-h-14 shrink-0 items-center gap-2 border-b border-line pr-2 pl-4 wide:pl-5">
         <Icon className="size-4 shrink-0 text-muted" strokeWidth={1.75} aria-hidden="true" />
         <div className="min-w-0 flex-1 py-2">
           <h2 className="truncate text-base font-semibold tracking-tight">{artifact.title}</h2>

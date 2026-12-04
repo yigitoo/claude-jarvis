@@ -4,5 +4,5 @@ import type { ArtifactRendererProps } from "./types";
 
 export default function MarkdownArtifact({ content }: ArtifactRendererProps) {
   if (typeof content !== "string") return <InvalidContent kind="markdown" />;
-  return <Markdown source={content} wikilinks className="mx-auto max-w-[68ch] px-5 py-5 lg:px-8 lg:py-6" />;
+  return <Markdown source={content} wikilinks className="mx-auto max-w-[68ch] px-5 py-5 wide:px-8 wide:py-6" />;
 }
