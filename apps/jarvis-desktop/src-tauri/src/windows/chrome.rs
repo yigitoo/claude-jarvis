@@ -1,0 +1,51 @@
+//! Native window chrome per platform: overlay titlebar, inset traffic lights and vibrancy on
+//! macOS; plain decorated windows elsewhere.
+
+use tauri::{
+    window::{Effect, EffectState, EffectsBuilder},
+    Runtime, WebviewWindowBuilder,
+};
+
+/// Distance of the traffic lights from the window's top-left corner (logical px). Matches
+/// the 52 px drag region the onboarding page and the desktop layout reserve at the top.
+#[cfg(target_os = "macos")]
+const TRAFFIC_LIGHTS: (f64, f64) = (20.0, 26.0);
+/// Corner radius of the HUD panel (logical px); the page uses the same value in CSS.
+const HUD_RADIUS: f64 = 14.0;
+
+pub fn main_window<'a, R: Runtime, M: tauri::Manager<R>>(
+    builder: WebviewWindowBuilder<'a, R, M>,
+) -> WebviewWindowBuilder<'a, R, M> {
+    let effects = EffectsBuilder::new()
+        .effect(Effect::Sidebar)
+        .effect(Effect::Mica)
+        .state(EffectState::FollowsWindowActiveState)
+        .build();
+    let builder = builder.transparent(true).effects(effects);
+    #[cfg(target_os = "macos")]
+    let builder = builder
+        .title_bar_style(tauri::TitleBarStyle::Overlay)
+        .hidden_title(true)
+        .traffic_light_position(tauri::LogicalPosition::new(TRAFFIC_LIGHTS.0, TRAFFIC_LIGHTS.1));
+    builder
+}
+
+pub fn hud_window<'a, R: Runtime, M: tauri::Manager<R>>(
+    builder: WebviewWindowBuilder<'a, R, M>,
+) -> WebviewWindowBuilder<'a, R, M> {
+    let effects = EffectsBuilder::new()
+        .effect(Effect::HudWindow)
+        .effect(Effect::Acrylic)
+        .state(EffectState::Active)
+        .radius(HUD_RADIUS)
+        .build();
+    builder
+        .decorations(false)
+        .transparent(true)
+        .shadow(true)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .resizable(false)
+        .visible_on_all_workspaces(true)
+        .effects(effects)
+}

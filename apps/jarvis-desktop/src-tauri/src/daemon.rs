@@ -75,7 +75,7 @@ fn fetch_health(origin: &DaemonOrigin) -> Result<HealthProbe, String> {
 
 fn describe_transport_error(err: &ureq::Error) -> String {
     match err {
-        ureq::Error::StatusCode(code) => format!("unexpected HTTP {code} from /v1/health"),
+        ureq::Error::StatusCode(code) => format!("unexpected HTTP {code} from {HEALTH_PATH}"),
         ureq::Error::Timeout(_) => format!("no answer within {} s", PROBE_TIMEOUT.as_secs()),
         ureq::Error::Io(io) if io.kind() == std::io::ErrorKind::ConnectionRefused => "not running".into(),
         other => other.to_string(),

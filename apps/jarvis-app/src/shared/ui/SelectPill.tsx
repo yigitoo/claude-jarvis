@@ -1,0 +1,56 @@
+import { useId, type ReactNode } from "react";
+import { ChevronsUpDown } from "lucide-react";
+import { cx } from "../lib/cx";
+
+export interface SelectOption {
+  value: string;
+  label: string;
+  disabled?: boolean;
+}
+
+/** Native <select> (best picker on phones, fully accessible) dressed as a compact pill. */
+export function SelectPill({
+  label,
+  value,
+  options,
+  onChange,
+  icon,
+  className,
+  visibleLabel,
+}: {
+  label: string;
+  value: string;
+  options: SelectOption[];
+  onChange: (v: string) => void;
+  icon?: ReactNode;
+  className?: string;
+  /** Text shown in the pill; defaults to the selected option's label. */
+  visibleLabel?: string;
+}) {
+  const id = useId();
+  const current = options.find((o) => o.value === value);
+  return (
+    <div className={cx("relative inline-flex h-11 min-w-0 items-center rounded-md hover:bg-surface-2 pointer-fine:h-8", className)}>
+      <label htmlFor={id} className="sr-only">
+        {label}
+      </label>
+      <span aria-hidden="true" className="pointer-events-none flex min-w-0 items-center gap-1.5 pr-1 pl-2 text-sm font-medium">
+        {icon}
+        <span className="truncate">{visibleLabel ?? current?.label ?? "Choose"}</span>
+        <ChevronsUpDown className="size-3.5 shrink-0 text-subtle" />
+      </span>
+      <select
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="absolute inset-0 size-full cursor-pointer appearance-none opacity-0"
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value} disabled={o.disabled}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}

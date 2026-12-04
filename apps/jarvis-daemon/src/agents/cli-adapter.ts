@@ -20,9 +20,11 @@ export interface CliRunState {
   error: string | null;
   /** Set when the stream reported a definitive outcome. */
   outcome: "success" | "failure" | null;
+  /** Tool ids already announced (for CLIs that report start and completion separately). */
+  announced: Set<string>;
 }
 
-export const newRunState = (): CliRunState => ({ text: [], usage: {}, error: null, outcome: null });
+export const newRunState = (): CliRunState => ({ text: [], usage: {}, error: null, outcome: null, announced: new Set() });
 
 const ERROR_TAIL_LINES = 3;
 

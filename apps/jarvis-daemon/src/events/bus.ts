@@ -9,7 +9,7 @@ export type Listener = (e: JarvisEvent) => void;
 
 /** Narrow publishing interface for services (ISP). */
 export interface EventPublisher {
-  publish(input: EventInput): JarvisEvent;
+  publish(input: EventInput): void;
 }
 
 /**

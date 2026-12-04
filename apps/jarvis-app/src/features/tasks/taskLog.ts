@@ -85,3 +85,21 @@ export function buildLog(events: JarvisEvent[]): LogItem[] {
   }
   return items;
 }
+
+export type ToolLogItem = Extract<LogItem, { kind: "tool" }>;
+export type DisplayBlock = Exclude<LogItem, ToolLogItem> | { kind: "tools"; key: string; items: ToolLogItem[] };
+
+/** Group consecutive tool calls into one timeline block. */
+export function groupLog(items: LogItem[]): DisplayBlock[] {
+  const blocks: DisplayBlock[] = [];
+  for (const item of items) {
+    if (item.kind !== "tool") {
+      blocks.push(item);
+      continue;
+    }
+    const last = blocks[blocks.length - 1];
+    if (last?.kind === "tools") last.items.push(item);
+    else blocks.push({ kind: "tools", key: `g${item.key}`, items: [item] });
+  }
+  return blocks;
+}

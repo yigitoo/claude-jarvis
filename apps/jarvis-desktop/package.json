@@ -1,0 +1,26 @@
+{
+  "name": "@superskill/jarvis-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Jarvis desktop app (Tauri v2): native window, menu bar item and Option+Space HUD for the local Jarvis daemon.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build:ui": "node scripts/build-ui.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "bundle": "tauri build",
+    "icons": "node scripts/icons.mjs",
+    "check:rust": "cargo check --manifest-path src-tauri/Cargo.toml",
+    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0",
+    "esbuild": "^0.27.0",
+    "typescript": "^5.9.3"
+  }
+}
