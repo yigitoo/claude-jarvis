@@ -285,6 +285,7 @@ describe("jarvis setup --dry-run", () => {
     expect(text).toContain("would run: tailscale serve --bg 7777");
     expect(text).toContain("would run: systemctl --user enable --now jarvis");
     expect(text).toContain("Dry run finished. Nothing was changed.");
+    expect(text).not.toMatch(/Skill pack installed|Served at|Background service installed/);
   });
 });
 

@@ -61,7 +61,8 @@ export function realSetupDeps(io: CliIO, config: ConfigStore, interactive: boole
     uid: typeof process.getuid === "function" ? process.getuid() : null,
     nodePath: process.execPath,
     jarvisPath,
-    jarvisCommand: jarvisPath ? { cmd: jarvisPath, args: [] } : { cmd: process.execPath, args: script ? [script] : [] },
+    // Node will not spawn a .cmd launcher without a shell, so Windows always uses node + this script.
+    jarvisCommand: jarvisPath && process.platform !== "win32" ? { cmd: jarvisPath, args: [] } : { cmd: process.execPath, args: script ? [script] : [] },
     repoRoot: findRepoRoot(),
     style: detectStyle(process.env, process.platform, process.stdout.isTTY === true),
     prerequisites: () => prerequisiteChecks(config),
