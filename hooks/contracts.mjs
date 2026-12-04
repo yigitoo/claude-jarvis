@@ -186,7 +186,7 @@ function loadContract(run, opts) {
 // State: one JSON file per session, {runs: {<run id>: "met" | "blocked" | "miss"}}
 // ---------------------------------------------------------------------------------------
 
-export function stateFile(sessionId, dir = process.env.SUPERSKILL_CONTRACTS_STATE_DIR || path.join(os.tmpdir(), "superskill-contracts")) {
+export function stateFile(sessionId, dir = path.join(os.tmpdir(), "superskill-contracts")) {
   const id = String(sessionId || "no-session").replace(/[^A-Za-z0-9_.-]/g, "_").slice(0, 120)
   return path.join(dir, `${id}.json`)
 }
@@ -262,7 +262,7 @@ export function run(input, env = process.env) {
   if (!payload || typeof payload !== "object") return null
   if (!payload.transcript_path) return null
   const entries = readTranscript(payload.transcript_path)
-  const file = stateFile(payload.session_id)
+  const file = stateFile(payload.session_id, env.SUPERSKILL_CONTRACTS_STATE_DIR || path.join(os.tmpdir(), "superskill-contracts"))
   const state = readState(file)
   const opts = {
     pluginRoot: env.CLAUDE_PLUGIN_ROOT || path.resolve(HERE, ".."),
