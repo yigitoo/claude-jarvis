@@ -221,3 +221,8 @@
   }
   :where(td) > code:only-child { background: none; padding: 0; white-space: normal; }
 }
+
+@media (max-width: 639px) {
+  /* Small screens: the command wraps instead of hiding its end. */
+  .cmd > code { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+}
