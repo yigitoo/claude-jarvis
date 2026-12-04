@@ -51,7 +51,7 @@ The reviewer gets crafted context, never your session history. Your reasoning is
 | Binding constraints | Global constraints from the plan, verbatim |
 | Lenses | e.g. `correctness, security, api-contract, tests` |
 
-5. **Gate and merge.** Concatenate every reader's JSONL and run `node scripts/review-gate.mjs --repo <workdir> --second-model "<status>" --readers "<list>" <files...>` from this skill's folder (or by absolute path). It re-opens each `path:line`, drops findings whose quote is not within 3 lines, demotes a Critical without a quote, trigger or guards check to Important, merges by fingerprint and prints the report. A finding only one reader raised is kept if it passes the gate - single readers find most of the unique bugs.
+5. **Gate and merge.** Concatenate every reader's JSONL and run `node scripts/review-gate.mjs --repo <workdir> --second-model "<status>" --readers "<list>" <files...>` from this skill's folder (or by absolute path). It re-opens each `path:line`, drops findings whose quote is not within 3 lines, demotes a Critical without a quote, trigger or guards check to Important, merges by fingerprint and prints the report. A finding only one reader raised is kept if it passes the gate; in gstack's published planted-bug eval, several bugs were named by one reader only.
 6. **Read the merged findings as the lead** before they count: drop style-only returns, hypotheticals with no reaching input, and "I would have designed it differently" with no failing case, saying why. Then write the verdict (Output below).
 7. The author never performs the official review of their own work.
 
@@ -200,7 +200,7 @@ On GitHub, reply in the inline thread (`gh api repos/{owner}/{repo}/pulls/{pr}/c
 | "CI is green, so it's fine" | Review exists for what CI misses: races, authz, migrations, contract drift. |
 | "The report says all criteria are met" | Claims. Read the diff. |
 | "Small diff, skip the review" | Small diffs carry auth bypasses too. Under 50 lines is still one reader plus the adversarial pass. |
-| "One careful reader is enough" | Extra fresh readers and a second model find bugs one reader misses. Run the panel. |
+| "One careful reader is enough" | In gstack's planted-bug eval (their numbers, not ours), one plain read caught 42% of planted bugs against 79% for a panel with a second model. Run the panel. |
 | "No second model here, leave the line out" | Missing coverage is reported: `Second model: unavailable (<reason>)`. |
 | "I'll list everything I noticed" | Noise hides the Critical. Real, located findings only. |
 | "This might be a problem somewhere" | No trigger, no Critical. Verify or drop. |

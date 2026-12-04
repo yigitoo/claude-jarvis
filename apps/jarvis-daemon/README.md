@@ -59,6 +59,7 @@ Both run as you, never as root, and both bind loopback only.
 | `jarvis action add\|list\|remove` | Manages computer actions: open-app, open-url, open-path, media, and stored tasks. |
 | `jarvis brain search\|get\|add\|backlinks` | Works with the Markdown memory in `~/.jarvis/brain`. |
 | `jarvis mcp` | Runs a stdio MCP server exposing `brain_search`, `brain_get`, `brain_put`, `brain_backlinks` and `show_artifact`. |
+| `jarvis speech status \| download [model] \| test <file.wav>` | Local speech-to-text: shows engine and model state, downloads pinned models, or transcribes a WAV file. See [Local voice](#local-voice). |
 | `jarvis config get\|set <key> <value>` | Reads or sets `name`, `port`, `publicUrl`, `defaultAgent`, `autoApproveMedium`, `model`, `maxTurns` or `approvalTimeoutMs`. |
 | `jarvis status` / `jarvis doctor` | Shows daemon state, or a health check that also lists the agent adapters. |
 
@@ -75,7 +76,7 @@ Its contents:
 - `tasks/*.json`
 - `idempotency.json`
 - `audit.jsonl`
-- `brain/`, `artifacts/`
+- `brain/`, `artifacts/`, `models/` (speech models)
 - `admin.secret`, `daemon.json`
 
 Secret-bearing files are written with mode `0600`.
@@ -128,6 +129,31 @@ args = ["mcp"]
 `show_artifact {title, kind, content, placement?, id?}` saves a versioned artifact under `~/.jarvis/artifacts/<id>/v<n>.<ext>`; passing `id` updates the artifact in place. When the daemon is running, the PWA is notified at once.
 
 HTML artifacts are served at `/v1/artifacts/:id/view`. That route requires a bearer token in the `Authorization` header (never in the query string) and carries the sandbox CSP documented in the protocol.
+
+## Local voice
+
+The daemon owns speech-to-text, so the phone and the desktop app both get offline voice and audio never leaves your computer. It runs whisper.cpp's `whisper-server` as a single child process: started on the first request, kept warm, stopped after `speech.idleMinutes` (default 10) without requests, and restarted with backoff if it crashes. It listens on 127.0.0.1 on a random port and is never exposed.
+
+```sh
+brew install whisper-cpp        # provides whisper-server (or build whisper.cpp and set speech.binaryPath)
+jarvis speech download          # selected model (large-v3-turbo q5_0, ~550 MB, Turkish + English) and Silero VAD
+jarvis speech status            # engine, models, what is missing
+jarvis speech test clip.wav --language tr
+```
+
+- **Binary lookup:** `speech.binaryPath`, then `PATH`, then `/opt/homebrew/bin`, `/usr/local/bin` and `/home/linuxbrew/.linuxbrew/bin`, under the names `whisper-server` and `whisper.cpp-server`.
+- **Models:** a pinned catalog (Hugging Face revision, size, sha256) in `src/speech/catalog.ts`: `large-v3-turbo-q5_0` (default), `small-q5_1` (lighter) and `silero-v5.1.2` (VAD, passed as `--vad`). Downloads resume from `<file>.partial`, are checked against the pinned sha256 and moved into `models/` atomically. A file whose hash does not match is deleted and never used.
+- **Vocabulary:** workspace names, brain `projects/` page titles, agent names and `speech.vocabulary` go into the Whisper prompt, so names are spelled right.
+- **Hex (opt-in):** with `speech.hex.enabled`, a running [Hex](https://github.com/anomalyco/hex) app is tried first through its local API (`local-api.json` in Hex's data folder). If Hex is busy, has no model loaded or holds another model, the request falls back to whisper-server.
+- **Config:** edit the `speech` object in `config.json`: `enabled`, `model`, `vadModel`, `language` (`auto`, `tr`, `en`, ...), `binaryPath`, `idleMinutes`, `vocabulary`, `hex.{enabled,model,discoveryPath}`.
+
+| Route | What it does |
+| --- | --- |
+| `GET /v1/speech/status` | Engines, models (installed, verified, download progress) and a hint when not ready. |
+| `POST /v1/speech/transcriptions?language=&prompt=` | WAV body (`audio/wav`, up to 25 MB). Returns `{text, language, durationMs, engine}`. |
+| `POST /v1/speech/models/:id/download` | Starts a pinned download (202 with progress); poll the status route. |
+
+All three need a device token like every other route; the CLI uses the same handlers through the local admin API. When `whisper-server` or the model is missing, the routes answer `503` with what to install or download.
 
 ## Security model
 
@@ -184,6 +210,8 @@ HTML artifacts are served at `/v1/artifacts/:id/view`. That route requires a bea
 - **"not signed in".** Run `claude` once (or set `ANTHROPIC_API_KEY`), then check `jarvis doctor`.
 - **A task failed with "daemon restarted/stopped".** Send a follow-up; it resumes the same agent session.
 - **Queued image tasks failed after a restart.** Attachments are kept in memory only, so resend them.
+- **Voice says "whisper-server not found".** Run `brew install whisper-cpp`, or set `speech.binaryPath` in `config.json`. The service runs under launchd/systemd with a short `PATH`, so Jarvis also checks the Homebrew prefixes.
+- **Voice says "Speech model not installed".** Run `jarvis speech download`. An interrupted download resumes where it stopped.
 - **`npm install` ERESOLVE about zod.** The repo `.npmrc` sets `legacy-peer-deps=true`. The Agent SDK imports `zod/v4`, which zod 3.25 provides.
 
 ## Development

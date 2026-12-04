@@ -93,7 +93,13 @@ Embedded as the sibling skill `skills/ui-taste/` (an exact copy of the upstream 
 ## Ideas and inspiration (no code reused)
 
 - [garrytan/gbrain](https://github.com/garrytan/gbrain) (MIT) - the idea of a Markdown "brain" (pages with frontmatter and wikilinks) shared across assistants, used by the Jarvis daemon's brain. Idea only; no gbrain code or text is included.
-- [hsynozdamar-byte/open-playgrounds](https://github.com/hsynozdamar-byte/open-playgrounds) and [anomalyco/hex](https://github.com/anomalyco/hex) - inspiration for controlling coding agents remotely and for local voice input. No code is included.
+- [hsynozdamar-byte/open-playgrounds](https://github.com/hsynozdamar-byte/open-playgrounds) - inspiration for controlling coding agents remotely. No code is included.
+- [anomalyco/hex](https://github.com/anomalyco/hex) (MIT) - inspiration for local voice input. The Jarvis daemon's speech module (`apps/jarvis-daemon/src/speech/`) follows Hex's documented design: a pinned, sha256-verified model catalog, one owner process for the model, and its Silero VAD settings (threshold 0.4, 160 ms minimum speech). Its optional Hex provider is a client of Hex's documented local API. No Hex code is included.
+
+## Speech engine and models (downloaded at runtime, not bundled)
+
+- [ggml-org/whisper.cpp](https://github.com/ggml-org/whisper.cpp) - Copyright (c) 2023-2026 The ggml authors - MIT. The daemon runs the user-installed `whisper-server` binary as a separate process; no whisper.cpp code is included in this repository.
+- Whisper model weights from [ggerganov/whisper.cpp on Hugging Face](https://huggingface.co/ggerganov/whisper.cpp) (OpenAI Whisper, MIT), and Silero VAD from [ggml-org/whisper-vad](https://huggingface.co/ggml-org/whisper-vad) ([snakers4/silero-vad](https://github.com/snakers4/silero-vad), MIT). They are downloaded on request by `jarvis speech download` and verified against pinned sha256 hashes.
 
 ## Standards
 

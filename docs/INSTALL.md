@@ -106,6 +106,18 @@ Requirements for scripts: Node 18+. The skill itself has no runtime dependencies
 
 Avoid installing the same skill twice (for example plugin **and** `~/.claude/skills`): the agent may see two copies. Pick one method per scope.
 
+## Local voice (Jarvis daemon)
+
+The Jarvis daemon can transcribe speech on your own computer, offline, with whisper.cpp. This is optional and separate from the skill:
+
+```bash
+brew install whisper-cpp     # whisper-server
+jarvis speech download       # pinned, sha256-checked Whisper large-v3-turbo + Silero VAD (~550 MB)
+jarvis speech status
+```
+
+Details and settings: [apps/jarvis-daemon/README.md#local-voice](../apps/jarvis-daemon/README.md#local-voice).
+
 ## Works well with
 
 - [yigitoo/ui-taste](https://github.com/yigitoo/ui-taste) is already included as the `ui-taste` skill (`skills/ui-taste/`); no separate install needed.
