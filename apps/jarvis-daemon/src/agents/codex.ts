@@ -1,17 +1,10 @@
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import type { TaskMode } from "@superskill/protocol";
 import type { ToolInput } from "../security/risk/index.js";
-import { CliAgentAdapter, num, obj, str, type CliCommand, type CliRunState } from "./cli-adapter.js";
+import { CliAgentAdapter, cliReadOnly, num, obj, str, type CliCommand, type CliRunState } from "./cli-adapter.js";
 import type { AgentEvent, AgentRunInput } from "./types.js";
 
-/** Codex sandbox per Jarvis mode. Never danger-full-access, never bypass approvals. */
-const SANDBOX: Record<TaskMode, "read-only" | "workspace-write"> = {
-  ask: "read-only",
-  plan: "workspace-write",
-  build: "workspace-write",
-};
 
 interface ToolView {
   tool: string;
@@ -49,7 +42,8 @@ export class CodexAdapter extends CliAgentAdapter {
   }
 
   command(input: AgentRunInput, bin: string, prompt: string): CliCommand {
-    const sandbox = SANDBOX[input.mode];
+    // Never danger-full-access, never bypass approvals; ask and plan are read-only (see cliReadOnly).
+    const sandbox = cliReadOnly(input.mode) ? "read-only" : "workspace-write";
     const common = ["--json", "--skip-git-repo-check", "-c", `sandbox_mode="${sandbox}"`, "-c", 'approval_policy="never"'];
     if (input.model) common.push("-m", input.model);
     const args = input.resumeSessionId

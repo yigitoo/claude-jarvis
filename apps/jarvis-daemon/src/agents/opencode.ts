@@ -1,4 +1,4 @@
-import { CliAgentAdapter, num, obj, str, type CliCommand, type CliRunState } from "./cli-adapter.js";
+import { CliAgentAdapter, cliReadOnly, num, obj, str, type CliCommand, type CliRunState } from "./cli-adapter.js";
 import type { AgentEvent, AgentRunInput } from "./types.js";
 
 /** opencode's built-in read-only agent. */
@@ -19,7 +19,7 @@ export class OpencodeAdapter extends CliAgentAdapter {
 
   command(input: AgentRunInput, bin: string, prompt: string): CliCommand {
     const args = ["run", "--format", "json", "--dir", input.cwd];
-    if (input.mode === "ask") args.push("--agent", READ_ONLY_AGENT);
+    if (cliReadOnly(input.mode)) args.push("--agent", READ_ONLY_AGENT);
     if (input.resumeSessionId) args.push("--session", input.resumeSessionId);
     if (input.model) args.push("-m", input.model);
     args.push(prompt);

@@ -85,9 +85,11 @@ Secret-bearing files are written with mode `0600`.
 | Agent | How it runs | Approvals |
 | --- | --- | --- |
 | `claude-code` (default) | Uses the Claude Agent SDK `query()`. It loads user, project and local settings, so CLAUDE.md and the superskill skill apply. The Jarvis instructions are appended to the `claude_code` preset. | Full. A `PreToolUse` hook and `canUseTool` route **every** tool call through Jarvis policy and phone approvals. |
-| `codex` | `codex exec --json`. Ask mode uses `-s read-only`; plan and build use `-s workspace-write`. The approval policy is `never`, and Jarvis never uses full-auto or yolo. | Sandbox only; no per-tool approvals. |
+| `codex` | `codex exec --json`. Ask and plan use `-s read-only`; build uses `-s workspace-write`. The approval policy is `never`, and Jarvis never uses full-auto or yolo. | Sandbox only; no per-tool approvals. |
 | `gemini` | `gemini -p ... -o stream-json`. Ask and plan use `--approval-mode plan`; build uses `auto_edit`. Optional `--sandbox` via `agents.gemini.sandbox`. | Sandbox only. |
 | `opencode` (experimental) | `opencode run --format json`. Ask and plan use `--agent plan`. Permissions are never auto-accepted. | Sandbox only. |
+
+CLI agents have no per-tool approvals, so Jarvis cannot enforce plan mode's "write only `docs/superskill/**`" rule for them. They run plan tasks fully read-only and return the plan in their reply.
 
 You can set the default agent with `jarvis config set defaultAgent codex`. The phone can also choose an agent for each task.
 

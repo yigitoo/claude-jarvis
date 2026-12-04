@@ -106,6 +106,9 @@ describe("codex adapter", () => {
     expect(ask.args).toEqual(expect.arrayContaining(["exec", "--json", "-s", "read-only", "-C", "/w", "-"]));
     const build = codex.command(input({ mode: "build" }), "codex", "p");
     expect(build.args).toContain("workspace-write");
+    const plan = codex.command(input({ mode: "plan" }), "codex", "p");
+    expect(plan.args).toContain("read-only");
+    expect(plan.args).not.toContain("workspace-write");
     const resume = codex.command(input({ resumeSessionId: "abc" }), "codex", "p");
     expect(resume.args.slice(0, 2)).toEqual(["exec", "resume"]);
     expect(resume.args).toContain("abc");
@@ -138,6 +141,7 @@ describe("gemini adapter", () => {
     const b = gemini.command(input({ resumeSessionId: "s1" }), "gemini", "p").args;
     expect(b).toEqual(expect.arrayContaining(["--approval-mode", "auto_edit", "--resume", "s1"]));
     expect(b.join(" ")).not.toMatch(/yolo|-y\b/);
+    expect(gemini.command(input({ mode: "plan" }), "gemini", "p").args).toEqual(expect.arrayContaining(["--approval-mode", "plan"]));
   });
 });
 
@@ -156,6 +160,7 @@ describe("opencode adapter (experimental)", () => {
     const ask = oc.command(input({ mode: "ask", resumeSessionId: "ses_1" }), "opencode", "p").args;
     expect(ask).toEqual(expect.arrayContaining(["run", "--format", "json", "--agent", "plan", "--session", "ses_1"]));
     expect(oc.command(input(), "opencode", "p").args).not.toContain("--auto");
+    expect(oc.command(input({ mode: "plan" }), "opencode", "p").args).toEqual(expect.arrayContaining(["--agent", "plan"]));
   });
 });
 

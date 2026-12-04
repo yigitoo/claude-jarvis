@@ -1,20 +1,15 @@
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import type { TaskMode } from "@superskill/protocol";
-import { CliAgentAdapter, num, obj, str, type CliCommand, type CliRunState } from "./cli-adapter.js";
+import { CliAgentAdapter, cliReadOnly, num, obj, str, type CliCommand, type CliRunState } from "./cli-adapter.js";
 import type { AgentEvent, AgentRunInput } from "./types.js";
 
+
 /**
- * Gemini approval mode per Jarvis mode: `plan` is Gemini's read-only mode; `auto_edit`
- * auto-approves edit tools only (other tools that need approval are refused headless).
- * Never `yolo`.
+ * Gemini's `plan` approval mode is read-only and is used for ask and plan (see cliReadOnly);
+ * build uses `auto_edit`, which auto-approves edit tools only (others are refused headless). Never `yolo`.
  */
-const APPROVAL_MODE: Record<TaskMode, "plan" | "auto_edit"> = {
-  ask: "plan",
-  plan: "auto_edit",
-  build: "auto_edit",
-};
+const approvalMode = (input: AgentRunInput): "plan" | "auto_edit" => (cliReadOnly(input.mode) ? "plan" : "auto_edit");
 
 export interface GeminiOptions {
   /** Pass --sandbox (needs docker/podman or macOS seatbelt). */
@@ -41,7 +36,7 @@ export class GeminiAdapter extends CliAgentAdapter {
   }
 
   command(input: AgentRunInput, bin: string, prompt: string): CliCommand {
-    const args = ["-p", prompt, "-o", "stream-json", "--approval-mode", APPROVAL_MODE[input.mode]];
+    const args = ["-p", prompt, "-o", "stream-json", "--approval-mode", approvalMode(input)];
     if (input.resumeSessionId) args.push("--resume", input.resumeSessionId);
     if (input.model) args.push("-m", input.model);
     if (this.opts.sandbox()) args.push("--sandbox");

@@ -5,6 +5,7 @@ import { CHILD_KILL_GRACE_MS, ERROR_TAIL_LINES, STDERR_TAIL_LINES } from "../con
 import { pushBounded } from "../util/array.js";
 import { tailLines } from "../util/text.js";
 import { findOnPath } from "../util/which.js";
+import type { TaskMode } from "@superskill/protocol";
 import { materializeAttachments } from "./attachments.js";
 import { CANCELLED_ERROR, type AgentAdapter, type AgentDetection, type AgentEvent, type AgentRunInput, type Usage } from "./types.js";
 
@@ -67,7 +68,8 @@ export abstract class CliAgentAdapter implements AgentAdapter {
   /** Non-Claude CLIs get Jarvis context and attachment paths inline in the prompt. */
   protected composePrompt(input: AgentRunInput, images: string): string {
     const context = input.systemAppend.trim() ? `<jarvis_context>\n${input.systemAppend.trim()}\n</jarvis_context>\n\n` : "";
-    return `${context}${images}${input.prompt}`;
+    const note = input.mode === "plan" ? READ_ONLY_PLAN_NOTE : "";
+    return `${context}${note}${images}${input.prompt}`;
   }
 
   async *run(input: AgentRunInput): AsyncIterable<AgentEvent> {
@@ -141,6 +143,16 @@ export abstract class CliAgentAdapter implements AgentAdapter {
     return { kind: "result", ok: false, text, error: state.error ?? (tail || `${this.name} exited with code ${code}`), usage };
   }
 }
+
+/**
+ * CLI agents get no per-tool approvals, so Jarvis cannot enforce plan mode's
+ * "writes only under docs/superskill/**" boundary for them. They run ask AND plan
+ * fully read-only in their own sandbox; only build may write.
+ */
+export const cliReadOnly = (mode: TaskMode): boolean => mode !== "build";
+
+const READ_ONLY_PLAN_NOTE =
+  "You are running read-only. Do not try to write files: return the plan, PRD or design in your reply and Jarvis will show it to the user.\n\n";
 
 /** Small typed accessors for loosely-typed JSONL objects. */
 export const str = (v: unknown): string => (typeof v === "string" ? v : "");
