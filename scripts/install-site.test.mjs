@@ -3,7 +3,7 @@
 // Static checks always run. The end-to-end install (clone + npm ci + build into a temp
 // HOME) runs only with JARVIS_INSTALL_E2E=1, because it takes ~30s with a warm npm cache.
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { test } from "node:test";
@@ -112,7 +112,7 @@ test("end to end: install, re-run, uninstall", { skip: process.env.JARVIS_INSTAL
     assert.equal(run(shim, ["--version"], { env }).stdout.trim(), version);
     assert.match(r.stdout, /not on your PATH/);
     assert.match(r.stdout, /fish_add_path/);
-    assert.equal((readFileSync(join(s.home, ".jarvis", "config.json"), { flag: "a+" }), (0o777 & (spawnSync("stat", ["-c", "%a", join(s.home, ".jarvis")], { encoding: "utf8" }).stdout.trim() === "700" ? 0 : 1))), 0, "~/.jarvis is 700");
+    assert.equal(statSync(join(s.home, ".jarvis")).mode & 0o777, 0o700, "~/.jarvis is private");
 
     t0 = Date.now();
     r = run("sh", [SH, "--yes", "--no-onboard"], { env });
