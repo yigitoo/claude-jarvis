@@ -138,7 +138,11 @@ WKWebView may not have the Web Speech API. In that case the microphone controls 
 
 The app is a tool, not a landing page.
 
-- **Type, color and space.** One type family (Geist, with Geist Mono for code and numbers), self-hosted. The palette is neutral with one blue accent, defined in OKLCH with `light-dark()`, so both themes come from one set of tokens. Spacing sits on a 4/8 pt grid, numbers are tabular, and borders are 1 px.
+- **Layout.** Voice first, one composer docked at the bottom: "+" (photo, commands), the field, a mic for hold-to-talk dictation, and a round button that starts full voice mode (or sends, once there is text). The workspace, agent and mode sit in one context line above it that opens a sheet. Phones get a menu drawer (history, places, settings), an approvals button and a four-item bottom nav (Chat, Projects, Artifacts, Brain). From 1024 px, and always in the desktop app, the drawer becomes the sidebar and artifacts open in a split.
+- **Home is about state, not a greeting.** The date and a state line ("2 need you · 1 running · 3 done today"), then work grouped by who acts next: Needs you, Jarvis is working, Done today, each with a count. Two columns on desktop. A task waiting for approval is never counted as running.
+- **Type, color and space.** System fonts (SF Pro / Segoe / Inter as fallback) with ui-monospace for times, counts and code; one type scale (11/13/15/17 body/20/26/40). The "Ember" palette is defined once in `src/styles.css` in OKLCH with `light-dark()`: near-black or warm paper neutrals, ink for primary buttons, ember orange only for live signal (voice, running, attention, focus) and ember red only for danger (high risk, stop, failure). One radius scale (6/10/18/24); only icon and voice buttons are round. Spacing sits on a 4/8 pt grid and numbers are tabular. Surfaces separate by tone, not borders.
+- **Identity.** A 7x7 dot-matrix "j" mark and the dot-matrix voice pill; a dot loader instead of spinners.
+- **Risk decides emphasis.** On a high-risk request Deny is the primary button and Allow is a red hold-to-confirm (or press twice with a keyboard); there is no "remember" option.
 - **Color carries meaning only.** Risk is calm (neutral) unless it is high. Status uses a glyph plus a word, never color alone.
 - **Motion has a purpose:**
   - press feedback on pointer-down
@@ -152,7 +156,7 @@ The app is a tool, not a landing page.
   - the stream, the approvals and the toasts use `aria-live`
   - modals are native `<dialog>`
   - every icon button has a label
-- **No decoration.** There are no gradients, glass, glow, emoji headings or hero sections.
+- **No decoration.** No glass, emoji headings or hero sections. The one glow is a faint ember halo behind the voice pill while it listens.
 
 ## Code layout
 

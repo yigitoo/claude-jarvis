@@ -35,6 +35,12 @@ A plain document a talented builder in the domain could plan from without going 
 
 ## Open questions
 <Only if any; each with who decides and by when.>
+
+## Assignment (M/L, required)
+<one real-world action> by <date>, measured by <number>
+
+## Kill/Continue (M/L, required)
+By <date>, if <falsifiable test on behavior or money> is not true, <narrow | change direction | stop>.
 ```
 
 Mark provenance on every decision: `(user)` or `(my call - reason)`. A call recorded as the user's when it was yours is a decision made in secret.
@@ -71,6 +77,14 @@ Existing Node/Postgres app; mail via `mailer.enqueue`; Stripe account exists (us
 
 ## Left to the builder
 Job scheduling mechanism; webhook retry strategy within Stripe's documented behavior.
+
+## Assignment
+Turn on reminders for the 12 freelancers on the beta list by 2026-12-18, measured by
+invoices paid within 7 days of due date (baseline 59%).
+
+## Kill/Continue
+By 2027-01-15, if fewer than 70% of reminded invoices are paid within 7 days, stop and test
+the chase-list approach (C) instead.
 ```
 
 ## Builder check prompt (L)

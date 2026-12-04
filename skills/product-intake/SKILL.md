@@ -24,16 +24,16 @@ Intake is phase 0 of the superskill pipeline. Everything downstream - discovery,
 - Bugs: use `systematic-debugging`.
 - A user who has said "skip the questions, just build it": state any significant how-it-gets-made call in one line, then proceed at the sized level. The skill is done.
 
-## The Iron Law
+## The gate
 
-```
-NOTHING GETS BUILT UNTIL THE USER APPROVES THE WRITTEN DESIGN.
-Building = product code, scaffolding, installing dependencies, creating projects,
-dispatching implementers, invoking an implementation skill.
-Reading, exploring, and a throwaway spike the user said yes to are fine.
-```
+<HARD-GATE>
+Nothing gets built until the user approves the written design: a few lines in chat for S work, the design doc for M and L.
+Building includes writing product code, scaffolding, installing dependencies, creating projects, dispatching implementers, and invoking an implementation skill. Reading and exploring are fine.
 
-Two exits only: the user opts out of the questions, or a spike they agreed to. Keeping what a spike produced is a new request that comes back through this gate.
+Two exceptions. If the user opted out of the questions, the skill is done and the gate goes with it. A throwaway spike they said yes to may be built; keeping what it produced is a new request that comes back through this gate.
+
+After the design is approved, the next step is fixed: M work invokes `writing-prds`, L work invokes `product-discovery` - that skill and no other.
+</HARD-GATE>
 
 **Violating the letter of this rule is violating its spirit.** "I only scaffolded the folders" is building.
 
@@ -96,7 +96,15 @@ Ground to cover - territory, never a script read aloud:
 
 ### 4. Challenge the premise (M and L)
 
-Before approaches, test the framing once. Full question bank and pushback patterns: `references/premise-challenge.md`.
+Before approaches, test the framing once. Diagnosis, not encouragement: take a position on every answer and say what evidence would change your mind.
+
+**Reality check - ask first.** "Has it produced one real outcome yet: one paying user, or one person who used it this week without being asked? Name them." Skip it when the request already names a person and what they did or paid; "we have users" does not count. For an internal tool, a named internal user this week or the sponsor's committed yes counts. For a learning project or a hobby build, ask instead "What do you want to be able to do or understand at the end?" and keep the rest light.
+
+**Rank the demand evidence** you hear, strongest first: prepay > signed contract > paid pilot > priced letter of intent > unpriced letter of intent > praise. Waitlists, signups and "that's interesting" are interest, not demand. Say where the evidence sits on this ladder.
+
+**Banned while diagnosing:** "That's an interesting approach", "There are many ways to think about this", "You might want to consider...", "That could work", "I can see why you'd think that". Replace each with a position: "This works because...", "This fails because...", "The missing evidence is...".
+
+Then the four premise questions (question bank by stage and pushback patterns: `references/premise-challenge.md`):
 
 1. Is this the right problem? Could a different framing be dramatically simpler or more valuable?
 2. What happens if we do nothing - real pain or hypothetical?
@@ -147,6 +155,15 @@ State the size in plain words (XS / S / M / L per `../superskill/references/oper
 
 Every design doc covers: intent and why; goals, non-goals, anti-goals; constraints; **Approaches** (the 2-3 considered, trade-offs, which was picked and why); the decided parts of the how; what is left to the builder. Mark your calls as yours. Template and worked example: `references/design-doc.md`.
 
+M and L design docs end with two required lines. A doc without them is not ready for approval:
+
+```
+Assignment: <one real-world action> by <date>, measured by <number>
+Kill/Continue: by <date>, if <falsifiable test on behavior or money> is not true, <narrow | change direction | stop>.
+```
+
+Example: "Assignment: send the payment-link reminder to the 12 freelancers on the beta list by 2026-12-18, measured by invoices paid within 7 days of due (baseline 59%)." / "Kill/Continue: by 2027-01-15, if fewer than 70% of reminded invoices are paid within 7 days, stop and test the chase-list approach instead."
+
 ### 8. Builder check (L)
 
 Before handing the doc over, read it as a talented builder who never saw the conversation - or dispatch a fresh subagent with the prompt in `references/design-doc.md`. Sort its questions:
@@ -161,7 +178,12 @@ That is the only round of questions the check produces.
 
 Ask for approval of the *written* doc, and list the calls you made so they can check them while reading. "Sounds good" to an idea is not approval of a doc you have not written.
 
-On approval: S -> straight to work (`test-driven-development` for behavior); M -> `writing-prds` (PRD-lite); L -> `product-discovery`. A list of many things rather than one thing -> `prioritizing-work`.
+On approval, hand off - this is the only next step:
+
+- **M** -> invoke `writing-prds` (PRD-lite), and no other skill.
+- **L** -> invoke `product-discovery`, and no other skill.
+- **S** -> straight to work (`test-driven-development` for behavior).
+- A list of many things rather than one thing -> `prioritizing-work`.
 
 ## Worked example
 
@@ -193,6 +215,8 @@ Or if you'd rather I just dive in, say so."
 | "They said 'sounds good'" | Approval covers what you showed. Write the doc, then get approval. |
 | "The spike works, I'll keep building on it" | Keeping it is a new request. Back through the gate. |
 | "Premise challenge is rude" | Diagnosis is the service. Take a position and say what evidence would change it. |
+| "Lots of people signed up for the waitlist" | Interest is not demand. Where is it on the ladder - has anyone paid or committed? |
+| "The assignment can wait until the PRD" | An M/L design without an Assignment and a Kill/Continue line is not ready for approval. |
 
 ## Red flags - STOP
 
@@ -203,6 +227,8 @@ Or if you'd rather I just dive in, say so."
 - You asked something the README, the brief or `git log` already answers.
 - You are reopening a decision recorded in `docs/superskill/adr/`.
 - You recorded one of your own calls as "the user agreed".
+- An M/L design is going for approval without an Assignment (action, date, number) and a Kill/Continue line.
+- After approval you are reaching for any skill other than `writing-prds` (M) or `product-discovery` (L).
 
 ## Quick reference
 

@@ -4,6 +4,8 @@ Part of `product-intake` (step 4) and `product-discovery` (step 7). Use it to te
 
 Diagnosis, not encouragement. Take a position on every answer and say what evidence would change your mind. Ask **one question at a time**; skip any whose answer is already known.
 
+The reality-check question, the demand-evidence ladder and the banned phrases are in the `product-intake` SKILL.md body (step 4), because they apply to every M/L intake. This page holds the rest.
+
 ## The four premise questions (always, for M/L)
 
 | # | Question | What a good answer contains | Red flag answer |
@@ -47,17 +49,13 @@ Pick the two or three that matter for the stage; never all six.
 
 Calibrated acknowledgment, not praise: when an answer is specific and evidence-based, name what was good and move to a harder question.
 
-## Words to avoid while diagnosing
-
-"That's an interesting approach", "there are many ways to think about this", "you might want to consider", "that could work". Replace each with a position: "This works because...", "This fails because...", "The missing evidence is...".
-
 ## Escape hatch
 
 If the user says "just do it" mid-challenge: ask the two questions that matter most for their stage, then move on. If they push back again, stop asking - proceed with your stated premises marked as unconfirmed. Never ask a third time.
 
 ## Output
 
-A numbered list of premises the user confirmed (or you marked unconfirmed), written into `docs/superskill/brief.md` under "Premises". Each premise that is both important and weakly evidenced becomes a row in the assumptions map in `product-discovery`.
+A numbered list of premises the user confirmed (or you marked unconfirmed), written into `docs/superskill/brief.md` under "Premises", plus the Assignment and Kill/Continue lines the design doc ends with (SKILL.md step 7). Each premise that is both important and weakly evidenced becomes a row in the assumptions map in `product-discovery`.
 
 ---
 Adapted from garrytan/gstack `office-hours` (MIT).

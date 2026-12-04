@@ -87,6 +87,15 @@ function knownSkills(pluginDir) {
   return new Set(fs.existsSync(dir) ? fs.readdirSync(dir).filter((d) => fs.existsSync(path.join(dir, d, "SKILL.md"))) : [])
 }
 
+/** Commit of the plugin tree plus whether skills/ or hooks/ had uncommitted edits (they are tested as-is). */
+function pluginTreeState(dir) {
+  try {
+    const sha = execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: dir, stdio: ["ignore", "pipe", "ignore"] }).toString().trim()
+    const dirty = execFileSync("git", ["status", "--porcelain", "--", "skills", "hooks", ".claude-plugin"], { cwd: dir, stdio: ["ignore", "pipe", "ignore"] }).toString().trim().split("\n").filter(Boolean).length
+    return dirty ? `${sha} + ${dirty} uncommitted file(s) in skills/hooks` : sha
+  } catch { return "not a git checkout" }
+}
+
 function tabulate(cases, rows) {
   const lines = ["| Case | Lang | Expect | Forbid | Pass | Rate (95% Wilson) | Skills called (per rep) | Premature tools | Infra fails |", "|---|---|---|---|---|---|---|---|---|"]
   let passTotal = 0
@@ -136,6 +145,7 @@ async function main() {
   fs.mkdirSync(out, { recursive: true })
   const budget = new Budget(o.budget)
   const version = claudeVersion()
+  const tree = pluginTreeState(o.pluginDir)
   console.log(`claude ${version}; ${cases.length} cases x ${o.reps} reps; budget $${o.budget}; out ${out}`)
 
   const jobs = cases.flatMap((c) => Array.from({ length: o.reps }, (_, rep) => ({ c, rep })))
@@ -162,13 +172,13 @@ async function main() {
   const summary = [
     `# Skill triggering run ${stamp}`,
     "",
-    `claude ${version}; model ${models.join(", ") || "unknown"}; ${o.reps} rep(s) per case; max-turns ${o.maxTurns}; plugin ${o.pluginDir}`,
+    `claude ${version}; model ${models.join(", ") || "unknown"}; ${o.reps} rep(s) per case; max-turns ${o.maxTurns}; plugin ${o.pluginDir} at ${tree}`,
     `Total spend: $${budget.spent.toFixed(2)}. Overall pass: ${passTotal}/${nTotal}.`,
     "",
     table,
     "",
   ].join("\n")
-  fs.writeFileSync(path.join(out, "results.json"), JSON.stringify({ stamp, version, models, reps: o.reps, spentUsd: budget.spent, rows }, null, 2))
+  fs.writeFileSync(path.join(out, "results.json"), JSON.stringify({ stamp, version, tree, models, reps: o.reps, spentUsd: budget.spent, rows }, null, 2))
   fs.writeFileSync(path.join(out, "summary.md"), summary)
   if (o.report) fs.writeFileSync(o.report, summary)
   console.log("\n" + summary)
