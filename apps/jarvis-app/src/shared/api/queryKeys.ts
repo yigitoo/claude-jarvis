@@ -16,4 +16,5 @@ export const queryKeys = {
   artifacts: (taskId: string | null) => ["artifacts", "list", taskId] as const,
   artifact: (id: string) => ["artifacts", "item", id] as const,
   speechStatus: ["speech", "status"] as const,
+  ttsStatus: ["speech", "tts", "status"] as const,
 };

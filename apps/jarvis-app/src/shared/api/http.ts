@@ -1,9 +1,9 @@
 import type { z } from "zod";
-import { routes, speechRoutes } from "@superskill/protocol";
+import { routes, speechRoutes, ttsRoutes } from "@superskill/protocol";
 import { ApiError, errorFromResponse, HTTP_UNAUTHORIZED, isAbort, networkError } from "./errors";
 
-/** The protocol's routes plus its separate speech table. */
-const ROUTES = { ...routes, ...speechRoutes } as const;
+/** The protocol's routes plus its separate speech tables (speech-to-text and text-to-speech). */
+const ROUTES = { ...routes, ...speechRoutes, ...ttsRoutes } as const;
 export type RouteName = keyof typeof ROUTES;
 export type Query = Record<string, string | number | boolean | undefined>;
 
@@ -108,6 +108,12 @@ export function createHttp(opts: HttpOptions = {}) {
     return res.text();
   }
 
-  return { send, json, empty, text };
+  /** Binary response body (a synthesized WAV). */
+  async function bytes(name: RouteName, init: RequestInit = {}): Promise<ArrayBuffer> {
+    const res = await ok(name, init);
+    return res.arrayBuffer();
+  }
+
+  return { send, json, empty, text, bytes };
 }
 

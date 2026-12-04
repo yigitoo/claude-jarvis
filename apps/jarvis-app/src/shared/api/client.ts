@@ -33,6 +33,9 @@ import {
   SpeechStatusSchema,
   TranscriptionResultSchema,
   type TranscriptionQuery,
+  TtsRequestSchema,
+  TtsStatusSchema,
+  type TtsRequest,
 } from "@superskill/protocol";
 import { createHttp, type HttpOptions } from "./http";
 
@@ -86,6 +89,11 @@ export function createApiClient(opts: HttpOptions = {}) {
     /** Local speech-to-text on the computer: a 16 kHz mono WAV in, text out. */
     transcribe: (wav: Uint8Array<ArrayBuffer>, q: TranscriptionQuery = {}, signal?: AbortSignal) =>
       http.json(TranscriptionResultSchema, "transcribe", { query: { ...q }, raw: { data: wav, type: "audio/wav" }, signal }),
+
+    /** Text-to-speech on the computer (Kokoro), or which provider the app should use instead. */
+    ttsStatus: (signal?: AbortSignal) => http.json(TtsStatusSchema, "ttsStatus", { signal }),
+    /** One sentence (or a few) in, audio/wav out. Errors: 503 tts_unavailable, 422 tts_language_unsupported, 502 tts_failed. */
+    synthesize: (req: TtsRequest, signal?: AbortSignal) => http.bytes("synthesize", { body: TtsRequestSchema.parse(req), signal, headers: { Accept: "audio/wav, application/problem+json" } }),
 
     /** Raw streaming response for GET /v1/events (consumed by features/live/stream.ts). */
     openEvents: (lastEventId: string | null, signal: AbortSignal) =>
