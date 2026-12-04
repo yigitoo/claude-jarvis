@@ -105,4 +105,3 @@ export function createHttp(opts: HttpOptions = {}) {
   return { send, json, empty, text };
 }
 
-export type Http = ReturnType<typeof createHttp>;

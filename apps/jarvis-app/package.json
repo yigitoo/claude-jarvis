@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "node test/e2e/smoke.mjs",
-    "mock": "node test/mock-server.mjs",
+    "mock": "node test/mock/server.ts --port 7777",
     "icons": "node scripts/gen-icons.mjs",
     "screenshots": "node test/e2e/screenshots.mjs",
     "vendor": "node scripts/vendor-mediapipe.mjs",

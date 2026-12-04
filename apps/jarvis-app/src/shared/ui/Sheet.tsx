@@ -1,49 +1,28 @@
-import { useEffect, useId, useRef, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { useId, type ReactNode } from "react";
 import { cx } from "../lib/cx";
-import { IconButton } from "./IconButton";
+import { useModalDialog } from "../hooks/useModalDialog";
+import { SheetHeader } from "./SheetHeader";
 
-/**
- * Modal sheet on native <dialog>: focus trap, Escape and inert background come from the
- * platform. Bottom sheet on phones, right-side panel on desktop.
- */
-export function Sheet({
-  open,
-  onClose,
-  title,
-  description,
-  children,
-  wide,
-}: {
+export interface SheetProps {
   open: boolean;
   onClose: () => void;
   title: string;
   description?: ReactNode;
   children: ReactNode;
   wide?: boolean;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
+}
+
+/** Modal sheet on native <dialog>: bottom sheet on phones, right-side panel on desktop. */
+export function Sheet({ open, onClose, title, description, children, wide }: SheetProps) {
+  const { ref, onCancel } = useModalDialog(open, onClose);
   const titleId = useId();
-
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (open && !d.open) d.showModal();
-    if (!open && d.open) d.close();
-  }, [open]);
-
   return (
     <dialog
       ref={ref}
       aria-labelledby={titleId}
       onClose={onClose}
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+      onCancel={onCancel}
+      onClick={(e) => e.target === e.currentTarget && onClose()}
       className="jv-sheet"
     >
       <div className="pointer-events-none flex h-full items-end justify-center wide:items-stretch wide:justify-end">
@@ -55,17 +34,7 @@ export function Sheet({
           )}
         >
           <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 rounded-full bg-line-strong wide:hidden" />
-          <header className="flex min-h-14 items-center gap-2 border-b border-line pr-2 pl-5">
-            <div className="min-w-0 flex-1 py-2">
-              <h2 id={titleId} className="text-lg font-semibold tracking-tight">
-                {title}
-              </h2>
-              {description ? <div className="text-sm text-muted">{description}</div> : null}
-            </div>
-            <IconButton label="Close" onClick={onClose}>
-              <X className="size-5 pointer-fine:size-4" aria-hidden="true" />
-            </IconButton>
-          </header>
+          <SheetHeader titleId={titleId} title={title} description={description} onClose={onClose} />
           <div className="safe-bottom min-h-0 flex-1 overflow-y-auto overscroll-contain">{children}</div>
         </section>
       </div>

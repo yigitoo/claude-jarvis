@@ -40,7 +40,7 @@ async function shoot(browser, baseUrl, scheme, [name, path, kind, step]) {
   await page.waitForLoadState("load");
   if (step) await step(page);
   await page.waitForTimeout(step ? SETTLE_MS * 2 : SETTLE_MS);
-  await page.screenshot({ path: join(OUT, `${kind}-${name}-${scheme}.png`) });
+  await page.screenshot({ path: join(OUT, `app-${kind}-${name}-${scheme}.png`) });
   await ctx.close();
 }
 
@@ -50,7 +50,7 @@ async function shootPair(browser, baseUrl, scheme) {
     const page = await ctx.newPage();
     await page.goto(`${baseUrl}/#pair=K7Q4M2XP`);
     await page.waitForLoadState("load");
-    await page.screenshot({ path: join(OUT, `${kind}-pair-${scheme}.png`) });
+    await page.screenshot({ path: join(OUT, `app-${kind}-pair-${scheme}.png`) });
     await ctx.close();
   }
 }
@@ -62,7 +62,7 @@ async function shootDesktopApp(browser, baseUrl, scheme) {
   await page.goto(`${baseUrl}/#/t/t_report`);
   await page.waitForLoadState("load");
   await page.waitForTimeout(SETTLE_MS);
-  await page.screenshot({ path: join(OUT, `mac-main-${scheme}.png`) });
+  await page.screenshot({ path: join(OUT, `app-mac-main-${scheme}.png`) });
   await main.close();
   await shootHud(browser, baseUrl, scheme);
 }
@@ -73,7 +73,7 @@ async function shootHud(browser, baseUrl, scheme) {
   await page.goto(`${baseUrl}/hud`);
   await page.waitForLoadState("load");
   await page.waitForTimeout(SETTLE_MS);
-  await page.screenshot({ path: join(OUT, `mac-hud-${scheme}.png`) });
+  await page.screenshot({ path: join(OUT, `app-mac-hud-${scheme}.png`) });
   await ctx.close();
 }
 
