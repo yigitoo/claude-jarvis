@@ -30,6 +30,15 @@
     showMain: function (path) { return invoke("desktop_show_main", { path: path == null ? null : String(path) }); },
     getState: function () { return invoke("desktop_state"); },
     setVoiceState: function (state) { return invoke("desktop_set_voice_state", { voiceState: String(state) }); },
+    submitVoiceCommand: function (text) { return invoke("desktop_submit_voice_command", { text: String(text) }); },
+    setTalkHotkey: function (change) {
+      var c = change || {};
+      return invoke("desktop_set_talk_hotkey", {
+        enabled: typeof c.enabled === "boolean" ? c.enabled : null,
+        shortcut: c.shortcut == null ? null : String(c.shortcut),
+        mode: c.mode == null ? null : String(c.mode),
+      });
+    },
     on: function (name, callback) {
       var listener = function (e) { callback(e.detail); };
       window.addEventListener(EVENT_PREFIX + name, listener);

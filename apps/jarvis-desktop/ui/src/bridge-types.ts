@@ -7,7 +7,7 @@
  *   const desktop = window.__JARVIS_DESKTOP__;
  *   if (desktop) { document.documentElement.dataset.shell = "desktop"; ... }
  */
-export type DesktopEventName = "command" | "approvals" | "listening" | "hud-shown" | "voice-state";
+export type DesktopEventName = "command" | "approvals" | "listening" | "hud-shown" | "voice-state" | "talk" | "voice-command";
 
 /**
  * Voice mode as the desktop pill window shows it. "listening" and "speaking" look the same
@@ -24,6 +24,25 @@ export interface DesktopEventDetail {
   "hud-shown": null;
   /** Voice mode changed (sent to every window, the requester included; "off" after a click on the pill). */
   "voice-state": { state: VoiceState };
+  /**
+   * Pill window only: the global talk key was pressed ("start": record now; the pill already
+   * shows "listening") or released ("stop": transcribe, then `submitVoiceCommand`).
+   */
+  talk: { action: TalkAction };
+  /** Main window only: text spoken through the talk key; run it like a spoken request. */
+  "voice-command": { text: string };
+}
+
+export type TalkAction = "start" | "stop";
+
+/** The global talk key: hold to talk (default) or press to start and press again to send. */
+export type TalkMode = "hold" | "toggle";
+
+export interface TalkHotkey {
+  enabled: boolean;
+  /** Accelerator text, e.g. "Alt+Shift+Space" (Option+Shift+Space on macOS), "F13". */
+  shortcut: string;
+  mode: TalkMode;
 }
 
 export interface DesktopState {
@@ -31,6 +50,8 @@ export interface DesktopState {
   pendingApprovals: number;
   /** Added with setVoiceState; absent in older desktop apps. */
   voiceState?: VoiceState;
+  /** Added with the talk key; absent in older desktop apps. */
+  talkHotkey?: TalkHotkey;
 }
 
 export interface JarvisDesktopBridge {
@@ -53,6 +74,16 @@ export interface JarvisDesktopBridge {
    * An "off" from a window that didn't start voice mode is ignored, except from the pill itself.
    */
   setVoiceState?(state: VoiceState): Promise<void>;
+  /**
+   * Pill window only: hands the text of a talk-key turn to the main window (`voice-command`).
+   * Rejects when the main window can't take it (not paired, daemon down). Optional (newer apps).
+   */
+  submitVoiceCommand?(text: string): Promise<void>;
+  /**
+   * Changes the talk key; omitted fields stay. Resolves to the saved setting; rejects with a
+   * readable message for an invalid binding or one another app holds. Optional (newer apps).
+   */
+  setTalkHotkey?(change: Partial<TalkHotkey>): Promise<TalkHotkey>;
   /** Also dispatched as DOM events named `jarvis-desktop:<name>` on window. Returns an unsubscribe function. */
   on<K extends DesktopEventName>(name: K, callback: (detail: DesktopEventDetail[K]) => void): () => void;
 }
