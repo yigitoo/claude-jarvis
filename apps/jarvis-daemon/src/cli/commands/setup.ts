@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { AdminClient } from "../../admin/client.js";
@@ -45,7 +45,9 @@ export function findRepoRoot(start: string = dirname(fileURLToPath(import.meta.u
 }
 
 export function realSetupDeps(io: CliIO, config: ConfigStore, interactive: boolean): SetupDeps {
-  const jarvisPath = findOnPath("jarvis");
+  // install.sh passes the shim it wrote, which may not be on PATH yet.
+  const launcher = process.env.JARVIS_LAUNCHER;
+  const jarvisPath = launcher && isAbsolute(launcher) && existsSync(launcher) ? launcher : findOnPath("jarvis");
   const script = process.argv[1];
   return {
     io,

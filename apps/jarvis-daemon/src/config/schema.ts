@@ -1,6 +1,6 @@
 import { hostname } from "node:os";
 import { z } from "zod";
-import { ActionSchema, AgentIdSchema, MediaCommandSchema, CreateTaskRequestSchema, IdSchema, SpeechLanguageSchema, TaskModeSchema } from "@superskill/protocol";
+import { ActionSchema, AgentIdSchema, MediaCommandSchema, CreateTaskRequestSchema, IdSchema, SpeechLanguageSchema, TaskModeSchema, TtsProviderSchema, TtsSpeedSchema, TtsVoiceSchema } from "@superskill/protocol";
 import {
   APPROVAL_TIMEOUT_MS,
   BRAIN_CONTEXT_CHARS,
@@ -11,6 +11,7 @@ import {
 } from "../constants.js";
 import { CLAUDE_CODE_AGENT_ID } from "../agents/types.js";
 import { DEFAULT_PARAKEET_MODEL_ID, DEFAULT_VAD_MODEL_ID, DEFAULT_WHISPER_MODEL_ID } from "../speech/catalog.js";
+import { DEFAULT_KOKORO_MODEL, DEFAULT_KOKORO_VOICE } from "../speech/tts/kokoro-voices.js";
 
 export const WorkspaceConfigSchema = z.object({
   id: IdSchema,
@@ -107,6 +108,35 @@ export const ConfigSchema = z.object({
           discoveryPath: z.string().min(1).nullable().default(null),
         })
         .default({}),
+      /**
+       * Speech out. "browser" (default): the app speaks with the Web Speech API. "kokoro-mlx": the
+       * daemon speaks with Kokoro-82M through mlx-audio (Apple Silicon; no Turkish, the app falls
+       * back to the browser for languages it lacks). "off": no speech out.
+       */
+      tts: z
+        .object({
+          provider: TtsProviderSchema.default("browser"),
+          /** Kokoro voice id; bm_george is a British male voice. */
+          voice: TtsVoiceSchema.default(DEFAULT_KOKORO_VOICE),
+          speed: TtsSpeedSchema.default(1),
+          /** Hugging Face repo id of the MLX weights. */
+          model: z.string().min(3).max(96).regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/).default(DEFAULT_KOKORO_MODEL),
+          /** Explicit mlx_audio.server path; null = python below, $JARVIS_MLX_AUDIO_SERVER, PATH, ~/.local/bin, Homebrew. */
+          binaryPath: z.string().min(1).nullable().default(null),
+          /** A Python with mlx-audio installed, run as `python -m mlx_audio.server` (used when binaryPath is null). */
+          python: z.string().min(1).nullable().default(null),
+          /** Stop the warm mlx-audio server after this many idle minutes. */
+          idleMinutes: z.number().min(0.1).max(24 * 60).default(SPEECH_IDLE_MINUTES_DEFAULT),
+        })
+        .default({}),
+    })
+    .default({}),
+  /** Jarvis persona appended to every agent run. Built-in: src/persona/jarvis.md; ~/.jarvis/persona.md overrides it. */
+  persona: z
+    .object({
+      enabled: z.boolean().default(true),
+      /** A persona file that wins over ~/.jarvis/persona.md and the built-in one. */
+      path: z.string().min(1).nullable().default(null),
     })
     .default({}),
   agents: z.object({ gemini: z.object({ sandbox: z.boolean().default(false) }).default({}) }).default({}),
