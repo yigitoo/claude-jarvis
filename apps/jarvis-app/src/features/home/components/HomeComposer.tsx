@@ -30,7 +30,7 @@ export function HomeComposer() {
   return (
     <section aria-label="New task">
       <Composer
-        header={<ContextLine workspace={selected} workspaces={list} agent={settings.agent} mode={settings.mode} />}
+        header={<ContextLine workspace={selected} workspaces={list} mode={settings.mode} />}
         label={`Message to Jarvis in ${selected.name}`}
         placeholder="Ask Jarvis"
         draftKey={HOME_DRAFT_KEY}

@@ -1,50 +1,52 @@
-import { TaskModeSchema, type AgentId, type TaskMode, type Workspace } from "@superskill/protocol";
+import { TaskModeSchema, type TaskMode, type Workspace } from "@superskill/protocol";
 import { ChoiceList, type Choice } from "../../../shared/ui/ChoiceList";
-import { SectionHeader } from "../../../shared/ui/SectionHeader";
 import { Sheet } from "../../../shared/ui/Sheet";
-import { useAgents } from "../../computer/hooks/useComputer";
 import { updateSettings } from "../../settings/store";
 import { modeHint, modeLabel } from "../../tasks/labels";
-import { AgentApprovalNote } from "./AgentApprovalNote";
+
+export type ContextPart = "where" | "folder" | "mode";
 
 const modeChoices: Choice<TaskMode>[] = TaskModeSchema.options.map((m) => ({ value: m, label: modeLabel[m], hint: modeHint[m] }));
 
-/** Workspace, agent and mode for the next message. Agents show only when there is a choice. */
-export function ContextSheet({ open, onClose, workspaces, workspaceId, agent, mode }: {
-  open: boolean;
+/**
+ * Where the next task runs. Only "this computer" runs tasks today; GitHub and VPS are shown so
+ * the choice is visible, and marked as not available rather than pretending to work.
+ */
+type Where = "local" | "github" | "vps";
+const whereChoices = (computer: string): Choice<Where>[] => [
+  { value: "local", label: "Local", hint: `This computer (${computer}), in a folder you allowed` },
+  { value: "github", label: "GitHub", hint: "A repository in the cloud. Not available yet", disabled: true },
+  { value: "vps", label: "VPS", hint: "Your own server over SSH. Not available yet", disabled: true },
+];
+
+const titles: Record<ContextPart, { title: string; description: string }> = {
+  where: { title: "Environment", description: "Where the agent runs the next task." },
+  folder: { title: "Folder", description: "Folders on this computer you allowed with jarvis workspace add." },
+  mode: { title: "Mode", description: "How far the agent may go without asking." },
+};
+
+/** One picker per chip: environment, folder or mode. The agent is chosen in Settings. */
+export function ContextSheet({ part, onClose, workspaces, workspaceId, mode, computer }: {
+  part: ContextPart | null;
   onClose: () => void;
   workspaces: Workspace[];
   workspaceId: string;
-  agent: AgentId | null;
   mode: TaskMode;
+  computer: string;
 }) {
-  const { agents, defaultAgent, hasChoice } = useAgents();
-  const agentChoices: Choice<AgentId>[] = agents.map((a) => ({
-    value: a.id,
-    label: a.name,
-    hint: a.available ? (a.isDefault ? "Default" : undefined) : (a.detail ?? "Not available"),
-    disabled: !a.available,
-  }));
+  const shown = part ?? "folder";
+  const pick = <T,>(apply: (v: T) => void) => (v: T) => {
+    apply(v);
+    onClose();
+  };
   return (
-    <Sheet open={open} onClose={onClose} title="Next message" description="Where Jarvis works, with which agent, and how far it may go.">
-      <div className="flex flex-col gap-5 px-3 pt-1 pb-5">
-        <section>
-          <SectionHeader className="px-3">Workspace</SectionHeader>
-          <ChoiceList label="Workspace" value={workspaceId} choices={workspaces.map((w) => ({ value: w.id, label: w.name, hint: w.path }))} onChange={(id) => updateSettings({ workspaceId: id })} />
-        </section>
-        {hasChoice ? (
-          <section>
-            <SectionHeader className="px-3">Agent</SectionHeader>
-            <ChoiceList label="Agent" value={agent ?? defaultAgent?.id ?? null} choices={agentChoices} onChange={(a) => updateSettings({ agent: a })} />
-          </section>
+    <Sheet open={part !== null} onClose={onClose} title={titles[shown].title} description={titles[shown].description}>
+      <div className="px-3 pt-1 pb-5">
+        {shown === "where" ? <ChoiceList label="Environment" value="local" choices={whereChoices(computer)} onChange={pick<Where>(() => {})} /> : null}
+        {shown === "folder" ? (
+          <ChoiceList label="Folder" value={workspaceId} choices={workspaces.map((w) => ({ value: w.id, label: w.name, hint: w.path }))} onChange={pick<string>((id) => updateSettings({ workspaceId: id }))} />
         ) : null}
-        <section>
-          <SectionHeader className="px-3">Mode</SectionHeader>
-          <ChoiceList label="Mode" value={mode} choices={modeChoices} onChange={(m) => updateSettings({ mode: m })} />
-        </section>
-        <div className="px-3">
-          <AgentApprovalNote agent={agent} />
-        </div>
+        {shown === "mode" ? <ChoiceList label="Mode" value={mode} choices={modeChoices} onChange={pick<TaskMode>((m) => updateSettings({ mode: m }))} /> : null}
       </div>
     </Sheet>
   );

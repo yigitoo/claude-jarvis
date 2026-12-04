@@ -26,11 +26,9 @@ export function useComposerAutoFocus(ref: RefObject<HTMLTextAreaElement | null>,
   }, [ref, enabled, requests]);
 }
 
-/** Enter sends with a fine pointer (Shift+Enter = newline); Cmd/Ctrl+Enter sends everywhere. */
+/** Enter sends everywhere, phone keyboards included; Shift+Enter adds a new line. */
 export function sendOnEnter(e: KeyboardEvent<HTMLTextAreaElement>, send: () => void) {
-  if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
-  if (e.metaKey || e.ctrlKey || (prefersFinePointer() && !e.shiftKey)) {
-    e.preventDefault();
-    send();
-  }
+  if (e.key !== "Enter" || e.nativeEvent.isComposing || e.shiftKey) return;
+  e.preventDefault();
+  send();
 }

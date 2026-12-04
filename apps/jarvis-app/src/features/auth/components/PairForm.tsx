@@ -4,17 +4,27 @@ import { Button } from "../../../shared/ui/Button";
 import { Notice } from "../../../shared/ui/Notice";
 import { pairErrorCopy } from "../pairErrors";
 
-const MIN_CODE_LENGTH = 6;
+/** `jarvis pair` codes: 8 letters and digits (the daemon ignores case, spaces and dashes). */
+export const CODE_LENGTH = 8;
+const GROUP = 4;
+
+/** Keeps letters and digits, uppercased, at most 8: pasting "abcd-2345 " gives ABCD2345. */
+export function normalizeCode(raw: string): string {
+  return raw.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, CODE_LENGTH);
+}
+
+/** Shown as ABCD-2345 for readability. */
+const grouped = (code: string) => (code.length > GROUP ? `${code.slice(0, GROUP)}-${code.slice(GROUP)}` : code);
 const inputClass = "h-13 rounded-lg bg-surface px-4 shadow-card focus:outline-2 focus:outline-signal";
 
 export function PairForm({ initialCode, pending, error, onSubmit }: { initialCode: string; pending: boolean; error: unknown; onSubmit: (code: string, deviceName: string) => void }) {
-  const [code, setCode] = useState(initialCode);
+  const [code, setCode] = useState(() => normalizeCode(initialCode));
   const [name, setName] = useState(() => guessDeviceName());
   const codeId = useId();
   const nameId = useId();
   const errId = useId();
   const codeRef = useRef<HTMLInputElement>(null);
-  const canSubmit = code.trim().length >= MIN_CODE_LENGTH && name.trim().length > 0 && !pending;
+  const canSubmit = code.length === CODE_LENGTH && name.trim().length > 0 && !pending;
   const err = error ? pairErrorCopy(error) : null;
 
   useEffect(() => {
@@ -33,14 +43,14 @@ export function PairForm({ initialCode, pending, error, onSubmit }: { initialCod
         <input
           ref={codeRef}
           id={codeId}
-          value={code}
-          onChange={(e) => setCode(e.target.value.replace(/\s+/g, ""))}
+          value={grouped(code)}
+          onChange={(e) => setCode(normalizeCode(e.target.value))}
           autoComplete="one-time-code"
           autoCapitalize="characters"
           autoCorrect="off"
           spellCheck={false}
-          maxLength={32}
-          placeholder="8 characters"
+          inputMode="text"
+          placeholder="ABCD-2345"
           aria-invalid={err ? true : undefined}
           aria-describedby={err ? errId : undefined}
           className={`${inputClass} font-mono text-lg tracking-[0.2em] placeholder:font-sans placeholder:text-base placeholder:tracking-normal placeholder:text-subtle`}

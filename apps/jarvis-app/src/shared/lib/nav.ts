@@ -1,4 +1,4 @@
-import { Archive, BookOpen, FolderClosed, Hand, MessageCircle, Settings, Zap, type LucideIcon } from "lucide-react";
+import { BookOpen, FolderClosed, Hand, MessageCircle, Settings, Shapes, Zap, type LucideIcon } from "lucide-react";
 
 export interface NavItem {
   href: string;
@@ -10,8 +10,8 @@ export interface NavItem {
 export const navItems: readonly NavItem[] = [
   { href: "/", label: "Chat", icon: MessageCircle },
   { href: "/projects", label: "Projects", icon: FolderClosed },
-  { href: "/artifacts", label: "Artifacts", icon: Archive },
-  { href: "/brain", label: "Brain", icon: BookOpen },
+  { href: "/artifacts", label: "Artifacts", icon: Shapes },
+  { href: "/brain", label: "Memory", icon: BookOpen },
 ];
 
 /** Reached from the drawer, the sidebar footer and the command palette. */

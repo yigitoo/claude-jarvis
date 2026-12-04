@@ -6,7 +6,7 @@ import { isCurrent, navItems } from "../shared/lib/nav";
 export function BottomNav() {
   const [location] = useLocation();
   return (
-    <nav aria-label="Main" className="safe-bottom shrink-0 px-4 pt-1 pb-2 wide:hidden">
+    <nav aria-label="Main" className="shrink-0 px-4 pt-1 pb-[calc(0.5rem+env(safe-area-inset-bottom))] wide:hidden">
       <ul className="mx-auto grid max-w-[400px] grid-cols-4 gap-1 rounded-xl bg-surface p-1.5 shadow-float">
         {navItems.map(({ href, label, icon: Icon }) => {
           const current = isCurrent(href, location);

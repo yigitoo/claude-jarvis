@@ -9,7 +9,7 @@
 /* Desktop window chrome. Height matches apps/jarvis-desktop (traffic lights at 20,26). */
 :root {
   --titlebar-h: 52px;
-  --traffic-lights-w: 84px;
+  --traffic-lights-w: 96px;
 }
 
 /*

@@ -92,7 +92,8 @@
     display 240ms allow-discrete;
 }
 .jv-sheet[open]::backdrop {
-  opacity: 1;
+  /* Fades with a swipe-down (useSheetDrag sets --sheet-drag from 0 to 1). */
+  opacity: calc(1 - var(--sheet-drag, 0));
 }
 @starting-style {
   .jv-sheet[open]::backdrop {

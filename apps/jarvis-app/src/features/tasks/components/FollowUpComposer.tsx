@@ -11,7 +11,7 @@ export function FollowUpComposer({ task }: { task: Task }) {
   const [, navigate] = useLocation();
   const busy = isActive(task.status);
   return (
-    <div className="safe-bottom shrink-0 px-3 pt-1 pb-3 wide:px-8 wide:pb-5">
+    <div className="shrink-0 px-3 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))] wide:px-8 wide:pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
       <div className="mx-auto w-full max-w-[68ch]">
         <Composer
           label="Follow-up message"

@@ -34,7 +34,7 @@ export function ComputerSection() {
               </span>
             </SettingsRow>
           ))}
-          {h.brain ? <SettingsRow label="Brain">{h.brain.enabled ? <span className="tabular-nums">{h.brain.pages} pages</span> : "Off"}</SettingsRow> : null}
+          {h.brain ? <SettingsRow label="Memory">{h.brain.enabled ? <span className="tabular-nums">{h.brain.pages} pages</span> : "Off"}</SettingsRow> : null}
         </>
       )}
     </SettingsGroup>

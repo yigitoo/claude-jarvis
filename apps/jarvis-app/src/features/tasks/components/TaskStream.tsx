@@ -28,6 +28,7 @@ export function TaskStream({ detail }: { detail: TaskDetail }) {
     <div className="flex h-full min-h-0 flex-col">
       <ScreenHeader
         title={task.title}
+        morphTaskId={task.id}
         subtitle={statusLabel[task.status]}
         icon={
           <span className="hidden size-8 shrink-0 items-center justify-center rounded-md bg-surface-2 sm:inline-flex">

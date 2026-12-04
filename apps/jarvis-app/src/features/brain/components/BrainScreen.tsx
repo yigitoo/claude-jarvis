@@ -28,7 +28,7 @@ export function BrainScreen() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <ScreenHeader title="Brain" backHref={null} subtitle={subtitle} />
+      <ScreenHeader title="Memory" backHref={null} subtitle={subtitle} />
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-4 wide:px-6">
           <BrainSearchField value={q} onChange={setQ} busy={results.isFetching} />

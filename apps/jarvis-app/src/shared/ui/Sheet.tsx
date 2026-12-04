@@ -1,6 +1,7 @@
-import { useId, type ReactNode } from "react";
+import { useId, useRef, type ReactNode } from "react";
 import { cx } from "../lib/cx";
 import { useModalDialog } from "../hooks/useModalDialog";
+import { useSheetDrag } from "../hooks/useSheetDrag";
 import { SheetHeader } from "./SheetHeader";
 
 export interface SheetProps {
@@ -18,6 +19,10 @@ export interface SheetProps {
 export function Sheet({ open, onClose, title, bare, description, children, wide }: SheetProps) {
   const { ref, onCancel } = useModalDialog(open, onClose);
   const titleId = useId();
+  const panelRef = useRef<HTMLElement>(null);
+  const grabRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useSheetDrag(open, panelRef, grabRef, bodyRef, onClose);
   return (
     <dialog
       ref={ref}
@@ -29,21 +34,29 @@ export function Sheet({ open, onClose, title, bare, description, children, wide 
     >
       <div className="pointer-events-none flex h-full items-end justify-center wide:items-stretch wide:justify-end">
         <section
+          ref={panelRef}
           className={cx(
             "jv-sheet-panel pointer-events-auto flex outline-none max-h-[88dvh] w-full flex-col rounded-t-xl bg-surface shadow-float",
             "wide:max-h-none wide:rounded-none wide:rounded-l-xl",
             wide ? "wide:w-[560px]" : "wide:w-[440px]",
           )}
         >
-          <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-line-strong wide:hidden" />
-          {bare ? (
-            <h2 id={titleId} className="sr-only">
-              {title}
-            </h2>
-          ) : (
-            <SheetHeader titleId={titleId} title={title} description={description} onClose={onClose} />
-          )}
-          <div className="safe-bottom min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none">{children}</div>
+          {/* Drag zone: the handle and the header pull the sheet down (phone). */}
+          <div ref={grabRef} className="shrink-0 touch-none select-none wide:touch-auto">
+            <div aria-hidden="true" className="flex h-6 items-center justify-center wide:hidden">
+              <div className="h-1 w-9 rounded-full bg-line-strong" />
+            </div>
+            {bare ? (
+              <h2 id={titleId} className="sr-only">
+                {title}
+              </h2>
+            ) : (
+              <SheetHeader titleId={titleId} title={title} description={description} onClose={onClose} />
+            )}
+          </div>
+          <div ref={bodyRef} className="safe-bottom min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none">
+            {children}
+          </div>
         </section>
       </div>
     </dialog>
