@@ -46,47 +46,53 @@
       <section id="state-offline" class="steps" hidden>
         <ol>
           <li>
-            <h2>Install the service</h2>
-            <p>From a clone of the Jarvis repository, run <code class="mono">npm install</code> and put <code class="mono">jarvis</code> on your PATH. <button type="button" class="link" id="setup-guide">Open the setup guide</button></p>
+            <h2>Install Jarvis</h2>
+            <p>One command installs the service, the <code class="mono">jarvis</code> command and the skill pack, then walks you through setup.</p>
+            <div class="command">
+              <code class="mono">curl -fsSL https://jarvis.yigito.com/install.sh | sh</code>
+              <button type="button" class="button small" data-copy="curl -fsSL https://jarvis.yigito.com/install.sh | sh">Copy</button>
+            </div>
           </li>
           <li>
-            <h2>Start it</h2>
+            <h2>Start the service</h2>
+            <p>Setup can start it at login. To start it now:</p>
             <div class="command">
               <code class="mono">jarvis start</code>
               <button type="button" class="button small" data-copy="jarvis start">Copy</button>
             </div>
-            <p class="hint">Leave it running. This window opens Jarvis as soon as the service answers.</p>
           </li>
         </ol>
         <div class="actions">
           <button type="button" class="button primary" id="retry">Check again</button>
-          <span class="hint" id="retry-hint">Checks again automatically.</span>
+          <span class="hint" id="retry-hint">This window moves on by itself once the service answers.</span>
+          <button type="button" class="link" id="setup-guide">Setup guide</button>
         </div>
       </section>
 
-      <section id="state-pair" class="steps" hidden>
-        <ol>
-          <li>
-            <h2>Get a pairing code</h2>
-            <div class="command">
-              <code class="mono">jarvis pair</code>
-              <button type="button" class="button small" data-copy="jarvis pair">Copy</button>
-            </div>
-            <p class="hint">Run it in Terminal. The code works once and expires after 5 minutes.</p>
-          </li>
-          <li>
-            <h2>Enter it here</h2>
+      <section id="state-pair" class="pair" hidden>
+        <div id="pair-local" class="pair-card">
+          <div class="pair-card-text">
+            <h2 id="pair-local-title">Pair with one click</h2>
+            <p class="hint">Jarvis is on this computer, so no code is needed. The app gets its own device token, which you can revoke later with <code class="mono">jarvis devices</code>.</p>
+          </div>
+          <button type="button" class="button primary large" id="pair-local-button">Pair</button>
+          <p class="error" id="pair-local-error" role="alert" hidden></p>
+        </div>
+
+        <div class="disclosure">
+          <button type="button" class="link" id="pair-code-toggle" aria-expanded="false" aria-controls="pair-code-panel">Use a pairing code instead</button>
+          <div id="pair-code-panel" class="pair-code-panel" hidden>
+            <p class="hint">Run <code class="mono">jarvis pair</code> on the computer that runs Jarvis. The code works once and expires after 5 minutes.</p>
             <form id="pair-form" class="pair-form" novalidate>
               <label class="visually-hidden" for="pair-code">Pairing code</label>
               <input id="pair-code" class="field code mono" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345" aria-describedby="pair-error" />
               <button type="submit" class="button primary" id="pair-submit" disabled>Pair</button>
             </form>
             <p class="error" id="pair-error" role="alert" hidden></p>
-          </li>
-        </ol>
-        <div class="actions">
-          <button type="button" class="link" id="skip-pair">This computer is already paired - open Jarvis</button>
+          </div>
         </div>
+
+        <p class="hint skip">Paired this app before? <button type="button" class="link" id="skip-pair">Open Jarvis</button></p>
       </section>
     </main>
   </body>

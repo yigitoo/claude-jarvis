@@ -75,6 +75,22 @@ pub fn desktop_show_main<R: Runtime>(
     Ok(())
 }
 
+/// "Back to setup" from the web app's pair screen: reopens the onboarding page and forgets
+/// that onboarding finished, so the watcher does not bounce straight back to the web app.
+#[tauri::command]
+pub fn desktop_show_onboarding<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, AppState>,
+) -> CommandResult<()> {
+    state
+        .update_config(|c| c.onboarded = false)
+        .map_err(|err| err.to_string())?;
+    hud::hide(&app);
+    main_window::show_onboarding(&app);
+    main_window::show(&app);
+    Ok(())
+}
+
 #[tauri::command]
 pub fn desktop_state(state: State<'_, AppState>) -> DesktopState {
     DesktopState {

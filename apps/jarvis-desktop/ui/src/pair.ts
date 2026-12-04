@@ -1,5 +1,9 @@
-/** Pairing step: the code from `jarvis pair` is handed to the web app, which finishes pairing. */
-import { busy, byId, setError } from "./dom";
+/**
+ * Pairing step. On the computer that runs Jarvis the app asks the daemon for a code itself
+ * (one click); otherwise, or if that fails, the code from `jarvis pair` is typed in. Either way
+ * the web app finishes pairing, so this page never handles a device token.
+ */
+import { busy, byId, setError, show } from "./dom";
 import { errorMessage, ipc } from "./ipc";
 
 /** packages/protocol PairRequestSchema minimum; the Rust side validates fully. */
@@ -7,6 +11,8 @@ const MIN_CODE_CHARS = 6;
 /** Grouping shown while typing, e.g. ABCD-2345 for the daemon's 8-character codes. */
 const GROUP = 4;
 const ALLOWED = /[^A-Z0-9]/g;
+
+let localPairing = false;
 
 function compact(raw: string): string {
   return raw.toUpperCase().replace(ALLOWED, "");
@@ -16,11 +22,37 @@ function grouped(code: string): string {
   return code.length > GROUP ? `${code.slice(0, GROUP)}-${code.slice(GROUP)}` : code;
 }
 
-export function setupPairing(): void {
+function setCodePanel(open: boolean): void {
+  byId("pair-code-toggle").setAttribute("aria-expanded", String(open));
+  show(byId("pair-code-panel"), open);
+  if (open) byId<HTMLInputElement>("pair-code").focus();
+}
+
+export function setupPairing(options: { local: boolean; placeName: string }): void {
+  localPairing = options.local;
   const form = byId<HTMLFormElement>("pair-form");
   const input = byId<HTMLInputElement>("pair-code");
   const submit = byId<HTMLButtonElement>("pair-submit");
   const error = byId("pair-error");
+  const localButton = byId<HTMLButtonElement>("pair-local-button");
+  const localError = byId("pair-local-error");
+  const toggle = byId<HTMLButtonElement>("pair-code-toggle");
+
+  // Remote daemon: the code is the only way, so show it open and drop the one-click card.
+  show(byId("pair-local"), options.local);
+  byId("pair-local-title").textContent = `Pair ${options.placeName} with one click`;
+  show(toggle, options.local);
+  if (!options.local) setCodePanel(true);
+
+  toggle.addEventListener("click", () => setCodePanel(toggle.getAttribute("aria-expanded") !== "true"));
+
+  localButton.addEventListener("click", () => {
+    setError(localError, null);
+    void busy(localButton, ipc.pairThisComputer).catch((err: unknown) => {
+      setError(localError, errorMessage(err));
+      setCodePanel(true);
+    });
+  });
 
   input.addEventListener("input", () => {
     const code = compact(input.value);
@@ -40,10 +72,11 @@ export function setupPairing(): void {
   });
 
   byId<HTMLButtonElement>("skip-pair").addEventListener("click", () => {
-    void ipc.openDaemon().catch((err: unknown) => setError(error, errorMessage(err)));
+    void ipc.openDaemon().catch((err: unknown) => setError(localPairing ? localError : error, errorMessage(err)));
   });
 }
 
 export function focusPairing(): void {
-  byId<HTMLInputElement>("pair-code").focus();
+  if (localPairing) byId<HTMLButtonElement>("pair-local-button").focus();
+  else byId<HTMLInputElement>("pair-code").focus();
 }

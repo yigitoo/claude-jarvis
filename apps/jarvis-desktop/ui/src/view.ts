@@ -23,12 +23,12 @@ function copyFor(stage: Stage, place: string, status: DaemonStatus | null): Copy
     case "offline":
       return {
         title: `Start Jarvis on ${place}`,
-        lead: "Jarvis runs as a small service next to your code and your coding agent. This app is its window; the service is not answering yet.",
+        lead: "Jarvis runs as a small service next to your code and your coding agent. This app is its window, and the service is not answering yet.",
       };
     case "pair":
       return {
         title: `Pair ${place}`,
-        lead: `The service is running${status?.computerName ? ` on ${status.computerName}` : ""}. Pair once and this app signs in like your phone does, with its own revocable device token.`,
+        lead: `Jarvis is running${status?.computerName ? ` on ${status.computerName}` : ""}. Pair this app once and it signs in by itself from then on.`,
       };
   }
 }

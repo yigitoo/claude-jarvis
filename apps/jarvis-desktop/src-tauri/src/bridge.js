@@ -27,6 +27,7 @@
       return invoke("desktop_set_pending_approvals", { count: Math.max(0, Math.floor(Number(count) || 0)) });
     },
     hideHud: function () { return invoke("desktop_hide_hud"); },
+    showOnboarding: function () { return invoke("desktop_show_onboarding"); },
     showMain: function (path) { return invoke("desktop_show_main", { path: path == null ? null : String(path) }); },
     getState: function () { return invoke("desktop_state"); },
     setVoiceState: function (state) { return invoke("desktop_set_voice_state", { voiceState: String(state) }); },

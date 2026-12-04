@@ -16,6 +16,8 @@ export interface OnboardingInfo {
   daemonUrl: string;
   defaultDaemonUrl: string;
   daemonUrlLocked: boolean;
+  /** The daemon is on this computer, so one-click pairing is possible. */
+  localDaemon: boolean;
   onboarded: boolean;
   platform: string;
   status: DaemonStatus | null;
@@ -29,6 +31,7 @@ export const ipc = {
   checkDaemon: () => invoke<DaemonStatus>("check_daemon"),
   openDaemon: () => invoke<void>("open_daemon"),
   pair: (code: string) => invoke<void>("pair_with_code", { code }),
+  pairThisComputer: () => invoke<void>("pair_this_computer"),
   setDaemonUrl: (url: string) => invoke<void>("set_daemon_url", { url }),
   openSetupGuide: () => invoke<void>("open_setup_guide"),
   onStatus: (handler: (status: DaemonStatus) => void): Promise<UnlistenFn> =>

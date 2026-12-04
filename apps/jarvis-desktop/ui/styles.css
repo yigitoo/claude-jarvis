@@ -160,7 +160,29 @@ p code.mono { padding: 1px 5px; border-radius: 4px; background: var(--surface-in
 }
 .command code { font-size: 13px; }
 
-.actions { display: flex; align-items: center; gap: 16px; padding-left: 36px; }
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding-left: 36px; }
+
+/* Pairing: one primary card, the code flow behind a disclosure, skip as a quiet line. */
+.pair { display: flex; flex-direction: column; gap: 20px; }
+.pair-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px 24px;
+  padding: 18px 18px 18px 20px;
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  box-shadow: 0 0 0 0.5px var(--line-strong);
+}
+.pair-card-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pair-card-text .hint { margin: 0; font-size: 13px; max-width: 46ch; text-wrap: pretty; }
+.pair-card .error { grid-column: 1 / -1; }
+.disclosure { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.pair-code-panel { display: flex; flex-direction: column; gap: 10px; }
+.pair-code-panel .hint { margin: 0; font-size: 13px; }
+.skip { margin: 0; }
+.command code { overflow-x: auto; white-space: nowrap; }
+
 
 /* Controls: compact macOS push buttons. */
 .button {
@@ -172,6 +194,7 @@ p code.mono { padding: 1px 5px; border-radius: 4px; background: var(--surface-in
   box-shadow: var(--shadow-control);
   transition: filter 120ms ease-out, transform 120ms ease-out;
 }
+.button.large { height: 34px; padding: 0 20px; font-size: 14px; }
 .button.small { height: 24px; padding: 0 10px; font-size: 12px; }
 .button.primary { background: var(--primary); color: var(--primary-fg); box-shadow: none; }
 .button:active:not(:disabled) { filter: brightness(0.94); transform: scale(0.98); }

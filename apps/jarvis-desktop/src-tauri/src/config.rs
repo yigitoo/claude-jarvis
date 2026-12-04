@@ -129,6 +129,11 @@ impl DaemonOrigin {
     pub fn same_origin(&self, other: &Url) -> bool {
         self.0.origin() == other.origin()
     }
+
+    /// True for http://127.0.0.1, localhost and [::1]: the daemon runs on this computer.
+    pub fn is_loopback(&self) -> bool {
+        is_loopback(&self.0)
+    }
 }
 
 fn is_loopback(url: &Url) -> bool {

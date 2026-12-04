@@ -8,6 +8,7 @@ use crate::{
     actions,
     config::{DaemonOrigin, DAEMON_URL_ENV, DEFAULT_DAEMON_URL},
     daemon::DaemonStatus,
+    local_pair,
     pairing::{normalize_code, pair_url},
     state::AppState,
     watcher,
@@ -21,6 +22,8 @@ pub struct OnboardingInfo {
     default_daemon_url: &'static str,
     /// The address comes from JARVIS_DAEMON_URL and cannot be changed in the UI.
     daemon_url_locked: bool,
+    /// The daemon is on this computer, so one-click pairing is possible.
+    local_daemon: bool,
     onboarded: bool,
     platform: &'static str,
     status: Option<DaemonStatus>,
@@ -32,6 +35,7 @@ pub fn onboarding_info(state: State<'_, AppState>) -> OnboardingInfo {
         daemon_url: state.origin.as_str(),
         default_daemon_url: DEFAULT_DAEMON_URL,
         daemon_url_locked: std::env::var_os(DAEMON_URL_ENV).is_some(),
+        local_daemon: state.origin.is_loopback(),
         onboarded: state.config().onboarded,
         platform: std::env::consts::OS,
         status: state.status(),
@@ -67,6 +71,23 @@ pub fn pair_with_code<R: Runtime>(
     state: State<'_, AppState>,
     code: String,
 ) -> CommandResult<()> {
+    let code = normalize_code(&code).map_err(to_message)?;
+    finish_onboarding(&state)?;
+    main_window::show_daemon_url(&app, pair_url(&state.origin, &code));
+    Ok(())
+}
+
+/// "Pair this Mac": gets a one-time code from the local daemon (like `jarvis pair`) and hands
+/// it to the web app, so pairing on the same computer needs no Terminal.
+#[tauri::command]
+pub async fn pair_this_computer<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, AppState>,
+) -> CommandResult<()> {
+    let origin = state.origin.clone();
+    let code = tauri::async_runtime::spawn_blocking(move || local_pair::request_code(&origin))
+        .await
+        .map_err(to_message)??;
     let code = normalize_code(&code).map_err(to_message)?;
     finish_onboarding(&state)?;
     main_window::show_daemon_url(&app, pair_url(&state.origin, &code));

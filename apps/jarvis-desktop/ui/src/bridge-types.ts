@@ -67,6 +67,8 @@ export interface JarvisDesktopBridge {
   hideHud(): Promise<void>;
   /** Shows the main window, optionally at a same-origin path such as "/tasks/abc". */
   showMain(path?: string): Promise<void>;
+  /** Main window only: back to the bundled setup page (e.g. from the pair screen). Newer apps; feature-detect. */
+  showOnboarding?(): Promise<void>;
   getState(): Promise<DesktopState>;
   /**
    * Shows the voice pill window (top centre, under the menu bar) for any state but "off", and

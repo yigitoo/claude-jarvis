@@ -8,6 +8,7 @@ mod daemon;
 mod deep_link;
 mod ipc_manifest;
 mod ipc_scope;
+mod local_pair;
 mod menu;
 mod nav_policy;
 mod notifications;
@@ -57,12 +58,14 @@ pub fn run() {
             commands::onboarding::check_daemon,
             commands::onboarding::open_daemon,
             commands::onboarding::pair_with_code,
+            commands::onboarding::pair_this_computer,
             commands::onboarding::set_daemon_url,
             commands::onboarding::open_setup_guide,
             commands::bridge::desktop_notify,
             commands::bridge::desktop_set_pending_approvals,
             commands::bridge::desktop_hide_hud,
             commands::bridge::desktop_show_main,
+            commands::bridge::desktop_show_onboarding,
             commands::bridge::desktop_state,
             commands::bridge::desktop_set_voice_state,
             commands::bridge::desktop_submit_voice_command,

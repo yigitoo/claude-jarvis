@@ -7,6 +7,7 @@ pub const ONBOARDING_COMMANDS: &[&str] = &[
     "onboarding_info",
     "open_daemon",
     "pair_with_code",
+    "pair_this_computer",
     "set_daemon_url",
     "open_setup_guide",
 ];
@@ -18,6 +19,7 @@ pub const BRIDGE_COMMANDS: &[&str] = &[
     "desktop_set_pending_approvals",
     "desktop_hide_hud",
     "desktop_show_main",
+    "desktop_show_onboarding",
     "desktop_state",
     "desktop_set_voice_state",
     "desktop_submit_voice_command",

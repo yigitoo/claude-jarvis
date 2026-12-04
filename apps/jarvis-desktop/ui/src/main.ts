@@ -3,7 +3,7 @@ import { setupAddressForm } from "./address";
 import { busy, byId } from "./dom";
 import { ipc, type DaemonStatus, type OnboardingInfo } from "./ipc";
 import { focusPairing, setupPairing } from "./pair";
-import { render, stageFor, type Stage } from "./view";
+import { placeName, render, stageFor, type Stage } from "./view";
 
 const COPIED_LABEL_MS = 1500;
 
@@ -32,7 +32,7 @@ async function start(): Promise<void> {
   const info = await ipc.info();
   document.documentElement.dataset.platform = info.platform;
   setupAddressForm(info);
-  setupPairing();
+  setupPairing({ local: info.localDaemon, placeName: placeName(info.platform) });
   setupCopyButtons();
   update(info, info.status);
 
