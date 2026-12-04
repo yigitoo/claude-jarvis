@@ -365,7 +365,8 @@ export type TableCell = TableContent["rows"][number][number];
 export const GestureBindingsSchema = z.array(GestureBindingSchema);
 
 // ---------- speech (local speech-to-text owned by the daemon; additive) ----------
-// The daemon runs whisper.cpp's `whisper-server` (or, opt-in, an installed Hex) on this computer.
+// The daemon runs whisper.cpp's `whisper-server` (or, opt-in, an installed Hex or NVIDIA Parakeet
+// through transcribe.cpp) on this computer.
 // Audio goes only to the user's own computer; nothing is sent to a cloud service.
 //   GET  /v1/speech/status                 -> SpeechStatus
 //   POST /v1/speech/transcriptions?language=&prompt=   body: WAV (audio/wav), <= SPEECH_UPLOAD_MAX_BYTES
@@ -381,7 +382,7 @@ export const speechRoutes = {
 /** Max WAV upload for POST /v1/speech/transcriptions (about 13 min of 16 kHz mono 16-bit audio). */
 export const SPEECH_UPLOAD_MAX_BYTES = 25 * 1024 * 1024;
 
-export const SpeechEngineIdSchema = z.enum(["whisper-server", "hex"]);
+export const SpeechEngineIdSchema = z.enum(["whisper-server", "hex", "parakeet"]);
 /** Catalog model id, e.g. "large-v3-turbo-q5_0" or "silero-v5.1.2". */
 export const SpeechModelIdSchema = z.string().min(1).max(64).regex(/^[A-Za-z0-9._-]+$/);
 export type SpeechEngineId = z.infer<typeof SpeechEngineIdSchema>;
@@ -419,8 +420,8 @@ export type SpeechDownloadProgress = z.infer<typeof SpeechDownloadProgressSchema
 export const SpeechModelSchema = z.object({
   id: SpeechModelIdSchema,
   name: z.string(),
-  /** "whisper" = transcription weights, "vad" = Silero voice activity detector. */
-  kind: z.enum(["whisper", "vad"]),
+  /** "whisper" = transcription weights, "vad" = Silero voice activity detector, "parakeet" = NVIDIA Parakeet GGUF for transcribe.cpp. */
+  kind: z.enum(["whisper", "vad", "parakeet"]),
   bytes: z.number().int().nonnegative(),
   license: z.string(),
   /** Languages the model is recommended for; multilingual models also accept "auto". */

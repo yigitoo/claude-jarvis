@@ -1,9 +1,9 @@
 import { SelectPill } from "../../../shared/ui/SelectPill";
 import { stopSpeaking } from "../../voice/speech";
 import { Switch } from "../../../shared/ui/Switch";
-import { isRecognitionSupported } from "../../voice/recognition";
 import { speechLang, updateSettings, useSettings, type VoiceLang } from "../store";
 import { SettingsGroup } from "./SettingsGroup";
+import { SpeechEngineRow } from "./SpeechEngineRow";
 
 export function VoiceSection() {
   const s = useSettings();
@@ -14,11 +14,9 @@ export function VoiceSection() {
   ];
   return (
     <SettingsGroup title="Voice">
+      <SpeechEngineRow />
       <div className="flex min-h-14 items-center justify-between gap-4 py-2">
-        <div>
-          <p className="text-sm font-medium">Dictation language</p>
-          {!isRecognitionSupported() ? <p className="text-sm text-muted">Not supported in this browser; typing still works.</p> : null}
-        </div>
+        <p className="text-sm font-medium">Dictation language</p>
         <SelectPill label="Dictation language" value={s.voiceLang} options={langs} onChange={(v) => updateSettings({ voiceLang: v as VoiceLang })} />
       </div>
       <Switch
