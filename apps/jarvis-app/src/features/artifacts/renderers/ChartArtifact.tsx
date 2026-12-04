@@ -55,5 +55,10 @@ export default function ChartArtifact({ content, artifact }: ArtifactRendererPro
 
   if (!isSpec(content)) return <InvalidContent kind="chart" />;
   if (error) return <InvalidContent kind="chart" detail={error} />;
-  return <div ref={ref} role="img" aria-label={artifact.title} className="w-full px-4 py-4 wide:px-6" />;
+  // Vega's "container" width reads the element's own width, so padding lives on a wrapper.
+  return (
+    <div className="px-4 py-4 wide:px-6">
+      <div ref={ref} role="img" aria-label={artifact.title} className="w-full" />
+    </div>
+  );
 }
