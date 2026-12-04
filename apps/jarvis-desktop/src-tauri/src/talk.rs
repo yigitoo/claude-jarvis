@@ -6,6 +6,8 @@
 //! main window (`desktop_submit_voice_command` -> bridge event `voice-command`), which runs it
 //! like any spoken request: a voice task, the thinking pill, the spoken reply, done.
 
+use std::{thread, time::Duration};
+
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, Runtime};
 
@@ -50,10 +52,20 @@ pub enum TalkCommand {
 pub struct TalkKey {
     key_down: bool,
     talking: bool,
+    /// Counts started turns, so a late check can tell whether a newer turn began.
+    turn: u32,
 }
 
+/// After "stop", the pill page reports "transcribing" (or "off", "failed") right away. If it is
+/// still "listening" this much later, the page never got the key (still loading, or a web app
+/// from before the talk key): the pill is hidden rather than left listening.
+const STOP_GRACE: Duration = Duration::from_secs(3);
+
 impl TalkKey {
-    #[cfg(test)]
+    pub fn turn(self) -> u32 {
+        self.turn
+    }
+
     pub fn is_talking(self) -> bool {
         self.talking
     }
@@ -91,6 +103,7 @@ impl TalkKey {
             TalkCommand::Stop
         } else {
             self.talking = true;
+            self.turn = self.turn.wrapping_add(1);
             TalkCommand::Start
         }
     }
@@ -103,6 +116,7 @@ impl TalkKey {
 
     fn start(&mut self) -> Option<TalkCommand> {
         self.talking = true;
+        self.turn = self.turn.wrapping_add(1);
         Some(TalkCommand::Start)
     }
 
@@ -169,7 +183,43 @@ fn run<R: Runtime>(app: &AppHandle<R>, command: TalkCommand) {
                     action: action_name(command),
                 },
             );
+            hide_if_unanswered(app);
         }
+    }
+}
+
+fn hide_if_unanswered<R: Runtime>(app: &AppHandle<R>) {
+    let turn = app.state::<AppState>().talk_key(|key| key.turn());
+    let handle = app.clone();
+    let spawned = thread::Builder::new()
+        .name("talk-stop-grace".into())
+        .spawn(move || {
+            thread::sleep(STOP_GRACE);
+            let app = handle.clone();
+            let checked = handle.run_on_main_thread(move || {
+                let state = app.state::<AppState>();
+                let same_turn = state.talk_key(|key| key.turn() == turn && !key.is_talking());
+                let stuck = state.voice_state() == VoiceState::Listening
+                    && state.voice_owner().as_deref() == Some(voice_pill::LABEL);
+                if !(same_turn && stuck) {
+                    return;
+                }
+                log::warn!("the voice pill page did not answer the talk key; hiding it");
+                if let Some(next) = state.request_voice_state(voice_pill::LABEL, VoiceState::Off) {
+                    voice_pill::apply(&app, next);
+                    bridge::dispatch(
+                        &app,
+                        BRIDGE_WINDOWS,
+                        BridgeEvent::VoiceState { state: next },
+                    );
+                }
+            });
+            if let Err(err) = checked {
+                log::warn!("talk stop check failed: {err}");
+            }
+        });
+    if let Err(err) = spawned {
+        log::warn!("could not start the talk stop check: {err}");
     }
 }
 
@@ -255,7 +305,10 @@ mod tests {
     #[test]
     fn toggle_ignores_key_repeat() {
         assert_eq!(
-            run(TalkMode::Toggle, &[Pressed, Pressed, Released, Pressed, Pressed]),
+            run(
+                TalkMode::Toggle,
+                &[Pressed, Pressed, Released, Pressed, Pressed]
+            ),
             vec![Some(Start), None, None, Some(Stop), None]
         );
     }
@@ -290,8 +343,26 @@ mod tests {
     }
 
     #[test]
+    fn every_start_is_a_new_turn() {
+        let mut key = TalkKey::default();
+        key.on_key(TalkMode::Hold, Pressed);
+        key.on_key(TalkMode::Hold, Pressed); // repeat: same turn
+        assert_eq!(key.turn(), 1);
+        key.on_key(TalkMode::Hold, Released);
+        assert_eq!(key.turn(), 1);
+        key.toggle();
+        assert_eq!(key.turn(), 2);
+        key.ended();
+        key.on_key(TalkMode::Hold, Pressed);
+        assert_eq!(key.turn(), 3);
+    }
+
+    #[test]
     fn modes_use_lowercase_names() {
-        assert_eq!(serde_json::to_string(&TalkMode::Toggle).ok().as_deref(), Some("\"toggle\""));
+        assert_eq!(
+            serde_json::to_string(&TalkMode::Toggle).ok().as_deref(),
+            Some("\"toggle\"")
+        );
         let parsed: Result<TalkMode, _> = serde_json::from_str("\"hold\"");
         assert_eq!(parsed.ok(), Some(TalkMode::Hold));
     }

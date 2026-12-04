@@ -218,7 +218,9 @@ pub fn set_talk_hotkey<R: Runtime>(app: &AppHandle<R>, config: &TalkHotkeyConfig
             item.set_checked(config.shortcut == *binding)?;
         }
         items.talk_hold.set_checked(config.mode == TalkMode::Hold)?;
-        items.talk_toggle.set_checked(config.mode == TalkMode::Toggle)
+        items
+            .talk_toggle
+            .set_checked(config.mode == TalkMode::Toggle)
     });
 }
 

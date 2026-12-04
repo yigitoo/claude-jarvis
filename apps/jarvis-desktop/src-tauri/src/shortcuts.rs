@@ -122,7 +122,9 @@ pub fn replace_talk<R: Runtime>(
 /// How a binding reads in a menu: macOS symbols, or the accelerator text elsewhere.
 pub fn display_shortcut(binding: &str, macos: bool) -> String {
     if !macos {
-        return binding.replace("CmdOrCtrl", "Ctrl").replace("CommandOrControl", "Ctrl");
+        return binding
+            .replace("CmdOrCtrl", "Ctrl")
+            .replace("CommandOrControl", "Ctrl");
     }
     binding
         .split('+')
@@ -148,7 +150,9 @@ mod tests {
         for (_, binding) in TALK_PRESETS {
             assert!(parse_talk_shortcut(binding).is_ok(), "{binding}");
         }
-        assert!(TALK_PRESETS.iter().any(|(_, b)| *b == DEFAULT_TALK_SHORTCUT));
+        assert!(TALK_PRESETS
+            .iter()
+            .any(|(_, b)| *b == DEFAULT_TALK_SHORTCUT));
     }
 
     #[test]
@@ -165,7 +169,10 @@ mod tests {
 
     #[test]
     fn shows_bindings_the_platform_way() {
-        assert_eq!(display_shortcut("Alt+Shift+Space", true), "\u{2325}\u{21E7}Space");
+        assert_eq!(
+            display_shortcut("Alt+Shift+Space", true),
+            "\u{2325}\u{21E7}Space"
+        );
         assert_eq!(
             display_shortcut("CmdOrCtrl+Shift+Space", true),
             "\u{2318}\u{21E7}Space"
