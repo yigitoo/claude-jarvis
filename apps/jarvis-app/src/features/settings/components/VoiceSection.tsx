@@ -1,8 +1,8 @@
 import { SelectPill } from "../../../shared/ui/SelectPill";
-import { stopSpeaking } from "../../voice/speech";
 import { Switch } from "../../../shared/ui/Switch";
 import { speechLang, updateSettings, useSettings, type VoiceLang } from "../store";
 import { SettingsGroup } from "./SettingsGroup";
+import { SpeakRepliesRows } from "./SpeakRepliesRows";
 import { SpeechEngineRow } from "./SpeechEngineRow";
 
 export function VoiceSection() {
@@ -25,10 +25,7 @@ export function VoiceSection() {
         label="Hands-free “Jarvis”"
         description="Listens while the app is open. Say “Jarvis, open Spotify” or “Jarvis, summarize today's commits”."
       />
-      <Switch checked={s.speakResults} onChange={(v) => {
-          updateSettings({ speakResults: v });
-          if (!v) stopSpeaking();
-        }} label="Read results aloud" description="Speaks the summary when a task you started finishes." />
+      <SpeakRepliesRows />
       <Switch checked={s.haptics} onChange={(v) => updateSettings({ haptics: v })} label="Haptics" description="Vibrate for new approvals, stronger for high risk (where supported)." />
     </SettingsGroup>
   );

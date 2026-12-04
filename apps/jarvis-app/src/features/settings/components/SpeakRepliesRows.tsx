@@ -1,0 +1,141 @@
+import type { TtsStatus } from "@superskill/protocol";
+import { Volume2 } from "lucide-react";
+import { ChoiceList, type Choice } from "../../../shared/ui/ChoiceList";
+import { IconButton } from "../../../shared/ui/IconButton";
+import { Segmented } from "../../../shared/ui/Segmented";
+import { SelectPill, type SelectOption } from "../../../shared/ui/SelectPill";
+import { Switch } from "../../../shared/ui/Switch";
+import { speak, stopSpeaking } from "../../voice/speech";
+import { rankVoices, useBrowserVoices, voiceLabel, type VoiceInfo } from "../../voice/tts/browserVoices";
+import { kokoroVoiceLabel, kokoroVoicesFor } from "../../voice/tts/kokoroVoices";
+import { useTtsStatus } from "../../voice/tts/useTtsStatus";
+import { speechLang, updateSettings, useSettings, type SpeakReplies } from "../store";
+
+/** The speeds offered (the protocol allows 0.5..2). */
+const SPEEDS = ["0.85", "1", "1.15", "1.3"] as const;
+const AUTO = "";
+
+const SAMPLE: Record<string, string> = {
+  tr: "Merhaba, ben Jarvis. Nasıl yardımcı olabilirim?",
+  en: "Good evening. How can I help?",
+};
+
+const baseOf = (lang: string) => lang.split("-")[0]!.toLowerCase();
+
+/** What Settings says about Kokoro on the computer, from GET /v1/speech/tts/status. */
+export function kokoroSummary(status: TtsStatus | undefined, pending: boolean, lang: string): { hint: string; ready: boolean } {
+  if (pending) return { hint: "Checking your computer…", ready: false };
+  if (!status) return { hint: "Couldn't reach speech out on your computer.", ready: false };
+  if (!status.ready) {
+    const why = [status.detail, status.hint].filter(Boolean).join(" ");
+    return { hint: `Not ready (${status.state}). ${why}`.trim(), ready: false };
+  }
+  const speaks = status.languages.some((l) => baseOf(l) === baseOf(lang));
+  return { hint: speaks ? "Ready. Natural voice, made on your computer." : "Ready for English and others. This language uses the browser voice.", ready: true };
+}
+
+export function browserVoiceOptions(voices: readonly VoiceInfo[], lang: string): SelectOption[] {
+  const ranked = rankVoices(voices, lang);
+  const best = ranked[0];
+  return [
+    { value: AUTO, label: best ? `Best available · ${voiceLabel(best)}` : "System default" },
+    ...ranked.map((v) => ({ value: v.voiceURI, label: v.localService ? voiceLabel(v) : `${voiceLabel(v)} · online` })),
+  ];
+}
+
+function nearestSpeed(rate: number): (typeof SPEEDS)[number] {
+  return SPEEDS.reduce((a, b) => (Math.abs(Number(b) - rate) < Math.abs(Number(a) - rate) ? b : a));
+}
+
+function Row({ label, description, children }: { label: string; description?: string; children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-14 items-center justify-between gap-4 py-2">
+      <div className="min-w-0">
+        <p className="text-sm font-medium">{label}</p>
+        {description ? <p className="mt-0.5 text-sm text-muted">{description}</p> : null}
+      </div>
+      <div className="flex min-w-0 shrink-0 items-center gap-1">{children}</div>
+    </div>
+  );
+}
+
+/** Settings > Voice: how Jarvis talks back (provider, voice, speed). */
+export function SpeakRepliesRows() {
+  const s = useSettings();
+  const status = useTtsStatus();
+  const voices = useBrowserVoices();
+  const lang = speechLang(s);
+  const base = baseOf(lang);
+  const kokoro = kokoroSummary(status.data, status.isPending, lang);
+
+  const choices: Choice<SpeakReplies>[] = [
+    { value: "off", label: "Off", hint: "Replies stay on screen." },
+    { value: "browser", label: "Browser voice", hint: "This device's voices. Works offline and in Türkçe." },
+    { value: "kokoro", label: "Kokoro on this Mac", hint: kokoro.hint, disabled: !kokoro.ready && s.speakReplies !== "kokoro" },
+  ];
+  const usesKokoro = s.speakReplies === "kokoro" && kokoro.ready;
+  const kokoroVoices = status.data ? kokoroVoicesFor(status.data.voices, lang) : [];
+  const defaultKokoro = status.data?.voice ?? "";
+  const browserOptions = browserVoiceOptions(voices, lang);
+  const hear = () => speak(SAMPLE[base] ?? SAMPLE.en!, lang);
+
+  return (
+    <>
+      <div className="py-2">
+        <p className="pt-2 text-sm font-medium">Speak replies</p>
+        <p className="mt-0.5 text-sm text-muted">When you talk to Jarvis, it answers out loud. Talking again interrupts it.</p>
+        <div className="-mx-3 mt-1">
+          <ChoiceList
+            label="Speak replies"
+            value={s.speakReplies}
+            choices={choices}
+            onChange={(v) => {
+              updateSettings({ speakReplies: v });
+              if (v === "off") stopSpeaking();
+            }}
+          />
+        </div>
+      </div>
+      {s.speakReplies !== "off" ? (
+        <>
+          {usesKokoro ? (
+            <Row label="Kokoro voice">
+              <SelectPill
+                label="Kokoro voice"
+                className="max-w-44"
+                value={s.kokoroVoice ?? AUTO}
+                options={[{ value: AUTO, label: `Default · ${kokoroVoiceLabel(defaultKokoro)}` }, ...kokoroVoices.map((v) => ({ value: v, label: kokoroVoiceLabel(v) }))]}
+                onChange={(v) => updateSettings({ kokoroVoice: v || null })}
+              />
+            </Row>
+          ) : null}
+          <Row label={usesKokoro ? "Browser voice" : "Voice"} description={usesKokoro ? "For languages Kokoro doesn't speak, like Türkçe." : undefined}>
+            <SelectPill
+              label={usesKokoro ? "Browser voice" : "Voice"}
+              className="max-w-44"
+              value={s.browserVoices[base] ?? AUTO}
+              options={browserOptions}
+              onChange={(v) => {
+                const { [base]: _drop, ...rest } = s.browserVoices;
+                updateSettings({ browserVoices: v ? { ...rest, [base]: v } : rest });
+              }}
+            />
+            <IconButton label="Hear this voice" onClick={hear}>
+              <Volume2 className="size-4" strokeWidth={1.75} aria-hidden="true" />
+            </IconButton>
+          </Row>
+          <Row label="Speed">
+            <Segmented
+              label="Speaking speed"
+              className="w-44"
+              value={nearestSpeed(s.speechRate)}
+              options={SPEEDS.map((v) => ({ value: v, label: `${v}×` }))}
+              onChange={(v) => updateSettings({ speechRate: Number(v) })}
+            />
+          </Row>
+          <Switch checked={s.speakResults} onChange={(v) => updateSettings({ speakResults: v })} label="Read typed tasks aloud" description="Also speaks the summary when a task you typed finishes." />
+        </>
+      ) : null}
+    </>
+  );
+}
