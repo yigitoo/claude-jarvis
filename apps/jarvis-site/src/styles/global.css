@@ -1,0 +1,211 @@
+@import "tailwindcss";
+
+/*
+ * jarvis.yigito.com tokens. The Ember palette from apps/jarvis-app/src/styles.css, used as flat
+ * fields: oxblood for the hero and footer, pearl and ink for the body, ember for the skills field,
+ * signal red only for risk and live. No gradients; the pill's own glow is the one exception.
+ */
+:root {
+  color-scheme: light dark;
+  --oxblood: #5a0104;
+  --signal-red: #fe0102;
+  --ember: #fd9503;
+  --pearl: #fde9d6;
+  --ink: #15100e;
+  --ink-2: #1f1916;
+  --paper: #fbf3ea;
+
+  /* Page field: warm ink in dark, pearl paper in light. */
+  --bg: light-dark(var(--paper), var(--ink));
+  --fg: light-dark(#1d1512, #f7ebe0);
+  --fg-muted: light-dark(#5e4d44, #c9b8aa);
+  --rule: light-dark(rgb(29 21 18 / 0.14), rgb(253 233 214 / 0.14));
+  --well: light-dark(#f3e6d8, #211a17);
+  --ember-text: light-dark(#9a4a00, var(--ember));
+  --risk-text: light-dark(#c40002, #ff5a4f);
+  --ochre: light-dark(#7a6a3c, #c8b88a);
+
+  /* The inverse field (the app viewer): pearl under dark screenshots, ink under light ones. */
+  --inv-bg: light-dark(var(--ink), var(--pearl));
+  --inv-fg: light-dark(#f7ebe0, #1d1512);
+  --inv-muted: light-dark(#c9b8aa, #5e4d44);
+  --inv-rule: light-dark(rgb(253 233 214 / 0.16), rgb(29 21 18 / 0.16));
+
+  --pearl-muted: rgb(253 233 214 / 0.78);
+  --pearl-rule: rgb(253 233 214 / 0.2);
+
+  --wrap: 1240px;
+  --gutter: clamp(20px, 4vw, 48px);
+}
+
+@theme {
+  --font-sans: "Schibsted Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+  /* Four sizes: display, title, body, small. */
+  --text-display: clamp(2.75rem, 1.6rem + 4.6vw, 5.75rem);
+  --text-display--line-height: 0.96;
+  --text-display--letter-spacing: -0.035em;
+  --text-title: clamp(1.875rem, 1.4rem + 1.9vw, 3rem);
+  --text-title--line-height: 1.04;
+  --text-title--letter-spacing: -0.025em;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.55;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.45;
+  --color-oxblood: var(--oxblood);
+  --color-pearl: var(--pearl);
+  --color-ember: var(--ember);
+  --color-signal: var(--signal-red);
+  --color-ink: var(--ink);
+  --color-fg: var(--fg);
+  --color-muted: var(--fg-muted);
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 100%;
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    scroll-behavior: smooth;
+    scroll-padding-top: 72px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+  body {
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    font-feature-settings: "ss01";
+  }
+  :focus-visible {
+    outline: 2px solid var(--ember);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+  ::selection {
+    background: var(--ember);
+    color: var(--ink);
+  }
+  code, kbd, pre { font-family: var(--font-mono); }
+  a { color: inherit; }
+}
+
+@layer components {
+  .wrap {
+    width: 100%;
+    max-width: calc(var(--wrap) + 2 * var(--gutter));
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+  .skip {
+    position: absolute;
+    left: 12px;
+    top: -60px;
+    z-index: 50;
+    padding: 10px 14px;
+    background: var(--pearl);
+    color: var(--ink);
+    border-radius: 6px;
+  }
+  .skip:focus { top: 12px; }
+
+  /* Links inside running text. */
+  .link {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  }
+  .link:hover { text-decoration-color: currentColor; }
+
+  /* A command you can copy: one mono line in a well, with a button. */
+  .cmd {
+    display: flex;
+    align-items: stretch;
+    min-height: 52px;
+    border-radius: 10px;
+    background: var(--well);
+    border: 1px solid var(--rule);
+    overflow: hidden;
+  }
+  .cmd > code {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+    font-size: var(--text-small);
+    white-space: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .cmd > code .prompt { opacity: 0.55; margin-right: 0.75ch; user-select: none; }
+  .cmd > button {
+    flex: none;
+    min-width: 76px;
+    min-height: 44px;
+    padding: 0 16px;
+    border-left: 1px solid var(--rule);
+    font-size: var(--text-small);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .cmd > button:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+  .cmd > button[data-state="done"] { color: var(--ember-text); }
+
+  /* On the oxblood field the well is a deeper oxblood. */
+  .on-oxblood .cmd {
+    background: #3d0002;
+    border-color: var(--pearl-rule);
+    color: var(--pearl);
+  }
+  .on-oxblood .cmd > button { border-color: var(--pearl-rule); }
+  .on-oxblood .cmd > button[data-state="done"] { color: var(--ember); }
+
+  /* Tabs (ARIA tabs pattern): text tabs with an ember rule under the selected one. */
+  .tab {
+    position: relative;
+    min-height: 44px;
+    padding: 0 2px;
+    font-weight: 560;
+    color: inherit;
+    opacity: 0.62;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .tab:hover { opacity: 0.9; }
+  .tab[aria-selected="true"] { opacity: 1; }
+  .tab[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: var(--ember);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: var(--text-small);
+    font-weight: 560;
+    white-space: nowrap;
+  }
+  .chip::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .chip-low { color: var(--fg-muted); }
+  .chip-medium { color: var(--ochre); }
+  .chip-high { color: var(--risk-text); }
+  .chip-high::before { background: var(--signal-red); }
+}
