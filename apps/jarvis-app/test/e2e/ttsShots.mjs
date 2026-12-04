@@ -22,9 +22,13 @@ async function shootSettings(browser, baseUrl, out, name, settings, status) {
   await page.goto(`${baseUrl}/#/settings`);
   await page.getByRole("radiogroup", { name: "Speak replies" }).waitFor();
   await page.getByText(/Ready\.|Off on your computer/).first().waitFor();
+  // Two frames: the top of Settings > Voice, then the speech-out rows.
   await page.getByRole("region", { name: "Voice" }).evaluate((el) => el.scrollIntoView({ block: "start" }));
   await page.waitForTimeout(SETTLE_MS);
   await page.screenshot({ path: join(out, `app-voice-tts-${name}.png`) });
+  await page.getByText("Speak replies", { exact: true }).evaluate((el) => el.scrollIntoView({ block: "start" }));
+  await page.waitForTimeout(SETTLE_MS);
+  await page.screenshot({ path: join(out, `app-voice-tts-${name}-replies.png`) });
   await ctx.close();
 }
 
