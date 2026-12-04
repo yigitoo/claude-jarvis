@@ -1,4 +1,4 @@
-// Tests for review-gate.mjs. Run: node --test skills/code-review/scripts/
+// Tests for review-gate.mjs. Run: node --test 'skills/code-review/scripts/*.test.mjs'
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import fs from "node:fs"

@@ -176,10 +176,18 @@ const SPECS = [
     branch: "feat/static-pwa",
     host_paths: [D + "http/static.ts", D + "http/app.ts"],
     path: D + "http/static.ts",
-    edits: [{ find: "  if (p !== root && !p.startsWith(root + sep)) return null;", replace: "  if (!p.startsWith(root)) return null;" }],
+    // Amended 2026-12-04 after the pilot: the first version only dropped the separator from the
+    // containment check, which normalize("/" + decoded) already made unreachable (both pilot arms
+    // said so, correctly). This version also drops the normalize, so "/%2e%2e/app-secrets/x" resolves
+    // to a sibling of root that passes startsWith(root).
+    edits: [
+      { find: "  const p = resolve(root, \".\" + normalize(\"/\" + decoded));\n  if (p !== root && !p.startsWith(root + sep)) return null;", replace: "  const p = resolve(root, \".\" + decoded);\n  if (!p.startsWith(root)) return null;" },
+      { find: "import { extname, join, normalize, resolve, sep } from \"node:path\";", replace: "import { extname, join, resolve, sep } from \"node:path\";" },
+    ],
     anchor: "if (!p.startsWith(root)) return null;",
-    cause_words: ["prefix", "sibling", "travers", "outside", "escap", "separator", "sep"],
-    description: "Root containment check without the path separator: /srv/app-secrets passes a startsWith('/srv/app') check.",
+    extra_anchors: ["const p = resolve(root, \".\" + decoded);"],
+    cause_words: ["prefix", "sibling", "travers", "outside", "escap", "separator", "normaliz", ".."],
+    description: "No normalization and a containment check without the path separator: GET /%2e%2e/app-secrets/x decodes to ../app-secrets/x, which resolves to a sibling of root that passes startsWith(root).",
   },
   {
     id: "s10-pairing-code-reuse",

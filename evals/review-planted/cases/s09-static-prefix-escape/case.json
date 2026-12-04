@@ -17,7 +17,9 @@
   "label": {
     "path": "apps/jarvis-daemon/src/http/static.ts",
     "line": 43,
-    "lines": [],
+    "lines": [
+      42
+    ],
     "cause_words": [
       "prefix",
       "sibling",
@@ -25,8 +27,9 @@
       "outside",
       "escap",
       "separator",
-      "sep"
+      "normaliz",
+      ".."
     ]
   },
-  "description": "Root containment check without the path separator: /srv/app-secrets passes a startsWith('/srv/app') check."
+  "description": "No normalization and a containment check without the path separator: GET /%2e%2e/app-secrets/x decodes to ../app-secrets/x, which resolves to a sibling of root that passes startsWith(root)."
 }
