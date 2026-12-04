@@ -62,7 +62,7 @@ describe("talk key turns (desktop pill window)", () => {
     sessions[0]?.h.onTranscribing();
     sessions[0]?.h.onFinal("what's on my calendar");
     sessions[0]?.h.onEnd();
-    await vi.runAllTimersAsync();
+    await vi.advanceTimersByTimeAsync(0);
     expect(reported).toEqual(["transcribing"]);
     expect(submitted).toEqual(["what's on my calendar"]);
     expect(turns.active()).toBe(false);
