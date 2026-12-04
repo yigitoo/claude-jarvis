@@ -20,13 +20,24 @@ function submitErrorText(err: unknown): string {
 
 const readDraft = (key?: string) => (key ? (sessionStorage.getItem(key) ?? "") : "");
 
+/** Draft text kept per screen for the browser session (survives navigation, not a new tab). */
+function useSessionDraft(draftKey?: string) {
+  const [text, setText] = useState(() => readDraft(draftKey));
+  useEffect(() => {
+    if (draftKey) sessionStorage.setItem(draftKey, text);
+  }, [text, draftKey]);
+  return [text, setText] as const;
+}
+
+const appendPhrase = (text: string, phrase: string) => (text && !/\s$/.test(text) ? `${text} ${phrase}` : `${text}${phrase}`);
+
 /**
- * Composer state: draft (kept per screen for the session), voice provenance, and an
- * Idempotency-Key that stays the same for the same draft, so retrying after a network
- * error can never start the same task twice.
+ * Composer state: draft, voice provenance, and an Idempotency-Key that stays the same while
+ * the draft is unchanged, so retrying after a network error can never start the same task
+ * twice, while an edited draft is a new request.
  */
 export function useComposer({ submit, draftKey, routeVoice }: { submit: ComposerSubmit; draftKey?: string; routeVoice?: (t: string) => boolean }) {
-  const [text, setText] = useState(() => readDraft(draftKey));
+  const [text, setText] = useSessionDraft(draftKey);
   const [usedVoice, setUsedVoice] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,23 +45,24 @@ export function useComposer({ submit, draftKey, routeVoice }: { submit: Composer
   const textRef = useRef(text);
   textRef.current = text;
 
-  useEffect(() => {
-    if (draftKey) sessionStorage.setItem(draftKey, text);
-  }, [text, draftKey]);
-
-  const edit = useCallback((value: string) => {
-    setText(value);
-    setError(null);
-  }, []);
+  const edit = useCallback(
+    (value: string) => {
+      setText(value);
+      setError(null);
+      keyRef.current = newIdempotencyKey();
+    },
+    [setText],
+  );
 
   /** A finished dictation phrase: an action phrase on an empty draft runs the action instead. */
   const addSpoken = useCallback(
     (phrase: string) => {
       if (!textRef.current.trim() && routeVoice?.(phrase)) return;
       setUsedVoice(true);
-      setText((t) => (t && !/\s$/.test(t) ? `${t} ${phrase}` : `${t}${phrase}`));
+      setText((t) => appendPhrase(t, phrase));
+      keyRef.current = newIdempotencyKey();
     },
-    [routeVoice],
+    [routeVoice, setText],
   );
 
   const send = useCallback(
@@ -72,7 +84,7 @@ export function useComposer({ submit, draftKey, routeVoice }: { submit: Composer
         setPending(false);
       }
     },
-    [pending, submit, usedVoice],
+    [pending, submit, usedVoice, setText],
   );
 
   return { text, edit, addSpoken, send, pending, error };

@@ -8,6 +8,7 @@ import { usePushToTalk } from "../hooks/usePushToTalk";
 import { sendOnEnter, useAutoGrow, useComposerAutoFocus } from "../hooks/useTextareaBehavior";
 import { AttachmentTray } from "./AttachmentTray";
 import { ComposerStatus } from "./ComposerStatus";
+import { ComposerTextarea } from "./ComposerTextarea";
 import { MicButton } from "./MicButton";
 import { SendButton } from "./SendButton";
 
@@ -53,24 +54,17 @@ export function Composer({ label, placeholder, onSubmit, disabled, disabledReaso
     <div className="flex flex-col gap-2">
       <div className={cx("rounded-lg border bg-surface transition-colors", ptt.listening ? "border-accent" : "border-line-strong focus-within:border-fg/40", disabled && "opacity-70")}>
         {withAttachments ? <AttachmentTray /> : null}
-        <label htmlFor={inputId} className="sr-only">
-          {label}
-        </label>
-        <textarea
+        <ComposerTextarea
           ref={taRef}
           id={inputId}
+          label={label}
           value={c.text}
-          onChange={(e) => c.edit(e.target.value)}
+          onChange={c.edit}
           onKeyDown={(e) => sendOnEnter(e, () => void send())}
           placeholder={disabled && disabledReason ? disabledReason : placeholder}
           disabled={disabled}
-          rows={compact ? 1 : 3}
-          enterKeyHint="send"
-          aria-describedby={hintId}
-          className={cx(
-            "block w-full resize-none bg-transparent px-3.5 text-base outline-none placeholder:text-subtle disabled:cursor-not-allowed",
-            compact ? "min-h-11 py-2.5" : "min-h-24 pt-3 pb-1",
-          )}
+          compact={compact}
+          describedBy={hintId}
         />
         {ptt.listening && ptt.dictation.interim ? (
           <p className="px-3.5 pb-1 text-base text-muted italic" aria-hidden="true">

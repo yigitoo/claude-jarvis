@@ -73,3 +73,17 @@ Caveat: effect sizes for many bias findings vary across studies and some popular
 - **Credences:** "How confident are you, 0-100? What evidence would move you 20 points?"
 - **Crux-finding:** "If you became convinced P2 is false, would you give up C?" If not, P2 is not the crux.
 - **Pre-mortem** for practical decisions: imagine it failed; why?
+
+## Practice drill (for `tutoring` sessions on critical thinking)
+
+Give each item, ask the learner to (a) put it in standard form, (b) say whether the flaw is in the form or in a premise, (c) give the charitable repair. Answers in brackets for the tutor.
+
+1. "Every great scientist was curious. I am curious, so I will be a great scientist." [Undistributed middle / affirming the consequent; repair: curiosity is necessary, not sufficient.]
+2. "We can't ban this app: next it will be all social media, then the whole internet." [Slippery slope; ask for the mechanism and probability at each step.]
+3. "Dr. X is paid by the industry, so her study is wrong." [Ad hominem as a refutation; but funding is relevant to how carefully to check the methods.]
+4. "No one has proven AI systems lack experience, so they have it." [Appeal to ignorance.]
+5. "Murder is wrong because it is immoral." [Begging the question.]
+6. "A strong economy needs a strong currency; our currency is strong; so our economy is strong." [Affirming the consequent.]
+7. "Natural remedies are safer because they are natural." [Appeal to nature; hidden premise "natural implies safe" is false (hemlock).]
+
+Mix items from different fallacies (interleaving) and ask for the repair, not only the label: labeling alone does not transfer.

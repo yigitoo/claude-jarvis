@@ -33,60 +33,59 @@ export function eventTaskId(e: JarvisEvent): string | null {
   }
 }
 
-/** Fold events into display items: consecutive text is joined; tool results attach to their call. */
-export function buildLog(events: JarvisEvent[]): LogItem[] {
-  const items: LogItem[] = [];
-  const tools = new Map<string, Extract<LogItem, { kind: "tool" }>>();
-  const approvals = new Map<string, Extract<LogItem, { kind: "approval" }>>();
-  const artifacts = new Map<string, Extract<LogItem, { kind: "artifact" }>>();
-  for (const e of events) {
-    switch (e.type) {
-      case "task.text": {
-        const last = items[items.length - 1];
-        if (last?.kind === "text") last.text += e.text;
-        else items.push({ kind: "text", key: `t${e.seq}`, text: e.text });
-        break;
-      }
-      case "task.tool": {
-        const item = { kind: "tool" as const, key: `u${e.seq}`, toolUseId: e.toolUseId, tool: e.tool, summary: e.summary, result: null };
-        tools.set(e.toolUseId, item);
-        items.push(item);
-        break;
-      }
-      case "task.tool_result": {
-        const t = tools.get(e.toolUseId);
-        if (t) t.result = { ok: e.ok, summary: e.summary };
-        break;
-      }
-      case "approval.requested":
-      case "approval.resolved": {
-        const existing = approvals.get(e.approval.id);
-        if (existing) existing.approval = e.approval;
-        else {
-          const item = { kind: "approval" as const, key: `a${e.seq}`, approval: e.approval };
-          approvals.set(e.approval.id, item);
-          items.push(item);
-        }
-        break;
-      }
-      case "artifact.updated": {
-        const existing = artifacts.get(e.artifact.id);
-        if (existing) existing.artifact = e.artifact;
-        else {
-          const item = { kind: "artifact" as const, key: `r${e.seq}`, artifact: e.artifact };
-          artifacts.set(e.artifact.id, item);
-          items.push(item);
-        }
-        break;
-      }
-      default:
-        break;
-    }
-  }
-  return items;
+type ToolItem = Extract<LogItem, { kind: "tool" }>;
+
+interface Fold {
+  items: LogItem[];
+  tools: Map<string, ToolItem>;
+  /** Approvals and artifacts by id: later events update the item in place, keeping its position. */
+  keyed: Map<string, LogItem>;
 }
 
-export type ToolLogItem = Extract<LogItem, { kind: "tool" }>;
+type Folder<T extends JarvisEvent["type"]> = (fold: Fold, e: Extract<JarvisEvent, { type: T }>) => void;
+
+function upsert(fold: Fold, id: string, item: LogItem): void {
+  const existing = fold.keyed.get(id);
+  if (existing) {
+    Object.assign(existing, item, { key: existing.key });
+    return;
+  }
+  fold.keyed.set(id, item);
+  fold.items.push(item);
+}
+
+const foldApproval = (f: Fold, e: { seq: number; approval: Approval }) =>
+  upsert(f, `approval:${e.approval.id}`, { kind: "approval", key: `a${e.seq}`, approval: e.approval });
+
+/** How each event type changes the log. Event types not listed don't appear in it. */
+const folders: { [T in JarvisEvent["type"]]?: Folder<T> } = {
+  "task.text": (f, e) => {
+    const last = f.items.at(-1);
+    if (last?.kind === "text") last.text += e.text;
+    else f.items.push({ kind: "text", key: `t${e.seq}`, text: e.text });
+  },
+  "task.tool": (f, e) => {
+    const item: ToolItem = { kind: "tool", key: `u${e.seq}`, toolUseId: e.toolUseId, tool: e.tool, summary: e.summary, result: null };
+    f.tools.set(e.toolUseId, item);
+    f.items.push(item);
+  },
+  "task.tool_result": (f, e) => {
+    const tool = f.tools.get(e.toolUseId);
+    if (tool) tool.result = { ok: e.ok, summary: e.summary };
+  },
+  "approval.requested": foldApproval,
+  "approval.resolved": foldApproval,
+  "artifact.updated": (f, e) => upsert(f, `artifact:${e.artifact.id}`, { kind: "artifact", key: `r${e.seq}`, artifact: e.artifact }),
+};
+
+/** Fold events into display items: consecutive text is joined; tool results attach to their call. */
+export function buildLog(events: JarvisEvent[]): LogItem[] {
+  const fold: Fold = { items: [], tools: new Map(), keyed: new Map() };
+  for (const e of events) (folders[e.type] as Folder<typeof e.type> | undefined)?.(fold, e);
+  return fold.items;
+}
+
+export type ToolLogItem = ToolItem;
 export type DisplayBlock = Exclude<LogItem, ToolLogItem> | { kind: "tools"; key: string; items: ToolLogItem[] };
 
 /** Group consecutive tool calls into one timeline block. */
