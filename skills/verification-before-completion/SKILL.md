@@ -1,6 +1,6 @@
 ---
 name: verification-before-completion
-description: Use when about to say work is done, fixed, passing, ready, shipped or "looks good"; before any commit, push, PR, merge, deploy or release; before marking a work order DONE or reporting to the PM or user; and when accepting a subagent's success report.
+description: Use when about to claim work is done, fixed, passing or ready, in any language (done, bitti, tamam, listo, fertig, fini); before any commit, push, PR, merge, deploy or release, including "it is done, commit it"; before marking a work order DONE; and when accepting a subagent success report.
 ---
 
 # Verification Before Completion

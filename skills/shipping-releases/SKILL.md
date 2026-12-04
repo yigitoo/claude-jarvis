@@ -100,6 +100,8 @@ Custom schedules, tone presets (PRD Later).
 
 The check record is the PR's receipt: a reviewer sees what was proven and how. Never fill it from memory or from an agent's report alone.
 
+Every final message of a shipping-releases run ends with one line naming where the record is and the commit it covers: `Check record: <PR URL or file path> @ <short sha>`. A run that produces no record (canary, rollback, retro, or Gate C not yet passed) says why: `Check record: none (<reason>)`. A Stop hook (`hooks/contracts.mjs`) blocks once when the line is missing.
+
 ### 4. Version, changelog, release notes, docs
 
 Details and examples: `references/versioning-and-notes.md`.

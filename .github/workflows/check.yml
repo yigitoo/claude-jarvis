@@ -26,6 +26,8 @@ jobs:
           done
       - name: Destructive-command guard tests
         run: node --test hooks/guard.test.mjs
+      - name: Skill contract Stop hook tests
+        run: node --test hooks/contracts.test.mjs
       - name: ui-taste slop-scan tests
         run: node skills/ui-taste/scripts/slop-scan.mjs --help > /dev/null
       - name: Shell scripts (bash -n)

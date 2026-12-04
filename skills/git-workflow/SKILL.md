@@ -1,6 +1,6 @@
 ---
 name: git-workflow
-description: Use when starting work on a feature, running parallel agents on one repo, committing, opening or updating a PR, finishing or cleaning up a branch or worktree, after a rejected push, or before any command that rewrites history or deletes work (force-push, reset --hard, clean, branch -D).
+description: Use when starting a feature branch, running parallel agents on one repo, committing verified work, opening or updating a PR, finishing or cleaning up a branch or worktree, after a rejected push, or before force-push, reset --hard, clean or branch -D. Not first for "done, commit it": verify first.
 ---
 
 # Git Workflow

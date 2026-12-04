@@ -50,6 +50,7 @@ These thoughts mean STOP - you are rationalizing:
 | "I'll just do this one thing first" | Check BEFORE doing anything. |
 | "I know what that means" | Knowing the concept is not using the skill. Invoke it. |
 | "The agent said it's done" | Reports are claims. Re-run the checks. |
+| "Done, commit it" (any language: "bitti, commitle") | Load `verification-before-completion` first, then `git-workflow`. |
 
 ## Other harnesses
 

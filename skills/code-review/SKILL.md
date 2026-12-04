@@ -150,6 +150,19 @@ Verdict: CHANGES_REQUESTED
 Reason: spec gap on AC-3 and a reachable double-charge.
 ```
 
+### Before you stop - self-check (every review, any size)
+
+The final message of every review ends with these three lines, even a 1-reader review of a 10-line diff. A Stop hook (`hooks/contracts.mjs`) blocks once if one is missing.
+
+```
+Readers dispatched: <N> (<lenses of each subagent>; <changed lines> changed lines)
+Second model: <ran: codex|gemini|opencode> | unavailable (<reason>)
+Verdict: APPROVED | CHANGES_REQUESTED
+```
+
+- `N` counts the reader subagents you actually dispatched with the Agent/Task tool in this review, not lenses you applied yourself. Under 50 lines that is at least 2 (1 reader + adversarial); 50 or more, at least 3. If the count is below that, dispatch the missing readers now, then write the report.
+- If you truly cannot dispatch (no subagent tool in this harness), say so: `Readers dispatched: 0 (no subagent tool; single-pass review by the controller)`. Never round up.
+
 `APPROVED` requires spec compliance PASS and zero open Critical/Important. Write it to `.superskill/reports/WO-xxxx.review.md` (orchestrated) or as PR review comments. Fix loops are capped by `orchestrating-agents`; at the cap the PM escalates instead of looping.
 
 ## Part 3 - Receiving a review
@@ -181,6 +194,8 @@ Reason: spec gap on AC-3 and a reachable double-charge.
 - It conflicts with the contract, the PRD or a logged ruling - do not silently pick one; raise it to the PM.
 - It adds "proper" features nobody uses: grep for actual callers. Unused -> "Nothing calls this endpoint; remove it (YAGNI)?"
 - It is wrong for this stack, platform or version.
+
+End a receiving pass with the same three lines so the contract hook passes honestly: `Readers dispatched: 0 (receiving review)`, `Second model: not run (receiving review)`, `Verdict: <fixed N, pushed back M, asked K>`.
 
 Push back with code, tests or the spec line, never with tone. Wrong pushback? "Checked - you're right, X does Y. Fixing." and move on; no long apology.
 
@@ -216,7 +231,8 @@ On GitHub, reply in the inline thread (`gh api repos/{owner}/{repo}/pulls/{pr}/c
 
 - A finding without `path:line`.
 - A Critical without a trigger, a verbatim quote or a guards check.
-- A review report with no `Second model:` line.
+- A review report with no `Readers dispatched:`, `Second model:` or `Verdict:` line.
+- "I read it carefully myself" in place of dispatched readers.
 - Editing files during a review.
 - Starting fixes while some findings are still unclear.
 - "You're absolutely right" / "Thanks for" in a reply.
