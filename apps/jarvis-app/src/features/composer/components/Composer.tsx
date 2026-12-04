@@ -1,12 +1,11 @@
-import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useRef, type ReactNode } from "react";
 import { cx } from "../../../shared/lib/cx";
-import { prefersFinePointer } from "../../../shared/hooks/useMediaQuery";
 import { speechLang, useSettings } from "../../settings/store";
 import { useVoiceCommandRouter } from "../../actions/hooks/useVoiceCommandRouter";
 import { attachmentsStore, clearAttachments } from "../../vision/attachmentsStore";
 import { useComposer, type ComposerSubmit } from "../hooks/useComposer";
 import { usePushToTalk } from "../hooks/usePushToTalk";
-import { useComposerFocusRequests } from "../focusRequest";
+import { sendOnEnter, useAutoGrow, useComposerAutoFocus } from "../hooks/useTextareaBehavior";
 import { AttachmentTray } from "./AttachmentTray";
 import { ComposerStatus } from "./ComposerStatus";
 import { MicButton } from "./MicButton";
@@ -39,21 +38,8 @@ export function Composer({ label, placeholder, onSubmit, disabled, disabledReaso
   const hintId = useId();
   const canSend = c.text.trim().length > 0 && !c.pending && !disabled;
 
-  useEffect(() => {
-    const ta = taRef.current;
-    if (!ta) return;
-    ta.style.height = "auto";
-    ta.style.height = `${Math.min(ta.scrollHeight, compact ? MAX_HEIGHT.compact : MAX_HEIGHT.full)}px`;
-  }, [c.text, compact]);
-
-  const focusRequests = useComposerFocusRequests();
-  useEffect(() => {
-    if (autoFocus && prefersFinePointer()) taRef.current?.focus();
-  }, [autoFocus]);
-  // An explicit request (desktop shortcut, HUD shown) focuses even on touch.
-  useEffect(() => {
-    if (autoFocus && focusRequests > 0) taRef.current?.focus();
-  }, [autoFocus, focusRequests]);
+  useAutoGrow(taRef, c.text, compact ? MAX_HEIGHT.compact : MAX_HEIGHT.full);
+  useComposerAutoFocus(taRef, autoFocus ?? false);
 
   async function send() {
     if (!canSend) return;
@@ -61,14 +47,6 @@ export function Composer({ label, placeholder, onSubmit, disabled, disabledReaso
     const attachments = withAttachments ? attachmentsStore.get().map((a) => a.attachment) : [];
     const sent = await c.send(attachments.length ? attachments : undefined);
     if (sent && attachments.length) clearAttachments();
-  }
-
-  function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
-    if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
-    if (e.metaKey || e.ctrlKey || (prefersFinePointer() && !e.shiftKey)) {
-      e.preventDefault();
-      void send();
-    }
   }
 
   return (
@@ -83,7 +61,7 @@ export function Composer({ label, placeholder, onSubmit, disabled, disabledReaso
           id={inputId}
           value={c.text}
           onChange={(e) => c.edit(e.target.value)}
-          onKeyDown={onKeyDown}
+          onKeyDown={(e) => sendOnEnter(e, () => void send())}
           placeholder={disabled && disabledReason ? disabledReason : placeholder}
           disabled={disabled}
           rows={compact ? 1 : 3}
