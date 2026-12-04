@@ -3,8 +3,8 @@ import type { JarvisEvent } from "@superskill/protocol";
 import { approval, event, task, T0 } from "../../test/fixtures";
 import { approvalsReducer, initialApprovals, pendingApprovals, type ApprovalsState } from "./reducer";
 
-const requested = (a = approval()) => event<Extract<JarvisEvent, { type: "approval.requested" }>>({ type: "approval.requested", approval: a });
-const resolved = (a = approval({ status: "allowed" })) => event<Extract<JarvisEvent, { type: "approval.resolved" }>>({ type: "approval.resolved", approval: a });
+const requested = (a = approval()) => event({ type: "approval.requested", approval: a });
+const resolved = (a = approval({ status: "allowed" })) => event({ type: "approval.resolved", approval: a });
 const reduce = (state: ApprovalsState, ...events: JarvisEvent[]) =>
   events.reduce((s, e) => approvalsReducer(s, { type: "event", event: e }), state);
 

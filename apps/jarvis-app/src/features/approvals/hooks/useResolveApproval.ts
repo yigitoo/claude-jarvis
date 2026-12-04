@@ -18,3 +18,5 @@ export function useResolveApproval(approvalId: string) {
     onSuccess: (approval) => dispatchApprovals(qc, { type: "resolved_locally", approval }),
   });
 }
+
+export type ResolveApprovalMutation = ReturnType<typeof useResolveApproval>;

@@ -38,6 +38,7 @@ export function approval(overrides: Partial<Approval> = {}): Approval {
   };
 }
 
+type EventInput = JarvisEvent extends infer E ? (E extends JarvisEvent ? Omit<E, "seq" | "at"> & { at?: string } : never) : never;
+
 let seq = 0;
-export const event = <E extends JarvisEvent>(e: Omit<E, "seq" | "at"> & { at?: string }): E =>
-  ({ seq: ++seq, at: at(), ...e }) as E;
+export const event = (e: EventInput): JarvisEvent => ({ seq: ++seq, at: at(), ...e }) as JarvisEvent;

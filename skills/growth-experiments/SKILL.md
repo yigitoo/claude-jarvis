@@ -1,6 +1,6 @@
 ---
 name: growth-experiments
-description: Use when asked "how do we get more users / convert / retain", when a metric stalls, before a launch (instrumentation), when defining analytics events or UTM links, when designing onboarding, lifecycle email, a pricing page or a referral program, or when someone wants to A/B test something, declare a test winner, or "track everything and decide later". Gives the AARRR funnel method, aha-moment and activation definitions, an event taxonomy and tracking plan, UTM rules, experiment design with sample-size math, and lifecycle/pricing/referral playbooks.
+description: Use when asked "how do we get more users / convert / retain", when a metric stalls, before a launch (instrumentation), when defining analytics events or UTM links, when designing onboarding, lifecycle email, a pricing page or a referral program, or when someone wants to A/B test something, declare a test winner, or "track everything and decide later". Gives the AARRR funnel method, aha-moment and activation definitions, an event taxonomy and tracking plan, UTM rules, experiment design with sample-size math, and lifecycle, pricing and referral rules.
 ---
 
 # Growth Experiments

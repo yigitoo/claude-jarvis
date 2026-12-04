@@ -136,7 +136,7 @@ One paragraph on what the system should make easy or impossible next time.
 
 Rules:
 - Blameless: describe decisions in context ("the reviewer saw a passing test suite"), never "X forgot".
-- Action items are specific, owned, dated and tracked as work orders (`../../superskill/templates/work-order.md`); review completion in the retro.
+- Action items are specific, owned, dated and tracked as work orders (`../superskill/templates/work-order.md`); review completion in the retro.
 - Publish internally; share a customer-facing summary for SEV1s.
 
 ## 7. On-call basics (small teams)

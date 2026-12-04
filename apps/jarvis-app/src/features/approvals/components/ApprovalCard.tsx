@@ -1,12 +1,12 @@
-import { useId, useState } from "react";
 import { Link } from "wouter";
 import { ChevronRight } from "lucide-react";
 import type { Approval } from "@superskill/protocol";
 import { countdown } from "../../../shared/lib/format";
 import { cx } from "../../../shared/lib/cx";
 import { useNow } from "../../../shared/hooks/useNow";
-import { Button } from "../../../shared/ui/Button";
-import { useResolveApproval, type Decision } from "../hooks/useResolveApproval";
+import { useResolveApproval } from "../hooks/useResolveApproval";
+import { ApprovalDecisions } from "./ApprovalDecisions";
+import { ApprovalInput } from "./ApprovalInput";
 import { RiskTag } from "./RiskTag";
 
 const URGENT_MS = 60_000;
@@ -15,11 +15,7 @@ const URGENT_MS = 60_000;
 export function ApprovalCard({ approval, taskTitle, onNavigate }: { approval: Approval; taskTitle?: string; onNavigate?: () => void }) {
   const now = useNow();
   const resolve = useResolveApproval(approval.id);
-  const [showInput, setShowInput] = useState(false);
-  const inputId = useId();
   const left = Date.parse(approval.expiresAt) - now;
-  const choose = (d: Decision) => resolve.mutate(d);
-  const busy = resolve.isPending;
 
   return (
     <article
@@ -46,23 +42,7 @@ export function ApprovalCard({ approval, taskTitle, onNavigate }: { approval: Ap
         </Link>
       ) : null}
 
-      <button
-        type="button"
-        aria-expanded={showInput}
-        aria-controls={inputId}
-        onClick={() => setShowInput((v) => !v)}
-        className="mt-1 -ml-1 inline-flex min-h-9 items-center gap-1 rounded-sm px-1 text-sm text-muted hover:text-fg"
-      >
-        <ChevronRight className={cx("size-3.5 transition-transform duration-150", showInput && "rotate-90")} aria-hidden="true" />
-        Input
-      </button>
-      <pre
-        id={inputId}
-        hidden={!showInput}
-        className="mt-1 max-h-56 overflow-auto rounded-md border border-line bg-surface-2 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap"
-      >
-        {JSON.stringify(approval.input, null, 2)}
-      </pre>
+      <ApprovalInput input={approval.input} />
 
       {resolve.isError ? (
         <p role="alert" className="mt-3 text-sm text-danger">
@@ -70,23 +50,7 @@ export function ApprovalCard({ approval, taskTitle, onNavigate }: { approval: Ap
         </p>
       ) : null}
 
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        <Button onClick={() => choose("deny")} disabled={busy} loading={busy && resolve.variables === "deny"}>
-          Deny
-        </Button>
-        <Button variant="primary" onClick={() => choose("allow")} disabled={busy} loading={busy && resolve.variables === "allow"}>
-          Allow
-        </Button>
-        <Button
-          variant="ghost"
-          className="col-span-2 text-muted"
-          onClick={() => choose("allow_remember")}
-          disabled={busy}
-          loading={busy && resolve.variables === "allow_remember"}
-        >
-          Allow for the rest of this task
-        </Button>
-      </div>
+      <ApprovalDecisions resolve={resolve} />
     </article>
   );
 }

@@ -143,6 +143,20 @@ If the user wants to skip ahead, ask the two that matter most for their stage, t
 
 1-2 pages. A brief nobody reads is worse than none. Worked example: `references/brief-example.md`.
 
+## Worked example - good vs bad
+
+User: "I want to build an AI tool that helps freelancers with their finances."
+
+<Bad>
+"Great idea - the freelance economy is booming! Key features could be expense tracking, invoicing, tax estimates and AI insights. Competitors like X and Y exist but none do AI well. Shall I write the PRD?"
+Cheerleading, a feature list instead of a problem, an unsourced market claim, no named user, no status quo, no assumption, and a jump straight to the PRD.
+</Bad>
+
+<Good>
+"Before features: which part of a freelancer's finances hurts enough that they would change what they do today? In the app's own data, 41% of invoices are paid late - is getting paid the pain, or is it taxes, or expenses? The answer decides whether this is an invoicing product or a bookkeeping one."
+Then, once the user answers: problem statement with that evidence, a named primary user and anti-persona, the spreadsheet-and-calendar status quo in the alternatives table, the assumptions map with "freelancers will connect Stripe" as the riskiest row and a two-week fake-door test with a kill line, and the premises listed for confirmation. Full result: `references/brief-example.md`.
+</Good>
+
 ## Common rationalizations
 
 | Excuse | Reality |
