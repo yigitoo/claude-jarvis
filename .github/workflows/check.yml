@@ -6,25 +6,22 @@ permissions:
   contents: read
 jobs:
   skill:
-    name: superskill skill, docs and installer
+    name: superskill pack, docs and installer
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: SKILL.md frontmatter
-        run: |
-          f=skills/superskill/SKILL.md
-          head -1 "$f" | grep -qx -- '---'
-          grep -q '^name: superskill$' "$f"
-          grep -q '^description: ' "$f"
-          lines=$(wc -l < "$f"); echo "SKILL.md: $lines lines"
+      - name: Skill pack (frontmatter, names, cross-references, router coverage)
+        run: node scripts/check-skills.mjs
       - name: Node scripts (node --check)
         run: |
           git ls-files '*.mjs' | grep -v '/node_modules/' | while read -r f; do
             echo "node --check $f"; node --check "$f"
           done
+      - name: ui-taste slop-scan tests
+        run: node skills/ui-taste/scripts/slop-scan.mjs --help > /dev/null
       - name: Shell scripts (bash -n)
         run: |
           git ls-files '*.sh' | while read -r f; do echo "bash -n $f"; bash -n "$f"; done
@@ -67,9 +64,10 @@ jobs:
           home=$(mktemp -d)
           HOME="$home" ./install.sh --agents
           test -f "$home/.claude/skills/superskill/SKILL.md"
+          for d in skills/*/; do test -f "$home/.claude/skills/$(basename "$d")/SKILL.md"; done
           ls "$home/.claude/agents" | grep -q '^superskill-'
           HOME="$home" ./install.sh --uninstall
-          test ! -e "$home/.claude/skills/superskill"
+          test -z "$(ls -A "$home/.claude/skills")"
 
   workspace:
     name: Jarvis workspaces (typecheck + test)

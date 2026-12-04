@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# superskill installer
+# superskill installer - installs every skill of the pack (skills/*) side by side
 #   curl -fsSL https://raw.githubusercontent.com/yigitoo/jarvis/main/install.sh | bash
 #   ... | bash -s -- --agents             # also install the 4 role subagents into ~/.claude/agents
 #   ... | bash -s -- --project            # into ./.claude/skills (+ ./.claude/agents with --agents)
@@ -37,7 +37,7 @@ superskill installer
   --agents         also copy the role subagents (agents/superskill-*.md)
   --ref <ref>      download a specific tag or branch (default: main)
   --remote         download from GitHub even when run from a local clone
-  --uninstall      remove the skill (and superskill-*.md agents) from the chosen scope
+  --uninstall      remove every pack skill (and superskill-*.md agents) from the chosen scope
 EOF
       exit 0 ;;
     *) die "unknown option $1 (try --help)" ;;
@@ -47,9 +47,15 @@ done
 
 TARGET="${DEST}/${NAME}"
 AGENTS_DEST="$(dirname "$DEST")/agents"
+MARKER=".superskill-pack"   # written into every installed skill folder; uninstall removes only marked folders
 
 if [ "$UNINSTALL" = 1 ]; then
-  if [ -d "$TARGET" ]; then rm -rf "$TARGET"; say "removed $TARGET"; else say "nothing at $TARGET"; fi
+  gone=0
+  for d in "$DEST"/*/; do
+    [ -f "$d$MARKER" ] || continue
+    rm -rf "$d"; gone=$((gone + 1))
+  done
+  say "removed $gone skill(s) from $DEST"
   removed=0
   for f in "$AGENTS_DEST"/superskill-*.md; do
     [ -e "$f" ] || continue
@@ -87,17 +93,25 @@ else
   SRC_ROOT="$(cd "$SKILL_DIR/../.." && pwd)"
 fi
 
-SRC="$SRC_ROOT/skills/${NAME}"
-[ -f "$SRC/SKILL.md" ] || die "SKILL.md not found at $SRC"
+[ -f "$SRC_ROOT/skills/${NAME}/SKILL.md" ] || die "skills/${NAME}/SKILL.md not found in $SRC_ROOT"
 
 mkdir -p "$DEST"
-if [ -d "$TARGET" ]; then
-  say "updating existing install at $TARGET"
-  rm -rf "$TARGET"
-fi
-cp -R "$SRC" "$TARGET"
-find "$TARGET" -type f \( -name '*.mjs' -o -name '*.sh' \) -exec chmod +x {} + 2>/dev/null || true
-say "installed skill to $TARGET"
+count=0
+for src in "$SRC_ROOT"/skills/*/; do
+  [ -f "${src}SKILL.md" ] || continue
+  skill="$(basename "$src")"
+  dest="$DEST/$skill"
+  if [ -d "$dest" ] && [ ! -f "$dest/$MARKER" ]; then
+    say "skipping $skill: $dest exists and was not installed by superskill (remove it to replace)"
+    continue
+  fi
+  rm -rf "$dest"
+  cp -R "$src" "$dest"
+  : > "$dest/$MARKER"
+  find "$dest" -type f \( -name '*.mjs' -o -name '*.sh' \) -exec chmod +x {} + 2>/dev/null || true
+  count=$((count + 1))
+done
+say "installed $count skill(s) to $DEST"
 
 if [ "$AGENTS" = 1 ]; then
   if ls "$SRC_ROOT"/agents/*.md >/dev/null 2>&1; then

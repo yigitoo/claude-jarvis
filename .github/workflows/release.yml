@@ -16,20 +16,24 @@ jobs:
           node-version: 22
       - name: Validate skill
         run: |
-          head -1 skills/superskill/SKILL.md | grep -qx -- '---'
-          grep -q '^name: superskill$' skills/superskill/SKILL.md
+          node scripts/check-skills.mjs
           git ls-files 'skills/*.mjs' | while read -r f; do node --check "$f"; done
           bash -n install.sh
           node scripts/check-links.mjs
           node skills/superskill/scripts/board.mjs --root examples/saas-waitlist
-      - name: Package superskill.skill
+      - name: Package the skill pack (one .skill per skill + superskill-pack.zip)
         run: |
+          mkdir -p dist
           cd skills
-          zip -r -X ../superskill.skill superskill -x '*/.DS_Store' '*/node_modules/*'
+          for d in */; do
+            n="${d%/}"
+            zip -q -r -X "../dist/$n.skill" "$n" -x '*/.DS_Store' '*/node_modules/*'
+          done
+          zip -q -r -X ../dist/superskill-pack.zip . -x '*/.DS_Store' '*/node_modules/*'
           cd ..
-          unzip -l superskill.skill | tail -1
+          ls dist | wc -l
       - name: Attach to release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.release.tag_name || github.ref_name }}
-          files: superskill.skill
+          files: dist/*
