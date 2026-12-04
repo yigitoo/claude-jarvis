@@ -72,15 +72,18 @@ export function createTalkTurns(deps: TalkTurnDeps): TalkTurns {
 
   return {
     start() {
+      // A new turn first, so the replaced session's late end reports nothing.
+      const id = ++turn;
       session?.abort();
       session = null;
       cancelTimer();
-      const id = ++turn;
       const engine = deps.engine();
       if (!engine) return fail(id, speechError("service-not-allowed").message);
       const finals: string[] = [];
       let failed = false;
-      const live = engine.start(deps.lang(), {
+      let ended = false;
+      let live: SpeechSession | null = null;
+      live = engine.start(deps.lang(), {
         onListening: () => undefined,
         onPartial: () => undefined,
         onFinal: (text) => finals.push(text),
@@ -90,7 +93,8 @@ export function createTalkTurns(deps: TalkTurnDeps): TalkTurns {
           fail(id, e.message);
         },
         onEnd: () => {
-          if (session === live) session = null;
+          ended = true;
+          if (live && session === live) session = null;
           if (id !== turn || failed) return;
           const text = finals.join(" ").trim();
           // Too short to be speech (a mis-tap): nothing to send, the pill just goes.
@@ -99,7 +103,7 @@ export function createTalkTurns(deps: TalkTurnDeps): TalkTurns {
         },
       });
       // onEnd may already have run (the mic was refused synchronously).
-      if (id === turn && !failed && finals.length === 0) session = live;
+      if (!ended) session = live;
     },
     stop() {
       session?.stop();

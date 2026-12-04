@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { TtsStatus } from "@superskill/protocol";
 import { Volume2 } from "lucide-react";
 import { ChoiceList, type Choice } from "../../../shared/ui/ChoiceList";
@@ -26,9 +27,10 @@ const baseOf = (lang: string) => lang.split("-")[0]!.toLowerCase();
 export function kokoroSummary(status: TtsStatus | undefined, pending: boolean, lang: string): { hint: string; ready: boolean } {
   if (pending) return { hint: "Checking your computer…", ready: false };
   if (!status) return { hint: "Couldn't reach speech out on your computer.", ready: false };
+  if (status.state === "disabled") return { hint: `Off on your computer. ${status.hint ?? ""}`.trim(), ready: false };
   if (!status.ready) {
-    const why = [status.detail, status.hint].filter(Boolean).join(" ");
-    return { hint: `Not ready (${status.state}). ${why}`.trim(), ready: false };
+    const why = [status.detail?.replace(/\.$/, ""), status.hint].filter(Boolean).join(". ");
+    return { hint: `Not ready: ${why || status.state}`, ready: false };
   }
   const speaks = status.languages.some((l) => baseOf(l) === baseOf(lang));
   return { hint: speaks ? "Ready. Natural voice, made on your computer." : "Ready for English and others. This language uses the browser voice.", ready: true };
@@ -47,7 +49,7 @@ function nearestSpeed(rate: number): (typeof SPEEDS)[number] {
   return SPEEDS.reduce((a, b) => (Math.abs(Number(b) - rate) < Math.abs(Number(a) - rate) ? b : a));
 }
 
-function Row({ label, description, children }: { label: string; description?: string; children: React.ReactNode }) {
+function Row({ label, description, children }: { label: string; description?: string; children: ReactNode }) {
   return (
     <div className="flex min-h-14 items-center justify-between gap-4 py-2">
       <div className="min-w-0">
