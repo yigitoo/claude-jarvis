@@ -22,10 +22,11 @@ export function LiveProvider({
   handlersRef.current = { handlers, onResync };
 
   useEffect(() => {
+    const token = credentials.get()?.token ?? null;
     const stream = createEventStream({
       client: api,
       onStatus: setStatus,
-      onUnauthorized: () => credentials.clear(),
+      onUnauthorized: () => credentials.rejected(token),
       onEvent: (event) => {
         const ctx = { qc, deviceId: credentials.get()?.deviceId ?? null };
         for (const handle of handlersRef.current.handlers) handle(event, ctx);

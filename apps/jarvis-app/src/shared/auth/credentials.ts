@@ -35,4 +35,24 @@ export const credentials = {
     removeKey(STORAGE_KEY);
     store.set(null);
   },
+  /**
+   * The daemon answered 401 to a request that carried `token` (null: none). Only that credential
+   * is dropped. A window that sent no token (the desktop voice pill, loaded before this computer
+   * was paired) or an older one must not erase the credential another window has just stored:
+   * that is how pairing the desktop app was undone by its own pill in a real run.
+   */
+  rejected(token: string | null): void {
+    if (token === null) return;
+    const stored = load();
+    if (stored && stored.token !== token) return store.set(stored);
+    credentials.clear();
+  },
 };
+
+// Other windows of this origin (the desktop app's pill and HUD, other tabs) pair and unpair too:
+// follow them, so a window that loaded before pairing picks up the new credential.
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (e) => {
+    if (e.key === STORAGE_KEY || e.key === null) store.set(load());
+  });
+}

@@ -12,8 +12,11 @@ export interface HttpOptions {
   baseUrl?: string;
   getToken?: () => string | null;
   fetch?: typeof fetch;
-  /** Called on any 401 so the app can drop the credential and return to pairing. */
-  onUnauthorized?: () => void;
+  /**
+   * Called on any 401 with the token the request carried (null: it carried none), so the app can
+   * drop that credential and return to pairing.
+   */
+  onUnauthorized?: (rejectedToken: string | null) => void;
 }
 
 export interface RequestInit {
@@ -48,11 +51,10 @@ export function createHttp(opts: HttpOptions = {}) {
   const base = (opts.baseUrl ?? "").replace(/\/$/, "");
   const doFetch = opts.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
 
-  function headersFor(name: RouteName, init: RequestInit): Headers {
+  function headersFor(init: RequestInit, token: string | null): Headers {
     const h = new Headers({ Accept: "application/json", ...init.headers });
     if (init.raw) h.set("Content-Type", init.raw.type);
     else if (init.body !== undefined) h.set("Content-Type", "application/json");
-    const token = PUBLIC_ROUTES.has(name) ? null : opts.getToken?.();
     if (token) h.set("Authorization", `Bearer ${token}`);
     return h;
   }
@@ -60,15 +62,16 @@ export function createHttp(opts: HttpOptions = {}) {
   /** Raw request: resolves for any HTTP status, rejects only on network failure. */
   async function send(name: RouteName, init: RequestInit = {}): Promise<Response> {
     const { method, path } = resolveRoute(name, init.params, init.query);
+    const token = PUBLIC_ROUTES.has(name) ? null : opts.getToken?.() || null;
     try {
       const res = await doFetch(`${base}${path}`, {
         method,
-        headers: headersFor(name, init),
+        headers: headersFor(init, token),
         body: init.raw ? init.raw.data : init.body !== undefined ? JSON.stringify(init.body) : undefined,
         signal: init.signal,
         cache: "no-store",
       });
-      if (res.status === HTTP_UNAUTHORIZED && !PUBLIC_ROUTES.has(name)) opts.onUnauthorized?.();
+      if (res.status === HTTP_UNAUTHORIZED && !PUBLIC_ROUTES.has(name)) opts.onUnauthorized?.(token);
       return res;
     } catch (e) {
       if (isAbort(e)) throw e;

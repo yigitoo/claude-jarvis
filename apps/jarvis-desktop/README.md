@@ -194,7 +194,9 @@ For the talk key (newer apps; feature-detect both):
 Only state changes cross the bridge, never audio levels. The pill window opens the microphone
 itself with `getUserMedia` while it shows "listening". That keeps IPC traffic to a few messages
 per voice turn and keeps the waveform in step with the voice. WKWebView grants the page's request
-(wry's default), and macOS asks once for the app (`NSMicrophoneUsageDescription`). The main
+(wry's default), and macOS asks once for the app (`NSMicrophoneUsageDescription`). WebKitGTK on
+Linux denies any request nobody answers, so there the app grants the microphone and camera to its
+own windows (`src/windows/mod.rs`), which can only show bundled or daemon pages. The main
 window never opens a stream for the pill, so there is still only one.
 
 ## Troubleshooting

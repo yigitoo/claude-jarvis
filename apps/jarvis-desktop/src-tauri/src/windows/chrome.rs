@@ -45,7 +45,10 @@ pub fn voice_pill_window<'a, R: Runtime, M: tauri::Manager<R>>(
         .shadow(false)
         .always_on_top(true)
         .skip_taskbar(true)
-        .resizable(false)
+        // GTK sizes a non-resizable window by its content's request, not the size asked for: on
+        // Linux the pill came up 200x200 instead of 168x56 (a real run under Xvfb), a big
+        // transparent square over the top of the screen. Frameless, it has no handles anyway.
+        .resizable(cfg!(target_os = "linux"))
         .maximizable(false)
         .minimizable(false)
         .visible_on_all_workspaces(true)

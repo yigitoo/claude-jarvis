@@ -110,6 +110,12 @@ export class ClaudeCodeAdapter implements AgentAdapter {
           sawResult ||= ev.kind === "result";
           yield ev;
         }
+        // A result from anything but Claude's own result message (a sign-in that keeps failing)
+        // ends the run now instead of waiting out Claude Code's retries.
+        if (sawResult && msg.type !== "result") {
+          abortController.abort();
+          return;
+        }
       }
       if (!sawResult) yield { kind: "result", ok: false, text: "", error: input.signal.aborted ? CANCELLED_ERROR : "Claude ended without a result." };
     } catch (err) {

@@ -87,6 +87,47 @@ describe("claude SDK message mapping", () => {
   });
 });
 
+describe("claude sign-in refused (api_retry recorded from a real run against a 401 API)", () => {
+  // scripts in docs/jarvis/e2e-real-run-2026-12-04.md: Claude Code 2.1.336 via the Agent SDK,
+  // ANTHROPIC_API_KEY=sk-ant-invalid, an API that answers every request with authentication_error.
+  const retries = readFileSync(join(__dirname, "fixtures", "recorded", "claude-sdk-401-api-retry.jsonl"), "utf8")
+    .trim()
+    .split("\n")
+    .map((l) => JSON.parse(l) as SDKMessage);
+
+  it("lets the first credential retry through (an OAuth token may be refreshed) and fails on the second", () => {
+    expect(mapClaudeMessage(retries[0]!)).toEqual([]);
+    const [ev] = mapClaudeMessage(retries[1]!);
+    expect(ev).toMatchObject({ kind: "result", ok: false });
+    expect(ev?.kind === "result" && ev.error).toMatch(/can't use its sign-in.*HTTP 401, authentication_failed.*\/login.*ANTHROPIC_API_KEY/);
+  });
+
+  it("ignores retries of transient errors", () => {
+    const overloaded = { ...retries[2], error: "overloaded", error_status: 529 } as SDKMessage;
+    expect(mapClaudeMessage(overloaded)).toEqual([]);
+  });
+
+  it("ends the run with that error and aborts Claude Code instead of waiting out its retries", async () => {
+    const sdk = await import("@anthropic-ai/claude-agent-sdk");
+    let aborted: AbortSignal | undefined;
+    const query = (({ options }: { options: { abortController: AbortController } }) => {
+      aborted = options.abortController.signal;
+      return (async function* () {
+        yield { type: "system", subtype: "init", session_id: "s-401" };
+        for (const r of retries) yield r;
+        // Claude Code would keep retrying with backoff; this only ends when aborted.
+        await new Promise((res) => aborted?.addEventListener("abort", res));
+      })();
+    }) as unknown as typeof sdk.query;
+    const adapter = new ClaudeCodeAdapter(async () => ({ ...sdk, query }));
+    const events = [];
+    for await (const ev of adapter.run(input())) events.push(ev);
+    expect(events.map((e) => e.kind)).toEqual(["session", "result"]);
+    expect(events[1]).toMatchObject({ ok: false, error: expect.stringMatching(/can't use its sign-in/) });
+    expect(aborted?.aborted).toBe(true);
+  });
+});
+
 describe("codex adapter", () => {
   const codex = new CodexAdapter();
   it("maps recorded `codex exec --json` output", () => {

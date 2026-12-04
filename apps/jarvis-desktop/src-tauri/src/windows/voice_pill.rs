@@ -107,11 +107,10 @@ fn place<R: Runtime>(app: &AppHandle<R>, window: &WebviewWindow<R>) -> tauri::Re
         return Ok(());
     };
     let area = monitor.work_area();
-    let size = window.outer_size()?;
     let (x, y) = top_centre(
         (area.position.x, area.position.y),
         (area.size.width, area.size.height),
-        size.width,
+        pill_width(monitor.scale_factor()),
     );
     let y = notch_safe_top(
         y,
@@ -128,6 +127,14 @@ fn top_centre(origin: (i32, i32), area: (u32, u32), width: u32) -> (i32, i32) {
     (i32::try_from(x).unwrap_or(origin.0), origin.1)
 }
 
+/// The pill's width in physical pixels, from its fixed size. On Linux a window that has never
+/// been shown reports a made-up outer size (0 wide for the pill in a real run under Xvfb), so the
+/// first placement put the pill's left edge at the centre of the screen (x = 720 of 1440).
+fn pill_width(scale: f64) -> u32 {
+    // A few hundred pixels at most: far inside u32.
+    (SIZE.0 * scale.max(1.0)).round() as u32
+}
+
 /// On macOS, a work area that starts at the screen's top edge means the menu bar is hidden
 /// (auto-hide, or a full-screen space); move the pill below where a notch would be.
 fn notch_safe_top(work_top: i32, screen_top: i32, scale: f64, macos: bool) -> i32 {
@@ -141,7 +148,15 @@ fn notch_safe_top(work_top: i32, screen_top: i32, scale: f64, macos: bool) -> i3
 
 #[cfg(test)]
 mod tests {
-    use super::{notch_safe_top, top_centre};
+    use super::{notch_safe_top, pill_width, top_centre};
+
+    #[test]
+    fn the_pill_is_placed_with_its_own_fixed_size() {
+        // 1440 px wide screen at scale 1 (the Xvfb run): x = (1440 - 168) / 2.
+        assert_eq!(pill_width(1.0), 168);
+        assert_eq!(top_centre((0, 0), (1440, 900), pill_width(1.0)), (636, 0));
+        assert_eq!(pill_width(2.0), 336);
+    }
 
     #[test]
     fn centres_on_the_work_area_top_edge() {

@@ -20,6 +20,34 @@ and asks you only for the decisions that matter.
 
 ---
 
+## Install it with your coding agent
+
+Paste this into Claude Code (or Codex, Gemini CLI, OpenCode) on the computer that has your code:
+
+```text
+Install Jarvis (github.com/yigitoo/claude-jarvis) on this computer and set it up for me.
+
+1. Read the installer before running it: https://jarvis.yigito.com/install.sh
+   (if that URL is not live yet, clone https://github.com/yigitoo/claude-jarvis and use site/install.sh).
+   Run it with --no-onboard. Never use sudo, never run it as root.
+2. Ask me these questions in chat, one message, then apply my answers:
+   - What should Jarvis call me?                 -> jarvis config set user.name "<name>"
+   - Which project folders may it use?           -> jarvis workspace add <path> --name "<name>" (each)
+   - Default coding agent? -> jarvis config set defaultAgent claude-code|codex|gemini|opencode
+   - Dictation language (tr, en, auto)?          -> jarvis config set speech.language <code>
+   - Local speech-to-text now? (whisper, ~200 MB-570 MB download)
+                                                 -> jarvis speech download, then jarvis speech status
+   - Install the superskill skill pack into ~/.claude/skills? -> jarvis setup --step skills --yes
+   - Start Jarvis at login?                      -> jarvis setup --step service --yes
+3. Phone access: check `tailscale status`. If it is installed and logged in, show me
+   `tailscale serve --bg 7777` and run it only after I say yes. Never use `tailscale funnel`.
+4. Run `jarvis doctor` and fix what it reports, asking me before anything that needs my password.
+5. Tell me to run `jarvis pair` in my own terminal and scan the QR code with my phone
+   (the QR needs a real terminal). Finish with what was set up, what was skipped, and what needs me.
+```
+
+Prefer to answer the questions yourself? `curl -fsSL https://jarvis.yigito.com/install.sh | sh` runs the same installer, then the interactive `jarvis setup` wizard.
+
 An illustrative flow, not a recorded run:
 
 ```text

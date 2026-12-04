@@ -5,7 +5,10 @@ pub mod hud;
 pub mod main_window;
 pub mod voice_pill;
 
-use tauri::{AppHandle, Manager, Runtime, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{
+    webview::{PermissionKind, PermissionResponse},
+    AppHandle, Manager, Runtime, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
+};
 use tauri_plugin_opener::OpenerExt;
 use url::Url;
 
@@ -30,6 +33,20 @@ pub fn bridged_builder<'a, R: Runtime>(
     WebviewWindowBuilder::new(app, label, url)
         .initialization_script(bridge::init_script(label, &origin, &version))
         .on_navigation(navigation_guard(app.clone(), origin))
+        .on_permission_request(|_, kind| media_permission(kind, cfg!(target_os = "linux")))
+}
+
+/// Microphone and camera for these windows. They can only show bundled pages or the daemon's
+/// (the navigation guard), and they need both: dictation, the talk key and the pill's levels use
+/// the microphone, "look at this" and gestures the camera. WKWebView grants a page's request on
+/// its own (wry's default), but WebKitGTK denies any request nobody answers, so on Linux every
+/// getUserMedia failed with NotAllowedError and the talk key could never record (found in a real
+/// run under Xvfb with a PulseAudio microphone). Elsewhere the platform default stays.
+fn media_permission(kind: PermissionKind, linux: bool) -> PermissionResponse {
+    match kind {
+        PermissionKind::Microphone | PermissionKind::Camera if linux => PermissionResponse::Allow,
+        _ => PermissionResponse::Default,
+    }
 }
 
 /// Navigation guard: same-origin daemon pages and bundled pages stay, web links open outside.
@@ -65,4 +82,44 @@ pub fn app_has_focus<R: Runtime>(app: &AppHandle<R>) -> bool {
     app.webview_windows()
         .values()
         .any(|w| w.is_focused().unwrap_or(false))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::media_permission;
+    use tauri::webview::{PermissionKind, PermissionResponse};
+
+    #[test]
+    fn linux_grants_microphone_and_camera_to_jarvis_windows() {
+        assert!(matches!(
+            media_permission(PermissionKind::Microphone, true),
+            PermissionResponse::Allow
+        ));
+        assert!(matches!(
+            media_permission(PermissionKind::Camera, true),
+            PermissionResponse::Allow
+        ));
+    }
+
+    #[test]
+    fn everything_else_keeps_the_platform_default() {
+        for kind in [
+            PermissionKind::DisplayCapture,
+            PermissionKind::Geolocation,
+            PermissionKind::Notifications,
+        ] {
+            assert!(matches!(
+                media_permission(kind, true),
+                PermissionResponse::Default
+            ));
+        }
+        assert!(matches!(
+            media_permission(PermissionKind::Microphone, false),
+            PermissionResponse::Default
+        ));
+        assert!(matches!(
+            media_permission(PermissionKind::Camera, false),
+            PermissionResponse::Default
+        ));
+    }
 }

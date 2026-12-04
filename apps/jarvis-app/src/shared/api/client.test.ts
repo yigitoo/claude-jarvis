@@ -86,10 +86,19 @@ describe("createApiClient", () => {
     await expect(api.health()).rejects.toMatchObject({ name: "AbortError" });
   });
 
-  it("calls onUnauthorized on 401", async () => {
+  it("calls onUnauthorized on 401 with the token the request carried", async () => {
     const { api, onUnauthorized } = setup(() => jsonResponse({ title: "Unauthorized", status: 401 }, 401));
     await expect(api.devices()).rejects.toBeInstanceOf(ApiError);
-    expect(onUnauthorized).toHaveBeenCalledOnce();
+    expect(onUnauthorized).toHaveBeenCalledExactlyOnceWith(TOKEN);
+  });
+
+  it("reports a 401 for a request sent without a token as such (null), so no credential is dropped for it", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => jsonResponse({ title: "Unauthorized", status: 401 }, 401));
+    const onUnauthorized = vi.fn();
+    const api = createApiClient({ baseUrl: "http://daemon/", getToken: () => null, fetch, onUnauthorized });
+    await expect(api.devices()).rejects.toBeInstanceOf(ApiError);
+    expect(new Headers(fetch.mock.calls[0]?.[1]?.headers).has("Authorization")).toBe(false);
+    expect(onUnauthorized).toHaveBeenCalledExactlyOnceWith(null);
   });
 
   it("resumes the event stream with Last-Event-ID", async () => {

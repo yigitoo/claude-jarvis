@@ -19,11 +19,12 @@ export function App() {
   const [pillOnly] = useState(isVoicePillRoute);
 
   // The desktop pill window: no pairing screen, no event stream, just the pill (the query client
-  // serves the speech engine's status for the talk key).
+  // serves the speech engine's status for the talk key). It is created before the computer is
+  // paired; once the main window pairs, it starts over with the new credential (keyed below).
   if (pillOnly)
     return (
       <QueryClientProvider client={qc}>
-        <VoicePillScreen />
+        <VoicePillScreen key={cred?.deviceId ?? "unpaired"} />
       </QueryClientProvider>
     );
 
