@@ -1,0 +1,87 @@
+# Paid skill evals. Manual only: never runs on pull requests or pushes.
+# Needs the repository secret ANTHROPIC_API_KEY. Every run spends real money; the budget input caps it.
+name: skill-evals
+
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: "triggering, review, or both"
+        required: true
+        default: triggering
+        type: choice
+        options: [triggering, review, both]
+      reps:
+        description: "triggering: reps per case"
+        required: false
+        default: "3"
+      review_args:
+        description: "review: extra run.mjs args (counted run per prereg: --trials 3 --model claude-opus-5-5)"
+        required: false
+        default: "--first 3 --trials 1"
+      model:
+        description: "triggering: model (empty = CLI default)"
+        required: false
+        default: ""
+      budget:
+        description: "spend cap in USD per suite"
+        required: false
+        default: "5"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: skill-evals
+  cancel-in-progress: false
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      SUPERSKILL_EVAL_TMP: ${{ runner.temp }}/evals
+      # inputs reach the shell only through env, never interpolated into the script
+      IN_REPS: ${{ inputs.reps }}
+      IN_MODEL: ${{ inputs.model }}
+      IN_BUDGET: ${{ inputs.budget }}
+      IN_REVIEW_ARGS: ${{ inputs.review_args }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the review eval builds its checkouts from a pinned commit
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check the API key is set
+        run: test -n "$ANTHROPIC_API_KEY" || { echo "::error::Set the ANTHROPIC_API_KEY repository secret"; exit 1; }
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code && claude --version
+      - name: Self-tests (no API)
+        run: npm run -s eval:selftest
+      - name: Triggering tests
+        if: inputs.suite == 'triggering' || inputs.suite == 'both'
+        run: |
+          MODEL_ARGS=()
+          if [ -n "$IN_MODEL" ]; then MODEL_ARGS=(--model "$IN_MODEL"); fi
+          node tests/skill-triggering/run.mjs --reps "$IN_REPS" --budget "$IN_BUDGET" "${MODEL_ARGS[@]}" \
+            --out "$SUPERSKILL_EVAL_TMP/triggering" --report "$SUPERSKILL_EVAL_TMP/triggering-summary.md" || true
+          cat "$SUPERSKILL_EVAL_TMP/triggering-summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Planted-bug review eval
+        if: inputs.suite == 'review' || inputs.suite == 'both'
+        run: |
+          read -r -a REVIEW_ARGS <<< "$IN_REVIEW_ARGS"
+          node evals/review-planted/run.mjs "${REVIEW_ARGS[@]}" --budget "$IN_BUDGET" --out "$SUPERSKILL_EVAL_TMP/review"
+          node evals/review-planted/score.mjs "$SUPERSKILL_EVAL_TMP/review" --report "$SUPERSKILL_EVAL_TMP/review-summary.md"
+          cat "$SUPERSKILL_EVAL_TMP/review-summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload transcripts and scores
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: skill-evals-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/evals/**/*.jsonl
+            ${{ runner.temp }}/evals/**/*.json
+            ${{ runner.temp }}/evals/**/*.md
+          retention-days: 30
