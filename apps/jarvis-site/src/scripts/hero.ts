@@ -106,7 +106,8 @@ export function startHero(): void {
     speaking = true;
     for (let i = 0; i < 100; i++) frame(1 / 60);
     gsap.set([transcript, card], { autoAlpha: 1 });
-    gsap.set(block, { y: -70 });
+    gsap.set(block, { y: Math.min(0, card.offsetTop - 14 - (status.parentElement!.offsetTop + status.parentElement!.offsetHeight)) });
+    if (transcript.offsetTop + Number(gsap.getProperty(zone, "y")) < 0) gsap.set(transcript, { autoAlpha: 0 });
     setStatus(labels.waiting);
   }
 
@@ -119,7 +120,14 @@ export function startHero(): void {
       return;
     }
     reduce = false;
-    const lift = () => -Math.min(90, card.offsetHeight * 0.48);
+    // How far the transcript, pill and status rise so the status clears the card; on small
+    // screens the transcript fades out when it would leave the stage.
+    const statusLine = status.parentElement!;
+    const lift = () => {
+      const room = card.offsetTop - 14 - (statusLine.offsetTop + statusLine.offsetHeight);
+      return Math.min(0, room);
+    };
+    const transcriptGone = () => (transcript.offsetTop + lift() < 0 ? 0 : 1);
     const tl = gsap.timeline({ repeat: -1, defaults: { ease: "power2.out" } });
     tl.call(() => {
       mode = "listening";
@@ -140,11 +148,13 @@ export function startHero(): void {
       .addLabel("ask", ">1.5")
       .call(() => setStatus(labels.waiting), [], "ask")
       .to(block, { y: lift, duration: 0.6, ease: "power3.inOut" }, "ask")
+      .to(transcript, { autoAlpha: transcriptGone, duration: 0.3 }, "ask")
       .fromTo(card, { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, duration: 0.6, ease: "power3.out" }, "ask+=0.1")
       .to(hold, { scaleX: 1, duration: 1.3, ease: "none" }, "ask+=1.5")
       .call(() => { holdLabel.textContent = labels.allowed ?? ""; }, [], ">")
       .to(card, { autoAlpha: 0, y: 30, duration: 0.45, ease: "power2.in" }, ">0.5")
       .to(block, { y: 0, duration: 0.6, ease: "power3.inOut" }, "<0.1")
+      .to(transcript, { autoAlpha: 1, duration: 0.3 }, "<0.2")
       .call(() => setStatus(labels.thinking), [], "<")
       .call(() => { mode = "done"; }, [], ">0.9")
       .call(() => { mode = "hidden"; setStatus(labels.done); }, [], ">0.12")
