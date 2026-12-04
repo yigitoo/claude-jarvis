@@ -21,6 +21,14 @@ export function startPage(labels: CopyLabels): void {
   }
   initCopyButtons(labels);
 
+  // The hero's pause button stops the wire loop too (WCAG 2.2.2); the state outlives a matchMedia re-run.
+  let userPaused = false;
+  let syncWire: () => void = () => {};
+  document.addEventListener("jarvis:motion", (e) => {
+    userPaused = (e as CustomEvent<{ paused: boolean }>).detail.paused;
+    syncWire();
+  });
+
   const mm = gsap.matchMedia();
   mm.add("(prefers-reduced-motion: no-preference)", () => {
     for (const el of gsap.utils.toArray<HTMLElement>("[data-reveal]")) {
@@ -43,11 +51,9 @@ export function startPage(labels: CopyLabels): void {
         tl.call(() => d.classList.remove("lit"), [], `back+=${i * 0.045 + 0.18}`);
       });
       let inView = false;
-      let userPaused = false;
-      const syncWire = () => (inView && !userPaused ? tl.play() : tl.pause());
+      syncWire = () => void (inView && !userPaused ? tl.play() : tl.pause());
       ScrollTrigger.create({ trigger: "#how", start: "top 80%", end: "bottom top", onToggle: (self) => { inView = self.isActive; syncWire(); } });
-      // The hero's pause button stops this loop too (WCAG 2.2.2).
-      document.addEventListener("jarvis:motion", (e) => { userPaused = (e as CustomEvent<{ paused: boolean }>).detail.paused; syncWire(); });
+      return () => { syncWire = () => {}; };
     }
   });
 }

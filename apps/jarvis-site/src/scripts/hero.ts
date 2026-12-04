@@ -54,6 +54,20 @@ export function startHero(): void {
   let clock = 0;
   let near = 0; // pointer proximity, 0..1
   let reduce = false;
+  // The pause button's state outlives a matchMedia re-run, so the button and the loop agree.
+  let userPaused = false;
+  let syncMotion: () => void = () => {};
+  const toggle = root.querySelector<HTMLButtonElement>("[data-motion-toggle]");
+  const toggleLabel = toggle?.querySelector<HTMLElement>("[data-motion-label]");
+  // WCAG 2.2.2: a visible control stops the loop (and the how-it-works wire, via the event).
+  // The label carries the state ("Pause the demo" / "Play the demo"); no aria-pressed as well.
+  toggle?.addEventListener("click", () => {
+    userPaused = !userPaused;
+    toggle.dataset.paused = String(userPaused);
+    if (toggleLabel) toggleLabel.textContent = (userPaused ? toggle.dataset.play : toggle.dataset.pause) ?? "";
+    document.dispatchEvent(new CustomEvent("jarvis:motion", { detail: { paused: userPaused } }));
+    syncMotion();
+  });
 
   const size = () => {
     const room = zone.clientWidth || root.clientWidth;
@@ -166,7 +180,6 @@ export function startHero(): void {
     // Screenshot scripts seek this to fixed points of the loop.
     (window as unknown as { __jarvisHero?: gsap.core.Timeline }).__jarvisHero = tl;
     let onScreen = true;
-    let userPaused = false;
     const sync = () => {
       const run = onScreen && !document.hidden && !userPaused;
       if (run) {
@@ -190,17 +203,7 @@ export function startHero(): void {
       near = Math.max(0, 1 - d / Math.max(260, r.width * 0.8));
     };
     const onLeave = () => { near = 0; };
-    // WCAG 2.2.2: a visible control stops the loop (and the how-it-works wire, via the event).
-    const toggle = root.querySelector<HTMLButtonElement>("[data-motion-toggle]");
-    const toggleLabel = toggle?.querySelector<HTMLElement>("[data-motion-label]");
-    const onToggle = () => {
-      userPaused = !userPaused;
-      toggle?.setAttribute("aria-pressed", String(userPaused));
-      if (toggleLabel) toggleLabel.textContent = (userPaused ? toggle?.dataset.play : toggle?.dataset.pause) ?? "";
-      document.dispatchEvent(new CustomEvent("jarvis:motion", { detail: { paused: userPaused } }));
-      sync();
-    };
-    toggle?.addEventListener("click", onToggle);
+    syncMotion = sync;
     window.addEventListener("pointermove", onMove, { passive: true });
     root.addEventListener("pointerleave", onLeave);
     sync();
@@ -210,7 +213,7 @@ export function startHero(): void {
       document.removeEventListener("visibilitychange", sync);
       window.removeEventListener("pointermove", onMove);
       root.removeEventListener("pointerleave", onLeave);
-      toggle?.removeEventListener("click", onToggle);
+      syncMotion = () => {};
       gsap.ticker.remove(tick);
     };
   });
