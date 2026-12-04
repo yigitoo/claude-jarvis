@@ -99,7 +99,7 @@ Orders are **work orders** (files, not chat), so they survive context loss and c
 
 Sequencing rule: backend contract work and frontend work run **in parallel** once the contract is frozen (frontend mocks from the contract). Marketing starts at Discover (positioning) and lands at Launch.
 
-Execution: `pm/orchestration.md` (dispatch, ledger, review loop, rulings). Board: `node <skill-dir>/scripts/board.mjs`.
+Execution: `pm/orchestration.md` (dispatch, ledger, review loop, rulings). Board: `node <skill-dir>/scripts/board.mjs` (kanban, ready-to-start list, missing deps and cycles; `--json`, `--check`).
 
 ## 6. Discipline contract (what every role does on every work order)
 
@@ -117,7 +117,7 @@ docs/superskill/            # committed: the product's source of truth
 .superskill/                # git-ignored scratch: ledger.md, briefs, reports, review packages
 ```
 
-Create with `node <skill-dir>/scripts/init.mjs` (idempotent). New docs: `node <skill-dir>/scripts/new.mjs <prd|rfc|adr|wo|launch|positioning> "<title>" [--role frontend]`. Projects with their own docs layout keep it; pass `--dir`.
+Create with `node <skill-dir>/scripts/init.mjs` (idempotent). New docs: `node <skill-dir>/scripts/new.mjs <type> "<title>" [--role frontend]` (types: brief, prd, rfc, adr, wo, contract, test-plan, release, retro, launch, positioning, copy, report, pr, status, ledger; IDs like WO-0001 are numbered for you). Stack: `node <skill-dir>/scripts/detect-stack.mjs`. Projects with their own docs layout keep it; pass `--dir` to init once and the other scripts follow.
 
 ## 8. Playbook index
 
@@ -130,7 +130,7 @@ Create with `node <skill-dir>/scripts/init.mjs` (idempotent). New docs: `node <s
 | Marketing | `marketing/positioning.md`, `marketing/copywriting.md`, `marketing/launch.md`, `marketing/seo.md`, `marketing/growth.md` |
 | Templates | `templates/` - brief, PRD, RFC, ADR, work order, report, API contract (OpenAPI), test plan, release notes, PR body, launch plan, positioning, copy deck, status report, ledger, retro |
 | Prompts | `prompts/` - role prompts for dispatching subagents (frontend, backend, marketing implementers; reviewer; plan reviewer) |
-| Scripts | `scripts/init.mjs`, `scripts/new.mjs`, `scripts/board.mjs`, `scripts/detect-stack.mjs` |
+| Scripts (Node 18+, zero deps) | `scripts/init.mjs`, `scripts/new.mjs`, `scripts/board.mjs`, `scripts/detect-stack.mjs` |
 
 All paths are relative to this skill's directory (`playbooks/` prefix omitted in the tables above).
 
