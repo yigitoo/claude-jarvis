@@ -55,8 +55,8 @@ const motion = { reducedMotion: "no-preference", colorScheme: "dark" };
 
 /** The native pill window's size (apps/jarvis-desktop voice_pill.rs SIZE). */
 const WINDOW = { width: 168, height: 56 };
-/** Done is a 0.3 s wipe: shoot a third of the way in. */
-const MID_WIPE_MS = 110;
+/** Done is a 0.3 s wipe; the screenshot itself takes a moment, so ask early to catch it mid-wipe. */
+const MID_WIPE_MS = 20;
 
 /** Tells the pill window the voice state changed, as the desktop app does. */
 const sendState = (page, state) => page.evaluate((s) => window.dispatchEvent(new CustomEvent("jarvis-desktop:voice-state", { detail: { state: s } })), state);

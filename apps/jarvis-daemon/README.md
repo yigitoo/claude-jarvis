@@ -59,7 +59,7 @@ Both run as you, never as root, and both bind loopback only.
 | `jarvis action add\|list\|remove` | Manages computer actions: open-app, open-url, open-path, media, and stored tasks. |
 | `jarvis brain search\|get\|add\|backlinks` | Works with the Markdown memory in `~/.jarvis/brain`. |
 | `jarvis mcp` | Runs a stdio MCP server exposing `brain_search`, `brain_get`, `brain_put`, `brain_backlinks` and `show_artifact`. |
-| `jarvis speech status \| download [model] \| test <file.wav>` | Local speech-to-text: shows engine and model state, downloads pinned models, or transcribes a WAV file. See [Local voice](#local-voice). |
+| `jarvis speech status \| download [model] \| test <file.wav>` | Local speech-to-text: shows engine and model state, downloads pinned models (whisper, VAD, Parakeet), or transcribes a WAV file. See [Local voice](#local-voice). |
 | `jarvis config get\|set <key> <value>` | Reads or sets `name`, `port`, `publicUrl`, `defaultAgent`, `autoApproveMedium`, `model`, `maxTurns` or `approvalTimeoutMs`. |
 | `jarvis status` / `jarvis doctor` | Shows daemon state, or a health check that also lists the agent adapters. |
 
@@ -144,8 +144,32 @@ jarvis speech test clip.wav --language tr
 - **Binary lookup:** `speech.binaryPath`, then `PATH`, then `/opt/homebrew/bin`, `/usr/local/bin` and `/home/linuxbrew/.linuxbrew/bin`, under the names `whisper-server` and `whisper.cpp-server`.
 - **Models:** a pinned catalog (Hugging Face revision, size, sha256) in `src/speech/catalog.ts`: `large-v3-turbo-q5_0` (default), `small-q5_1` (lighter) and `silero-v5.1.2` (VAD, passed as `--vad`). Downloads resume from `<file>.partial`, are checked against the pinned sha256 and moved into `models/` atomically. A file whose hash does not match is deleted and never used.
 - **Vocabulary:** workspace names, brain `projects/` page titles, agent names and `speech.vocabulary` go into the Whisper prompt, so names are spelled right.
-- **Hex (opt-in):** with `speech.hex.enabled`, a running [Hex](https://github.com/anomalyco/hex) app is tried first through its local API (`local-api.json` in Hex's data folder). If Hex is busy, has no model loaded or holds another model, the request falls back to whisper-server.
-- **Config:** edit the `speech` object in `config.json`: `enabled`, `model`, `vadModel`, `language` (`auto`, `tr`, `en`, ...), `binaryPath`, `idleMinutes`, `vocabulary`, `hex.{enabled,model,discoveryPath}`.
+- **Provider:** `speech.provider` picks the engine tried first: `whisper` (default), `parakeet` or `hex`. Whatever you pick, a request it cannot take goes to whisper-server.
+- **Hex (opt-in):** with `speech.provider: "hex"` (or the older `speech.hex.enabled`), a running [Hex](https://github.com/anomalyco/hex) app is tried first through its local API (`local-api.json` in Hex's data folder). If Hex is busy, has no model loaded or holds another model, the request falls back to whisper-server.
+- **Config:** edit the `speech` object in `config.json`: `enabled`, `provider`, `model`, `vadModel`, `language` (`auto`, `tr`, `en`, ...), `binaryPath`, `idleMinutes`, `vocabulary`, `parakeet.{model,binaryPath}`, `hex.{enabled,model,discoveryPath}`.
+
+### Parakeet (opt-in, English only)
+
+[NVIDIA Parakeet Unified EN 0.6B](https://huggingface.co/nvidia/parakeet-unified-en-0.6b) (FastConformer encoder, RNN-T decoder) runs through [transcribe.cpp](https://github.com/anomalyco/transcribe.cpp), the engine Hex uses. The weights are **English only**, so Jarvis sends a request to Parakeet only when its language (the `?language=` query, else `speech.language`) is `en` or `en-*`. Turkish, any other language and `auto` go to whisper-server, as does audio that is not 16 kHz (transcribe.cpp does not resample). Set `speech.language` to `en`, or send `?language=en`, for Parakeet to be used.
+
+transcribe.cpp has no Homebrew formula and no HTTP server: build it from source and Jarvis runs its `transcribe-cli` once per request on a private temp file, one request at a time.
+
+```sh
+# macOS (Apple Silicon builds with Metal automatically); needs Xcode command line tools and cmake (brew install cmake)
+git clone https://github.com/anomalyco/transcribe.cpp && cd transcribe.cpp
+cmake -B build && cmake --build build          # produces build/bin/transcribe-cli
+export JARVIS_TRANSCRIBE_CLI="$PWD/build/bin/transcribe-cli"   # or copy it onto PATH, or set speech.parakeet.binaryPath
+
+jarvis speech download parakeet-unified-en-q8_0   # ~731 MB GGUF (parakeet-unified-en-q4_k_m: ~477 MB)
+```
+
+Then set `"provider": "parakeet"` (and `"language": "en"` if you only dictate English) in the `speech` object of `config.json`, and check `jarvis speech status`: the `parakeet` row says what is missing. The daemon runs under launchd/systemd, so prefer `speech.parakeet.binaryPath` over a shell `export`.
+
+- **Binary lookup:** `speech.parakeet.binaryPath`, then `$JARVIS_TRANSCRIBE_CLI`, then `PATH`, then the Homebrew prefixes, under the name `transcribe-cli`.
+- **Models:** `parakeet-unified-en-q8_0` (default) and `parakeet-unified-en-q4_k_m`, pinned to `handy-computer/parakeet-unified-en-0.6b-gguf` (transcribe.cpp's own GGUF port, the same Q8_0 file Hex ships).
+- **Vocabulary:** the Whisper prompt is not passed to Parakeet.
+- **Errors:** a missing binary or model falls back to whisper-server; a run that fails or times out is reported as `speech_failed`.
+- **Licenses:** the weights are under the NVIDIA Open Model License, transcribe.cpp under MIT. See [NOTICE.md](../../NOTICE.md).
 
 | Route | What it does |
 | --- | --- |
@@ -211,6 +235,7 @@ All three need a device token like every other route; the CLI uses the same hand
 - **A task failed with "daemon restarted/stopped".** Send a follow-up; it resumes the same agent session.
 - **Queued image tasks failed after a restart.** Attachments are kept in memory only, so resend them.
 - **Voice says "whisper-server not found".** Run `brew install whisper-cpp`, or set `speech.binaryPath` in `config.json`. The service runs under launchd/systemd with a short `PATH`, so Jarvis also checks the Homebrew prefixes.
+- **`jarvis speech status` shows `parakeet` as unavailable.** Its detail names what is missing: build transcribe.cpp and point `speech.parakeet.binaryPath` at `build/bin/transcribe-cli`, or run `jarvis speech download parakeet-unified-en-q8_0`. Turkish and `auto` requests always go to whisper-server.
 - **Voice says "Speech model not installed".** Run `jarvis speech download`. An interrupted download resumes where it stopped.
 - **`npm install` ERESOLVE about zod.** The repo `.npmrc` sets `legacy-peer-deps=true`. The Agent SDK imports `zod/v4`, which zod 3.25 provides.
 

@@ -138,6 +138,8 @@ SOFTWARE.
 
 - [ggml-org/whisper.cpp](https://github.com/ggml-org/whisper.cpp) - Copyright (c) 2023-2026 The ggml authors - MIT. The daemon runs the user-installed `whisper-server` binary as a separate process; no whisper.cpp code is included in this repository.
 - Whisper model weights from [ggerganov/whisper.cpp on Hugging Face](https://huggingface.co/ggerganov/whisper.cpp) (OpenAI Whisper, MIT), and Silero VAD from [ggml-org/whisper-vad](https://huggingface.co/ggml-org/whisper-vad) ([snakers4/silero-vad](https://github.com/snakers4/silero-vad), MIT). They are downloaded on request by `jarvis speech download` and verified against pinned sha256 hashes.
+- [anomalyco/transcribe.cpp](https://github.com/anomalyco/transcribe.cpp) - Copyright (c) 2026 The transcribe.cpp authors - MIT. The opt-in Parakeet provider runs the user-built `transcribe-cli` binary as a separate process; no transcribe.cpp code is included in this repository.
+- Parakeet weights: [nvidia/parakeet-unified-en-0.6b](https://huggingface.co/nvidia/parakeet-unified-en-0.6b), governed by the [NVIDIA Open Model License](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/), as GGUF files from [handy-computer/parakeet-unified-en-0.6b-gguf](https://huggingface.co/handy-computer/parakeet-unified-en-0.6b-gguf) (same license). They are downloaded only when the user runs `jarvis speech download parakeet-unified-en-...`, verified against pinned sha256 hashes, and never bundled.
 
 ## Standards
 
