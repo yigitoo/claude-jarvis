@@ -14,7 +14,7 @@ export function BrainResults({ query, results }: { query: string; results: UseQu
   const now = useNow(TICK_MS);
   return (
     <div aria-live="polite">
-      <MicroLabel>Results</MicroLabel>
+      <MicroLabel className="px-3">Results</MicroLabel>
       {results.isPending ? <Skeleton className="h-40 rounded-lg" /> : null}
       {results.isError ? (
         <Notice tone="danger" title="Search failed">

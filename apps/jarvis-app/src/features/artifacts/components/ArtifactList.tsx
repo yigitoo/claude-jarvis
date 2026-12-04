@@ -22,7 +22,7 @@ export function ArtifactList({ artifacts, selectedId, onOpen }: { artifacts: Art
     list.length ? (
       <section aria-label={title}>
         <MicroLabel>{title}</MicroLabel>
-        <ul className="-mx-2">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
           {list.map((a) => (
             <li key={a.id}>
               <ArtifactListItem artifact={a} now={now} selected={a.id === selectedId} onOpen={() => onOpen(a.id)} />
@@ -32,7 +32,7 @@ export function ArtifactList({ artifacts, selectedId, onOpen }: { artifacts: Art
       </section>
     ) : null;
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       {group("Pinned", pinned)}
       {group(pinned.length ? "Recent" : "All", rest)}
     </div>

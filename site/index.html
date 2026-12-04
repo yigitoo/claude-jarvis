@@ -7,7 +7,8 @@
 <meta name="description" content="Jarvis is an open-source local daemon that runs Claude Code, Codex, Gemini CLI or OpenCode on your computer, plus a phone app that reaches it over your own Tailscale network. Install guides for macOS, Linux, Windows and phone.">
 <link rel="canonical" href="https://jarvis.yigito.com/">
 <meta name="color-scheme" content="dark light">
-<meta name="theme-color" content="#5a0104">
+<meta name="theme-color" content="#0c0c0c" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fdf6ef" media="(prefers-color-scheme: light)">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta property="og:type" content="website">
@@ -18,7 +19,7 @@
 <meta property="og:image" content="https://jarvis.yigito.com/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Jarvis: the headline Run your coding agent from your phone, in white on a dithered oxblood-to-ember-to-cream gradient, with the dot-matrix voice pill.">
+<meta property="og:image:alt" content="Jarvis: the headline 'Run your coding agent from your phone' next to the Jarvis phone app showing two approvals waiting.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Jarvis - run your coding agent from your phone">
 <meta name="twitter:description" content="A local daemon for Claude Code, Codex, Gemini CLI and OpenCode, a phone app over your own tailnet, and approvals for every risky step.">
@@ -33,17 +34,17 @@
 <header class="top">
   <div class="wrap top-row">
     <a class="brand" href="/" aria-label="Jarvis home">
-      <svg class="brand-mark" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect width="512" height="512" rx="116" fill="#17181b"/><path d="M320 214V318a68 68 0 0 1-136 0" fill="none" stroke="#f4f4f5" stroke-width="56" stroke-linecap="round"/><circle cx="320" cy="128" r="34" fill="#4c8eea"/></svg>
+      <svg class="brand-mark" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect width="512" height="512" rx="116" fill="#17181b"/><path d="M320 214V318a68 68 0 0 1-136 0" fill="none" stroke="#f4f4f5" stroke-width="56" stroke-linecap="round"/><circle cx="320" cy="128" r="34" fill="#fd9503"/></svg>
       <span>Jarvis</span>
     </a>
     <nav aria-label="Primary">
       <ul class="nav">
         <li class="nav-opt"><a href="#how">How it works</a></li>
         <li class="nav-opt"><a href="#features">Features</a></li>
-        <li><a href="#install">Install</a></li>
         <li class="nav-opt"><a href="#security">Security</a></li>
         <li><a href="#docs">Docs</a></li>
         <li><a href="https://github.com/yigitoo/claude-jarvis">GitHub</a></li>
+        <li><a class="nav-cta" href="#install">Install</a></li>
       </ul>
     </nav>
   </div>
@@ -51,128 +52,171 @@
 
 <main id="main">
 
-<section class="hero" aria-labelledby="hero-title">
-  <div class="wrap hero-grid">
-    <div class="hero-text">
-      <p class="label label-hero">Local-first &middot; 4 agents &middot; MIT</p>
-      <h1 id="hero-title">Run your coding agent from your phone.</h1>
-      <p class="lede">Jarvis is a small service on your computer that runs Claude Code, Codex, Gemini CLI or OpenCode in the folders you allow, and a phone app that reaches it over your own Tailscale network. Say the task. Approve the risky steps with a tap.</p>
+<section class="hero wrap" aria-labelledby="hero-title">
+  <div class="hero-copy">
+    <p class="meta"><span class="live-dot" aria-hidden="true"></span>Open source &middot; MIT &middot; macOS and Linux</p>
+    <h1 id="hero-title">Run your coding agent from your phone.</h1>
+    <p class="lede">Jarvis runs Claude Code, Codex, Gemini CLI or OpenCode on your own computer. You talk to it from your phone over your private Tailscale network, and approve the risky steps with a tap.</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="#install" data-cta>Install Jarvis</a>
+      <a class="btn btn-secondary" href="https://github.com/yigitoo/claude-jarvis">View on GitHub</a>
     </div>
-    <div class="hero-cta">
-      <div class="folder hero-card">
-        <p class="folder-tab" aria-hidden="true"><span>jarvis</span></p>
-        <div class="hero-card-grid">
-          <div>
-            <button class="pill" type="button" aria-pressed="false" aria-label="Pause the voice pill animation" data-pill>
-              <canvas width="220" height="52" aria-hidden="true"></canvas>
-            </button>
-            <div class="cta">
-              <a class="btn btn-primary" href="#install" data-cta>Install Jarvis</a>
-              <a class="btn btn-quiet" href="https://github.com/yigitoo/claude-jarvis">View on GitHub</a>
-            </div>
-            <p class="fine">No release is tagged yet. Today the daemon installs from source; the desktop app ships with the first release.</p>
-          </div>
-          <dl class="rows">
-            <div><dt>Daemon</dt><dd>127.0.0.1:7777</dd></div>
-            <div><dt>Remote</dt><dd>tailscale serve, HTTPS</dd></div>
-            <div><dt>Agents</dt><dd>claude-code, codex, gemini, opencode</dd></div>
-            <div><dt>Skills</dt><dd>superskill, 47</dd></div>
-            <div><dt>Runs on</dt><dd>macOS, Linux; Windows untested</dd></div>
-          </dl>
-        </div>
-      </div>
+    <p class="fine">No release is tagged yet; the daemon installs from source today.</p>
+  </div>
+
+  <div class="hero-visual">
+    <div class="glow" aria-hidden="true"></div>
+    <figure class="window hero-window">
+      <div class="window-bar" aria-hidden="true"><span></span><span></span><span></span></div>
+      <picture>
+        <source srcset="/assets/hero-desktop-light.webp" media="(prefers-color-scheme: light)">
+        <img src="/assets/hero-desktop.webp" width="1400" height="875" alt="The Jarvis desktop app: a task asking for approval to run git push --force, with Deny and Allow buttons." fetchpriority="high">
+      </picture>
+    </figure>
+    <div class="hero-phone">
+      <button class="pill" type="button" aria-pressed="false" aria-label="Pause the voice pill animation" data-pill>
+        <canvas width="220" height="52" aria-hidden="true"></canvas>
+      </button>
+      <figure class="device">
+        <picture>
+          <source srcset="/assets/hero-phone-light.webp" media="(prefers-color-scheme: light)">
+          <img src="/assets/hero-phone.webp" width="600" height="1006" alt="The Jarvis phone app: two approvals waiting, a composer with Ask, Plan and Build modes, actions and recent tasks." fetchpriority="high">
+        </picture>
+      </figure>
     </div>
   </div>
-  <div class="hero-floor" aria-hidden="true"></div>
 </section>
 
-<figure class="shot-wide wrap">
-  <picture>
-    <source srcset="/assets/report-light.webp" media="(prefers-color-scheme: light)">
-    <img src="/assets/report-dark.webp" width="1600" height="1000" alt="Jarvis desktop layout: a finished task 'Weekly engineering report' in the middle, with four artifacts it produced, and a 'Commits by area' bar chart open on the right." fetchpriority="high">
-  </picture>
-  <figcaption>A finished task with the report, chart and tables the agent made, as they appeared live. Screenshot from the app against its mock daemon.</figcaption>
-</figure>
-
 <section id="how" class="section wrap" aria-labelledby="how-title">
-  <p class="label">01 / How it works</p>
-  <h2 id="how-title">How it works</h2>
-  <p class="intro">Four hops, all of them yours. There is no Jarvis server in the middle.</p>
-  <ol class="flow">
+  <div class="section-head">
+    <h2 id="how-title">How it works</h2>
+    <p class="intro">Three pieces, all on hardware you own. There is no Jarvis server in the middle.</p>
+  </div>
+  <ol class="steps3">
     <li>
-      <span class="flow-n">0x01</span>
-      <h3>Phone</h3>
-      <p>The Jarvis app, installed from the browser to your Home Screen. Voice or text in; live progress, approval cards and reports out.</p>
+      <div class="diagram" aria-hidden="true">
+        <span class="node">claude</span><span class="wire"></span><span class="node node-on">jarvis<small>127.0.0.1:7777</small></span>
+      </div>
+      <h3>Start the daemon</h3>
+      <p>A small Node service on your computer. It runs your coding agent in the folders you allow and listens on loopback only.</p>
     </li>
     <li>
-      <span class="flow-n">0x02</span>
-      <h3>Your tailnet</h3>
-      <p><code>tailscale serve</code> gives the daemon an HTTPS address only your devices can reach. Every request carries a device token.</p>
+      <div class="diagram" aria-hidden="true">
+        <span class="node">phone</span><span class="wire wire-label"><small>tailnet, https</small></span><span class="node node-on">jarvis</span>
+      </div>
+      <h3>Pair your phone</h3>
+      <p><code>tailscale serve</code> gives the daemon an HTTPS address only your devices can reach. Scan a one-time QR code and add the app to your Home Screen.</p>
     </li>
     <li>
-      <span class="flow-n">0x03</span>
-      <h3>Daemon</h3>
-      <p>Listens on <code>127.0.0.1:7777</code>. Queues tasks per workspace, classifies risk, holds approvals, keeps the brain.</p>
-    </li>
-    <li>
-      <span class="flow-n">0x04</span>
-      <h3>Agent</h3>
-      <p>Claude Code by default, or Codex, Gemini CLI or OpenCode, working in a folder you allow-listed, with the superskill studio loaded.</p>
+      <div class="diagram" aria-hidden="true">
+        <span class="mini-card"><span class="mini-risk">High risk</span><span class="mini-cmd">git push</span><span class="mini-btns"><span>Deny</span><span class="mini-allow">Allow</span></span></span>
+      </div>
+      <h3>Talk, watch, approve</h3>
+      <p>Say or type the task. Progress streams to the phone; pushes, deletes and installs wait for your tap.</p>
     </li>
   </ol>
 </section>
 
 <section id="features" class="section wrap" aria-labelledby="features-title">
-  <p class="label">02 / Features</p>
-  <h2 id="features-title">What you get</h2>
-  <div class="features">
-    <article class="folder feature">
-      <p class="folder-tab" aria-hidden="true"><span>Voice</span></p>
-      <img src="/assets/phone-voice-dark.webp" width="600" height="738" loading="lazy" alt="Jarvis phone home screen in voice mode: the near-black voice pill at the top, the composer outlined in blue with the microphone on, and the line 'Listening... speak, then tap the mic or send.'">
-      <h3>Voice, with a pill that shows it</h3>
-      <p>Push to talk or say "Jarvis". A small dot-matrix pill at the top of the screen shows listening, thinking and replying, and results can be read aloud.</p>
-    </article>
-    <article class="folder feature">
-      <p class="folder-tab" aria-hidden="true"><span>Approvals</span></p>
-      <img src="/assets/phone-approvals-dark.webp" width="600" height="738" loading="lazy" alt="Approvals sheet on the phone: a high-risk card 'Run: git push --force origin main' with Deny and Allow buttons and a countdown, and a medium-risk npm install card below.">
-      <h3>Approvals on your phone</h3>
-      <p>Pushes, deletes, installs, network uploads and secret files become cards with the exact command. No answer in 10 minutes means deny.</p>
-    </article>
-    <article class="folder feature">
-      <p class="folder-tab" aria-hidden="true"><span>Brain</span></p>
-      <img src="/assets/phone-brain-page-dark.webp" width="600" height="738" loading="lazy" alt="A brain page on the phone titled 'Connectivity: Tailscale only', with wikilinks to projects/jarvis and a Linked from list.">
-      <h3>A brain every assistant shares</h3>
-      <p>Plain Markdown pages with <code>[[wikilinks]]</code> in <code>~/.jarvis/brain</code>. Task digests and decisions are written for you, and <code>jarvis mcp</code> gives Claude Code, Codex or Cursor the same memory.</p>
-    </article>
-    <article class="folder feature">
-      <p class="folder-tab" aria-hidden="true"><span>Gestures</span></p>
-      <img src="/assets/phone-gestures-dark.webp" width="600" height="738" loading="lazy" alt="Gestures screen: a gesture control switch with the note 'Frames never leave this device', a camera preview that is off, and bindings such as Open palm to Play / pause.">
-      <h3>Gestures and actions</h3>
-      <p>Bind a hand pose to an action you defined on the computer, like play/pause or opening an app. Recognition runs on the phone; frames never leave it.</p>
-    </article>
-  </div>
+  <h2 id="features-title" class="sr-only">Features</h2>
 
-  <div class="studio">
-    <div class="studio-text">
-      <h3>The studio inside: superskill</h3>
-      <p>Jarvis tasks run with <strong>superskill</strong>, a pack of 47 agent skills behind one router. A PM lead sizes the work, writes the PRD and work orders, and asks you only at three gates: approve the PRD, freeze the plan, ship the release. Nothing is called done without the command output that proves it.</p>
-      <p>It works without Jarvis too: <a href="#superskill">install just the skills</a> in Claude Code, Codex, Cursor or any agent that reads <code>SKILL.md</code>.</p>
+  <article class="feat">
+    <div class="feat-text">
+      <p class="kicker">Voice</p>
+      <h3>Say it. The pill shows it heard you.</h3>
+      <p>Push to talk, or say "Jarvis". A small dot-matrix pill at the top of the screen follows the conversation, and results can be read back to you.</p>
+      <ul class="facts">
+        <li><span>listening</span>your voice as a live waveform</li>
+        <li><span>thinking</span>a soft sweep while the task runs</li>
+        <li><span>replying</span>while the answer is spoken</li>
+      </ul>
     </div>
-    <dl class="studio-list">
-      <div><dt>Product</dt><dd>10 skills: intake, discovery, PRDs, plans, plan review, releases, metrics</dd></div>
-      <div><dt>Engineering</dt><dd>9: test-driven development, debugging, verification, code review, browser QA</dd></div>
-      <div><dt>Frontend</dt><dd>3: ui-taste, frontend architecture, mobile and PWA</dd></div>
-      <div><dt>Backend</dt><dd>9: stack choice, API design, data modeling, security, threat modeling, SRE</dd></div>
-      <div><dt>Marketing</dt><dd>6: positioning, copywriting, launch, SEO, growth, content</dd></div>
-      <div><dt>Learning</dt><dd>9: tutoring, math, papers, ML research, data analysis, explaining visually</dd></div>
-    </dl>
-  </div>
+    <div class="feat-visual">
+      <figure class="device device-sm"><img src="/assets/phone-voice-dark.webp" width="560" height="939" loading="lazy" alt="Phone app in voice mode: the voice pill at the top, the microphone on, and the line 'Listening... speak, then tap the mic or send.'"></figure>
+    </div>
+  </article>
+
+  <article class="feat feat-flip">
+    <div class="feat-text">
+      <p class="kicker">Approvals</p>
+      <h3>Risky steps wait for your thumb.</h3>
+      <p>Pushes, deletes, installs, network uploads and secret files become a card with the exact command and why it is risky. No answer in 10 minutes means no.</p>
+      <ul class="facts">
+        <li><span>low</span>allowed automatically</li>
+        <li><span>medium</span>asks, unless you opt in</li>
+        <li><span>high</span>always asks, never remembered</li>
+      </ul>
+    </div>
+    <div class="feat-visual">
+      <figure class="device device-sm"><picture><source srcset="/assets/phone-approvals-light.webp" media="(prefers-color-scheme: light)"><img src="/assets/phone-approvals-dark.webp" width="560" height="939" loading="lazy" alt="Approvals sheet: a high-risk card for git push --force origin main with Deny and Allow, and a medium-risk npm install card."></picture></figure>
+    </div>
+  </article>
+
+  <article class="feat feat-wide">
+    <div class="feat-text">
+      <p class="kicker">Live reports</p>
+      <h3>Ask for a report. Watch it appear.</h3>
+      <p>Documents, tables, charts and pages the agent makes open next to the task as they are written, on the phone and on the desktop. Every version is kept.</p>
+    </div>
+    <figure class="window">
+      <div class="window-bar" aria-hidden="true"><span></span><span></span><span></span></div>
+      <picture><source srcset="/assets/report-light.webp" media="(prefers-color-scheme: light)"><img src="/assets/report-dark.webp" width="1600" height="1000" loading="lazy" alt="A finished task 'Weekly engineering report' with four artifacts, and a 'Commits by area' bar chart open beside it."></picture>
+    </figure>
+  </article>
+
+  <article class="feat">
+    <div class="feat-text">
+      <p class="kicker">Gestures and actions</p>
+      <h3>Thumbs up, music plays.</h3>
+      <p>Define actions on the computer, like opening an app, a URL or a stored task, then run them by tap, by voice phrase or by a hand gesture. Recognition runs on the phone; camera frames never leave it.</p>
+    </div>
+    <div class="feat-visual">
+      <figure class="device device-sm"><picture><source srcset="/assets/phone-gestures-light.webp" media="(prefers-color-scheme: light)"><img src="/assets/phone-gestures-dark.webp" width="560" height="939" loading="lazy" alt="Gestures screen: a gesture control switch, the camera preview, and bindings such as Open palm to Play / pause."></picture></figure>
+    </div>
+  </article>
+
+  <article class="feat feat-flip">
+    <div class="feat-text">
+      <p class="kicker">The brain</p>
+      <h3>One memory for every assistant.</h3>
+      <p>Plain Markdown pages with <code>[[wikilinks]]</code> in <code>~/.jarvis/brain</code>. Each task writes a digest and its decisions, and the relevant pages are fed into the next task. Give Claude Code, Codex or Cursor the same memory over MCP:</p>
+      <pre class="cmd"><code>claude mcp add jarvis -- jarvis mcp</code></pre>
+    </div>
+    <div class="feat-visual">
+      <figure class="device device-sm"><picture><source srcset="/assets/phone-brain-page-light.webp" media="(prefers-color-scheme: light)"><img src="/assets/phone-brain-page-dark.webp" width="560" height="939" loading="lazy" alt="A brain page titled 'Connectivity: Tailscale only' with links to projects/jarvis and a Linked from list."></picture></figure>
+    </div>
+  </article>
+
+  <article class="feat feat-studio">
+    <div class="feat-text">
+      <p class="kicker">The studio</p>
+      <h3>47 skills that make the agent work like a product team.</h3>
+      <p>Jarvis tasks run with <strong>superskill</strong>. A PM lead sizes the work, writes the PRD and the work orders, and stops for you only at three gates. Frontend, backend, marketing and QA build against one contract, and nothing is called done without the output that proves it.</p>
+      <p><a href="#superskill">Install only the skills</a> in any agent that reads <code>SKILL.md</code>.</p>
+    </div>
+    <div class="studio-panel">
+      <p class="panel-meta" aria-hidden="true">skills/ &middot; 47</p>
+      <dl class="skill-rows">
+        <div><dt>Product</dt><dd>10</dd><dd class="sk">intake, PRDs, plans, plan review, releases, metrics</dd></div>
+        <div><dt>Engineering</dt><dd>9</dd><dd class="sk">test-first, debugging, verification, code review, browser QA</dd></div>
+        <div><dt>Frontend</dt><dd>3</dd><dd class="sk">ui-taste, frontend architecture, mobile and PWA</dd></div>
+        <div><dt>Backend</dt><dd>9</dd><dd class="sk">API design, data modeling, security, threat modeling, SRE</dd></div>
+        <div><dt>Marketing</dt><dd>6</dd><dd class="sk">positioning, copywriting, launch, SEO, growth</dd></div>
+        <div><dt>Learning</dt><dd>9</dd><dd class="sk">tutoring, math, papers, ML research, data analysis</dd></div>
+        <div><dt>Router</dt><dd>1</dd><dd class="sk">superskill: sizing, pipeline, gates</dd></div>
+      </dl>
+      <ol class="gates" aria-label="The three gates where you decide">
+        <li><span>Gate A</span>approve the PRD</li>
+        <li><span>Gate B</span>freeze the plan</li>
+        <li><span>Gate C</span>ship the release</li>
+      </ol>
+    </div>
+  </article>
 </section>
 
 <section id="install" class="section wrap" aria-labelledby="install-title">
-  <p class="label">03 / Install</p>
-  <h2 id="install-title">Install</h2>
-  <p class="intro">Jarvis runs on the computer that has your code and your coding agent. The phone only opens it.</p>
+  <h2 id="install-title">Install Jarvis</h2>
+  <p class="intro">The daemon runs on the computer that has your code and your coding agent. Your phone just opens it. Nothing is tagged yet, so today you install from source.</p>
   <p class="detected" data-detected hidden></p>
 
   <div class="tabs" role="tablist" aria-label="Operating system" data-tablist hidden>
@@ -218,8 +262,7 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.superskill.jarvis.pl
           </li>
         </ol>
       </div>
-      <aside class="folder download" aria-labelledby="dl-mac">
-        <p class="folder-tab" aria-hidden="true"><span>.dmg</span></p>
+      <aside class="download" aria-labelledby="dl-mac">
         <h4 id="dl-mac">Desktop app for Mac</h4>
         <p>A native window around the daemon: menu bar item, Option+Space HUD, notifications, Dock badge for pending approvals, launch at login.</p>
         <p class="status"><span class="dot" aria-hidden="true"></span>Available with the first release</p>
@@ -268,8 +311,7 @@ systemctl --user enable --now jarvis</code></pre>
           </li>
         </ol>
       </div>
-      <aside class="folder download" aria-labelledby="dl-linux">
-        <p class="folder-tab" aria-hidden="true"><span>.AppImage .deb</span></p>
+      <aside class="download" aria-labelledby="dl-linux">
         <h4 id="dl-linux">Desktop app for Linux</h4>
         <p>The same native shell as on the Mac: tray item, HUD, notifications. The tray icon needs an AppIndicator host on your desktop.</p>
         <p class="status"><span class="dot" aria-hidden="true"></span>Available with the first release</p>
@@ -314,8 +356,7 @@ jarvis pair</code></pre>
           </li>
         </ol>
       </div>
-      <aside class="folder download" aria-labelledby="dl-win">
-        <p class="folder-tab" aria-hidden="true"><span>desktop</span></p>
+      <aside class="download" aria-labelledby="dl-win">
         <h4 id="dl-win">Desktop app</h4>
         <p class="status status-off"><span class="dot" aria-hidden="true"></span>Not built for Windows</p>
         <p>The desktop build workflow targets macOS and Linux only. The phone app works the same whichever computer runs the daemon.</p>
@@ -345,8 +386,7 @@ jarvis pair</code></pre>
           </li>
         </ol>
       </div>
-      <aside class="folder download handoff" aria-labelledby="dl-phone">
-        <p class="folder-tab" aria-hidden="true"><span>handoff</span></p>
+      <aside class="download handoff" aria-labelledby="dl-phone">
         <h4 id="dl-phone">Reading this on your phone?</h4>
         <p>Send this page to your computer and run the install there.</p>
         <button class="btn btn-quiet btn-block" type="button" data-share hidden>Share this page</button>
@@ -357,7 +397,6 @@ jarvis pair</code></pre>
 </section>
 
 <section id="superskill" class="section wrap" aria-labelledby="ss-title">
-  <p class="label">04 / Skills only</p>
   <h2 id="ss-title">Only want the skills?</h2>
   <p class="intro">superskill installs on its own, with no daemon and no app. Pick one method per scope.</p>
   <div class="ss-grid">
@@ -387,31 +426,32 @@ jarvis pair</code></pre>
 </section>
 
 <section id="security" class="section wrap" aria-labelledby="sec-title">
-  <p class="label">05 / Security</p>
-  <h2 id="sec-title">Security model</h2>
-  <p class="intro">Jarvis runs agents that can change your code, so the defaults are closed.</p>
-  <dl class="rows rows-page sec">
-    <div><dt>Loopback only</dt><dd>The daemon binds <code>127.0.0.1</code>. It never listens on your network unless you pass <code>--lan</code>, which prints a loud warning.</dd></div>
-    <div><dt>Tailscale, no relay</dt><dd>Remote access is <code>tailscale serve</code> inside your tailnet: WireGuard, device identity, HTTPS. No public ports and no Jarvis cloud.</dd></div>
-    <div><dt>Approvals</dt><dd>With Claude Code, every tool call goes through policy. High-risk steps always ask your phone and are never remembered; unanswered means denied.</dd></div>
-    <div><dt>Pairing and tokens</dt><dd>One-time 8-character codes that expire in 5 minutes, rate limited. Device tokens are stored only as SHA-256 hashes and revocable per device.</dd></div>
-    <div><dt>Workspaces</dt><dd>Agents work only in folders you added from the computer's CLI. Actions run without a shell.</dd></div>
-    <div><dt>Other agents</dt><dd>Codex, Gemini CLI and OpenCode run in their own sandbox modes, never full-auto, but cannot be approved tool by tool. Prefer Claude Code for build tasks.</dd></div>
-  </dl>
-  <p class="more">Threat model and residual risks: <a href="https://github.com/yigitoo/claude-jarvis/blob/main/apps/jarvis-daemon/README.md#security-model">daemon README</a> and <a href="https://github.com/yigitoo/claude-jarvis/blob/main/docs/PLAN.md">PLAN.md</a>.</p>
+  <div class="section-head">
+    <h2 id="sec-title">Security, in plain words</h2>
+    <p class="intro">Jarvis runs agents that can change your code, so everything starts closed.</p>
+  </div>
+  <ul class="plain">
+    <li><h3>Nothing listens on your network.</h3><p>The daemon binds <code>127.0.0.1</code>. Only <code>tailscale serve</code> makes it reachable, and only to devices on your tailnet. No public ports, no relay, no Jarvis cloud.</p></li>
+    <li><h3>You approve what matters.</h3><p>With Claude Code every tool call goes through Jarvis policy. High-risk steps always ask your phone, and an unanswered request is denied.</p></li>
+    <li><h3>A lost phone is one command.</h3><p>Pairing codes are single use and expire in 5 minutes. Device tokens are stored only as hashes; <code>jarvis devices revoke</code> cuts a device off.</p></li>
+    <li><h3>Agents stay in their folders.</h3><p>Workspaces can only be added from the computer's own CLI. Codex, Gemini CLI and OpenCode run in their sandbox modes, but cannot be approved step by step, so prefer Claude Code for build tasks.</p></li>
+  </ul>
+  <p class="more">Full threat model and residual risks: <a href="https://github.com/yigitoo/claude-jarvis/blob/main/apps/jarvis-daemon/README.md#security-model">daemon README</a>.</p>
 </section>
 
 <section id="docs" class="section wrap" aria-labelledby="docs-title">
-  <p class="label">06 / Docs</p>
-  <h2 id="docs-title">Documentation</h2>
+  <div class="section-head">
+    <h2 id="docs-title">Documentation</h2>
+    <p class="intro">Everything lives in the repository.</p>
+  </div>
   <ul class="docs">
-    <li><a href="https://github.com/yigitoo/claude-jarvis#readme">README</a><span>What Jarvis is, the architecture, a sample session</span></li>
-    <li><a href="https://github.com/yigitoo/claude-jarvis/blob/main/docs/INSTALL.md">INSTALL</a><span>Every way to install superskill</span></li>
-    <li><a href="https://github.com/yigitoo/claude-jarvis/blob/main/docs/PLAN.md">PLAN</a><span>Vision, security model, roadmap</span></li>
-    <li><a href="https://github.com/yigitoo/claude-jarvis/blob/main/apps/jarvis-daemon/README.md">Daemon</a><span>CLI, agents, modes, brain, troubleshooting</span></li>
-    <li><a href="https://github.com/yigitoo/claude-jarvis/blob/main/apps/jarvis-app/README.md">Phone app</a><span>Install on a phone, voice pill, development</span></li>
-    <li><a href="https://github.com/yigitoo/claude-jarvis/blob/main/apps/jarvis-desktop/README.md">Desktop app</a><span>Build, unsigned install, permissions</span></li>
-    <li><a href="https://github.com/yigitoo/claude-jarvis/blob/main/CHANGELOG.md">Changelog</a><span>What changed, and what is not released yet</span></li>
+    <li><a href="https://github.com/yigitoo/claude-jarvis#readme"><strong>README</strong><span>What Jarvis is, the architecture, a sample session</span></a></li>
+    <li><a href="https://github.com/yigitoo/claude-jarvis/blob/main/docs/INSTALL.md"><strong>Install</strong><span>Every way to install superskill</span></a></li>
+    <li><a href="https://github.com/yigitoo/claude-jarvis/blob/main/docs/PLAN.md"><strong>Plan</strong><span>Vision, security model, roadmap</span></a></li>
+    <li><a href="https://github.com/yigitoo/claude-jarvis/blob/main/apps/jarvis-daemon/README.md"><strong>Daemon</strong><span>CLI, agents, modes, brain, troubleshooting</span></a></li>
+    <li><a href="https://github.com/yigitoo/claude-jarvis/blob/main/apps/jarvis-app/README.md"><strong>Phone app</strong><span>Install on a phone, the voice pill, development</span></a></li>
+    <li><a href="https://github.com/yigitoo/claude-jarvis/blob/main/apps/jarvis-desktop/README.md"><strong>Desktop app</strong><span>Build, unsigned install, permissions</span></a></li>
+    <li><a href="https://github.com/yigitoo/claude-jarvis/blob/main/CHANGELOG.md"><strong>Changelog</strong><span>What changed, and what is not released yet</span></a></li>
   </ul>
 </section>
 
@@ -419,7 +459,11 @@ jarvis pair</code></pre>
 
 <footer class="foot">
   <div class="wrap foot-row">
-    <p>Jarvis is open source under the <a href="https://github.com/yigitoo/claude-jarvis/blob/main/LICENSE">MIT license</a>. &copy; 2026 Yiğit Gümüş.</p>
+    <a class="brand brand-sm" href="/" aria-label="Jarvis home">
+      <svg class="brand-mark" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect width="512" height="512" rx="116" fill="#17181b"/><path d="M320 214V318a68 68 0 0 1-136 0" fill="none" stroke="#f4f4f5" stroke-width="56" stroke-linecap="round"/><circle cx="320" cy="128" r="34" fill="#fd9503"/></svg>
+      <span>Jarvis</span>
+    </a>
+    <p>Open source under the <a href="https://github.com/yigitoo/claude-jarvis/blob/main/LICENSE">MIT license</a>. &copy; 2026 Yiğit Gümüş.</p>
     <p><a href="https://github.com/yigitoo/claude-jarvis">github.com/yigitoo/claude-jarvis</a></p>
   </div>
 </footer>

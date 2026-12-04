@@ -21,16 +21,16 @@ export function ArtifactViewer({ artifact, onClose }: { artifact: Artifact; onCl
 
   return (
     <section aria-label={artifact.title} className="flex h-full min-h-0 flex-col bg-bg">
-      <header className="flex min-h-14 shrink-0 items-center gap-2 border-b border-line pr-2 pl-4 wide:pl-5">
+      <header data-tauri-drag-region className="flex min-h-14 shrink-0 items-center gap-2 border-b border-line pr-2 pl-4 wide:pl-5 shell:min-h-(--titlebar-h)">
         <Icon className="size-4 shrink-0 text-muted" strokeWidth={1.75} aria-hidden="true" />
         <div className="min-w-0 flex-1 py-2">
           <h2 className="truncate text-base font-semibold tracking-tight">{artifact.title}</h2>
-          <p className="flex items-center gap-1.5 text-xs text-muted">
+          <p className="micro-label flex items-center gap-1.5">
             <span>{label}</span>
             <span aria-hidden="true">·</span>
             <span
               aria-live="polite"
-              className={cx("rounded-sm px-1 font-mono tabular-nums transition-colors duration-700", ticking && "bg-signal-soft text-signal-text duration-150")}
+              className={cx("rounded-sm px-1 tabular-nums transition-colors duration-700", ticking && "bg-signal-soft text-signal-text duration-150")}
             >
               v{artifact.version}
             </span>
