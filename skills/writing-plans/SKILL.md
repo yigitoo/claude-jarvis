@@ -60,8 +60,8 @@ web/src/invoices/ReminderStatus.tsx   reminder line on invoice page
 ```markdown
 # Invoice reminders - Implementation Plan
 
-> For agentic workers: execute with the `orchestrating-agents` skill (or inline per its
-> "without subagents" section). Work orders use checkbox steps; never skip one.
+> **For agentic workers:** REQUIRED SUB-SKILL: `orchestrating-agents` (with subagents, or
+> inline per its "without subagents" section). Work orders use checkbox steps; never skip one.
 
 **Goal:** Overdue invoices trigger client reminders that stop when the invoice is paid.
 **Architecture:** A pure schedule function decides which reminder is due; a daily job applies
@@ -175,7 +175,9 @@ A checklist you run yourself, with the PRD open. Fix inline; no re-review needed
 
 ### 8. Hand-off
 
-The plan and contract go through `plan-review`, which closes **Gate B** with one user approval. Then execute with `orchestrating-agents`. Message:
+The plan and contract go through `plan-review`, which closes **Gate B** with one user approval. Then execution starts.
+
+**REQUIRED SUB-SKILL:** `orchestrating-agents` executes the plan - that skill and no other. Do not start implementing work orders yourself outside it. Message:
 
 ```
 Plan saved: docs/superskill/prd/invoice-reminders.plan.md - 5 work orders, 2 parallel lanes.
@@ -217,7 +219,7 @@ Next: plan review (CEO + eng lenses, design because there is UI), then one Gate 
 ## Integration
 
 - **Before:** `writing-prds` (Gate A), design skills (`api-design`, `data-modeling`, `backend-architecture`, `frontend-architecture`).
-- **After:** `plan-review` (Gate B), then `orchestrating-agents`.
+- **After:** `plan-review` (Gate B), then **REQUIRED SUB-SKILL** `orchestrating-agents`.
 - **Governs steps:** `test-driven-development`, `git-workflow` (commit style), `verification-before-completion`.
 - **Assets:** `../superskill/templates/work-order.md`, `../superskill/templates/test-plan.md`, `../superskill/scripts/new.mjs`, `../superskill/scripts/board.mjs`.
 - **References:** `references/work-order-example.md`.
