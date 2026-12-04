@@ -1,14 +1,19 @@
 name: site
 
-# Deploys site/ (the static jarvis.yigito.com website) to GitHub Pages.
+# Builds apps/jarvis-site (Astro, with Bun) and deploys dist/ to GitHub Pages at jarvis.yigito.com.
+# The installers in site/ are copied into dist/ by the build, so /install.sh and /install.ps1 stay
+# at the site root. The hero pill imports the app's dot-scope modules, hence that path below.
 # One-time repository setup: Settings -> Pages -> Source: "GitHub Actions", and
-# Custom domain: jarvis.yigito.com (site/CNAME carries the same value).
+# Custom domain: jarvis.yigito.com (apps/jarvis-site/public/CNAME carries the same value).
 
 on:
   push:
     branches: [main]
     paths:
-      - "site/**"
+      - "apps/jarvis-site/**"
+      - "apps/jarvis-app/src/features/voice/pill/**"
+      - "site/install.sh"
+      - "site/install.ps1"
       - ".github/workflows/site.yml"
   workflow_dispatch:
 
@@ -28,16 +33,29 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    defaults:
+      run:
+        working-directory: apps/jarvis-site
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.4"
+
+      - run: bun install --frozen-lockfile
+
+      - run: bun test
+
+      - run: bun run build
+
       - uses: actions/configure-pages@v6
 
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: site
+          path: apps/jarvis-site/dist
 
       - id: deployment
         uses: actions/deploy-pages@v5
