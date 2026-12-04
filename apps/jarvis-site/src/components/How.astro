@@ -1,0 +1,106 @@
+---
+import { t } from "../copy";
+const wire = Array.from({ length: 16 });
+// A mini pill for the phone: 15 x 5 dots, a still braid.
+const pillDots: { x: number; y: number; on: number }[] = [];
+for (let r = 0; r < 5; r++)
+  for (let c = 0; c < 15; c++) {
+    const y = 2 + 1.6 * Math.sin((c / 14) * Math.PI * 2.2);
+    const y2 = 2 - 1.6 * Math.sin((c / 14) * Math.PI * 2.2);
+    const on = Math.max(0, 1 - Math.min(Math.abs(r - y), Math.abs(r - y2)) * 0.9);
+    pillDots.push({ x: 6 + c * 5, y: 5 + r * 5, on });
+  }
+---
+<section id="how" class="how" aria-labelledby="how-title">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="how-title" class="text-title font-[650]" data-reveal>{t("home.how.headline")}</h2>
+      <p class="sub" data-reveal>{t("home.how.body")}</p>
+    </div>
+
+    <ol class="strip">
+      <li class="node">
+        <div class="object term" aria-hidden="true">
+          <span><i>$</i> jarvis start</span>
+          <span class="dim">listening on 127.0.0.1:7777</span>
+          <span class="dim">agent: Claude Code</span>
+        </div>
+        <h3>{t("home.how.computer_title")}</h3>
+        <p>{t("home.how.computer_body")}</p>
+      </li>
+      <li class="wire" aria-hidden="true">{wire.map(() => <span></span>)}</li>
+      <li class="node">
+        <div class="object net" aria-hidden="true">
+          <span class="lock"></span>
+          <span>https://studio.<b>tailnet</b>.ts.net</span>
+        </div>
+        <h3>{t("home.how.tailnet_title")}</h3>
+        <p>{t("home.how.tailnet_body")}</p>
+      </li>
+      <li class="wire" aria-hidden="true">{wire.map(() => <span></span>)}</li>
+      <li class="node">
+        <div class="object phone" aria-hidden="true">
+          <svg viewBox="0 0 82 35" width="120" height="51">
+            <rect x="0.5" y="0.5" width="81" height="34" rx="17" fill="#111114" />
+            {pillDots.map((d) => <circle cx={d.x + 1} cy={d.y + 2.5} r={d.on > 0.4 ? 1.5 : 0.9} fill="#fd9503" opacity={0.12 + 0.88 * d.on} />)}
+          </svg>
+        </div>
+        <h3>{t("home.how.phone_title")}</h3>
+        <p>{t("home.how.phone_body")}</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<style>
+  .how { padding-block: clamp(72px, 10vw, 140px); }
+  .head { display: grid; gap: 14px; max-width: 40rem; }
+  .sub { color: var(--fg-muted); }
+  .strip {
+    list-style: none;
+    margin: clamp(40px, 6vw, 72px) 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .node h3 { margin-top: 20px; font-weight: 650; }
+  .node p { margin-top: 4px; color: var(--fg-muted); max-width: 30ch; }
+  .object { height: 112px; display: flex; flex-direction: column; justify-content: center; }
+  .term {
+    gap: 4px;
+    padding: 0 20px;
+    border-radius: 12px;
+    background: #141110;
+    color: #f4ede6;
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  }
+  .term i { font-style: normal; color: var(--ember); }
+  .term .dim { color: #a8a09a; }
+  .net {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+  }
+  .net > span:last-child { padding: 10px 16px; border-radius: 999px; border: 1px solid var(--rule); background: var(--well); white-space: nowrap; }
+  .net b { font-weight: 500; color: var(--ember-text); }
+  .lock { display: none; }
+  .phone { align-items: flex-start; }
+  .wire { display: flex; gap: 7px; align-items: center; justify-content: center; padding: 12px 0; }
+  .wire span { width: 6px; height: 6px; border-radius: 50%; background: var(--fg); opacity: 0.16; }
+  .wire span.lit { background: var(--ember); opacity: 1; }
+  @media (max-width: 1023px) {
+    .wire { flex-direction: column; align-items: flex-start; padding: 16px 0 16px 28px; gap: 6px; }
+    .wire span:nth-child(n + 7) { display: none; }
+  }
+  @media (min-width: 1024px) {
+    .strip { grid-template-columns: minmax(0, 1fr) 120px minmax(0, 1fr) 120px minmax(0, 1fr); gap: 20px; align-items: start; }
+    .wire { height: 112px; padding: 0; gap: 6px; flex-wrap: nowrap; overflow: hidden; }
+    .wire span { flex: none; }
+  }
+</style>
