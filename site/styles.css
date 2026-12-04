@@ -199,29 +199,29 @@ p { margin: 0; }
   .nav a { padding: 0 var(--s-2); }
 }
 
-/* ---------- hero: full-bleed dithered ember gradient ---------- */
-.hero { position: relative; isolation: isolate; color: #fff; }
-/* section backgrounds paint first (static blocks), then the grain, then the content */
-.hero::after {
-  content: ""; position: absolute; inset: 0; z-index: 0;
-  background-image: var(--grain);
-  background-size: 160px 160px;
-  mix-blend-mode: soft-light;
-  opacity: 0.9;
-  pointer-events: none;
+/* ---------- hero: full-bleed dithered ember gradient ----------
+ * The dither is the --grain tile soft-light blended into each gradient
+ * (background-blend-mode), so it costs one small rasterised tile, no overlay.
+ * Phones: text on oxblood, then the band and the card on cream (stacked).
+ * >= 1100px: two columns on oxblood, the band and cream as a floor below. */
+.hero {
+  position: relative; overflow: hidden; color: #fff;
+  background: var(--grain), linear-gradient(180deg, #470103 0%, #5a0104 60%, #6a0205 100%);
+  background-size: 160px 160px, auto;
+  background-blend-mode: soft-light, normal;
 }
-.hero .wrap { position: relative; z-index: 1; }
-.hero-top {
-  background: linear-gradient(180deg, #470103 0%, #5a0104 60%, #6a0205 100%);
-  padding-top: var(--s-8);
-  padding-bottom: var(--s-7);
-}
-/* one continuous gradient below the text: red band, orange, then cream under the card */
-.hero-base {
+.hero-grid { position: relative; padding-top: var(--s-8); }
+.hero-text { padding-bottom: var(--s-7); }
+.hero-cta {
   --band: clamp(120px, 18vw, 240px);
+  position: relative; isolation: isolate;
   padding-top: var(--band);
   padding-bottom: var(--s-8);
-  background: linear-gradient(180deg,
+}
+.hero-cta::before {
+  content: ""; position: absolute; z-index: -1;
+  top: 0; bottom: 0; left: 50%; width: 100vw; margin-left: -50vw;
+  background: var(--grain), linear-gradient(180deg,
     #6a0205 0,
     #b3010a calc(var(--band) * 0.28),
     #fe0102 calc(var(--band) * 0.55),
@@ -230,6 +230,29 @@ p { margin: 0; }
     #fdb45c calc(var(--band) + 90px),
     #fdd5ac calc(var(--band) + 190px),
     #fde9d6 calc(var(--band) + 290px));
+  background-size: 160px 160px, auto;
+  background-blend-mode: soft-light, normal;
+}
+.hero-floor { display: none; }
+
+@media (min-width: 1100px) {
+  .hero-grid {
+    display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    gap: var(--s-8); align-items: center;
+    padding-top: var(--s-7); padding-bottom: var(--s-7);
+  }
+  .hero-text { padding-bottom: 0; }
+  .hero-cta { padding: 0; }
+  .hero-cta::before { display: none; }
+  .hero h1 { font-size: clamp(56px, 5.2vw, 84px); }
+  .hero-floor {
+    display: block;
+    height: clamp(110px, 15vh, 180px);
+    background: var(--grain), linear-gradient(180deg,
+      #6a0205 0%, #b3010a 14%, #fe0102 32%, #fe4a02 46%, #fd9503 60%, #fdb45c 72%, #fdd5ac 86%, #fde9d6 100%);
+    background-size: 160px 160px, auto;
+    background-blend-mode: soft-light, normal;
+  }
 }
 
 .label-hero { color: #f7d9c4; }
@@ -282,11 +305,11 @@ p { margin: 0; }
 
 /* the card straddles the orange-to-cream part of the gradient */
 .hero-card { margin-top: 0; padding: var(--s-6); }
-.hero-card-grid {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-7); align-items: start;
+.hero-card-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
+@media (min-width: 821px) and (max-width: 1099px) {
+  .hero-card-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-7); align-items: start; }
 }
 @media (max-width: 820px) {
-  .hero-card-grid { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
   .hero-card { padding: var(--s-5); }
 }
 .cta { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-5); }
@@ -361,7 +384,7 @@ p { margin: 0; }
 .more { margin-top: var(--s-6); color: var(--fg-muted); font-size: var(--t-sm); }
 @media (max-width: 640px) {
   .section { padding-top: var(--s-8); }
-  .hero-top { padding-top: var(--s-7); }
+  .hero-grid { padding-top: var(--s-7); }
 }
 
 /* how it works */

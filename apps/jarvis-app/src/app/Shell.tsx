@@ -1,60 +1,65 @@
-import { useRoute, useLocation } from "wouter";
-import { cx } from "../shared/lib/cx";
+import { useLocation, useRoute } from "wouter";
 import { Toaster } from "../shared/toast/Toaster";
+import { isTopLevel } from "../shared/lib/nav";
+import { hasNativeVoicePill } from "../shared/lib/desktopShell";
+import { HeaderAccessoryProvider } from "../shared/ui/HeaderAccessory";
 import { ApprovalsSheet } from "../features/approvals/components/ApprovalsSheet";
+import { ApprovalsButton } from "../features/approvals/components/ApprovalsButton";
 import { useApprovalExpiry } from "../features/approvals/cache";
 import { ArtifactSheet } from "../features/artifacts/components/ArtifactSheet";
 import { FocusWatcher } from "../features/artifacts/components/FocusWatcher";
 import { ConfirmActionDialog } from "../features/actions/components/ConfirmActionDialog";
-import { HomeColumn } from "./HomeColumn";
-import { Routes } from "./Routes";
-import { TabBar } from "./TabBar";
-import { TopBar } from "./TopBar";
-import { WakeWordController } from "./WakeWordController";
+import { CommandPalette } from "../features/palette/CommandPalette";
 import { VoicePillOverlay } from "../features/voice/pill/VoicePillOverlay";
+import { voiceMode } from "../features/voice/voiceMode";
 import { useDesktopBridge } from "../features/desktop/hooks/useDesktopBridge";
-import { isTopLevel } from "./nav";
+import { BottomNav } from "./BottomNav";
+import { NavDrawer } from "./NavDrawer";
+import { NavPanel } from "./NavPanel";
+import { Routes } from "./Routes";
+import { WakeWordController } from "./WakeWordController";
 import { useFocusOnNavigate } from "./useFocusOnNavigate";
+import { usePaletteHotkey } from "./usePaletteHotkey";
 
 /**
- * Phone: one screen at a time, tab bar on top-level screens.
- * Desktop (or the desktop shell): command sidebar | main pane, artifacts split inside.
+ * Phone: one screen at a time, a floating bar on the four top-level places, the rest in the
+ * drawer. Desktop (or the desktop shell): sidebar (the drawer's panel) | main, artifacts split
+ * inside the main pane.
  */
 export function Shell() {
   const [atHome] = useRoute("/");
   const [location] = useLocation();
   const mainRef = useFocusOnNavigate<HTMLElement>(location, atHome);
+  const voiceOn = voiceMode.use().phase !== "off" && !hasNativeVoicePill();
   useApprovalExpiry();
   useDesktopBridge();
+  usePaletteHotkey();
 
   return (
-    <div className="safe-x flex h-dvh flex-col overflow-hidden">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2">
-        Skip to content
-      </a>
-      <div className="flex min-h-0 flex-1 wide:flex-row">
-        <aside
-          aria-label="Command"
-          className={cx(
-            "safe-top min-h-0 min-w-0 flex-col wide:flex wide:w-[400px] wide:shrink-0 wide:border-r wide:border-line xl:w-[440px]",
-            atHome ? "flex flex-1 wide:flex-none" : "hidden",
-          )}
-        >
-          <TopBar />
-          <HomeColumn />
+    <HeaderAccessoryProvider value={<ApprovalsButton />}>
+      <div className="safe-x flex h-dvh overflow-hidden">
+        <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2">
+          Skip to content
+        </a>
+        <aside aria-label="Navigation" className="safe-top hidden w-[288px] shrink-0 flex-col bg-surface/40 wide:flex xl:w-[304px]">
+          <NavPanel />
         </aside>
-        <main id="main" ref={mainRef} className={cx("safe-top min-h-0 min-w-0 flex-1 flex-col wide:flex", atHome ? "hidden" : "flex")}>
-          <Routes />
-        </main>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <main id="main" ref={mainRef} className="safe-top flex min-h-0 flex-1 flex-col">
+            <Routes />
+          </main>
+          {isTopLevel(location) && !voiceOn ? <BottomNav /> : null}
+        </div>
+        <NavDrawer />
+        <ApprovalsSheet />
+        <ArtifactSheet />
+        <ConfirmActionDialog />
+        <CommandPalette />
+        <FocusWatcher />
+        <WakeWordController />
+        <VoicePillOverlay />
+        <Toaster />
       </div>
-      {isTopLevel(location) ? <TabBar /> : null}
-      <ApprovalsSheet />
-      <ArtifactSheet />
-      <ConfirmActionDialog />
-      <FocusWatcher />
-      <WakeWordController />
-      <VoicePillOverlay />
-      <Toaster />
-    </div>
+    </HeaderAccessoryProvider>
   );
 }

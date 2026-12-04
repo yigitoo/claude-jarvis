@@ -8,10 +8,9 @@
  * shadow lives here; components use only these.
  *
  * - Neutral surfaces: near-black with ivory, or warm paper (a tint of ember-50) with graphite.
- * - Ember-400 is the signal, used ONLY for live state: the voice pill's lit dots, listening,
- *   running, the approvals count and the focus ring. Ember-600 is danger: high risk, stop.
- * - The liquid ember gradient behind a 2px dot screen is the brand texture, used sparingly:
- *   the home glow, the voice backdrop, pairing.
+ * - Ember-400 is the signal: live state (the voice pill's lit dots, listening, running, the
+ *   approvals count, the focus ring). Ember-600 is danger only: high risk, stop, failure.
+ * - Ember-400 also fills the primary action. The only glow is a faint halo behind the voice pill.
  * - Surfaces separate by tone, not borders. Hairlines only on floating pills and inputs.
  * - System fonts only: a system grotesk for UI and display, ui-monospace for numbers, code and
  *   instrument labels.
@@ -23,7 +22,7 @@
   --ember-600: #fe0102;
   --ember-400: #fd9503;
   --ember-50: #fde9d6;
-  --paper: light-dark(oklch(0.975 0.014 68), oklch(0.17 0 0));
+  --paper: light-dark(oklch(0.968 0.018 66), oklch(0.17 0 0));
 
   /* Neutrals: warm paper (a light tint of ember-50) with graphite; near-black with ivory. */
   --bg: var(--paper);
@@ -49,8 +48,9 @@
   --danger-soft: color-mix(in oklab, var(--ember-600) 12%, transparent);
   /* Medium risk: a desaturated ochre, never the signal. */
   --ochre: light-dark(oklch(0.55 0.06 75), oklch(0.74 0.05 80));
-  --primary: var(--fg);
-  --primary-fg: light-dark(oklch(0.99 0.005 70), oklch(0.17 0 0));
+  /* Primary action (talk/send, Allow, New chat): ember with near-black text (8:1+). */
+  --primary: var(--ember-400);
+  --primary-fg: oklch(0.17 0 0);
   --scrim: light-dark(oklch(0.3 0.03 50 / 0.24), oklch(0.05 0 0 / 0.6));
 
   /* Materials: a machined top-edge highlight, soft wide shadows only under floating things. */
@@ -62,9 +62,8 @@
   /* Folder card: the dark rounded card for artifacts and projects (#2b2b2b on dark). */
   --folder: light-dark(oklch(0.992 0.006 70), oklch(0.27 0 0));
 
-  /* The liquid ember gradient (180deg through the four stops), seen through a 2px dot screen. */
-  --ember-liquid: linear-gradient(180deg, var(--ember-900) 0%, var(--ember-600) 38%, var(--ember-400) 70%, var(--ember-50) 100%);
-  --dot-screen: radial-gradient(circle at 1px 1px, oklch(0 0 0 / 0.42) 0.55px, transparent 0.95px) 0 0 / 2px 2px;
+  /* The one glow in the product: a faint ember halo behind the voice pill in voice mode. */
+  --voice-glow: radial-gradient(closest-side, color-mix(in oklab, var(--ember-400) 22%, transparent), color-mix(in oklab, var(--ember-900) 10%, transparent) 55%, transparent);
 
   /* Charts get their own scoped data palette, led by the brand stops. */
   --chart-1: light-dark(oklch(0.3 0.01 50), oklch(0.88 0.006 75));
@@ -221,14 +220,6 @@
   letter-spacing: var(--text-micro--letter-spacing);
   text-transform: uppercase;
   color: var(--fg-subtle);
-}
-
-/*
- * The brand texture: the liquid ember gradient through a 2px dot screen (dither and dot-matrix
- * are one family). Static, GPU-cheap, no images. Size and opacity are set where it is used.
- */
-@utility ember-dither {
-  background: var(--dot-screen), var(--ember-liquid);
 }
 
 @utility safe-top {

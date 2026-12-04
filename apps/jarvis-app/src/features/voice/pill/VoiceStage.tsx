@@ -15,7 +15,10 @@ export function VoiceStage({ mode, transcript, onStop }: { mode: PillMode; trans
           {transcript || <span className="text-subtle">Go ahead, I'm listening.</span>}
         </p>
       ) : null}
-      <VoicePill mode={mode} onStop={onStop} />
+      <div className="relative isolate">
+        <span aria-hidden="true" className="pointer-events-none absolute -inset-x-20 -inset-y-12 -z-10 [background:var(--voice-glow)]" />
+        <VoicePill mode={mode} onStop={onStop} />
+      </div>
       <p className="micro-label" aria-hidden="true">
         {CAPTION[mode]}
       </p>

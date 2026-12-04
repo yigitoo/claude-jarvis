@@ -15,6 +15,9 @@ export const useTaskList = (workspaceId: string | null) =>
     enabled: workspaceId !== null,
   });
 
+/** Recent tasks across every workspace (the Projects list shows each one's last activity). */
+export const useAllRecentTasks = () => useQuery({ queryKey: queryKeys.tasks(null), queryFn: () => api.listTasks({ limit: TASK_PAGE_SIZE }) });
+
 export const useTask = (id: string) => useQuery({ queryKey: queryKeys.task(id), queryFn: () => api.getTask(id), staleTime: TASK_STALE_MS });
 
 export type NewTask = Omit<CreateTaskRequest, "mode" | "source"> & Partial<Pick<CreateTaskRequest, "mode" | "source">>;

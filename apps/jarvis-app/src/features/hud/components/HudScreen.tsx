@@ -30,12 +30,12 @@ export function HudScreen() {
   return (
     <div className="flex h-dvh flex-col gap-2 p-3">
       <header data-tauri-drag-region className="flex h-8 items-center gap-2">
-        <DotMark className="size-5" />
+        <DotMark live className="size-5" />
         <span className="text-sm font-semibold">Jarvis</span>
         {approvals.length > 0 ? (
-          <MainLink route="/" className="ml-auto inline-flex h-7 items-center gap-1.5 rounded-full border border-signal/50 px-2.5 text-xs font-medium">
+          <MainLink route="/" className="ml-auto inline-flex h-7 items-center gap-1.5 rounded-full bg-surface-2 px-2.5 text-xs font-medium">
             <span aria-hidden="true" className="size-1.5 rounded-full bg-signal" />
-            <span className="tabular-nums">{approvals.length}</span> waiting
+            <span className="font-mono tabular-nums">{approvals.length}</span> waiting
           </MainLink>
         ) : null}
         {isHudWindow() ? (
@@ -45,7 +45,6 @@ export function HudScreen() {
         ) : null}
       </header>
       <Composer
-        compact
         autoFocus
         label="Ask Jarvis"
         placeholder="Ask Jarvis…"
