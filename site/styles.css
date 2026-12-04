@@ -173,9 +173,9 @@ p { margin: 0; }
 /* ---------- header (sits on the oxblood top of the hero) ---------- */
 .top {
   position: sticky; top: 0; z-index: 5;
-  background: var(--oxblood);
+  background: #470103;
   color: #fff;
-  border-bottom: 1px solid rgb(255 255 255 / 0.12);
+  border-bottom: 1px solid rgb(255 255 255 / 0.1);
 }
 .top-row {
   display: flex; align-items: center; justify-content: space-between; gap: var(--s-4);
@@ -260,7 +260,8 @@ p { margin: 0; }
   box-shadow: var(--card-depth);
   padding: var(--s-5);
 }
-.folder-tab {
+.folder > .folder-tab {
+  margin: 0;
   position: absolute; left: 0; top: -28px;
   height: 29px; padding: 0 var(--s-4) 0 var(--s-4);
   display: flex; align-items: center;
@@ -269,7 +270,7 @@ p { margin: 0; }
   font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
   color: var(--card-subtle);
 }
-.folder-tab::after {
+.folder > .folder-tab::after {
   /* the slanted shoulder of a folder tab */
   content: ""; position: absolute; right: -14px; bottom: 0;
   width: 16px; height: 16px;
@@ -543,10 +544,9 @@ html:not(.js) .panel + .panel { margin-top: var(--s-8); padding-top: var(--s-7);
 .download p { margin-top: var(--s-3); font-size: var(--t-sm); color: var(--card-muted); }
 .download .btn { margin-top: var(--s-5); }
 .download .aside-note { font-size: var(--t-xs); color: var(--card-subtle); }
-.status {
-  display: inline-flex; align-items: center; gap: var(--s-2);
-  font-family: var(--mono); font-size: 12px !important; letter-spacing: 0.1em; text-transform: uppercase;
-  color: var(--card-fg) !important;
+.download .status {
+  display: flex; align-items: center; gap: var(--s-2);
+  font-weight: 600; color: var(--card-fg);
 }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--orange); flex: none; }
 .status-off .dot { background: #6a6a6a; }
@@ -591,7 +591,11 @@ html:not(.js) .panel + .panel { margin-top: var(--s-8); padding-top: var(--s-7);
   padding: var(--s-3) 0; border-top: 1px solid var(--border);
 }
 .docs li:last-child { border-bottom: 1px solid var(--border); }
-.docs a { font-weight: 600; display: inline-flex; min-height: 32px; align-items: center; }
+.docs a {
+  font-weight: 600; display: inline-flex; min-height: 32px; align-items: center;
+  color: var(--fg); text-decoration-color: var(--border-strong);
+}
+.docs a:hover { text-decoration-color: currentColor; }
 .docs span { color: var(--fg-muted); font-size: var(--t-sm); }
 @media (max-width: 640px) {
   .docs li { grid-template-columns: minmax(0, 1fr); gap: 0; }
