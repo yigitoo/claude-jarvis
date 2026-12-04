@@ -4,7 +4,7 @@ import { IconButton } from "./IconButton";
 
 export function SheetHeader({ titleId, title, description, onClose }: { titleId: string; title: string; description?: ReactNode; onClose: () => void }) {
   return (
-    <header className="flex min-h-14 items-start gap-2 pt-2 pr-2 pl-5">
+    <header className="flex min-h-14 shrink-0 items-start gap-2 pt-2 pr-2 pl-5">
       <div className="min-w-0 flex-1 py-2">
         <h2 id={titleId} className="text-lg font-semibold">
           {title}

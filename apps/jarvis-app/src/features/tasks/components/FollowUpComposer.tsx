@@ -17,7 +17,7 @@ export function FollowUpComposer({ task }: { task: Task }) {
           label="Follow-up message"
           placeholder="Reply to Jarvis"
           disabled={busy}
-          disabledReason="You can reply when this finishes"
+          disabledReason="Reply when this finishes"
           draftKey={`jarvis.draft.${task.id}`}
           withAttachments
           onCommand={openPalette}

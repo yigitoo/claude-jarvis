@@ -68,7 +68,7 @@ export function Menu({ label, trigger, items, triggerClassName }: { label: strin
                 setOpen(false);
                 onSelect();
               }}
-              className={cx("pressable flex min-h-11 items-center gap-3 rounded-md px-3 text-left text-sm hover:bg-surface-2 focus-visible:bg-surface-2 disabled:opacity-40 pointer-fine:min-h-9")}
+              className={cx("pressable flex min-h-11 items-center gap-3 rounded-md px-3 text-left text-sm whitespace-nowrap hover:bg-surface-2 focus-visible:bg-surface-2 disabled:opacity-40 pointer-fine:min-h-9")}
             >
               <Icon className="size-4.5 shrink-0 text-muted" strokeWidth={1.75} aria-hidden="true" />
               {text}

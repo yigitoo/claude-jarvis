@@ -63,7 +63,7 @@ export function CommandPalette() {
                     >
                       <item.icon className="size-4.5 shrink-0 text-muted" strokeWidth={1.75} aria-hidden="true" />
                       <span className="min-w-0 flex-1 truncate text-base">{item.label}</span>
-                      {item.hint ? <span className="truncate font-mono text-xs text-subtle">{item.hint}</span> : null}
+                      {item.hint ? <span className="truncate text-xs text-subtle">{item.hint}</span> : null}
                     </button>
                   </li>
                 ))}

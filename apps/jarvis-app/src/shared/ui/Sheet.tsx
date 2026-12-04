@@ -30,7 +30,7 @@ export function Sheet({ open, onClose, title, bare, description, children, wide 
       <div className="pointer-events-none flex h-full items-end justify-center wide:items-stretch wide:justify-end">
         <section
           className={cx(
-            "jv-sheet-panel pointer-events-auto flex max-h-[88dvh] w-full flex-col rounded-t-xl bg-surface shadow-float",
+            "jv-sheet-panel pointer-events-auto flex outline-none max-h-[88dvh] w-full flex-col rounded-t-xl bg-surface shadow-float",
             "wide:max-h-none wide:rounded-none wide:rounded-l-xl",
             wide ? "wide:w-[560px]" : "wide:w-[440px]",
           )}
