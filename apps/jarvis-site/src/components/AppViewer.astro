@@ -4,7 +4,7 @@ import { t, rich, type CopyKey } from "../copy";
 interface Screen { id: string; kind: "phone" | "desktop"; w: number; h: number }
 const SCREENS: Screen[] = [
   { id: "approvals", kind: "phone", w: 786, h: 1318 },
-  { id: "reports", kind: "desktop", w: 1600, h: 1282 },
+  { id: "reports", kind: "desktop", w: 2246, h: 1330 },
   { id: "voice", kind: "phone", w: 786, h: 1318 },
   { id: "brain", kind: "phone", w: 786, h: 1318 },
   { id: "gestures", kind: "phone", w: 786, h: 1318 },
@@ -77,5 +77,10 @@ const k = (id: string, part: string) => `home.app.${id}_${part}` as CopyKey;
     .panel { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 56px; align-items: start; }
     .copy { padding-top: 24px; }
     .shot-phone { justify-self: start; margin-left: 12%; }
+    /* The desktop screen gets the full width, its copy in a row above it. */
+    .panel-desktop { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); row-gap: 32px; }
+    .panel-desktop .copy { padding-top: 0; grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); column-gap: 56px; align-items: end; }
+    .panel-desktop .copy p { margin: 0; max-width: 52ch; }
+    .panel-desktop .shot { grid-column: 1 / -1; }
   }
 </style>

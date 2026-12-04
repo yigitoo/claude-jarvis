@@ -22,7 +22,7 @@ const SHOTS: Shot[] = [
   { name: "brain", src: "app-phone-brain-page", width: 786 },
   { name: "gestures", src: "app-phone-gestures", width: 786 },
   // The desktop split: task with its four artifacts, and the chart open beside it.
-  { name: "reports", src: "app-desktop-task-report-split", crop: { left: 634, top: 0, width: 2246, height: 1800 }, width: 1600 },
+  { name: "reports", src: "app-desktop-task-report-split", crop: { left: 634, top: 0, width: 2246, height: 1330 }, width: 2246 },
 ];
 
 for (const shot of SHOTS) {
