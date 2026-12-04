@@ -457,3 +457,133 @@ export const SpeechStatusSchema = z.object({
   hint: z.string().optional(),
 });
 export type SpeechStatus = z.infer<typeof SpeechStatusSchema>;
+
+// ---------- speech out (text-to-speech owned by the daemon; additive) ----------
+// Opt-in: speech.tts.provider "kokoro-mlx" runs Kokoro-82M through mlx-audio on Apple Silicon.
+// The default provider is "browser": the app speaks with the Web Speech API (speechSynthesis).
+// Kokoro has no Turkish voice, so the app falls back to speechSynthesis for any language the
+// status does not list (ttsSupportsLanguage below).
+//   GET  /v1/speech/tts/status   -> TtsStatus
+//   POST /v1/speech/tts          body: TtsRequest (JSON, one sentence or a few, <= TTS_TEXT_MAX_CHARS)
+//                                -> audio/wav
+// Clients split long answers with splitSpeechSentences and request one sentence at a time, so the
+// first audio arrives quickly; they play the WAVs in order from a queue.
+export const ttsRoutes = {
+  ttsStatus: "GET /v1/speech/tts/status",
+  synthesize: "POST /v1/speech/tts",
+} as const;
+
+/** Max characters of one POST /v1/speech/tts request. */
+export const TTS_TEXT_MAX_CHARS = 1000;
+/** Max JSON body of POST /v1/speech/tts (text plus fields, with room for multi-byte characters). */
+export const TTS_BODY_MAX_BYTES = 16 * 1024;
+
+export const TtsProviderSchema = z.enum(["off", "kokoro-mlx", "browser"]);
+export type TtsProvider = z.infer<typeof TtsProviderSchema>;
+
+/** Kokoro voice id: language/gender prefix, underscore, name ("bm_george", "af_heart"). */
+export const TtsVoiceSchema = z.string().min(3).max(32).regex(/^[a-z]{2}_[a-z0-9]+$/);
+export const TtsSpeedSchema = z.number().min(0.5).max(2);
+
+export const TtsRequestSchema = z
+  .object({
+    text: z.string().trim().min(1).max(TTS_TEXT_MAX_CHARS),
+    /** Daemon default (speech.tts.voice) when omitted. */
+    voice: TtsVoiceSchema.optional(),
+    /** 1 = normal; daemon default (speech.tts.speed) when omitted. */
+    speed: TtsSpeedSchema.optional(),
+    /** Language of the text ("en", "en-GB", "tr"); the voice's language when omitted. */
+    lang: SpeechLanguageSchema.optional(),
+  })
+  .strict();
+export type TtsRequest = z.infer<typeof TtsRequestSchema>;
+
+export const TtsStatusSchema = z.object({
+  provider: TtsProviderSchema,
+  /** POST /v1/speech/tts would be served right now (maybe after a warm-up). */
+  ready: z.boolean(),
+  /** "kokoro-mlx" when the daemon speaks; null when the app should use speechSynthesis (or stay silent for "off"). */
+  engine: z.literal("kokoro-mlx").nullable(),
+  /** stopped | starting | ready | failed (the mlx-audio child), or disabled / unavailable. */
+  state: z.string(),
+  voice: z.string(),
+  speed: z.number(),
+  /** Languages the daemon can speak (BCP-47, e.g. "en", "en-GB", "pt-BR"); empty when not ready. */
+  languages: z.array(z.string()),
+  /** Voice ids known to the engine. */
+  voices: z.array(z.string()),
+  detail: z.string().optional(),
+  /** What to install or run when not ready. */
+  hint: z.string().optional(),
+});
+export type TtsStatus = z.infer<typeof TtsStatusSchema>;
+
+/** Whether the daemon should speak text in `lang`; false means: use the browser's speechSynthesis. */
+export function ttsSupportsLanguage(status: TtsStatus, lang: string): boolean {
+  if (!status.ready || status.engine === null) return false;
+  const want = lang.toLowerCase();
+  const base = want.split("-")[0]!;
+  return status.languages.some((l) => {
+    const have = l.toLowerCase();
+    return have === want || have === base;
+  });
+}
+
+const ABBREVIATIONS = new Set(["mr", "mrs", "ms", "dr", "prof", "st", "vs", "etc", "e.g", "i.e", "sn", "vb", "bkz"]);
+const SENTENCE_END = /[.!?…。！？]+["')\]”’]*(?=\s|$)/g;
+
+/** Splits a chunk longer than `max` at the last comma, semicolon or space before it. */
+function splitLong(s: string, max: number): string[] {
+  const out: string[] = [];
+  let rest = s;
+  while (rest.length > max) {
+    const window = rest.slice(0, max);
+    const cut = Math.max(window.lastIndexOf(", "), window.lastIndexOf("; "), window.lastIndexOf(": "));
+    const at = cut > max / 3 ? cut + 1 : window.lastIndexOf(" ") > 0 ? window.lastIndexOf(" ") : max;
+    out.push(rest.slice(0, at).trim());
+    rest = rest.slice(at).trim();
+  }
+  if (rest) out.push(rest);
+  return out;
+}
+
+/**
+ * Splits text into sentences for speech, in order, each at most `max` characters. Breaks after
+ * . ! ? (and CJK stops) followed by whitespace, and at line breaks; keeps common abbreviations
+ * ("Dr.", "e.g.") and decimals ("3.5") whole.
+ */
+export function splitSpeechSentences(text: string, max = TTS_TEXT_MAX_CHARS): string[] {
+  const out: string[] = [];
+  for (const line of text.split(/\n+/)) {
+    let start = 0;
+    for (const m of line.matchAll(SENTENCE_END)) {
+      const end = m.index + m[0].length;
+      const word = /(\S+)$/.exec(line.slice(start, m.index))?.[1]?.toLowerCase() ?? "";
+      if (m[0] === "." && (ABBREVIATIONS.has(word) || /^[a-z]$/i.test(word))) continue;
+      out.push(line.slice(start, end));
+      start = end;
+    }
+    out.push(line.slice(start));
+  }
+  return out.map((s) => s.trim()).filter(Boolean).flatMap((s) => splitLong(s, max));
+}
+
+/**
+ * The part of a task result meant to be read aloud: the text before the first markdown heading
+ * (the daemon asks agents for a short spoken summary first, then a "## Digest"), with code
+ * blocks dropped and markdown markers, links and URLs reduced to plain words.
+ */
+export function speakableText(markdown: string): string {
+  const head = markdown.split(/^#{1,6}\s/m)[0] ?? "";
+  return head
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/`([^`]*)`/g, "$1")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/https?:\/\/\S+/g, " ")
+    .replace(/^\s*(?:[-*+]|\d+\.)\s+/gm, "")
+    .replace(/[*_~>|]+/g, "")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n{2,}/g, "\n")
+    .trim();
+}

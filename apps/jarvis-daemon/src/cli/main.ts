@@ -33,7 +33,8 @@ const COMMANDS: Record<string, CommandHandler> = {
 
 const HELP = `jarvis ${VERSION} - drive Claude Code (and other coding agents) on this computer from your phone
 
-  jarvis setup [--yes] [--dry-run] [--step <name>]   guided setup: agent, folders, voice, phone, service
+  jarvis setup [--yes] [--dry-run]     guided setup (name, agent, folders, voice, phone, service)
+               [--step <name>]         re-run one step
   jarvis start [--port N] [--lan]      run the daemon (127.0.0.1 only unless --lan)
   jarvis pair                          show a one-time QR code to pair a phone
   jarvis devices [revoke <id>]         list or revoke paired devices
