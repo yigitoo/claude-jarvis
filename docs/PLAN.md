@@ -1,6 +1,6 @@
 # ULTRAPLAN - Jarvis + superskill
 
-Status: v1 plan, approved scope (Gate A) - 2026-12-04. Owner: PM (superskill). Repo: `yigitoo/jarvis` (renamed from `yigitoo/superskill`).
+Status: v1 plan, approved scope (Gate A) - 2026-12-04. Owner: PM (superskill). Repo: `yigitoo/claude-jarvis` (renamed from `yigitoo/superskill`); site: https://jarvis.yigito.com.
 
 ## Turkce ozet
 

@@ -13,7 +13,7 @@ use crate::{
 };
 
 /// Public setup guide (README section on installing and starting the daemon).
-pub const SETUP_GUIDE_URL: &str = "https://github.com/yigitoo/jarvis#jarvis-quick-start";
+pub const SETUP_GUIDE_URL: &str = "https://github.com/yigitoo/claude-jarvis#jarvis-quick-start";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {

@@ -28,4 +28,4 @@ Nothing is tagged yet. The first release will be `v1.0.0`.
 - Docs: README, PLAN (ultraplan), ADR-0001..0006, INSTALL, PHILOSOPHY, WORKFLOW, FAQ, `examples/saas-waitlist`, and screenshots.
 - CI: skill-pack, installer, link and slop-scan checks, plus workspace typecheck and tests. Release workflows package the skills (`<skill>.skill`, `superskill-pack.zip`) and the desktop app.
 
-[Unreleased]: https://github.com/yigitoo/jarvis/commits/main
+[Unreleased]: https://github.com/yigitoo/claude-jarvis/commits/main

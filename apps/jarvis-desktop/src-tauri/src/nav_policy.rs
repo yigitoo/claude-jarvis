@@ -68,7 +68,7 @@ mod tests {
             Navigation::OpenExternally
         );
         assert_eq!(
-            decide_str("https://github.com/yigitoo/jarvis"),
+            decide_str("https://github.com/yigitoo/claude-jarvis"),
             Navigation::OpenExternally
         );
         assert_eq!(decide_str("http://localhost/"), Navigation::OpenExternally);

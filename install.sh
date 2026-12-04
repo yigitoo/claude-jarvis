@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # superskill installer - installs every skill of the pack (skills/*) side by side
-#   curl -fsSL https://raw.githubusercontent.com/yigitoo/jarvis/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/yigitoo/claude-jarvis/main/install.sh | bash
 #   ... | bash -s -- --agents             # also install the 4 role subagents into ~/.claude/agents
 #   ... | bash -s -- --project            # into ./.claude/skills (+ ./.claude/agents with --agents)
 #   ... | bash -s -- --dir ~/.agents/skills   # any skills directory (Codex, other agents)
@@ -9,7 +9,7 @@
 #   ./install.sh [flags]                  # from a local clone: installs the checked-out files
 set -euo pipefail
 
-REPO="yigitoo/jarvis"
+REPO="yigitoo/claude-jarvis"
 NAME="superskill"
 REF="main"
 DEST="${HOME}/.claude/skills"

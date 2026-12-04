@@ -9,7 +9,7 @@ it plans, designs without AI slop, builds secure and scalable backends, ships an
 and asks you only for the decisions that matter.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-black.svg?style=flat-square)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/yigitoo/jarvis?style=flat-square&color=black)](https://github.com/yigitoo/jarvis/releases/latest)
+[![Release](https://img.shields.io/github/v/release/yigitoo/claude-jarvis?style=flat-square&color=black)](https://github.com/yigitoo/claude-jarvis/releases/latest)
 [![Agent Skill](https://img.shields.io/badge/agent%20skill-superskill-black?style=flat-square)](skills/superskill/SKILL.md)
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-black?style=flat-square)](.claude-plugin/plugin.json)
 [![Agents](https://img.shields.io/badge/agents-Claude%20Code%20%7C%20Codex%20%7C%20Gemini%20CLI%20%7C%20OpenCode-black?style=flat-square)](#architecture)
@@ -248,32 +248,32 @@ docs/superskill/            # committed
 
 **Any agent that supports skills (skills.sh CLI)**
 ```bash
-npx skills add yigitoo/jarvis
+npx skills add yigitoo/claude-jarvis
 ```
 
 **Claude Code plugin (skill + role subagents + SessionStart hook)**
 ```text
-/plugin marketplace add yigitoo/jarvis
+/plugin marketplace add yigitoo/claude-jarvis
 /plugin install superskill@superskill
 ```
 
 **Claude Code - one-liner (personal, every project)**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/yigitoo/jarvis/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/yigitoo/claude-jarvis/main/install.sh | bash
 # with the frontend/backend/marketing/reviewer subagents:
-curl -fsSL https://raw.githubusercontent.com/yigitoo/jarvis/main/install.sh | bash -s -- --agents
+curl -fsSL https://raw.githubusercontent.com/yigitoo/claude-jarvis/main/install.sh | bash -s -- --agents
 # per project (commit .claude/ so your team gets it):
-curl -fsSL https://raw.githubusercontent.com/yigitoo/jarvis/main/install.sh | bash -s -- --project --agents
+curl -fsSL https://raw.githubusercontent.com/yigitoo/claude-jarvis/main/install.sh | bash -s -- --project --agents
 ```
 
 **Manual**
 ```bash
-git clone --depth 1 https://github.com/yigitoo/jarvis.git
-cp -R jarvis/skills/* ~/.claude/skills/                    # or .claude/skills/ in your repo
-cp jarvis/agents/*.md ~/.claude/agents/                     # optional role subagents
+git clone --depth 1 https://github.com/yigitoo/claude-jarvis.git
+cp -R claude-jarvis/skills/* ~/.claude/skills/                    # or .claude/skills/ in your repo
+cp claude-jarvis/agents/*.md ~/.claude/agents/                     # optional role subagents
 ```
 
-**Claude.ai / Claude Desktop** - download `superskill-pack.zip` (or a single `<skill>.skill`) from the [latest release](https://github.com/yigitoo/jarvis/releases/latest) and upload it in Claude's skill settings (where your plan allows custom skills).
+**Claude.ai / Claude Desktop** - download `superskill-pack.zip` (or a single `<skill>.skill`) from the [latest release](https://github.com/yigitoo/claude-jarvis/releases/latest) and upload it in Claude's skill settings (where your plan allows custom skills).
 
 Every option, Codex/Cursor paths, updating and uninstalling: [docs/INSTALL.md](docs/INSTALL.md). Then just work - the skill triggers on product and software work ("build", "ship", "plan", "launch", or a role name), or say *"Using superskill, ..."*.
 
@@ -368,7 +368,7 @@ What was adapted, and the upstream license texts: [NOTICE.md](NOTICE.md).
 
 **Jarvis**, geliştiriciler için gerçek hayatta bir JARVIS. Telefonundan sesle ya da yazıyla bilgisayarına iş veriyorsun; bilgisayardaki Jarvis, kodlama ajanını (Claude Code, Codex, Gemini CLI veya OpenCode) bir **ürün stüdyosu** gibi çalıştırıyor. Stüdyonun yöntemi **superskill**: bir ürün yöneticisi (PM) fikrini sorgular, ölçülebilir hedefleri olan bir PRD yazar ve onayını alır (Kapı A); backend bir OpenAPI sözleşmesi ve mimari kararlar (ADR) hazırlar, plan dört açıdan gözden geçirilir ve sözleşme dondurulur (Kapı B); iş emirleri frontend (ui-taste ile, "AI slop" olmadan), backend (güvenli ve ölçeklenebilir) ve pazarlamaya paralel dağıtılır, önce test yazılır, her iş bağımsız olarak gözden geçirilir ve kanıt olmadan "bitti" denmez; yayın kapısından (Kapı C) sonra sürüm notları ve lansman planı hazırdır. Riskli her adımda telefonuna bir onay kartı düşer. Öğrenilen her şey Markdown "beyin"de tutulur ve tüm asistanlar aynı hafızayı paylaşır. Bağlantı yalnızca Tailscale üzerinden (açık port yok).
 
-superskill tek başına da kurulabilir: `npx skills add yigitoo/jarvis` ya da Claude Code içinde `/plugin marketplace add yigitoo/jarvis` ve `/plugin install superskill@superskill`.
+superskill tek başına da kurulabilir: `npx skills add yigitoo/claude-jarvis` ya da Claude Code içinde `/plugin marketplace add yigitoo/claude-jarvis` ve `/plugin install superskill@superskill`.
 
 ## License
 
