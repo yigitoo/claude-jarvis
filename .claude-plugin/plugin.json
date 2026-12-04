@@ -1,0 +1,28 @@
+{
+  "name": "superskill",
+  "displayName": "superskill",
+  "version": "1.0.0",
+  "description": "One skill that runs a whole product studio: a PM lead turns ideas into PRDs, API contracts and work orders, then directs frontend (with ui-taste), backend, marketing and review agents to industry standards, with TDD, code review and verification gates.",
+  "author": {
+    "name": "Yigit Gumus",
+    "url": "https://github.com/yigitoo"
+  },
+  "homepage": "https://github.com/yigitoo/jarvis",
+  "repository": "https://github.com/yigitoo/jarvis",
+  "license": "MIT",
+  "keywords": [
+    "skills",
+    "product-management",
+    "prd",
+    "work-orders",
+    "frontend",
+    "backend",
+    "api-design",
+    "marketing",
+    "launch",
+    "tdd",
+    "code-review",
+    "subagents",
+    "ui-taste"
+  ]
+}

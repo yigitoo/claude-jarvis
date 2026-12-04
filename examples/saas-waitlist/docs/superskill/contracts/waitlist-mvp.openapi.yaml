@@ -1,0 +1,407 @@
+# Waitlist MVP - API contract
+# Contract-first: frontend mocks from this file (e.g. npx @stoplight/prism-cli mock), backend implements it.
+# Frozen at Gate B on 2026-11-06. Changes after freeze: additive = PM ruling, breaking = user approval.
+# Validate: npx @redocly/cli lint waitlist-mvp.openapi.yaml
+openapi: 3.1.0
+info:
+  title: Lineup API
+  version: 0.1.0
+  summary: Hosted waitlists with double opt-in and referral positions.
+  description: |
+    Contract for PRD-0001 (docs/superskill/prd/waitlist-mvp.md).
+    Errors use RFC 9457 Problem Details (application/problem+json).
+    Signup is enumeration-safe: a duplicate email returns the same 202 as a new one.
+    Unsafe POSTs accept an Idempotency-Key header.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: http://localhost:3000/v1
+    description: Local
+  - url: https://api.lineup.example/v1
+    description: Production
+tags:
+  - name: public
+    description: Called by the hosted page and the embeddable form. No authentication.
+  - name: maker
+    description: Called by the waitlist owner. Bearer token.
+paths:
+  /waitlists/{slug}:
+    parameters:
+      - $ref: "#/components/parameters/Slug"
+    get:
+      operationId: getWaitlist
+      summary: Public waitlist info for the hosted page and embed
+      tags: [public]
+      security: []
+      responses:
+        "200":
+          description: The published waitlist.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Waitlist"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Problem"
+  /waitlists/{slug}/signups:
+    parameters:
+      - $ref: "#/components/parameters/Slug"
+    post:
+      operationId: createSignup
+      summary: Join a waitlist (sends a confirmation email)
+      description: |
+        Normalizes the email (trim, lowercase). New and duplicate emails both return 202 with
+        the same body, so the endpoint cannot be used to check who is on a list.
+      tags: [public]
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignupCreate"
+            examples:
+              referred:
+                value:
+                  email: ada@example.com
+                  referral_code: k7Qm2x
+                  consent: true
+      responses:
+        "202":
+          description: Accepted. A confirmation email is on its way (unless the email was already confirmed).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignupAccepted"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/UnprocessableContent"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/Problem"
+  /waitlists/{slug}/confirmations:
+    parameters:
+      - $ref: "#/components/parameters/Slug"
+    post:
+      operationId: confirmSignup
+      summary: Confirm a signup with the token from the email
+      tags: [public]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConfirmationCreate"
+      responses:
+        "200":
+          description: Confirmed. Returns the signup's position and referral link.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignupStatus"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/Problem"
+  /waitlists/{slug}/confirmations/resend:
+    parameters:
+      - $ref: "#/components/parameters/Slug"
+    post:
+      operationId: resendConfirmation
+      summary: Send a new confirmation link
+      description: Always returns 202 (enumeration-safe). Rate-limited per email and per IP.
+      tags: [public]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResendCreate"
+      responses:
+        "202":
+          description: Accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignupAccepted"
+        "422":
+          $ref: "#/components/responses/UnprocessableContent"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        default:
+          $ref: "#/components/responses/Problem"
+  /waitlists/{slug}/stats:
+    parameters:
+      - $ref: "#/components/parameters/Slug"
+    get:
+      operationId: getWaitlistStats
+      summary: Owner-only stats - totals, confirmed rate, top referrers
+      description: Returns 404 (not 403) to non-owners so waitlist existence is not leaked.
+      tags: [maker]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Stats for the waitlist.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WaitlistStats"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Problem"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Maker session token.
+  parameters:
+    Slug:
+      name: slug
+      in: path
+      required: true
+      description: Public waitlist slug, e.g. "lineup".
+      schema:
+        type: string
+        pattern: "^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$"
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: |
+        Client-generated unique key (UUID). Retrying with the same key returns the original
+        result. Reusing a key with a different body returns 422. Keys expire after 24 hours.
+      schema:
+        type: string
+        maxLength: 255
+  schemas:
+    Waitlist:
+      type: object
+      required: [slug, name, confirmed_count, accepting_signups]
+      properties:
+        slug:
+          type: string
+          examples: ["lineup"]
+        name:
+          type: string
+          maxLength: 80
+          examples: ["Lineup"]
+        tagline:
+          type: ["string", "null"]
+          maxLength: 160
+        confirmed_count:
+          type: integer
+          minimum: 0
+          description: Shown as social proof on the hosted page.
+        accepting_signups:
+          type: boolean
+    SignupCreate:
+      type: object
+      required: [email, consent]
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        referral_code:
+          type: ["string", "null"]
+          pattern: "^[A-Za-z0-9]{6}$"
+          description: Code from the referrer's link (?ref=). Ignored if unknown or self-referral.
+        consent:
+          type: boolean
+          const: true
+          description: The visitor accepted the consent text (copy deck key form.consent).
+    SignupAccepted:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          const: confirmation_sent
+    ConfirmationCreate:
+      type: object
+      required: [token]
+      additionalProperties: false
+      properties:
+        token:
+          type: string
+          minLength: 32
+          maxLength: 128
+    ResendCreate:
+      type: object
+      required: [email]
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+    SignupStatus:
+      type: object
+      required: [position, total_confirmed, referral_code, referral_url, confirmed_referrals]
+      properties:
+        position:
+          type: integer
+          minimum: 1
+          description: Confirmed order minus 5 per confirmed referral, floor 1.
+        total_confirmed:
+          type: integer
+          minimum: 1
+        referral_code:
+          type: string
+          pattern: "^[A-Za-z0-9]{6}$"
+        referral_url:
+          type: string
+          format: uri
+          examples: ["https://lineup.example/w/lineup?ref=k7Qm2x"]
+        confirmed_referrals:
+          type: integer
+          minimum: 0
+    WaitlistStats:
+      type: object
+      required: [total_signups, confirmed_signups, confirmed_rate, top_referrers]
+      properties:
+        total_signups:
+          type: integer
+          minimum: 0
+        confirmed_signups:
+          type: integer
+          minimum: 0
+        confirmed_rate:
+          type: number
+          minimum: 0
+          maximum: 1
+        top_referrers:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            required: [email_masked, confirmed_referrals]
+            properties:
+              email_masked:
+                type: string
+                examples: ["a**@example.com"]
+              confirmed_referrals:
+                type: integer
+                minimum: 1
+    Problem:
+      type: object
+      description: RFC 9457 Problem Details. Extension members are allowed.
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          default: about:blank
+          description: URI identifying the problem type.
+        title:
+          type: string
+          description: Short, human-readable summary of the problem type.
+        status:
+          type: integer
+          minimum: 100
+          maximum: 599
+        detail:
+          type: string
+          description: Human-readable explanation specific to this occurrence.
+        instance:
+          type: string
+          format: uri-reference
+        errors:
+          type: array
+          description: Extension - field-level validation errors.
+          items:
+            type: object
+            required: [pointer, detail]
+            properties:
+              pointer:
+                type: string
+                description: JSON Pointer to the offending field (e.g. /email).
+              detail:
+                type: string
+      additionalProperties: true
+  responses:
+    Problem:
+      description: Unexpected error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    BadRequest:
+      description: Malformed request (not JSON, wrong types).
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Unauthorized:
+      description: Missing or invalid maker token.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    NotFound:
+      description: Waitlist not found, not published, or not visible to the caller.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Gone:
+      description: Confirmation token expired or already used.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            expired:
+              value:
+                type: https://api.lineup.example/problems/token-expired
+                title: Confirmation link expired
+                status: 410
+                detail: This link is older than 7 days. Request a new one.
+    UnprocessableContent:
+      description: Validation failed, or Idempotency-Key reused with a different body.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          examples:
+            disposable:
+              value:
+                type: https://api.lineup.example/problems/validation
+                title: Validation failed
+                status: 422
+                detail: One or more fields are invalid.
+                errors:
+                  - pointer: /email
+                    detail: disposable email domains are not accepted
+    TooManyRequests:
+      description: Rate limit exceeded.
+      headers:
+        Retry-After:
+          description: Seconds to wait before retrying.
+          schema:
+            type: integer
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"

@@ -1,0 +1,21 @@
+{
+  "name": "superskill",
+  "description": "superskill: one skill that runs a whole product studio (PM, frontend, backend, marketing, review).",
+  "owner": {
+    "name": "Yigit Gumus",
+    "url": "https://github.com/yigitoo"
+  },
+  "plugins": [
+    {
+      "name": "superskill",
+      "description": "PM-led product studio skill with frontend, backend, marketing and reviewer subagents, workspace scripts and a SessionStart reminder.",
+      "source": "./",
+      "author": {
+        "name": "Yigit Gumus",
+        "url": "https://github.com/yigitoo"
+      },
+      "homepage": "https://github.com/yigitoo/jarvis",
+      "category": "development"
+    }
+  ]
+}
