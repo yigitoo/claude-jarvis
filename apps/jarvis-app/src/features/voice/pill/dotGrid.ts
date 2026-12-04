@@ -22,11 +22,13 @@ export type PillMode = "listening" | "thinking" | "replying";
 /** Brightness of the centre row in silence: a flat, dim line. */
 export const IDLE_LINE = 0.28;
 /** Brightness lost per row away from the centre. */
-const ROW_FALLOFF = 0.16;
+const ROW_FALLOFF = 0.24;
 /** Brightness of the end columns relative to the middle ones. */
 const EDGE_FLOOR = 0.3;
 /** Spectrum values below this (0..1 of the analyser's dB range) count as silence. */
 export const NOISE_FLOOR = 0.32;
+/** Above the gate, levels are curved so only strong bands reach the outer rows. */
+const LEVEL_CURVE = 1.35;
 /** Voice band mapped onto the half-width (centre = low, ends = high). */
 const VOICE_BAND_HZ = [90, 5000] as const;
 /** Smoothing time constants: fast rise, slower fall. */
@@ -90,7 +92,7 @@ export function spectrumToLevels(bins: Uint8Array, [lo, hi]: [number, number], o
     let sum = 0;
     for (let i = start; i < end; i++) sum += bins[i] ?? 0;
     const v = sum / (end - start) / 255;
-    return (v - NOISE_FLOOR) / (1 - NOISE_FLOOR);
+    return Math.pow(clamp01((v - NOISE_FLOOR) / (1 - NOISE_FLOOR)), LEVEL_CURVE);
   });
 }
 

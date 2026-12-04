@@ -33,7 +33,7 @@ export async function startMock(port = 7790 + Math.floor(Math.random() * 100)) {
 
 /** A browser context that is already paired (credential in localStorage). */
 export async function pairedContext(browser, options = {}, settings = {}) {
-  const ctx = await browser.newContext({ ...options, reducedMotion: "reduce" });
+  const ctx = await browser.newContext({ reducedMotion: "reduce", ...options });
   await ctx.addInitScript(
     ([token, s]) => {
       localStorage.setItem("jarvis.device", JSON.stringify({ token, deviceId: "dev_phone", computerName: "Studio Mac", pairedAt: "2026-11-25T10:00:00Z" }));

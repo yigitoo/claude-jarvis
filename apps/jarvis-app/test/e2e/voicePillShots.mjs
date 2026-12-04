@@ -15,10 +15,17 @@ function fakeMicAndSpeech() {
   navigator.mediaDevices.getUserMedia = async () => new AudioContext().createMediaStreamDestination().stream;
   AnalyserNode.prototype.getByteFrequencyData = function (bins) {
     if (!window.__voice) return bins.fill(0);
+    // Harmonics of a ~180 Hz voice under two formant humps, with a little frame-to-frame jitter.
     const t = performance.now();
-    for (let i = 0; i < bins.length; i++) bins[i] = Math.max(0, Math.min(255, 238 - i * 3.4 + 22 * Math.sin(t / 85 + i * 0.9)));
+    for (let i = 0; i < bins.length; i++) {
+      const harmonic = 0.55 + 0.45 * Math.cos((i * Math.PI) / 1.9);
+      const formants = 0.9 * Math.exp(-(((i - 6) / 5) ** 2)) + 0.6 * Math.exp(-(((i - 22) / 7) ** 2)) + 0.25;
+      const jitter = 0.85 + 0.15 * Math.sin(t / 70 + i * 2.3);
+      bins[i] = Math.min(255, 255 * Math.min(1, formants) * harmonic * jitter * Math.exp(-i / 60));
+    }
   };
-  window.webkitSpeechRecognition = class {
+  // Chromium ships an unprefixed SpeechRecognition that can't work headless; replace both.
+  window.SpeechRecognition = window.webkitSpeechRecognition = class {
     start() {
       setTimeout(() => this.onstart?.(), 10);
     }
@@ -51,7 +58,7 @@ async function shootPhone(browser, baseUrl, out) {
   await ctx.addInitScript(fakeMicAndSpeech);
   const page = await ctx.newPage();
   await page.goto(`${baseUrl}/#/`);
-  await page.getByRole("button", { name: "Dictate" }).first().click();
+  await page.getByRole("button", { name: "Dictate" }).first().tap();
   await page.evaluate(() => (window.__voice = true));
   await page.getByRole("button", { name: /Jarvis is listening/ }).waitFor();
   await page.waitForTimeout(SETTLE_MS);
