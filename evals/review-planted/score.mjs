@@ -194,13 +194,14 @@ function main() {
   }
   const meta = JSON.parse(fs.readFileSync(path.join(dir, "meta.json"), "utf8"))
   const rows = fs.readFileSync(path.join(dir, "results.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l))
-  const cases = loadCases()
+  const asRun = path.join(dir, "cases")
+  const cases = fs.existsSync(asRun) ? loadCases(asRun) : loadCases()
   const scored = scoreRows(rows, cases, (r) => (r.findings && fs.existsSync(path.join(dir, r.findings)) ? fs.readFileSync(path.join(dir, r.findings), "utf8") : ""))
   scored.sort((a, b) => a.case.localeCompare(b.case) || a.trial - b.trial || a.arm.localeCompare(b.arm))
   const arms = meta.arms
   const sums = summarizeArms(scored, arms)
   const paired = pairedByCase(scored)
-  const complete = cases.length === meta.cases.length && meta.trials >= 3 && rows.every((r) => !r.skipped) && scored.length === cases.length * meta.trials * arms.length
+  const complete = loadCases().length === meta.cases.length && hashes.cases === frozen.cases && (!fs.existsSync(asRun) || casesHash(asRun) === frozen.cases) && meta.trials >= 3 && rows.every((r) => !r.skipped) && scored.length === cases.length * meta.trials * arms.length
   const md = report({ meta, scored, cases, arms, sums, paired, hashes, frozen, complete })
   fs.writeFileSync(path.join(dir, "score.json"), JSON.stringify({ hashes, sums, paired, complete, scored: scored.map(({ block, ...r }) => r) }, null, 2))
   if (reportPath) fs.writeFileSync(reportPath, md)

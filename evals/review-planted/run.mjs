@@ -190,6 +190,13 @@ async function main() {
   fs.writeFileSync(path.join(out, "meta.json"), JSON.stringify(meta, null, 2))
   console.log(`claude ${version}; ${cases.length} cases x ${o.trials} trials x ${o.arms.join("/")}; budget $${o.budget}; out ${out}`)
 
+  // the cases as run (score.mjs scores against this copy, so a later amendment cannot rescore old trials)
+  for (const c of cases) {
+    const d = path.join(out, "cases", c.id)
+    fs.mkdirSync(d, { recursive: true })
+    fs.copyFileSync(path.join(HERE, "cases", c.id, "case.json"), path.join(d, "case.json"))
+    fs.copyFileSync(c.patchFile, path.join(d, "plant.patch"))
+  }
   // one template checkout per case, copied per trial
   const templates = new Map()
   for (const c of cases) {

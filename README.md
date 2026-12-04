@@ -5,7 +5,7 @@
 ### A real-life JARVIS for builders.
 
 Say it to your phone. Your computer's coding agent runs it as a **product studio** -
-it plans, designs without AI slop, builds secure and scalable backends, ships and markets -
+it plans, designs against a taste checklist, builds backends to OWASP/ASVS checklists, ships and markets -
 and asks you only for the decisions that matter.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-black.svg?style=flat-square)](LICENSE)
@@ -14,11 +14,13 @@ and asks you only for the decisions that matter.
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-black?style=flat-square)](.claude-plugin/plugin.json)
 [![Agents](https://img.shields.io/badge/agents-Claude%20Code%20%7C%20Codex%20%7C%20Gemini%20CLI%20%7C%20OpenCode-black?style=flat-square)](#architecture)
 
-[What it is](#what-it-is) · [Demo](#a-60-second-session) · [Architecture](#architecture) · [superskill](#the-superskill-skill) · [Install](#install-the-skill) · [Jarvis quick start](#jarvis-quick-start) · [Security](#security-model) · [Docs](docs/) · [Türkçe](#türkçe-özet)
+[What it is](#what-it-is) · [Demo (illustrative)](#a-60-second-session) · [Architecture](#architecture) · [superskill](#the-superskill-skill) · [Install](#install-the-skill) · [Jarvis quick start](#jarvis-quick-start) · [Security](#security-model) · [Docs](docs/) · [Türkçe](#türkçe-özet)
 
 </div>
 
 ---
+
+An illustrative flow, not a recorded run:
 
 ```text
 You (on the train, to your phone):  "Add a referral leaderboard to the waitlist app. Keep it calm."
@@ -49,7 +51,7 @@ It is one monorepo with five parts:
 
 ## A 60-second session
 
-An illustrative, condensed transcript (numbers are examples). The full artifacts it produces are in [examples/saas-waitlist](examples/saas-waitlist/). A second worked example (shift swapping for hourly teams) is in [examples/shiftly](examples/shiftly/), and a prompt cookbook in [examples/prompts.md](examples/prompts.md).
+An illustrative, condensed transcript, written by hand to show the flow: it is not a recorded run, and every number in it is an example, not a measurement. The full artifacts it produces are in [examples/saas-waitlist](examples/saas-waitlist/). A second worked example (shift swapping for hourly teams) is in [examples/shiftly](examples/shiftly/), and a prompt cookbook in [examples/prompts.md](examples/prompts.md).
 
 ```text
 You: Jarvis, in a new workspace: I want a hosted waitlist for indie makers. People sign up,
@@ -78,7 +80,7 @@ PM:  5 work orders. Dispatching WO-0001 (backend), WO-0003 (frontend, mocks from
 BE:  WO-0001 DONE - 14 tests red->green, contract tests pass.
 FE:  WO-0003 DONE_WITH_CONCERNS - copy keys pending WO-0004.
 PM:  Ruling: FE swaps placeholders for copy-deck keys - cost if wrong: one string PR.
-Rev: WO-0001: email normalized after the uniqueness check in one path. Fix loop 1/3... fixed + regression test.
+Rev: WO-0001: email normalized after the uniqueness check in one path. Fix loop 1/5... fixed + regression test.
 QA:  WO-0005: e2e green, axe 0 violations (WCAG 2.2 AA), OWASP Top 10:2025 pass,
      LCP 1.4 s / INP 90 ms / CLS 0.01.
 PM:  -- GATE C: ship v0.1.0? --                                              [phone card: Approve]
@@ -125,7 +127,8 @@ AI coding agents can write code. What they lack is a **studio**: someone who ask
 - **Evidence before claims.** No "done", "fixed" or "passing" without the command output that proves it, in this session.
 - **Ceremony scales.** Work is sized XS / S / M / L and only pays for the process it needs. A typo gets fixed; a new product gets the pipeline.
 - **Rulings, not stalls.** After you approve the plan, the PM decides ambiguities itself and logs them. It stops only for irreversible, security-sensitive, publishing/spending or truly broken-plan moments.
-- **Taste and safety by default.** ui-taste keeps the UI out of "AI slop"; the backend follows OWASP Top 10:2025 and ASVS 5.0 and starts boring.
+- **Taste and safety checklists by default.** ui-taste gives the UI a design-engineering checklist and a slop scan; the backend checks against OWASP Top 10:2025 and ASVS 5.0 and starts boring. These are checklists the agent follows, not measured outcomes.
+- **Not yet measured.** The skills are written from published practice (see Credits), not from our own trials. Skill evals - pressure scenarios with and without each skill - are being built in `evals/` and `tests/`; until they report, treat every "the skill makes the agent do X" as a design intent. See [ETHOS.md](ETHOS.md).
 - **Marketing is a discipline.** Positioning starts at discovery; the copy deck feeds the frontend; the launch plan ships with the release.
 
 ### The org chart
@@ -229,9 +232,9 @@ skills/
 ├── superskill/                 # router + templates/ · prompts/ · scripts/ (init · new · board · detect-stack)
 ├── <skill>/SKILL.md            # one folder per skill, references/ and scripts/ where useful
 agents/                         # superskill-{frontend,backend,marketing,reviewer}.md subagents
-hooks/                          # SessionStart router reminder; destructive-command guard (on by default)
+hooks/                          # SessionStart injects the full router SKILL.md; destructive-command guard (on by default)
 .claude-plugin/                 # plugin.json + marketplace.json
-scripts/check-skills.mjs        # pack linter (frontmatter, names, links, router coverage)
+scripts/check-skills.mjs        # pack linter (frontmatter, trigger-only descriptions, sizes, links, stale paths, routing coverage)
 ```
 
 Progressive disclosure: the agent loads the router and pulls one skill only when the task needs it. A bug fix reads two files, not forty.
@@ -368,7 +371,7 @@ What was adapted, and the upstream license texts: [NOTICE.md](NOTICE.md).
 
 ## Türkçe özet
 
-**Jarvis**, geliştiriciler için gerçek hayatta bir JARVIS. Telefonundan sesle ya da yazıyla bilgisayarına iş veriyorsun; bilgisayardaki Jarvis, kodlama ajanını (Claude Code, Codex, Gemini CLI veya OpenCode) bir **ürün stüdyosu** gibi çalıştırıyor. Stüdyonun yöntemi **superskill**: bir ürün yöneticisi (PM) fikrini sorgular, ölçülebilir hedefleri olan bir PRD yazar ve onayını alır (Kapı A); backend bir OpenAPI sözleşmesi ve mimari kararlar (ADR) hazırlar, plan dört açıdan gözden geçirilir ve sözleşme dondurulur (Kapı B); iş emirleri frontend (ui-taste ile, "AI slop" olmadan), backend (güvenli ve ölçeklenebilir) ve pazarlamaya paralel dağıtılır, önce test yazılır, her iş bağımsız olarak gözden geçirilir ve kanıt olmadan "bitti" denmez; yayın kapısından (Kapı C) sonra sürüm notları ve lansman planı hazırdır. Riskli her adımda telefonuna bir onay kartı düşer. Öğrenilen her şey Markdown "beyin"de tutulur ve tüm asistanlar aynı hafızayı paylaşır. Bağlantı yalnızca Tailscale üzerinden (açık port yok).
+**Jarvis**, geliştiriciler için gerçek hayatta bir JARVIS. Telefonundan sesle ya da yazıyla bilgisayarına iş veriyorsun; bilgisayardaki Jarvis, kodlama ajanını (Claude Code, Codex, Gemini CLI veya OpenCode) bir **ürün stüdyosu** gibi çalıştırıyor. Stüdyonun yöntemi **superskill**: bir ürün yöneticisi (PM) fikrini sorgular, ölçülebilir hedefleri olan bir PRD yazar ve onayını alır (Kapı A); backend bir OpenAPI sözleşmesi ve mimari kararlar (ADR) hazırlar, plan dört açıdan gözden geçirilir ve sözleşme dondurulur (Kapı B); iş emirleri frontend (ui-taste kontrol listesiyle), backend (OWASP/ASVS kontrol listesiyle) ve pazarlamaya paralel dağıtılır, önce test yazılır, her iş bağımsız olarak gözden geçirilir ve kanıt olmadan "bitti" denmez; yayın kapısından (Kapı C) sonra sürüm notları ve lansman planı hazırdır. Riskli her adımda telefonuna bir onay kartı düşer. Öğrenilen her şey Markdown "beyin"de tutulur ve tüm asistanlar aynı hafızayı paylaşır. Bağlantı yalnızca Tailscale üzerinden (açık port yok).
 
 superskill tek başına da kurulabilir: `npx skills add yigitoo/claude-jarvis` ya da Claude Code içinde `/plugin marketplace add yigitoo/claude-jarvis` ve `/plugin install superskill@superskill`.
 

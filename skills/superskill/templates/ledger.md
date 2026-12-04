@@ -42,7 +42,7 @@ Gates: A (PRD) <!-- approved YYYY-MM-DD --> | B (contract) <!-- frozen YYYY-MM-D
 
 | ID | Title | Role | Status | Depends on | Agent / owner | Review loops | Last update |
 |---|---|---|---|---|---|---|---|
-| WO-0001 | | backend | todo | [] | | 0/3 | |
+| WO-0001 | | backend | todo | [] | | 0/5 | |
 
 <!-- Status values mirror work-order frontmatter: todo | in_progress | in_review | done | blocked.
 Review loops: fix iterations used / cap. At the cap, stop the loop and escalate (re-plan, split, or ask the user). -->
