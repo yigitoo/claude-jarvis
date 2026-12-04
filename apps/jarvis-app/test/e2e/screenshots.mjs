@@ -14,7 +14,11 @@ const SETTLE_MS = 900;
 const shots = [
   ["home", "/#/", "phone"],
   ["drawer", "/#/", "phone", async (p) => p.getByRole("button", { name: "Menu" }).click()],
-  ["palette", "/#/", "phone", async (p) => p.getByRole("button", { name: "All commands" }).click()],
+  ["palette", "/#/", "phone", async (p) => {
+    await p.getByRole("textbox", { name: /Message to Jarvis/ }).click();
+    await p.keyboard.press("/");
+  }],
+  ["attach", "/#/", "phone", async (p) => p.getByRole("button", { name: "Add" }).click()],
   ["context", "/#/", "phone", async (p) => p.getByRole("button", { name: /^Context:/ }).click()],
   ["projects", "/#/projects", "phone"],
   ["task-running", "/#/t/t_rate", "phone"],
