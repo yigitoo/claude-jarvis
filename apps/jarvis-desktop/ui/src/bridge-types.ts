@@ -20,7 +20,7 @@ export interface DesktopEventDetail {
   approvals: null;
   listening: { paused: boolean };
   "hud-shown": null;
-  /** Voice mode changed in another Jarvis window (or the pill was tapped: state "off"). */
+  /** Voice mode changed (sent to every window, the requester included; "off" after a click on the pill). */
   "voice-state": { state: VoiceState };
 }
 

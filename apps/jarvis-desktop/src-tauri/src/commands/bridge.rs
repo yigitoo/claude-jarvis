@@ -78,8 +78,9 @@ pub fn desktop_state(state: State<'_, AppState>) -> DesktopState {
     }
 }
 
-/// Voice mode from a page (`setVoiceState`): shows or hides the pill window and tells the other
-/// bridge windows. Unknown states are rejected by deserialization.
+/// Voice mode from a page (`setVoiceState`): shows or hides the pill window and tells every
+/// bridge window, the sender included (the pill page then closes its mic after a click).
+/// Unknown states are rejected by deserialization.
 #[tauri::command]
 pub fn desktop_set_voice_state<R: Runtime>(
     app: AppHandle<R>,
@@ -87,15 +88,13 @@ pub fn desktop_set_voice_state<R: Runtime>(
     state: State<'_, AppState>,
     voice_state: VoiceState,
 ) {
-    let from = webview_window.label();
-    let Some(next) = state.request_voice_state(from, voice_state) else {
+    let Some(next) = state.request_voice_state(webview_window.label(), voice_state) else {
         return;
     };
     voice_pill::apply(&app, next);
-    let others: Vec<&str> = BRIDGE_WINDOWS
-        .iter()
-        .copied()
-        .filter(|label| *label != from)
-        .collect();
-    bridge::dispatch(&app, &others, BridgeEvent::VoiceState { state: next });
+    bridge::dispatch(
+        &app,
+        BRIDGE_WINDOWS,
+        BridgeEvent::VoiceState { state: next },
+    );
 }

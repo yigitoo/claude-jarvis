@@ -54,6 +54,7 @@ Routing works like this:
 npm test -w @superskill/jarvis-app        # vitest + Testing Library (jsdom)
 npm run test:e2e -w @superskill/jarvis-app   # Playwright smoke test against the mock (build first)
 npm run screenshots -w @superskill/jarvis-app   # every screen, iPhone 15 + desktop, dark + light
+ONLY=voice-pill SCHEMES=none npm run screenshots -w @superskill/jarvis-app   # just the voice pill (fake mic)
 ```
 
 The unit tests cover:
@@ -64,6 +65,7 @@ The unit tests cover:
 - the approvals reducer
 - the task log fold
 - voice phrase matching (Turkish diacritics), the wake word, gesture holds and table sorting
+- the voice pill's dot maths, the voice mode state machine, the shared mic stream and the pill overlay
 - the composer's idempotency behaviour
 - the desktop notification handler
 - the approval card, as a component test
@@ -98,6 +100,24 @@ When the bridge is present:
 - `notify()` fires for new approvals and finished tasks. It runs from the main window only, so the HUD never doubles a notification.
 - `on("command")` focuses the composer, `on("approvals")` opens the approvals sheet, and `on("listening")` pauses or resumes the wake word.
 - `/hud` is a compact composer with the last result and the pending count on a transparent background. It uses `hideHud()` and `showMain(path)`, and focuses the composer on `hud-shown`.
+- Voice mode changes go to `setVoiceState(state)` (feature-detected; older desktop apps lack it), and the desktop app shows its own pill window at `/voice`. That page needs no pairing; it reads the state from `getState()` and `on("voice-state")` and measures the microphone itself.
+
+## Voice pill
+
+While voice mode is on, a small near-black pill with a 48x7 dot-matrix sits at the top centre of the screen (below the safe area). Tapping it stops voice mode.
+
+| State | When | Look |
+|---|---|---|
+| listening | dictation is on, or "Jarvis" was heard | the centre row is a dim line; speech becomes a symmetric waveform from the mic |
+| thinking | a voice task is running | a soft sweep travels left to right along the centre rows |
+| replying | a result is being spoken | a smooth synthetic waveform (speech synthesis can't be measured) |
+
+How it fits together (`features/voice/`):
+
+- `voiceMode.ts` is the state machine (pure reducer plus a small store). Dictation, the wake word, voice task creation, task events and `speak()` feed it.
+- `pill/dotGrid.ts` is the pure maths (spectrum to column levels, smoothing, the sweep and reply waveforms, dot brightness). `pill/pillRenderer.ts` draws it to a canvas at the device pixel ratio. `pill/useMicLevels.ts` runs a Web Audio analyser on `micStream.ts`, the page's one shared mic stream, opened only while listening. `pill/VoicePill.tsx` runs the frame loop without React renders.
+- The loop stops while the page is hidden. With reduced motion each state is one still frame.
+- In the desktop app the page draws no pill; the native pill window does.
 
 WKWebView may not have the Web Speech API. In that case the microphone controls explain that and typing keeps working.
 
