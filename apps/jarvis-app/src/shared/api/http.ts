@@ -1,8 +1,10 @@
 import type { z } from "zod";
-import { routes } from "@superskill/protocol";
+import { routes, speechRoutes } from "@superskill/protocol";
 import { ApiError, errorFromResponse, HTTP_UNAUTHORIZED, isAbort, networkError } from "./errors";
 
-export type RouteName = keyof typeof routes;
+/** The protocol's routes plus its separate speech table. */
+const ROUTES = { ...routes, ...speechRoutes } as const;
+export type RouteName = keyof typeof ROUTES;
 export type Query = Record<string, string | number | boolean | undefined>;
 
 export interface HttpOptions {
@@ -17,14 +19,17 @@ export interface HttpOptions {
 export interface RequestInit {
   params?: Record<string, string>;
   query?: Query;
+  /** JSON body. */
   body?: unknown;
+  /** Binary body sent as is (a WAV recording), with its media type. */
+  raw?: { data: Blob | Uint8Array<ArrayBuffer>; type: string };
   headers?: Record<string, string>;
   signal?: AbortSignal;
 }
 
 /** Turns a protocol route ("GET /v1/tasks/:id") + params into a method and URL. */
 export function resolveRoute(name: RouteName, params: Record<string, string> = {}, query: Query = {}) {
-  const [method = "GET", template = ""] = routes[name].split(" ");
+  const [method = "GET", template = ""] = ROUTES[name].split(" ");
   const path = template.replace(/:(\w+)/g, (_m, key: string) => {
     const value = params[key];
     if (value === undefined) throw new Error(`Missing route param ${key} for ${name}`);
@@ -45,7 +50,8 @@ export function createHttp(opts: HttpOptions = {}) {
 
   function headersFor(name: RouteName, init: RequestInit): Headers {
     const h = new Headers({ Accept: "application/json", ...init.headers });
-    if (init.body !== undefined) h.set("Content-Type", "application/json");
+    if (init.raw) h.set("Content-Type", init.raw.type);
+    else if (init.body !== undefined) h.set("Content-Type", "application/json");
     const token = PUBLIC_ROUTES.has(name) ? null : opts.getToken?.();
     if (token) h.set("Authorization", `Bearer ${token}`);
     return h;
@@ -58,7 +64,7 @@ export function createHttp(opts: HttpOptions = {}) {
       const res = await doFetch(`${base}${path}`, {
         method,
         headers: headersFor(name, init),
-        body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+        body: init.raw ? init.raw.data : init.body !== undefined ? JSON.stringify(init.body) : undefined,
         signal: init.signal,
         cache: "no-store",
       });
@@ -88,7 +94,7 @@ export function createHttp(opts: HttpOptions = {}) {
     const parsed = schema.safeParse(body);
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
-      throw new ApiError("invalid_response", `Unexpected response from ${routes[name]}: ${issue?.path.join(".")} ${issue?.message ?? ""}`.trim(), res.status);
+      throw new ApiError("invalid_response", `Unexpected response from ${ROUTES[name]}: ${issue?.path.join(".")} ${issue?.message ?? ""}`.trim(), res.status);
     }
     return parsed.data;
   }

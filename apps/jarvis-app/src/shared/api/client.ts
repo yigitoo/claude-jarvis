@@ -30,6 +30,9 @@ import {
   type TaskStatus,
   PatchArtifactRequestSchema,
   type PatchArtifactRequest,
+  SpeechStatusSchema,
+  TranscriptionResultSchema,
+  type TranscriptionQuery,
 } from "@superskill/protocol";
 import { createHttp, type HttpOptions } from "./http";
 
@@ -78,6 +81,11 @@ export function createApiClient(opts: HttpOptions = {}) {
     patchArtifact: (artifactId: string, patch: PatchArtifactRequest) =>
       http.json(ArtifactSchema, "patchArtifact", { ...id(artifactId), body: PatchArtifactRequestSchema.parse(patch) }),
     deleteArtifact: (artifactId: string) => http.empty("deleteArtifact", id(artifactId)),
+
+    speechStatus: (signal?: AbortSignal) => http.json(SpeechStatusSchema, "speechStatus", { signal }),
+    /** Local speech-to-text on the computer: a 16 kHz mono WAV in, text out. */
+    transcribe: (wav: Uint8Array<ArrayBuffer>, q: TranscriptionQuery = {}, signal?: AbortSignal) =>
+      http.json(TranscriptionResultSchema, "transcribe", { query: { ...q }, raw: { data: wav, type: "audio/wav" }, signal }),
 
     /** Raw streaming response for GET /v1/events (consumed by features/live/stream.ts). */
     openEvents: (lastEventId: string | null, signal: AbortSignal) =>
