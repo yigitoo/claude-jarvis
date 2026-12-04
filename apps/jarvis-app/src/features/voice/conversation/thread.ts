@@ -42,12 +42,15 @@ function liveThread(workspaceId: string, now: number): Turn | null {
 
 /**
  * A voice turn's request: "ask" unless the words ask for work (then the mode the user chose,
- * as for typed tasks), continuing the conversation's thread. Typed requests pass unchanged.
+ * as for typed tasks; the Settings mode when the request came from a follow-up to an ask
+ * turn), continuing the conversation's thread. Typed requests pass unchanged.
  */
 export function voiceTurnRequest<R extends VoiceRequestFields>(req: R, now = Date.now()): R {
   if (req.source !== "voice") return req;
   const thread = liveThread(req.workspaceId, now);
-  const mode: TaskMode = wantsWork(req.prompt, thread !== null) ? (req.mode ?? "build") : "ask";
+  // A follow-up to an earlier (ask) voice turn carries "ask"; asking for work means the user's mode.
+  const workMode: TaskMode = req.mode && req.mode !== "ask" ? req.mode : getSettings().mode;
+  const mode: TaskMode = wantsWork(req.prompt, thread !== null) ? workMode : "ask";
   const continueTaskId = req.continueTaskId ?? thread?.taskId;
   return { ...req, mode, ...(continueTaskId ? { continueTaskId } : {}) };
 }

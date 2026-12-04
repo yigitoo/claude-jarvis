@@ -7,7 +7,7 @@ const T = 1_000_000;
 describe("voice conversation thread", () => {
   beforeEach(() => {
     resetConversation();
-    updateSettings({ voiceLang: "en-US" });
+    updateSettings({ voiceLang: "en-US", mode: "build" });
   });
 
   it("leaves typed requests alone", () => {
@@ -19,6 +19,10 @@ describe("voice conversation thread", () => {
     expect(voiceTurnRequest({ workspaceId: "ws_1", prompt: "What changed yesterday?", mode: "build", source: "voice" }, T).mode).toBe("ask");
     expect(voiceTurnRequest({ workspaceId: "ws_1", prompt: "Fix the flaky test", mode: "build", source: "voice" }, T).mode).toBe("build");
     expect(voiceTurnRequest({ workspaceId: "ws_1", prompt: "Fix the flaky test", mode: "plan", source: "voice" }, T).mode).toBe("plan");
+    // A follow-up to an ask turn: work uses the mode chosen in Settings, which may itself be "ask".
+    expect(voiceTurnRequest({ workspaceId: "ws_1", prompt: "Fix the flaky test", mode: "ask", source: "voice" }, T).mode).toBe("build");
+    updateSettings({ mode: "ask" });
+    expect(voiceTurnRequest({ workspaceId: "ws_1", prompt: "Fix the flaky test", mode: "ask", source: "voice" }, T).mode).toBe("ask");
   });
 
   it("continues the previous turn in the same workspace, until a long pause", () => {
