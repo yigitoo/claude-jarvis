@@ -41,7 +41,6 @@ jobs:
     timeout-minutes: 120
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-      SUPERSKILL_EVAL_TMP: ${{ runner.temp }}/evals
       # inputs reach the shell only through env, never interpolated into the script
       IN_REPS: ${{ inputs.reps }}
       IN_MODEL: ${{ inputs.model }}
@@ -54,6 +53,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Eval output folder
+        run: echo "SUPERSKILL_EVAL_TMP=$RUNNER_TEMP/evals" >> "$GITHUB_ENV"
       - name: Check the API key is set
         run: test -n "$ANTHROPIC_API_KEY" || { echo "::error::Set the ANTHROPIC_API_KEY repository secret"; exit 1; }
       - name: Install Claude Code
