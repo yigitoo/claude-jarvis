@@ -178,7 +178,10 @@ export const speechCommand: CommandHandler = async (args, { io, config }) => {
       case "status": {
         const s = await backend.status();
         printStatus(io, s);
-        printTtsStatus(io, await backend.ttsStatus());
+        // A daemon started before speech out existed has no TTS route; keep the STT report.
+        const tts = await backend.ttsStatus().catch((err: unknown) => (err instanceof Error ? err.message : String(err)));
+        if (typeof tts === "string") io.out(`\nSpeech out: unknown (${tts})`);
+        else printTtsStatus(io, tts);
         return s.ready ? 0 : 1;
       }
       case "download": {
