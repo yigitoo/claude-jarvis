@@ -255,7 +255,7 @@ describe("jarvis setup --yes", () => {
     expect(w.runner.writes()).toContain("tailscale serve --bg 7777");
     expect(w.paired).toBe(0);
     expect(w.io.text()).toContain("Skipped:");
-    expect(w.io.text()).toMatch(/pairing: run `jarvis start`, then `jarvis pair`/);
+    expect(w.io.text()).toMatch(/pairing: run `jarvis pair` when your phone is ready/);
     noFunnel(w);
   });
 

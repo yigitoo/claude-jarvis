@@ -57,7 +57,7 @@ const DEFAULT_TIMEOUT_MS = 10 * 60_000;
 /** The real runner (child_process.spawn, never a shell). */
 export const processRunner: Runner = {
   which: (cmd) => findOnPath(cmd),
-  run(spec) {
+  async run(spec) {
     assertAllowed(spec);
     if (spec.detachedLog) {
       const fd = openSync(spec.detachedLog, "a", 0o600);
@@ -67,7 +67,7 @@ export const processRunner: Runner = {
       } finally {
         closeSync(fd);
       }
-      return Promise.resolve({ code: 0, stdout: "", stderr: "" });
+      return { code: 0, stdout: "", stderr: "" };
     }
     return new Promise((resolve) => {
       const child = spawn(spec.cmd, [...spec.args], {
