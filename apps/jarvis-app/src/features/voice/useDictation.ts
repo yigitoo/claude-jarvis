@@ -44,20 +44,25 @@ export function useDictation(lang: string, onFinal: (text: string) => void): Dic
     if (!engine) return;
     session.current?.abort();
     setError(null);
-    const own = engine.start(lang, {
-      onListening: () => setPhase("listening"),
-      onPartial: setInterim,
+    // A replaced session's late events must not touch the new one's state.
+    const live: { session: SpeechSession | null; ended: boolean } = { session: null, ended: false };
+    const current = () => live.session === null || session.current === live.session;
+    live.session = engine.start(lang, {
+      onListening: () => current() && setPhase("listening"),
+      onPartial: (t) => current() && setInterim(t),
       onFinal: (t) => onFinalRef.current(t),
-      onTranscribing: () => setPhase("transcribing"),
-      onError: fail,
+      onTranscribing: () => current() && setPhase("transcribing"),
+      onError: (e) => current() && fail(e),
       onEnd: () => {
+        live.ended = true;
+        if (!current()) return;
+        session.current = null;
         setInterim("");
         setPhase((p) => (p === "listening" || p === "transcribing" ? "idle" : p));
-        if (session.current === own) session.current = null;
       },
     });
-    // onEnd may already have run (no recognizer); only keep a live session.
-    session.current = own;
+    // onEnd may already have run (no recognizer, mic refused synchronously).
+    if (!live.ended) session.current = live.session;
   }, [engine, lang, fail]);
 
   const stop = useCallback(() => session.current?.stop(), []);

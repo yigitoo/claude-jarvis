@@ -1,11 +1,12 @@
 # superskill hooks
 
-Two hook scripts ship with the plugin. Both are plain Node (>= 18), no dependencies, and work on macOS, Linux and Windows.
+Three hook scripts ship with the plugin. Both are plain Node (>= 18), no dependencies, and work on macOS, Linux and Windows.
 
 | Script | Event | Enabled by default? | What it does |
 |---|---|---|---|
 | `session-start.mjs` | `SessionStart` (`startup`, `clear`, `compact`) | Yes, via `hooks.json` when the plugin is enabled | Injects the full router skill (`skills/superskill/SKILL.md`, read relative to the script) into Claude's context, plus the router folder path and the role subagent names. Runs again after `/clear` and compaction. |
 | `guard.mjs` | `PreToolUse` on `Bash` | Yes, via `hooks.json`; `SUPERSKILL_GUARD=off` disables it | Checks every Bash command before it runs: blocks the catastrophic ones, asks you to confirm the destructive ones, stays silent otherwise. |
+| `contracts.mjs` | `Stop` | Yes, via `hooks.json`; `SUPERSKILL_CONTRACTS=off` disables it | When a skill that declares a `contract:` was loaded this session and the final message lacks one of its marker lines, blocks the stop once and names what is missing. |
 
 `hooks.json` uses the plugin hook format (`{"hooks": {...}}`) and runs `node "${CLAUDE_PLUGIN_ROOT}/hooks/<script>.mjs"`. Claude Code merges plugin hooks with your user and project hooks.
 
@@ -95,6 +96,32 @@ node --test hooks/guard.test.mjs                                 # must-deny / m
 node hooks/guard.mjs --test "git push --force origin main"       # prints the decision JSON
 node hooks/guard.mjs --test "npm test"                           # allow (no decision)
 echo '{"tool_name":"Bash","tool_input":{"command":"rm -rf ~"}}' | node hooks/guard.mjs
+```
+
+## Skill contracts (Stop hook)
+
+Models load a skill and then skip its expensive steps. In superskill's first review pilot the `code-review` skill loaded in 4 of 4 sessions and dispatched its reader panel in 0 of 4 ([pilot note](../docs/skill-evals/review-planted-pilot-2026-12-04.md)). gstack saw the same thing and fixed it with a Stop hook (42 of 66 sessions ran the specialist readers only after the hook blocked a premature stop). `contracts.mjs` is a much smaller version of that idea.
+
+A skill declares the lines its final report must carry, as one quoted, comma-separated frontmatter line:
+
+```yaml
+contract: "Readers dispatched:, Second model:, Verdict:"
+```
+
+Declared today: `code-review` (`Readers dispatched:`, `Second model:`, `Verdict:`) and `shipping-releases` (`Check record:`).
+
+On each stop the hook reads the transcript (`transcript_path` in the hook input), finds the skills loaded on the main thread (Skill tool calls, or a typed `/superskill:<name>`), and checks the final assistant text (plus `last_assistant_message`) for each marker of the latest run of each skill. Then:
+
+- all markers present: allow, and record the run as met;
+- a marker missing: print `{"decision":"block","reason":"..."}` naming the missing markers and what to do, record the run as blocked;
+- the next stop of a blocked run, or any stop with `stop_hook_active`: allow, whatever it says (recorded `met_after_block` or `miss`). It blocks at most once per skill run, so it cannot loop;
+- a short final message (under 600 characters) that ends on a question is a pause, not a finished run: allowed and not recorded;
+- any error (bad JSON, missing or unreadable transcript, no messages in it, unwritable state): allow, print nothing.
+
+State is one file per session in `$TMPDIR/superskill-contracts/<session_id>.json` (override the folder with `SUPERSKILL_CONTRACTS_STATE_DIR`). A skill name with another plugin's prefix is ignored; an unprefixed name counts only when that skill is installed in `.claude/skills/` or `~/.claude/skills/` (the CLI's own built-in `code-review` is not ours). It checks text, not behaviour: a model can print `Readers dispatched: 0`, and the skill tells it to say exactly that when it ran no readers. Whether the panel actually runs is measured by counting Agent/Task dispatches in eval transcripts, not by this hook.
+
+```bash
+node --test hooks/contracts.test.mjs
 ```
 
 ## References
