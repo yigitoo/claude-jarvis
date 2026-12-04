@@ -1,4 +1,4 @@
-import { MediaCommandSchema } from "../../config/schema.js";
+import { MediaCommandSchema } from "@superskill/protocol";
 import type { CommandExecutor } from "../exec.js";
 import { mediaCommand, type Platform } from "../os-commands.js";
 import { ActionRejectedError } from "./errors.js";

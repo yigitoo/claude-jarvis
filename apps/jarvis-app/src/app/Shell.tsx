@@ -11,6 +11,7 @@ import { Routes } from "./Routes";
 import { TabBar } from "./TabBar";
 import { TopBar } from "./TopBar";
 import { WakeWordController } from "./WakeWordController";
+import { useDesktopBridge } from "../features/desktop/hooks/useDesktopBridge";
 import { isTopLevel } from "./nav";
 import { useFocusOnNavigate } from "./useFocusOnNavigate";
 
@@ -23,6 +24,7 @@ export function Shell() {
   const [location] = useLocation();
   const mainRef = useFocusOnNavigate<HTMLElement>(location, atHome);
   useApprovalExpiry();
+  useDesktopBridge();
 
   return (
     <div className="safe-x flex h-dvh flex-col overflow-hidden">

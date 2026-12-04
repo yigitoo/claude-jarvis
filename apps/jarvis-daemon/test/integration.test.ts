@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ApprovalSchema, BrainPageSchema, PairResponseSchema, TaskDetailSchema, TaskPageSchema, TaskSchema, type JarvisEvent, type Task } from "@superskill/protocol";
-import { FullPageSchema } from "../src/brain/brain-store.js";
+import { BrainPageDetailSchema } from "@superskill/protocol";
 import { AdminClient } from "../src/admin/client.js";
 import { ADMIN_HEADER, PairCodeResponseSchema, adminRoutes } from "../src/admin/contract.js";
 import { pathsFor } from "../src/config/paths.js";
@@ -109,7 +109,7 @@ describe("end to end: pair -> task -> approval -> completion", () => {
     const hits = await body(fetch(`${base}/v1/brain/search?q=build%20folder`, { headers: auth() }), BrainPageSchema.array());
     const digest = hits.find((h: { slug: string }) => h.slug.startsWith("tasks/"));
     expect(digest).toBeTruthy();
-    const page = await body(fetch(`${base}/v1/brain/pages/${digest?.slug}`, { headers: auth() }), FullPageSchema);
+    const page = await body(fetch(`${base}/v1/brain/pages/${digest?.slug}`, { headers: auth() }), BrainPageDetailSchema);
     expect(page.markdown).toContain("Cleaned the build output");
     expect(page.markdown).toContain("`src/clean.ts`");
     expect(page.markdown).toContain("[[projects/");

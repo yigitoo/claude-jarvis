@@ -7,7 +7,7 @@ import { createContainer, type Container } from "../src/daemon/container.js";
 import { createApp } from "../src/http/app.js";
 import { registerStatic } from "../src/http/static.js";
 import type { AppEnv } from "../src/http/types.js";
-import { FullPageSchema } from "../src/brain/brain-store.js";
+import { BrainPageDetailSchema } from "@superskill/protocol";
 import { FakeAdapter, body, makeWorkspace, tmpDir } from "./helpers.js";
 
 const cleanups: Array<() => void | Promise<void>> = [];
@@ -168,7 +168,7 @@ describe("brain, artifacts, gestures, approvals", () => {
     container.deps.brain.put("projects/acme/decisions/auth", { title: "Auth", body: "Passkeys for [[projects/acme]]" });
     const hits = await body(req("/v1/brain/search?q=passkeys", { headers: auth }), BrainPageSchema.array());
     expect(hits[0]?.slug).toBe("projects/acme/decisions/auth");
-    const page = await body(req("/v1/brain/pages/projects/acme/decisions/auth", { headers: auth }), FullPageSchema);
+    const page = await body(req("/v1/brain/pages/projects/acme/decisions/auth", { headers: auth }), BrainPageDetailSchema);
     expect(page.markdown).toContain("Passkeys");
     await expectProblem(await req("/v1/brain/pages/nope", { headers: auth }), 404);
     await expectProblem(await req("/v1/brain/search", { headers: auth }), 422);

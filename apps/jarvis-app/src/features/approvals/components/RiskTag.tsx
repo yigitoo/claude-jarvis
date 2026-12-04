@@ -1,9 +1,8 @@
 import type { Approval } from "@superskill/protocol";
 import { cx } from "../../../shared/lib/cx";
+import { riskLabel } from "../labels";
 
 type Risk = Approval["risk"];
-
-export const riskLabel: Record<Risk, string> = { low: "Low risk", medium: "Medium risk", high: "High risk" };
 
 export function RiskTag({ risk }: { risk: Risk }) {
   return (

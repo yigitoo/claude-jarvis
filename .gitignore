@@ -4,3 +4,8 @@ node_modules/
 
 # superskill scratch (ledger, reports, reviews)
 .superskill/
+
+# build output
+dist/
+target/
+*.tsbuildinfo

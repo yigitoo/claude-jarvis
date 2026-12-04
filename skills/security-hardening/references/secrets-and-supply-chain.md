@@ -96,8 +96,8 @@ Triage SCA findings by reachability and exposure: a vulnerable function never ca
 Generate an SBOM for every release artifact and store it next to the artifact:
 
 ```bash
-syft packages dir:. -o cyclonedx-json > sbom.cdx.json        # source tree
-syft packages registry.example.com/app@sha256:<digest> -o spdx-json > sbom.spdx.json  # image
+syft scan dir:. -o cyclonedx-json > sbom.cdx.json        # source tree
+syft scan registry.example.com/app@sha256:<digest> -o spdx-json > sbom.spdx.json  # image
 ```
 
 Use it to answer "are we affected by CVE-X?" in minutes (grep the SBOMs of deployed versions), and for customer/regulatory requests.

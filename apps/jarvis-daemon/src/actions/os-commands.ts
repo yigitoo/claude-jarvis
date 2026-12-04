@@ -1,4 +1,4 @@
-import type { MediaCommand } from "../config/schema.js";
+import type { MediaCommand } from "@superskill/protocol";
 
 export type Platform = NodeJS.Platform;
 

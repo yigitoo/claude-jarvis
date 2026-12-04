@@ -1,6 +1,6 @@
 import type { Hono } from "hono";
 import { z } from "zod";
-import { ArtifactSchema, IdSchema } from "@superskill/protocol";
+import { IdSchema, PatchArtifactRequestSchema } from "@superskill/protocol";
 import { ARTIFACT_HTML_CSP } from "../middleware/security-headers.js";
 import { notFound } from "../../errors.js";
 import type { HttpDeps } from "../deps.js";
@@ -12,7 +12,6 @@ const ListQuerySchema = z.object({
   taskId: IdSchema.optional(),
   pinned: z.enum(["true", "false"]).transform((v) => v === "true").optional(),
 });
-const PatchSchema = ArtifactSchema.pick({ pinned: true }).partial().strict();
 
 export function registerArtifacts(app: Hono<AppEnv>, d: HttpDeps): void {
   const list = routeOf("listArtifacts");
@@ -42,7 +41,7 @@ export function registerArtifacts(app: Hono<AppEnv>, d: HttpDeps): void {
   const patch = routeOf("patchArtifact");
   app.on(patch.method, patch.path, async (c) => {
     const id = param(c, "id", IdSchema);
-    const body = await jsonBody(c, PatchSchema);
+    const body = await jsonBody(c, PatchArtifactRequestSchema);
     const current = d.artifacts.get(id);
     if (!current) throw notFound(`Artifact ${id}`);
     const updated = body.pinned === undefined ? current.artifact : d.artifacts.setPinned(id, body.pinned);

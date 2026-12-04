@@ -1,6 +1,6 @@
 import { hostname } from "node:os";
 import { z } from "zod";
-import { ActionSchema, AgentIdSchema, CreateTaskRequestSchema, IdSchema, TaskModeSchema } from "@superskill/protocol";
+import { ActionSchema, AgentIdSchema, MediaCommandSchema, CreateTaskRequestSchema, IdSchema, TaskModeSchema } from "@superskill/protocol";
 import {
   APPROVAL_TIMEOUT_MS,
   BRAIN_CONTEXT_CHARS,
@@ -15,9 +15,6 @@ export const WorkspaceConfigSchema = z.object({
   path: z.string().min(1),
 });
 export type WorkspaceConfig = z.infer<typeof WorkspaceConfigSchema>;
-
-export const MediaCommandSchema = z.enum(["play-pause", "next", "previous", "volume-up", "volume-down", "mute"]);
-export type MediaCommand = z.infer<typeof MediaCommandSchema>;
 
 /** Stored prompt for kind=task actions. */
 export const ActionTaskSchema = z.object({

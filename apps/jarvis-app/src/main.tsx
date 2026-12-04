@@ -5,8 +5,10 @@ import { App } from "./app/App";
 import { applyTheme, getSettings } from "./features/settings/store";
 import { consumePairHash } from "./features/auth/pairHash";
 import { markShell } from "./shared/lib/desktopShell";
+import { pathToHashRoute } from "./shared/lib/pathRoute";
 import { registerServiceWorker } from "./shared/lib/serviceWorker";
 
+pathToHashRoute();
 markShell();
 applyTheme(getSettings().theme);
 consumePairHash();

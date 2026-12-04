@@ -6,7 +6,7 @@ import { credentials } from "../shared/auth/credentials";
 import { LiveProvider } from "../features/live/LiveProvider";
 import { pendingPairCode } from "../features/auth/pairHash";
 import { PairScreen } from "../features/auth/components/PairScreen";
-import { HudScreen } from "../features/hud/HudScreen";
+import { HudScreen } from "../features/hud/components/HudScreen";
 import { eventHandlers, resyncHandlers } from "./eventHandlers";
 import { makeQueryClient } from "./queryClient";
 import { Shell } from "./Shell";

@@ -192,7 +192,13 @@ export const BrainPageSchema = z.object({
 });
 export type BrainPage = z.infer<typeof BrainPageSchema>;
 // GET /v1/brain/search?q=&limit= -> BrainPage[]   (keyword search, no keys needed)
-// GET /v1/brain/pages/:slug -> { page: BrainPage, markdown: string, backlinks: string[] }
+// GET /v1/brain/pages/:slug -> BrainPageDetail
+export const BrainPageDetailSchema = z.object({
+  page: BrainPageSchema,
+  markdown: z.string(),
+  backlinks: z.array(z.string()),
+});
+export type BrainPageDetail = z.infer<typeof BrainPageDetailSchema>;
 
 // ---------- attachments (vision) ----------
 export const AttachmentSchema = z.object({
@@ -212,6 +218,9 @@ export type Attachment = z.infer<typeof AttachmentSchema>;
 //   task      -> creates a Task with a stored prompt/mode/workspace (e.g. "morning standup report")
 //   media     -> play-pause | next | previous | volume-up | volume-down | mute (OS media keys)
 export const ActionKindSchema = z.enum(["open-app", "open-url", "open-path", "task", "media"]);
+/** Allowed `target` values for media actions. */
+export const MediaCommandSchema = z.enum(["play-pause", "next", "previous", "volume-up", "volume-down", "mute"]);
+export type MediaCommand = z.infer<typeof MediaCommandSchema>;
 export const ActionSchema = z.object({
   id: IdSchema,
   name: z.string(), // "Spotify", "Open the repo", "Standup report"
@@ -276,7 +285,9 @@ export type ArtifactContent = z.infer<typeof ArtifactContentSchema>;
 // GET /v1/artifacts?taskId=&pinned= -> Artifact[] (newest first)
 // GET /v1/artifacts/:id -> ArtifactContent
 // GET /v1/artifacts/:id/view -> text/html (html kind only; sandbox CSP above)
-// PATCH /v1/artifacts/:id body { pinned?: boolean } -> Artifact ; DELETE /v1/artifacts/:id -> 204
+// PATCH /v1/artifacts/:id body PatchArtifactRequest -> Artifact ; DELETE /v1/artifacts/:id -> 204
+export const PatchArtifactRequestSchema = ArtifactSchema.pick({ pinned: true }).partial().strict();
+export type PatchArtifactRequest = z.infer<typeof PatchArtifactRequestSchema>;
 
 // ---------- events (SSE) ----------
 const base = { seq: z.number().int().nonnegative(), at: IsoDateSchema };
