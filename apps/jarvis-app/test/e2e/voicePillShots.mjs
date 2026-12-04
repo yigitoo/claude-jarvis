@@ -8,22 +8,29 @@ const SETTLE_MS = 700;
 const BACKDROP = "#2c2c2e";
 
 /**
- * getUserMedia returns a silent stream; the analyser reports a speech-like spectrum (loud low
- * bands, a moving wobble) while window.__voice is true and silence otherwise.
+ * getUserMedia returns a synthetic voice: a buzzy 140 Hz source through a syllable envelope
+ * (about 4.5 a second, with breaths) while window.__voice is true, and a quiet room otherwise.
+ * It runs through the app's real capture graph (AudioWorklet meter -> auto level -> scope).
  */
 function fakeMicAndSpeech() {
-  navigator.mediaDevices.getUserMedia = async () => new AudioContext().createMediaStreamDestination().stream;
-  AnalyserNode.prototype.getByteFrequencyData = function (bins) {
-    if (!window.__voice) return bins.fill(0);
-    // Speech at arm's length in dB: falling ~0.5 dB per bin, two formant bumps, some jitter;
-    // mapped to bytes the way the analyser does (-90..-25 dB -> 0..255).
-    const t = performance.now();
-    for (let i = 0; i < bins.length; i++) {
-      const formants = 7 * Math.exp(-(((i - 6) / 4) ** 2)) + 5 * Math.exp(-(((i - 24) / 6) ** 2));
-      const jitter = 4 * Math.sin(t / 70 + i * 2.3) + 3 * Math.sin(i * 7.1);
-      const db = -36 - 0.5 * i + formants + jitter;
-      bins[i] = Math.max(0, Math.min(255, ((db + 90) / 65) * 255));
-    }
+  navigator.mediaDevices.getUserMedia = async () => {
+    const ctx = new AudioContext();
+    const source = Object.assign(ctx.createOscillator(), { type: "sawtooth" });
+    source.frequency.value = 140;
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    const out = ctx.createMediaStreamDestination();
+    source.connect(gain).connect(out);
+    source.start();
+    void ctx.resume();
+    const t0 = performance.now();
+    setInterval(() => {
+      const t = (performance.now() - t0) / 1000;
+      const phrase = t % 2.4;
+      const syllable = phrase < 1.7 ? Math.max(0, Math.sin(Math.PI * 2 * 4.5 * t)) ** 1.5 : 0;
+      gain.gain.setTargetAtTime(window.__voice ? 0.004 + 0.12 * syllable : 0.002, ctx.currentTime, 0.01);
+    }, 10);
+    return out.stream;
   };
   // Chromium ships an unprefixed SpeechRecognition that can't work headless; replace both.
   // While window.__transcript is set, the recognizer reports it as interim (not final) words.
@@ -46,8 +53,16 @@ function fakeMicAndSpeech() {
 
 const motion = { reducedMotion: "no-preference", colorScheme: "dark" };
 
-async function shootWindow(browser, baseUrl, out, [name, voiceState, speaking]) {
-  const ctx = await browser.newContext({ viewport: { width: 300, height: 96 }, deviceScaleFactor: 2, ...motion });
+/** The native pill window's size (apps/jarvis-desktop voice_pill.rs SIZE). */
+const WINDOW = { width: 168, height: 56 };
+/** Done is a 0.3 s wipe: shoot a third of the way in. */
+const MID_WIPE_MS = 110;
+
+/** Tells the pill window the voice state changed, as the desktop app does. */
+const sendState = (page, state) => page.evaluate((s) => window.dispatchEvent(new CustomEvent("jarvis-desktop:voice-state", { detail: { state: s } })), state);
+
+async function shootWindow(browser, baseUrl, out, [name, voiceState, speaking, then]) {
+  const ctx = await browser.newContext({ viewport: WINDOW, deviceScaleFactor: 2, ...motion });
   await withDesktopBridge(ctx, "voice", { voiceState });
   await ctx.addInitScript(fakeMicAndSpeech);
   const page = await ctx.newPage();
@@ -55,15 +70,24 @@ async function shootWindow(browser, baseUrl, out, [name, voiceState, speaking]) 
   await page.addStyleTag({ content: `html, body { background: ${BACKDROP} !important; }` });
   await page.evaluate((on) => (window.__voice = on), speaking);
   await page.waitForTimeout(SETTLE_MS);
+  if (then) {
+    await sendState(page, then.state);
+    await page.waitForTimeout(then.afterMs);
+  }
   await page.screenshot({ path: join(out, `app-voice-pill-${name}.png`) });
   await ctx.close();
 }
 
 const TRANSCRIPT = "Summarize yesterday's commits and open a PR for the docs fix";
 
-/** Full voice mode on a phone: "Talk to Jarvis" turns the composer into the pill + transcript. */
+/**
+ * Full voice mode on a phone: "Talk to Jarvis" turns the composer into the large pill and the
+ * transcript. The computer's speech-to-text reports "not ready" here, so the Web Speech
+ * fallback runs and its live words can be shown (the daemon engine has no partials).
+ */
 async function shootPhone(browser, baseUrl, out, scheme) {
   const ctx = await pairedContext(browser, { ...devices["iPhone 15"], deviceScaleFactor: 2, ...motion, colorScheme: scheme });
+  await ctx.route("**/v1/speech/status", (route) => route.fulfill({ json: { enabled: true, ready: false, engine: null, engines: [], models: [] } }));
   await ctx.addInitScript(fakeMicAndSpeech);
   await ctx.addInitScript((t) => (window.__transcript = t), TRANSCRIPT);
   const page = await ctx.newPage();
@@ -80,8 +104,11 @@ export async function shootVoicePill(browser, baseUrl, out) {
   const states = [
     ["idle", "listening", false],
     ["speaking", "listening", true],
+    ["transcribing", "transcribing", false],
     ["thinking", "thinking", false],
     ["replying", "replying", false],
+    ["done", "thinking", false, { state: "done", afterMs: MID_WIPE_MS }],
+    ["failed", "listening", true, { state: "failed", afterMs: SETTLE_MS }],
   ];
   for (const s of states) await shootWindow(browser, baseUrl, out, s);
   for (const scheme of ["dark", "light"]) await shootPhone(browser, baseUrl, out, scheme);
