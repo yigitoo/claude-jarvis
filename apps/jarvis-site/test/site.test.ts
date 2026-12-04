@@ -26,7 +26,13 @@ describe("copy deck", () => {
     expect(all).toContain("Denied after 10 minutes");
     expect(all).toMatch(/Windows is experimental/);
     expect(all).not.toMatch(/funnel` ?is|use `?tailscale funnel/i);
-    expect(all).not.toMatch(/Kokoro[^.]*Turkish/); // Kokoro has no Turkish voice
+    // Kokoro has no Turkish voice: any sentence naming both must say so.
+    for (const m of all.matchAll(/[^.]*Kokoro[^.]*Turkish[^.]*/g)) expect(m[0]).toContain("no Turkish");
+    expect(all).toContain("Binds `127.0.0.1`");
+    expect(all).toContain("Deny is the default, Allow needs a hold");
+    expect(all).toMatch(/whisper\.cpp, Turkish included/);
+    expect(all).toMatch(/Parakeet is an optional English engine/);
+    expect(all).toMatch(/Kokoro on Apple-silicon Macs, which has no Turkish voice/);
   });
 });
 

@@ -1,5 +1,7 @@
 /** Copy buttons: Clipboard API, a visible "Copied" state, and a polite announcement. */
-export function initCopyButtons(labels: { done: string; failed: string; announce: string }): void {
+export type CopyLabels = { done: string; failed: string; announce: string; failedAnnounce: string };
+
+export function initCopyButtons(labels: CopyLabels): void {
   const live = document.querySelector<HTMLElement>("[data-live]");
   for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
     const original = button.textContent ?? "";
@@ -23,7 +25,7 @@ export function initCopyButtons(labels: { done: string; failed: string; announce
       }
       button.textContent = ok ? labels.done : labels.failed;
       button.dataset.state = ok ? "done" : "failed";
-      if (live && ok) live.textContent = labels.announce;
+      if (live) live.textContent = ok ? labels.announce : labels.failedAnnounce;
       clearTimeout(timer);
       timer = window.setTimeout(() => {
         button.textContent = original;

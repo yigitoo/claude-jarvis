@@ -21,11 +21,11 @@ import { t } from "../copy";
     <Install />
   </main>
   <Footer />
-  <template data-copy-labels data-done={t("home.copy.done")} data-failed={t("home.copy.failed")} data-announce={t("home.copy.announce")}></template>
+  <template data-copy-labels data-done={t("home.copy.done")} data-failed={t("home.copy.failed")} data-announce={t("home.copy.announce")} data-failed-announce={t("home.copy.failed_announce")}></template>
 </Base>
 
 <script>
   import { startPage } from "../scripts/page";
   const d = document.querySelector<HTMLElement>("[data-copy-labels]")?.dataset ?? {};
-  startPage({ done: d.done ?? "Copied", failed: d.failed ?? "Select and copy", announce: d.announce ?? "" });
+  startPage({ done: d.done ?? "Copied", failed: d.failed ?? "Select and copy", announce: d.announce ?? "", failedAnnounce: d.failedAnnounce ?? "" });
 </script>

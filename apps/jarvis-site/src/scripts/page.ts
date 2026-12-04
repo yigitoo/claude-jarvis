@@ -6,11 +6,11 @@
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { initTabs } from "./tabs";
-import { initCopyButtons } from "./copy-button";
+import { initCopyButtons, type CopyLabels } from "./copy-button";
 
 gsap.registerPlugin(ScrollTrigger);
 
-export function startPage(labels: { done: string; failed: string; announce: string }): void {
+export function startPage(labels: CopyLabels): void {
   for (const list of document.querySelectorAll<HTMLElement>("[data-tabs]")) {
     const go = initTabs(list);
     if (list.hasAttribute("data-os-tabs")) {
@@ -42,7 +42,9 @@ export function startPage(labels: { done: string; failed: string; announce: stri
         tl.call(() => d.classList.add("lit"), [], `back+=${i * 0.045}`);
         tl.call(() => d.classList.remove("lit"), [], `back+=${i * 0.045 + 0.18}`);
       });
-      ScrollTrigger.create({ trigger: "#how", start: "top 80%", end: "bottom top", onToggle: (self) => (self.isActive ? tl.play() : tl.pause()) });
+      ScrollTrigger.create({ trigger: "#how", start: "top 80%", end: "bottom top", onToggle: (self) => { inView = self.isActive; syncWire(); } });
+      // The hero's pause button stops this loop too (WCAG 2.2.2).
+      document.addEventListener("jarvis:motion", (e) => { userPaused = (e as CustomEvent<{ paused: boolean }>).detail.paused; syncWire(); });
     }
   });
 }
