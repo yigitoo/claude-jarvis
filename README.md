@@ -49,7 +49,7 @@ It is one monorepo with five parts:
 
 ## A 60-second session
 
-An illustrative, condensed transcript (numbers are examples). The full artifacts it produces are in [examples/saas-waitlist](examples/saas-waitlist/).
+An illustrative, condensed transcript (numbers are examples). The full artifacts it produces are in [examples/saas-waitlist](examples/saas-waitlist/). A second worked example (shift swapping for hourly teams) is in [examples/shiftly](examples/shiftly/), and a prompt cookbook in [examples/prompts.md](examples/prompts.md).
 
 ```text
 You: Jarvis, in a new workspace: I want a hosted waitlist for indie makers. People sign up,

@@ -1,0 +1,172 @@
+# Frozen at Gate B on 2026-11-09. Changes need a PM ruling and a version bump.
+openapi: 3.1.0
+info:
+  title: Shiftly - Shift swap API
+  version: 0.1.0
+  description: Swap shifts between staff of one cafe. Errors use RFC 9457 problem details.
+servers:
+  - url: https://api.shiftly.example/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: swaps
+paths:
+  /swaps:
+    get:
+      tags: [swaps]
+      operationId: listSwaps
+      summary: List swaps visible to the caller (scoped to the caller's cafe and roles)
+      parameters:
+        - name: status
+          in: query
+          schema: { $ref: "#/components/schemas/SwapStatus" }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: cursor
+          in: query
+          description: Opaque cursor from the previous page's next_cursor.
+          schema: { type: string }
+      responses:
+        "200":
+          description: One page of swaps, newest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, next_cursor]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Swap" }
+                  next_cursor:
+                    type: [string, "null"]
+        "401": { $ref: "#/components/responses/Problem" }
+    post:
+      tags: [swaps]
+      operationId: offerShift
+      summary: Offer one of the caller's future shifts for swap
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [shift_id]
+              properties:
+                shift_id: { type: string, format: uuid }
+                note: { type: string, maxLength: 280 }
+      responses:
+        "201":
+          description: Swap created with status open
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Swap" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /swaps/{swapId}/claim:
+    post:
+      tags: [swaps]
+      operationId: claimSwap
+      summary: Claim an open swap (caller must have the shift's role)
+      parameters:
+        - $ref: "#/components/parameters/SwapId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Swap is now claimed (or approved when auto-approve applies)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Swap" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /swaps/{swapId}/decision:
+    post:
+      tags: [swaps]
+      operationId: decideSwap
+      summary: Manager approves or declines a claimed swap
+      parameters:
+        - $ref: "#/components/parameters/SwapId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [approve, decline] }
+                reason: { type: string, maxLength: 280 }
+      responses:
+        "200":
+          description: Decision recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Swap" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+  parameters:
+    SwapId:
+      name: swapId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Client-generated unique key; replays within 24 h return the first response.
+      schema: { type: string, minLength: 8, maxLength: 128 }
+  responses:
+    Problem:
+      description: Error (RFC 9457). Known types end in already-claimed, role-mismatch, too-late, not-found.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+  schemas:
+    SwapStatus:
+      type: string
+      enum: [open, claimed, approved, declined, cancelled]
+    Swap:
+      type: object
+      required: [id, shift, status, offered_by, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/SwapStatus" }
+        note: { type: [string, "null"] }
+        offered_by: { $ref: "#/components/schemas/Person" }
+        claimed_by:
+          oneOf:
+            - $ref: "#/components/schemas/Person"
+            - type: "null"
+        shift:
+          type: object
+          required: [id, starts_at, ends_at, role]
+          properties:
+            id: { type: string, format: uuid }
+            starts_at: { type: string, format: date-time }
+            ends_at: { type: string, format: date-time }
+            role: { type: string, examples: [barista] }
+        created_at: { type: string, format: date-time }
+    Person:
+      type: object
+      required: [id, display_name]
+      properties:
+        id: { type: string, format: uuid }
+        display_name: { type: string }
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri, examples: ["https://shiftly.example/problems/already-claimed"] }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
