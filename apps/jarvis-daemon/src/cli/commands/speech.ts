@@ -120,7 +120,9 @@ export const speechCommand: CommandHandler = async (args, { io, config }) => {
         const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { language: { type: "string" }, prompt: { type: "string" } } });
         const wav = new Uint8Array(readFileSync(requireArg(positionals, 0, USAGE)));
         const started = Date.now();
-        const r = await backend.transcribe(wav, TranscriptionQuerySchema.parse({ language: values.language, prompt: values.prompt }));
+        const q = TranscriptionQuerySchema.safeParse({ language: values.language, prompt: values.prompt });
+        if (!q.success) throw new UsageError(`--language must be "auto" or a code like tr or en; --prompt at most 1000 chars.\n${USAGE}`);
+        const r = await backend.transcribe(wav, q.data);
         io.out(r.text);
         io.out(`(${r.engine}, language ${r.language ?? "unknown"}, audio ${r.durationMs} ms, took ${Date.now() - started} ms)`);
         return 0;

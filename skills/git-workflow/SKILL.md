@@ -142,31 +142,15 @@ Full procedure: `references/finishing-a-branch.md`. Essentials:
 
 **Recovering:** before any risky operation note `git rev-parse HEAD`; `git reflog` finds lost commits for a while (default expiry 90 days for reachable entries, 30 for unreachable), but never uncommitted changes.
 
-### Enabling the superskill guard (optional seatbelt)
+### The superskill guard (on by default)
 
-The superskill plugin ships an opt-in `PreToolUse` hook, `hooks/guard.mjs`, that denies catastrophic commands (recursive delete of `/` or home, `mkfs`, raw `dd` to disks) and asks before risky ones (force-push to `main`/`master`, `reset --hard`, `clean -fd`, `DROP`/`TRUNCATE`, `kubectl delete`, `terraform destroy`). It is off by default; plugin hooks cannot be toggled from settings, so you register a copy:
+The superskill plugin registers a `PreToolUse` hook on Bash, `hooks/guard.mjs`. It parses every command in a chain (`&&`, `;`, pipes, `sudo`, `xargs`, `bash -c`, `eval`, subshells) and:
 
-1. Find the installed plugin's script (Claude Code keeps plugins under `~/.claude/plugins/`):
-   ```bash
-   find ~/.claude/plugins -path '*superskill*' -name guard.mjs 2>/dev/null
-   ```
-2. Copy it into the project (commit it so the team gets it) or into `~/.claude/hooks/` (just you):
-   ```bash
-   mkdir -p .claude/hooks && cp <path-from-step-1> .claude/hooks/superskill-guard.mjs
-   ```
-3. Register it in `.claude/settings.json` (merge into an existing `hooks` object):
-   ```json
-   {
-     "hooks": {
-       "PreToolUse": [
-         { "matcher": "Bash",
-           "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/superskill-guard.mjs\"", "timeout": 10 }] }
-       ]
-     }
-   }
-   ```
-4. Check with `/hooks`, and test: `node .claude/hooks/superskill-guard.mjs --test "git push --force origin main"` prints an `ask` decision.
-5. Modes via env `SUPERSKILL_GUARD`: `tiered` (default: deny catastrophic, ask risky), `ask`, `deny`, `off`.
+- **denies** recursive deletes of `/`, `~` or a system folder, disk wipes (`dd of=/dev/...`, `mkfs`), and a force-push to `main`/`master`/the remote default branch;
+- **asks** before deletes outside scratch paths, `reset --hard`, `checkout -- .`, `restore`, `clean -f`, `stash drop`, `branch -D`, `push --delete`, other force-pushes, `filter-branch`/`filter-repo`, `dropdb`, `FLUSHALL`, `DELETE FROM` without `WHERE`, cloud deletes and `docker system prune`;
+- **allows** scratch deletes (`node_modules`, `dist`, `build`, `/tmp`, `$TMPDIR`, `mktemp` results) and everyday commands.
+
+If it asks, read the reason and confirm only when the loss is intended; if it denies, do not work around it - ask the user to run the command. Check a command with `node <plugin>/hooks/guard.mjs --test "git push --force origin main"`. Modes via env `SUPERSKILL_GUARD`: `tiered` (default), `ask`, `deny`, `off` (the escape hatch). Projects can add rules (never remove them) in `.claude/superskill-guard-patterns.txt`. Without the plugin, copy the script into `.claude/hooks/` and register it as described in the plugin's `hooks/README.md`.
 
 A pattern-matching hook is a seatbelt, not a sandbox. For hard guarantees add `permissions.deny` rules (e.g. `"Bash(git push --force *)"`) to settings as well. Full details are in the plugin's `hooks/README.md`.
 
