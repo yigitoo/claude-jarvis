@@ -1,0 +1,89 @@
+name: check
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  skill:
+    name: superskill skill, docs and installer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: SKILL.md frontmatter
+        run: |
+          f=skills/superskill/SKILL.md
+          head -1 "$f" | grep -qx -- '---'
+          grep -q '^name: superskill$' "$f"
+          grep -q '^description: ' "$f"
+          lines=$(wc -l < "$f"); echo "SKILL.md: $lines lines"
+      - name: Node scripts (node --check)
+        run: |
+          git ls-files '*.mjs' | grep -v '/node_modules/' | while read -r f; do
+            echo "node --check $f"; node --check "$f"
+          done
+      - name: Shell scripts (bash -n)
+        run: |
+          git ls-files '*.sh' | while read -r f; do echo "bash -n $f"; bash -n "$f"; done
+      - name: JSON validity (plugin + hooks)
+        run: |
+          node -e '
+            const fs = require("fs");
+            const files = [...fs.readdirSync(".claude-plugin").filter(f => f.endsWith(".json")).map(f => ".claude-plugin/" + f), "hooks/hooks.json"];
+            for (const f of files) { JSON.parse(fs.readFileSync(f, "utf8")); console.log("ok " + f); }
+            const p = JSON.parse(fs.readFileSync(".claude-plugin/plugin.json", "utf8"));
+            if (p.name !== "superskill") throw new Error("plugin.json name must be superskill");
+          '
+      - name: OpenAPI contracts parse (YAML)
+        run: |
+          python3 -c 'import yaml' 2>/dev/null || pip install --quiet pyyaml
+          git ls-files '*.openapi.yaml' '*.openapi.yml' | while read -r f; do
+            python3 - "$f" <<'PY'
+          import sys, yaml
+          path = sys.argv[1]
+          doc = yaml.safe_load(open(path, encoding="utf-8"))
+          assert isinstance(doc, dict), "not a mapping"
+          assert str(doc.get("openapi", "")).startswith("3."), "missing openapi: 3.x"
+          assert "paths" in doc and "info" in doc, "missing info/paths"
+          print("ok", path, doc["openapi"])
+          PY
+          done
+      - name: Internal markdown links
+        run: node scripts/check-links.mjs
+      - name: Board on the example workspace
+        run: node skills/superskill/scripts/board.mjs --root examples/saas-waitlist
+      - name: Workspace scripts smoke test
+        run: |
+          tmp=$(mktemp -d)
+          node skills/superskill/scripts/init.mjs --root "$tmp"
+          node skills/superskill/scripts/new.mjs wo "Smoke test" --role backend --root "$tmp"
+          node skills/superskill/scripts/board.mjs --root "$tmp"
+          node skills/superskill/scripts/detect-stack.mjs "$tmp" --json > /dev/null
+      - name: install.sh from the local clone
+        run: |
+          home=$(mktemp -d)
+          HOME="$home" ./install.sh --agents
+          test -f "$home/.claude/skills/superskill/SKILL.md"
+          ls "$home/.claude/agents" | grep -q '^superskill-'
+          HOME="$home" ./install.sh --uninstall
+          test ! -e "$home/.claude/skills/superskill"
+
+  workspace:
+    name: Jarvis workspaces (typecheck + test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install
+        run: |
+          if [ ! -f package.json ]; then echo "no package.json - skipping"; exit 0; fi
+          if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+      - name: Typecheck
+        run: npm run typecheck --if-present
+      - name: Test
+        run: npm test --if-present

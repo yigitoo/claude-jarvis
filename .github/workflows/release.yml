@@ -1,0 +1,35 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate skill
+        run: |
+          head -1 skills/superskill/SKILL.md | grep -qx -- '---'
+          grep -q '^name: superskill$' skills/superskill/SKILL.md
+          git ls-files 'skills/*.mjs' | while read -r f; do node --check "$f"; done
+          bash -n install.sh
+          node scripts/check-links.mjs
+          node skills/superskill/scripts/board.mjs --root examples/saas-waitlist
+      - name: Package superskill.skill
+        run: |
+          cd skills
+          zip -r -X ../superskill.skill superskill -x '*/.DS_Store' '*/node_modules/*'
+          cd ..
+          unzip -l superskill.skill | tail -1
+      - name: Attach to release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.release.tag_name || github.ref_name }}
+          files: superskill.skill

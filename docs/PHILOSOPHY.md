@@ -1,6 +1,6 @@
 # Philosophy
 
-superskill is opinionated. This page explains the opinions, so you can tell when to follow them and when your project should overrule them (it always may - rule 6: your instructions win).
+superskill - the studio inside Jarvis - is opinionated. This page explains the opinions, so you can tell when to follow them and when your project should overrule them (it always may - rule 6: your instructions win).
 
 ## 1. A studio, not a code generator
 
@@ -57,6 +57,10 @@ The backend starts with the simplest architecture that meets the PRD's numbers -
 ## 10. Taste is part of the job
 
 A product that works but looks generic loses. The frontend discipline embeds [ui-taste](https://github.com/yigitoo/ui-taste): a motion budget, a register for each surface, the right library for each need, and a refusal to ship "AI slop" interfaces. Taste decisions come to you at Gate B as a short list of calls, not as a 40-question survey.
+
+## 11. Reach: the studio in your pocket
+
+Jarvis exists because good process should not require sitting at the terminal. The phone is for intent and decisions - a sentence to start, a tap at each gate, an approval for each risky step; the computer is for the work. The same rules hold: local-first (the daemon binds to loopback, the phone comes in over your tailnet), autonomy between gates, a human on every risk, and one shared Markdown brain so no assistant starts from zero. See [PLAN.md](PLAN.md).
 
 ## What superskill is not
 
