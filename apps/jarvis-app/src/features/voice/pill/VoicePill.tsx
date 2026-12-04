@@ -101,7 +101,7 @@ export function VoicePill({ mode, size = "large", onStop }: { mode: PillMode; si
       title={LABEL[mode]}
       data-mode={mode}
       data-size={size}
-      className="jv-pill pressable relative flex shrink-0 items-center justify-center overflow-hidden rounded-full"
+      className="jv-pill relative flex shrink-0 items-center justify-center overflow-hidden rounded-full"
       style={{ width: 30 * scale, height: tuning.height * scale, opacity: 0 }}
     >
       <canvas
