@@ -65,23 +65,23 @@ export function Composer({ label, placeholder, onSubmit, disabled, disabledReaso
     if (sent && attachments.length) clearAttachments();
   }
 
-  // Full voice mode: when listening ends (the pill was tapped), send what was said.
-  // A refused or failed mic ends it without sending.
+  // Full voice mode: when dictation is over (the pill was tapped, and any transcription is
+  // back), send what was said. A refused or failed mic ends it without sending.
   const micFailed = ptt.dictation.state === "denied" || ptt.dictation.state === "error";
   useEffect(() => {
-    if (talking && (micFailed || (wasListening.current && !ptt.listening))) {
+    if (talking && (micFailed || (wasListening.current && !ptt.busy))) {
       setTalking(false);
       if (!micFailed) void send();
     }
-    wasListening.current = ptt.listening;
+    wasListening.current = ptt.busy;
   });
 
   // Inline dictation keeps the field; everything else spoken (talk, wake word, a voice task
   // running or a reply being read) puts the pill on stage here.
   const dictatingInline = ptt.listening && !talking;
   if (voice.phase !== "off" && !dictatingInline && !hasNativeVoicePill()) {
-    const transcript = voice.phase === "listening" && talking ? [c.text, ptt.dictation.interim].filter(Boolean).join(" ") : undefined;
-    return <VoiceStage mode={voice.phase} transcript={transcript} onStop={stopVoice} />;
+    const transcript = (voice.phase === "listening" || voice.phase === "transcribing") && talking ? [c.text, ptt.dictation.interim].filter(Boolean).join(" ") : undefined;
+    return <VoiceStage mode={voice.phase} transcript={transcript} message={voice.message} onStop={stopVoice} />;
   }
 
   return (
