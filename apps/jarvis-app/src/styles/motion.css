@@ -155,19 +155,28 @@
 }
 
 /*
- * Voice pill: purpose continuity (voice mode began). It condenses out of the composer: starts
- * wide and flat, settles to its size. Reduced motion fades only.
+ * Voice pill plate. Its motion (width, scale, blur, opacity) is driven per frame by the
+ * scope's springs (pill/spring.ts), so it has no CSS transitions of its own. The ::after ring
+ * is the rim: a hairline of light inside the edge that gathers into a glint on the top.
  */
-.jv-pill-in {
-  transition:
-    transform 180ms var(--ease-out),
-    opacity 140ms var(--ease-out);
+.jv-pill {
+  background: var(--pill-bg);
+  box-shadow: var(--pill-depth);
+  will-change: width, transform, opacity, filter;
+  -webkit-tap-highlight-color: transparent;
 }
-@starting-style {
-  .jv-pill-in {
-    transform: scale(1.5, 0.85);
-    opacity: 0;
-  }
+.jv-pill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 0.75px;
+  background: linear-gradient(to bottom, var(--pill-glint), var(--pill-rim) 38%, var(--pill-rim));
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
 }
 
 /* The composer's primary button morphs between the waveform and the send arrow. Purpose: state. */
@@ -205,10 +214,4 @@
     }
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  @starting-style {
-    .jv-pill-in {
-      transform: none;
-    }
-  }
-}
+

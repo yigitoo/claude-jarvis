@@ -74,12 +74,13 @@
   --chart-5: light-dark(oklch(0.55 0.05 230), oklch(0.72 0.05 230));
   --chart-6: light-dark(oklch(0.75 0.06 70), oklch(0.85 0.05 70));
 
-  /* Voice pill: near-black hardware in both themes. Lit dots are the signal. */
-  --pill-bg: oklch(0.16 0 0);
-  --pill-border: oklch(0.29 0 0);
-  --pill-dot-off: oklch(0.27 0 0);
-  --pill-dot-on: var(--ember-400);
-  --pill-depth: inset 0 1px 0 oklch(1 0 0 / 0.06), 0 2px 6px -2px oklch(0 0 0 / 0.45), 0 14px 32px -14px oklch(0 0 0 / 0.5);
+  /* Voice pill: near-black hardware in both themes (Hex's plate, rgb 17 17 20 at 0.94). The dots'
+     colours are drawn by pill/palette.ts: ember while you speak, cool for Jarvis, coral on failure.
+     A hairline of light inside the edge gathers into a glint on top; a dark seal outside it. */
+  --pill-bg: rgb(17 17 20 / 0.94);
+  --pill-rim: rgb(242 247 255 / 0.1);
+  --pill-glint: rgb(242 247 255 / 0.34);
+  --pill-depth: 0 0 0 0.5px rgb(0 0 0 / 0.46), 0 3px 7px -2px rgb(0 0 0 / 0.4), 0 10px 24px -8px rgb(0 0 0 / 0.5);
   /* Dot-matrix mark: graphite on paper, ivory on near-black. */
   --dot-on: var(--fg);
   --dot-off: light-dark(oklch(0.3 0.02 50 / 0.13), oklch(1 0 0 / 0.1));
@@ -147,8 +148,6 @@
   --color-danger-soft: var(--danger-soft);
   --color-primary: var(--primary);
   --color-primary-fg: var(--primary-fg);
-  --color-pill: var(--pill-bg);
-  --color-pill-line: var(--pill-border);
 
   /* One radius scale: chips 6, buttons and rows 10, cards and fields 18, sheets and the
      composer 24. Only icon buttons, the voice button and status dots are round. */
@@ -159,7 +158,6 @@
 
   --shadow-float: var(--elevation-float);
   --shadow-card: var(--elevation-card);
-  --shadow-pill: var(--pill-depth);
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
