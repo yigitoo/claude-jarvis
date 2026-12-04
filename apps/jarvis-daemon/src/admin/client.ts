@@ -21,6 +21,12 @@ export class AdminRequestError extends Error {
 
 const HEALTH_PATH = routeOf("health").path;
 
+export interface AdminRequestInit {
+  body?: Uint8Array;
+  contentType?: string;
+  timeoutMs?: number;
+}
+
 /** CLI -> daemon over loopback with the local admin secret. */
 export class AdminClient {
   constructor(private readonly paths: Paths) {}
@@ -36,12 +42,15 @@ export class AdminClient {
     return { url: loopbackUrl(info.port), secret };
   }
 
-  async request<S extends ZodTypeAny | null>(method: string, path: string, schema: S): Promise<S extends ZodTypeAny ? z.infer<S> : null> {
+  async request<S extends ZodTypeAny | null>(method: string, path: string, schema: S, init: AdminRequestInit = {}): Promise<S extends ZodTypeAny ? z.infer<S> : null> {
     const { url, secret } = this.base();
+    const headers: Record<string, string> = { [ADMIN_HEADER]: secret, ...(init.contentType ? { "Content-Type": init.contentType } : {}) };
+    const signal = AbortSignal.timeout(init.timeoutMs ?? ADMIN_REQUEST_TIMEOUT_MS);
     let res: Response;
     try {
-      res = await fetch(url + path, { method, headers: { [ADMIN_HEADER]: secret }, signal: AbortSignal.timeout(ADMIN_REQUEST_TIMEOUT_MS) });
-    } catch {
+      res = await fetch(url + path, { method, headers, body: init.body, signal });
+    } catch (err) {
+      if (err instanceof Error && err.name === "TimeoutError") throw new AdminRequestError(`${method} ${path} timed out`);
       throw new DaemonNotRunningError();
     }
     if (!res.ok) throw new AdminRequestError(`${method} ${path} -> ${res.status} ${await res.text()}`);

@@ -17,7 +17,8 @@ export const actionIcon: Record<Action["kind"], LucideIcon> = {
   media: Music2,
 };
 
-/** The first spoken phrase that is not just the action's name, for a row's trailing hint. */
+/** The main spoken phrase, unless it only repeats the action's name (then no hint at all). */
 export function distinctPhrase(a: Action): string | undefined {
-  return a.phrases.find((p) => p.trim().toLowerCase() !== a.name.trim().toLowerCase());
+  const p = a.phrases[0];
+  return p && p.trim().toLowerCase() !== a.name.trim().toLowerCase() ? p : undefined;
 }
