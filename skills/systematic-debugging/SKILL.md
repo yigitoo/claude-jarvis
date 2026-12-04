@@ -131,6 +131,25 @@ bash <skill-dir>/scripts/find-polluter.sh --victim test/billing/invoice.test.ts 
 
 `<skill-dir>` is the directory this SKILL.md lives in; run from the project root. `--help` lists all options (vitest, jest, pytest, go examples). Exit 1 = polluter found, 3 = the victim fails on its own (not pollution).
 
+### Tool quick-start
+
+```bash
+# Let git find the commit that broke it (test cmd exits 0 = good, non-zero = bad, 125 = skip)
+git bisect start HEAD v1.4.0 && git bisect run npx vitest run test/billing/invoice.test.ts; git bisect reset
+
+# Loop a flaky test until it fails, keeping the failing output
+for i in $(seq 100); do npx vitest run -t 'totals March' > /tmp/run.log 2>&1 || { echo "failed on run $i"; break; }; done
+
+# Node: break in a test with Chrome DevTools (chrome://inspect)
+node --inspect-brk ./node_modules/vitest/vitest.mjs run --no-file-parallelism test/billing/invoice.test.ts
+
+# Python: drop into the debugger at the failure
+python -m pytest tests/test_invoice.py -x --pdb
+
+# What changed in dependencies between two commits
+git diff v1.4.0..HEAD -- package-lock.json | grep -E '^[+-]\s+"version"' | head
+```
+
 ## Debug log (put in the report or PR body)
 
 ```

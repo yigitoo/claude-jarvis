@@ -101,10 +101,10 @@ kw AS (
 )
 SELECT c.id, c.content,
        coalesce(1.0 / (60 + vec.r), 0) + coalesce(1.0 / (60 + kw.r), 0) AS rrf
-FROM rag.chunks c
+FROM (SELECT id FROM vec UNION SELECT id FROM kw) ids   -- only candidates, no full-table join
+JOIN rag.chunks c ON c.id = ids.id
 LEFT JOIN vec ON vec.id = c.id
 LEFT JOIN kw  ON kw.id  = c.id
-WHERE vec.id IS NOT NULL OR kw.id IS NOT NULL
 ORDER BY rrf DESC
 LIMIT 20;
 ```

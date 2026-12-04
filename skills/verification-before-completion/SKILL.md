@@ -132,6 +132,15 @@ A report is a set of claims.
 - Name what you did not verify, with the reason. Silence about a gap reads as a claim that it was checked.
 - Use the report statuses exactly: `DONE`, `DONE_WITH_CONCERNS`, `BLOCKED`, `NEEDS_CONTEXT` (`../superskill/templates/report.md`).
 
+## When you cannot run the check
+
+Sometimes the decisive check is not available here: no browser, no staging access, no credentials, a 2-hour suite, hardware you do not have.
+
+1. Run everything you *can* (unit, build, types, a focused subset) and paste it.
+2. Name the check you could not run, why, and who or what can run it ("E2E needs Playwright browsers; `npx playwright install chromium` was blocked by the network policy").
+3. Downgrade the status: `DONE_WITH_CONCERNS` (gap is minor and named) or `BLOCKED` (the gap is the acceptance criterion).
+4. Never substitute reasoning for the missing output ("the CSS is correct, so it renders fine").
+
 ## Common rationalizations
 
 | Excuse | Reality |

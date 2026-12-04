@@ -153,7 +153,7 @@ def train(cfg: Config) -> dict:
     log_file = open(cfg.log, "a") if cfg.log else None
     recent = deque(maxlen=20)
     obs, _ = env.reset(seed=cfg.seed)
-    ep_return, episodes, loss_val, t0 = 0.0, 0, float("nan"), time.time()
+    ep_return, episodes, loss_val, t0 = 0.0, 0, None, time.time()
 
     for step in range(1, cfg.total_steps + 1):
         eps = linear_epsilon(step, cfg)
@@ -175,7 +175,7 @@ def train(cfg: Config) -> dict:
             if log_file:
                 log_file.write(json.dumps(row) + "\n")
             if episodes % 25 == 0:
-                print(f"step={step:6d} ep={episodes:4d} avg20={row['avg20']:6.1f} eps={eps:.2f} loss={loss_val:.4f}")
+                print(f"step={step:6d} ep={episodes:4d} avg20={row['avg20']:6.1f} eps={eps:.2f} loss={loss_val if loss_val is None else round(loss_val, 4)}")
             obs, _ = env.reset()
             ep_return = 0.0
 
@@ -185,7 +185,7 @@ def train(cfg: Config) -> dict:
             loss.backward()
             nn.utils.clip_grad_norm_(q.parameters(), cfg.grad_clip)
             optimizer.step()
-            loss_val = float(loss)
+            loss_val = loss.item()
 
         if step % cfg.target_update == 0:
             q_target.load_state_dict(q.state_dict())
@@ -213,4 +213,16 @@ if __name__ == "__main__":
     torch.set_num_threads(1)  # tiny nets: threading overhead > benefit; also more deterministic
     train(parse_args())
 
-# RESULTS (filled in from a real run, see header for versions)
+# RESULTS (real runs, 2026-12-04, default config above, 100k env steps, CPU, ~195-200 s/run with 3-4 runs in parallel)
+#   seed | first 20 episodes (avg return) | first episode at 500 | greedy eval, 10 held-out episodes (mean / min)
+#   1    | 24.3                           | step 56,434          | 500.0 / 500
+#   2    | 25.9                           | step 51,895          | 293.2 / 128
+#   3    | 20.0                           | step 61,746          | 500.0 / 500
+#   4    | 20.0                           | step 73,634          | 500.0 / 500
+#   5    | 23.6                           | step 80,799          | 202.6 / 198
+#   Aggregate eval: mean 399.2, 95% t-CI [223.2, 575.2] (n=5), IQM 431.1, median 500. Random policy: ~22.7 (200 episodes).
+#   Reading: learns on every seed (20 -> 200-500); 3/5 seeds solve it (eval 500); the rest peak near 500 during training
+#   and then degrade - classic DQN instability. Report all seeds; never only the best.
+#   Same seed reproduces exactly on CPU (seed 1 run twice: identical curve).
+#   Earlier configs tried (3 seeds each): lr 1e-3 / 50k steps -> eval 116-441; lr 5e-4, target 1000, 60k -> 129-500;
+#   lr 2.5e-4, 100k -> 148-303 (peaks 476-500). Lower LR was the most stable of these.

@@ -116,6 +116,25 @@ Re-run every charter's happy path and every fixed issue's repro on the final com
 
 Fill `references/report-template.md`: summary counts, charters, issues with evidence, fixes with commits and RED->GREEN, accessibility results, and a **Not covered** section (browsers, devices, flows not tested, and why).
 
+## APIs and CLIs without a UI
+
+Same loop - charters, probes, triage, regression test, fix, re-verify - with a different "browser":
+
+```bash
+# API: status, problem type and timing for a boundary probe
+curl -sS -X POST http://localhost:3000/api/invites -H 'content-type: application/json' \
+  -d '{"email":"","role":"owner"}' -w '\n%{http_code} %{time_total}s\n'
+# expect 422 application/problem+json with a field error - not 500, not 201
+
+# CLI: exit code and stderr for bad input
+./bin/acme import --file missing.csv; echo "exit=$?"     # expect non-zero and a readable message
+```
+
+- Probe each documented input rule with a request that breaks only that rule and satisfies every other.
+- Compare every response to the contract in `docs/superskill/contracts/` (`api-design`): status, body shape, problem `type`, headers (pagination, `Retry-After`, caching).
+- Check authorization by swapping tokens between two seeded users/tenants on every object URL.
+- Record the exact command and output as evidence; regression tests are integration tests at the API level.
+
 ## Worked example (one issue)
 
 ```

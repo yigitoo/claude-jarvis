@@ -37,7 +37,7 @@ Create a todo per step.
 
 1. **List operations** from the PRD user stories (one story is usually 1-3 operations). Name resources, not actions.
 2. **Write the spec** in `docs/superskill/contracts/<slug>.openapi.yaml`, starting from `../superskill/templates/api-contract.openapi.yaml`: paths, parameters, request/response schemas, every status code the client must handle, security scheme, `operationId`, and examples for success, empty and each error.
-3. **Lint** with Spectral or Redocly CLI; fix every error. Ruleset suggestions: `references/openapi-cookbook.md`.
+3. **Lint** with Spectral or Redocly CLI; fix every error. Ruleset: `references/contract-testing.md`.
 4. **Mock** it (Prism) and let the FE or PM click through the main flow on the mock.
 5. **Review** with the FE consumer and the `plan-review` skill (engineering/devex lens).
 6. **Freeze** at Gate B: tag the commit or record the spec hash in each work order.
@@ -152,7 +152,7 @@ Sender and receiver code: `references/openapi-cookbook.md`.
 - **Consumer:** FE uses the generated client (type errors on drift) and runs e2e against the real backend before release. Pact-style consumer-driven contracts pay off with several independent consumers.
 - **Breaking-change check in CI:** diff the spec against main (oasdiff) and fail on unapproved breaking changes.
 
-CI snippets: `references/openapi-cookbook.md`.
+CI snippets: `references/contract-testing.md`.
 
 ## Worked Example: "Let users refund a payment"
 
@@ -232,6 +232,6 @@ With examples for each response in the spec, a Prism mock the FE uses on day one
 - **After:** `frontend-architecture` (consumes the frozen contract and mock), `test-driven-development` (contract tests first), `security-hardening` (auth, rate limits, SSRF on webhook URLs), `data-modeling` (indexes for cursor sorts)
 - **Review:** `plan-review`, `code-review`
 - **Shared assets:** `../superskill/templates/api-contract.openapi.yaml`, `../superskill/templates/adr.md`, `../superskill/templates/rfc.md`
-- **References:** `references/openapi-cookbook.md` (full YAML for problem details, pagination, idempotency, rate limits, webhooks; Spectral rules; contract-test and CI snippets)
+- **References:** `references/openapi-cookbook.md` (full YAML for problem details, pagination, idempotency, concurrency, rate limits, deprecation, webhooks with server code), `references/contract-testing.md` (Spectral rules, oasdiff and Schemathesis CI, response validation, consumer checks)
 
 Rationalization-table and red-flag format adapted from obra/superpowers test-driven-development (MIT).

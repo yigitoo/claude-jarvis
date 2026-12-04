@@ -52,6 +52,14 @@ Stop when the budget is met with headroom. Speed past the budget is cost without
 - **Same environment for before and after.** Laptop "before" vs CI "after" is not a comparison.
 - **Amdahl's law:** if a span is 5% of the total, the maximum win from optimizing it is 5%. Fix the widest bar first.
 
+## Before you touch code: five questions
+
+1. **Which user-visible number is over budget, by how much, for whom?** ("p75 mobile LCP on /pricing, 3.4 s vs 2.5 s" - not "the site is slow".)
+2. **Is it real in the field, or only in a lab run?** Check RUM/CrUX/production metrics before optimizing a lab artifact.
+3. **Did it regress, or was it always like this?** A regression has a commit - find it (`git bisect run` with a benchmark or query-count test) instead of re-optimizing.
+4. **Is the time on-CPU or waiting?** A trace answers this in one look and decides which profiler to use.
+5. **What is the cheapest change that could plausibly hit the budget?** Index before cache, batch before parallelize, delete work before speeding it up.
+
 ## Where to look first
 
 | Symptom | First tool | Usual culprit |
@@ -82,6 +90,29 @@ Guard:      integration test asserts <= 5 queries for GET /projects; k6 threshol
 ```
 
 **Bad version:** "Added Redis caching to /projects - feels much faster." No baseline, no profile, a new invalidation bug (members added to a project do not appear for 10 minutes), and the N+1 is still there for every cache miss.
+
+### Second example (frontend)
+
+```
+Target:     /pricing LCP <= 2.5 s at p75 mobile (CrUX shows 3.4 s)
+Baseline:   lab LCP 4.1 s median of 5 (Lighthouse, Moto G Power profile, 4x CPU, slow 4G), spread 3.9-4.4
+Profile:    LCP element = hero <img>; Performance panel: image request starts at 2.2 s, after main.js
+            executes - it is injected by a client component; also loading="lazy" on it
+Hypothesis: server-render the hero <img> with fetchpriority="high", no lazy -> request starts < 0.5 s; LCP ~2.3 s
+Change:     hero rendered in the server component, width/height set, fetchpriority="high" (commit d4e5f6)
+Result:     lab LCP 2.2 s median of 5 (2.1-2.4); CLS unchanged 0.02; visual check at 375/1280 px ok
+Guard:      Lighthouse CI assertion largest-contentful-paint <= 2500 ms on /pricing
+Field:      CrUX p75 LCP re-checked after 28 days of data; RUM p75 watched weekly meanwhile
+```
+
+## Checklist before reporting a performance change
+
+- [ ] Target, conditions and baseline written before changing code.
+- [ ] Profile/trace/plan attached that shows where the time went.
+- [ ] One change per measured iteration; reverted changes listed too.
+- [ ] Before/after with N runs, median and p95 (or p75), spread.
+- [ ] Correctness suite green after the change; caches have key, TTL, invalidation and owner.
+- [ ] Guard added in CI; field metric named for post-release follow-up.
 
 ## CI guards (keep it fast)
 

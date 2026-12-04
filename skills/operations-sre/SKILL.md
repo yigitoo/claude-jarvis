@@ -82,6 +82,13 @@ Both windows must exceed the threshold (the short window makes the alert reset q
 - Cloud access via OIDC workload identity; no long-lived keys in CI.
 - Preview environments per PR where cheap, so PM and reviewers verify behavior (`browser-qa`).
 
+## Health Endpoints and Shutdown
+
+- `/livez`: process is alive (no dependency checks - a DB outage must not trigger restart storms).
+- `/readyz`: dependencies reachable and warm; returns 503 while starting and while draining.
+- On `SIGTERM`: fail readiness, wait for the load balancer to notice, finish in-flight requests, stop taking jobs, close pools, exit (code in `backend-architecture` `references/patterns.md`).
+- Health responses expose no versions, hostnames or dependency details publicly.
+
 ## Feature Flags
 
 - Decouple deploy from release: merge dark -> internal users -> percentage -> everyone.

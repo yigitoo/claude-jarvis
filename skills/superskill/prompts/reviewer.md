@@ -13,7 +13,7 @@ The PM fills in the `{{...}}` placeholders and pastes everything inside the fenc
 | `{{BASE_SHA}}` / `{{HEAD_SHA}}` | Diff range |
 | `{{DIFF_FILE}}` | Optional pre-written diff file (`git diff BASE..HEAD > .superskill/reviews/WO-xxxx.diff`), or "none" |
 | `{{GLOBAL_CONSTRAINTS}}` | Binding values copied verbatim from the plan |
-| `{{LENSES}}` | Lenses to apply, e.g. `correctness, security, api-contract, tests` (see code-review playbook) |
+| `{{LENSES}}` | Lenses to apply, e.g. `correctness, security, api-contract, tests` (see `{{SKILL_DIR}}/../code-review/references/lenses.md`) |
 | `{{SKILL_DIR}}` | Absolute path of the superskill skill directory |
 | `{{WORKDIR}}` | Repo path |
 | `{{VERDICT_PATH}}` | `.superskill/reports/WO-xxxx.review.md` |
@@ -49,7 +49,7 @@ Compare the diff to the work order, acceptance criteria and contract:
 If something cannot be verified from the diff (lives in unchanged code or another work order), list it under "Cannot verify" with what the PM should check.
 
 ## Pass 2 - Quality, through these lenses: {{LENSES}}
-For each lens, apply its checklist from code-review.md. Typical high-value checks:
+For each lens, apply its checklist from `{{SKILL_DIR}}/../code-review/references/lenses.md`. Typical high-value checks:
 - correctness: null/empty/zero paths, error handling (no swallowed errors), races in read-check-write, non-atomic status changes, idempotency of retried operations, time zones, new enum values unhandled by consumers
 - security: authz on every path incl. other-user/other-tenant, injection, XSS via raw HTML, SSRF, secrets/PII in code or logs, trust in LLM output
 - data: migration safety on large tables, expand/contract order, backfills, indexes for new queries, irreversible data loss

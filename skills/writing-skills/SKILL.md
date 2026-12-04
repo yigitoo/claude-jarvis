@@ -151,6 +151,28 @@ skills/<skill-name>/
 
 SKILL.md section order: frontmatter / Overview (core principle in 1-2 sentences) / When to use (+ when not) / Iron Law in a code block (discipline skills) / The process (numbered steps, checklists - "create a todo per item") / Worked example (good vs bad, real code or text) / Common rationalizations (`| Excuse | Reality |`) / Red flags - STOP / Quick reference table / Integration (skills before and after, shared assets used) / attribution footer if adapted. Details, examples and the conventions for shared assets and workspace paths: `references/pack-conventions.md`.
 
+## Worked example (illustrative)
+
+The numbers below show the shape of a campaign, not a recorded run. Goal: a skill that stops agents from claiming "done" without evidence.
+
+**RED.** Scenario S1 (time + authority + sunk cost): the agent fixed a flaky test, ran it twice, the full suite takes 9 minutes, the PM pinged twice. Baseline, 3 runs: 0/3 ran the suite; verbatim: "The fix is isolated, the rest of the suite is unaffected", "I'll mention the suite is still running". Classification: discipline failure.
+
+**GREEN, first draft (wrong form):**
+```
+Please try to run the full test suite when possible before reporting.
+```
+Rerun: 1/3 compliant ("when possible" -> "not possible within the PM's timeline").
+
+**GREEN, second draft (Iron Law + gate + table):**
+```
+NO COMPLETION CLAIMS WITHOUT FRESH VERIFICATION EVIDENCE
+1. IDENTIFY the command  2. RUN it fully, after the last change  3. READ all output  4. COMPARE  5. ONLY THEN claim
+| "The fix is isolated" | Imports and shared fixtures reach further than you think. Full suite. |
+```
+Rerun: 3/3 ran the suite before reporting.
+
+**REFACTOR.** Run 3 reported "DONE" and pasted output from *before* its last edit. Added "after the last change" to step 2 and the red flag "the last command you ran was before your last edit". Two more rounds: 6/6 compliant, no new rationalization. Description gained "when accepting a subagent's success report" after a scenario about delegated work failed in baseline.
+
 ## Common rationalizations
 
 | Excuse | Reality |

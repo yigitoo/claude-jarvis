@@ -70,3 +70,25 @@ This mapping is a working aid, not an official OWASP cross-reference; confirm ag
 - L1 requirements are largely black-box testable: DAST + manual checks cover much of them.
 - L2/L3 need source review and design evidence: link threat models, ADRs and tests.
 - Automate what you can: header tests, authz matrix tests, cookie attribute tests, dependency scans - and keep a short manual checklist for the rest per release.
+
+## Review questions per chapter (fast pass before reading the chapter)
+
+| Ch | Ask |
+|---|---|
+| V1 | Where does untrusted data meet a parser, interpreter or renderer? Is each sink encoded/parameterized? |
+| V2 | Which business rules could be abused by repetition, ordering, negative values or concurrency? |
+| V3 | Is CSP set without `unsafe-inline` scripts? Are cookies `__Host-`/`HttpOnly`/`Secure`/`SameSite`? |
+| V4 | Are content types, methods and request sizes enforced? GraphQL depth/cost limited? |
+| V5 | Can an upload be executable, oversized, an archive bomb, or served inline from our origin? |
+| V6 | Can an attacker enumerate accounts, stuff credentials or bypass MFA through recovery? |
+| V7 | Is the session rotated on login and privilege change, and killed server-side on logout? |
+| V8 | Is every object load scoped, and is there a test for the cross-tenant case? |
+| V9 | Are token algorithms pinned and `aud`/`iss`/`exp` checked? |
+| V10 | Is PKCE used, redirect URI exact, ID token fully validated? |
+| V11 | Is any crypto hand-rolled? Are keys in a KMS with rotation? |
+| V12 | Is TLS enforced for every inbound and outbound connection, with certificate validation? |
+| V13 | Could a secret reach the repo, image, logs or client bundle? Is debug off? |
+| V14 | Is sensitive data minimized, cached safely (`Cache-Control: no-store`) and deleted on schedule? |
+| V15 | Is there a current threat model and are dangerous functions wrapped in safe helpers? |
+| V16 | Do security events reach a human, and do errors reveal nothing internal? |
+| V17 | (WebRTC only) Are TURN credentials short-lived and media encrypted? |
