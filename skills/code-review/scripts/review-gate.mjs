@@ -13,8 +13,8 @@
 //     outside the repo drops the finding;
 //   - checks that `quote` appears within 3 lines of `line`; a quote that is not there drops the finding;
 //   - demotes a Critical to Important when it has no quote, no trigger or no guards check;
-//   - merges findings that share a fingerprint (default `path:line:lens`), keeping the highest severity
-//     and confidence and recording which lenses confirmed it.
+//   - merges findings that share a fingerprint (default `path:line`), keeping the highest severity and
+//     confidence, recording which lenses confirmed it, and keeping any differing summary as a note.
 // Then it prints the report, always including a `Second model:` line.
 //
 // Exit codes: 0 = no verified Critical; 1 = at least one verified Critical; 2 = usage error or
@@ -132,7 +132,7 @@ export function verifyFinding(input, repo, readFile = (p) => fs.readFileSync(p, 
 
 export function fingerprintOf(f) {
   if (present(f.fingerprint)) return String(f.fingerprint)
-  return `${f.path}:${f.line}:${f.lens ?? "unknown"}`
+  return `${f.path}:${f.line}`
 }
 
 // Merge verified findings by fingerprint.
@@ -148,9 +148,14 @@ export function mergeFindings(findings) {
     if (f.lens && !g.lenses.includes(String(f.lens))) g.lenses.push(String(f.lens))
     for (const n of f.notes) if (!g.notes.includes(n)) g.notes.push(n)
     const better = RANK[f.severity] > RANK[g.severity]
+    const other = better ? { summary: g.summary, lens: g.lens } : f
     if (better) {
       const keep = { lenses: g.lenses, notes: g.notes }
       Object.assign(g, f, keep, { fingerprint: key })
+    }
+    if (present(other.summary) && squash(other.summary) !== squash(g.summary ?? "")) {
+      const note = `also: ${other.summary}${other.lens ? ` (${other.lens})` : ""}`
+      if (!g.notes.includes(note)) g.notes.push(note)
     }
     g.confidence = Math.max(Number(g.confidence) || 0, Number(f.confidence) || 0) || g.confidence
     for (const k of ["quote", "trigger", "trace", "guards_checked", "fix"]) {

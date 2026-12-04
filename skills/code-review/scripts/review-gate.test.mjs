@@ -136,10 +136,15 @@ test("findings merge by fingerprint, keep the highest severity and record confir
   assert.equal(r.counts.Minor, 1)
 })
 
-test("findings without a fingerprint merge on path:line:lens", () => {
-  const a = { severity: "Important", path: "a.ts", line: 3, lens: "tests", notes: [] }
-  const merged = mergeFindings([a, { ...a }, { ...a, lens: "security" }])
+test("findings without a fingerprint merge on path:line and keep differing summaries", () => {
+  const a = { severity: "Important", path: "a.ts", line: 3, lens: "tests", summary: "no test for empty list", notes: [] }
+  const merged = mergeFindings([a, { ...a }, { ...a, lens: "security", severity: "Critical", summary: "authz missing" }, { ...a, line: 4 }])
   assert.equal(merged.length, 2)
+  const top = merged.find((f) => f.line === 3)
+  assert.equal(top.severity, "Critical")
+  assert.equal(top.summary, "authz missing")
+  assert.deepEqual(top.lenses, ["tests", "security"])
+  assert.ok(top.notes.includes("also: no test for empty list (tests)"))
 })
 
 test("report always prints the Second model line and NO FINDINGS", () => {
