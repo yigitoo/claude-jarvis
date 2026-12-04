@@ -133,8 +133,8 @@ export function startHero(): void {
       setStatus(labels.listening, true);
     })
       .call(() => { speaking = true; }, [], 0.5)
-      .to(split.chars, { autoAlpha: 1, duration: 0.01, stagger: 0.075, ease: "none" }, 0.6)
-      .call(() => { speaking = false; }, [], ">0.3")
+      .to(split.chars, { autoAlpha: 1, duration: 0.01, stagger: 0.085, ease: "none" }, 0.6)
+      .call(() => { speaking = false; }, [], ">0.5")
       .call(() => { mode = "transcribing"; setStatus(labels.transcribing); }, [], ">0.35")
       .call(() => { mode = "thinking"; setStatus(labels.thinking); }, [], ">1.1")
       .addLabel("ask", ">1.5")
@@ -154,6 +154,8 @@ export function startHero(): void {
       .call(() => setStatus(""), [], "<")
       .to({}, { duration: 0.5 });
 
+    // Screenshot scripts seek this to fixed points of the loop.
+    (window as unknown as { __jarvisHero?: gsap.core.Timeline }).__jarvisHero = tl;
     let onScreen = true;
     const sync = () => {
       const run = onScreen && !document.hidden;

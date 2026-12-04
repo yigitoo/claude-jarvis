@@ -40,9 +40,16 @@ for (let r = 0; r < 5; r++)
       <li class="wire" aria-hidden="true">{wire.map(() => <span></span>)}</li>
       <li class="node">
         <div class="object phone" aria-hidden="true">
-          <svg viewBox="0 0 82 35" width="120" height="51">
-            <rect x="0.5" y="0.5" width="81" height="34" rx="17" fill="#111114" />
-            {pillDots.map((d) => <circle cx={d.x + 1} cy={d.y + 2.5} r={d.on > 0.4 ? 1.5 : 0.9} fill="#fd9503" opacity={0.12 + 0.88 * d.on} />)}
+          <svg viewBox="0 0 120 112" width="120" height="112">
+            <rect x="21" y="1" width="78" height="110" rx="14" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.5" />
+            <rect x="48" y="7" width="24" height="5" rx="2.5" fill="currentColor" fill-opacity="0.25" />
+            <g transform="translate(19 62) scale(1)">
+              <rect x="0.5" y="0.5" width="81" height="34" rx="17" fill="#111114" />
+              {pillDots.map((d) => <circle cx={d.x + 1} cy={d.y + 2.5} r={d.on > 0.4 ? 1.5 : 0.9} fill="#fd9503" opacity={0.12 + 0.88 * d.on} />)}
+            </g>
+            <rect x="30" y="24" width="44" height="4" rx="2" fill="currentColor" fill-opacity="0.5" />
+            <rect x="30" y="33" width="60" height="4" rx="2" fill="currentColor" fill-opacity="0.25" />
+            <rect x="30" y="42" width="36" height="4" rx="2" fill="currentColor" fill-opacity="0.25" />
           </svg>
         </div>
         <h3>{t("home.how.phone_title")}</h3>

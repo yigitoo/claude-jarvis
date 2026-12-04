@@ -29,6 +29,7 @@ if (total !== 47) throw new Error(`skill index lists ${total} skills, the headli
 
 <style>
   .skills { background: var(--ember); color: var(--ink); padding-block: clamp(72px, 10vw, 140px); --rule: rgb(21 16 14 / 0.22); --well: rgb(255 255 255 / 0.28); --ember-text: var(--ink); }
+  .grid-k > * { min-width: 0; }
   .grid-k { display: grid; gap: 48px; grid-template-columns: minmax(0, 1fr); }
   @media (min-width: 1024px) { .grid-k { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 56px; } }
   .head { display: grid; gap: 16px; align-content: start; }

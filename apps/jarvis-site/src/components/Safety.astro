@@ -49,6 +49,7 @@ const k = (s: string) => `home.safety.${s}` as CopyKey;
 
 <style>
   .safety { padding-block: clamp(72px, 10vw, 140px); }
+  .grid-s > * { min-width: 0; }
   .grid-s { display: grid; gap: 40px; grid-template-columns: minmax(0, 1fr); }
   @media (min-width: 1024px) { .grid-s { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 56px; } }
   .head { display: grid; gap: 14px; align-content: start; }
