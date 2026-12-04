@@ -1,18 +1,8 @@
-# Same skills, any assistant
+# Jarvis across agents
 
-Part of `jarvis-mode`. The superskill skills are standard Agent Skills (a folder per skill with a `SKILL.md`), installed side by side so cross-references like `../superskill/templates/...` resolve. Repo-level instruction files point other assistants at them. The Jarvis daemon drives Claude Code, Codex, Gemini CLI and OpenCode through adapters (`AgentIdSchema` in `packages/protocol/src/index.ts`); a follow-up task must use the same agent as the original.
+Part of `jarvis-mode`. The Jarvis daemon drives Claude Code, Codex, Gemini CLI and OpenCode through adapters (`AgentIdSchema` in `packages/protocol/src/index.ts`). This page covers only what changes when the daemon is the one driving. A follow-up task must use the same agent as the original.
 
-## Where each assistant finds skills
-
-| Assistant | Skill locations | Repo instructions | Notes |
-|---|---|---|---|
-| **Claude Code** | `~/.claude/skills/<skill>` or `.claude/skills/<skill>`, or the plugin | `CLAUDE.md` | Subagents (`agents/superskill-*.md`) and hooks are Claude Code features; per-tool approvals relay to the phone |
-| **Codex** | `.agents/skills` (scanned from the working directory up to the repo root) or `$HOME/.agents/skills` | `AGENTS.md` | Invoke with `/skills` or `$<skill-name>`, or let it pick by description |
-| **Gemini CLI** | `.gemini/skills` or `~/.gemini/skills` (`.agents/skills` alias) | `GEMINI.md` | Skills may need enabling in settings depending on version - check `/skills` |
-| **Cursor** | `.cursor/skills`, `.agents/skills`, `~/.cursor/skills`, `~/.agents/skills` (also loads Claude/Codex skill dirs) | `AGENTS.md` / project rules | |
-| **OpenCode / others** | Their skills directory, or `npx skills add <repo>` | `AGENTS.md` | |
-
-Skill directory conventions change between assistant versions; when one does not pick a skill up, check that assistant's current documentation for its skills path.
+Tool names and skill locations per harness are in the neutral maps, which apply with or without Jarvis: `../../superskill/references/codex-tools.md`, `gemini-tools.md`, `opencode-tools.md`, `cursor-tools.md` in the same folder. Those maps set no autonomy rules, and neither does this page outside a Jarvis task.
 
 ## How the Jarvis context arrives
 
@@ -23,13 +13,12 @@ Skill directory conventions change between assistant versions; when one does not
 
 The daemon's health endpoint reports per agent whether it `supportsApprovals` and `supportsResume`.
 
-## Differences to handle
+## Differences to handle in a Jarvis task
 
 - **No subagents:** use `orchestrating-agents` "Without subagents": implement as the role, then review the diff as a separate explicit pass with `../superskill/prompts/reviewer.md`. Gates, ledger and rulings still apply; say in the summary that reviews were self-reviews.
 - **No per-tool approval relay:** plan for fewer side effects. Prefer edits plus local tests; leave installs, pushes and network actions as follow-ups in the Digest with the exact command.
 - **Brain access:** register `jarvis mcp` as an MCP server in each assistant, or call the `jarvis brain` CLI. Same files either way, so a decision recorded from Codex is found from Claude Code.
 - **Paths:** skill-relative paths (`../superskill/scripts/board.mjs`) resolve against wherever that assistant installed the skills; resolve to absolute before running from the project root.
-- **Tool names differ:** "Read/Write/Edit/Bash" are Claude Code names; map them to the assistant's equivalents. The process does not change.
 
 ## Red flags
 

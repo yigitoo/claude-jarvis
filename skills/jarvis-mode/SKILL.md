@@ -18,16 +18,12 @@ Everything else - routing, sizing, PRDs, contracts, TDD, verification, reviews -
 - The context contains the Jarvis block: appended to the system prompt (Claude Code), or a `<jarvis_context>...</jarvis_context>` block at the top of the prompt (Codex, Gemini CLI, OpenCode). It says you are driven remotely from the user's phone, names the mode, and may include "Relevant notes from the Jarvis brain".
 - Tools named `brain_search`, `brain_get`, `brain_put`, `brain_backlinks`, `show_artifact` are available (in Claude Code they appear as `mcp__jarvis__<name>`).
 - A follow-up task continues an earlier one (`continueTaskId`); follow-ups always run on the same agent as the original.
-- Installing or invoking the skills in a non-Claude assistant (see `references/assistants.md`).
 
-## The Iron Law
+## Core rule
 
-```
-A JARVIS TASK NEVER WAITS FOR CHAT INPUT.
-Work inside the approved scope, let approvals gate risky actions, and end with a
-spoken summary + "## Digest". If you truly cannot proceed, end with NEEDS_CONTEXT
-and ONE crisp question.
-```
+A Jarvis task does not wait for chat input. Work inside the approved scope, let approvals gate risky actions, and end with a spoken summary and a `## Digest`. If you cannot proceed, end with NEEDS_CONTEXT and one crisp question.
+
+This skill changes how questions and approvals reach the user. It applies only when the Jarvis context is present. An interactive session in Codex, Gemini CLI, OpenCode or Cursor without that context is not a Jarvis task: run `product-intake` and every other skill as written there.
 
 ## The three modes (as the daemon enforces them)
 
@@ -220,4 +216,4 @@ Jarvis is also used for learning and thinking: accounting coursework, deep Q-lea
 - **Uses:** the `superskill` router and every PM skill (`product-intake`, `writing-prds`, `writing-plans`, `orchestrating-agents`, `shipping-releases`); `verification-before-completion`; `security-hardening` (prompt injection).
 - **Code contract:** tool names and schemas in `apps/jarvis-daemon/src/mcp/jarvis-tools.ts`; mode policy in `apps/jarvis-daemon/src/security/risk/policy.ts`; instructions in `apps/jarvis-daemon/src/tasks/system-prompt.ts`; digest extraction in `apps/jarvis-daemon/src/brain/digest.ts`; wire protocol in `packages/protocol/src/index.ts` (repo root, outside the skills).
 - **Assets:** `../superskill/templates/{report,ledger}.md`.
-- **References:** `references/tools.md`, `references/assistants.md`.
+- **References:** `references/tools.md`, `references/assistants.md` (Jarvis across agents). Tool-name maps per harness: `../superskill/references/{codex,gemini,opencode,cursor}-tools.md`.
