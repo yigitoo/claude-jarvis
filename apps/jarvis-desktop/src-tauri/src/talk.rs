@@ -11,7 +11,10 @@ use tauri::{AppHandle, Manager, Runtime};
 
 use crate::{
     bridge::{self, BridgeEvent},
+    config::TalkHotkeyConfig,
+    shortcuts,
     state::AppState,
+    tray,
     voice::VoiceState,
     windows::{main_window, voice_pill, BRIDGE_WINDOWS},
 };
@@ -114,6 +117,29 @@ pub fn action_name(command: TalkCommand) -> &'static str {
         TalkCommand::Start => "start",
         TalkCommand::Stop => "stop",
     }
+}
+
+/// Changes the talk key setting: re-registers the shortcut, then saves desktop.json and updates
+/// the tray. A binding that is invalid or taken by another app is refused and nothing changes.
+pub fn update_settings<R: Runtime>(
+    app: &AppHandle<R>,
+    change: impl FnOnce(&mut TalkHotkeyConfig),
+) -> Result<TalkHotkeyConfig, String> {
+    let state = app.state::<AppState>();
+    let old = state.config().talk_hotkey;
+    let mut new = old.clone();
+    change(&mut new);
+    new.shortcut = new.shortcut.trim().to_owned();
+    if new != old {
+        shortcuts::replace_talk(app, &old, &new)?;
+        state
+            .update_config(|c| c.talk_hotkey = new.clone())
+            .map_err(|err| err.to_string())?;
+        // A key that changed mid-turn would never send its release.
+        state.talk_key(TalkKey::ended);
+    }
+    tray::set_talk_hotkey(app, &new);
+    Ok(new)
 }
 
 /// A global shortcut edge for the talk key.

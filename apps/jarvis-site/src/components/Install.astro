@@ -39,10 +39,10 @@ const FLAGS = [
           <p class="read"><a class="link" href={o.script}>{t(k(o.read.split(".").pop()!))}</a></p>
           <p class="setup">{t("home.install.setup")}</p>
           {o.id !== "windows" ? (
-            <dl class="flags" aria-label={t("home.install.flags_title")}>
+            <div class="flags">
               <p class="flags-title">{t("home.install.flags_title")}</p>
-              {FLAGS.map(([flag, key]) => <div><dt><code>{flag}</code></dt><dd>{t(k(key))}</dd></div>)}
-            </dl>
+              <dl>{FLAGS.map(([flag, key]) => <div><dt><code>{flag}</code></dt><dd>{t(k(key))}</dd></div>)}</dl>
+            </div>
           ) : (
             <p class="setup">{t("home.install.flags_windows")}</p>
           )}
@@ -86,7 +86,7 @@ const FLAGS = [
   .setup { margin-top: 12px; color: var(--fg-muted); max-width: 52ch; }
   .flags { margin-top: 24px; }
   .flags-title { font-size: var(--text-small); font-weight: 600; margin-bottom: 6px; }
-  .flags > div { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 12px; padding: 8px 0; border-top: 1px solid var(--rule); font-size: var(--text-small); }
+  .flags dl > div { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 12px; padding: 8px 0; border-top: 1px solid var(--rule); font-size: var(--text-small); }
   .flags dt code { font-size: var(--text-small); }
   .flags dd { margin: 0; color: var(--fg-muted); }
   .does h3, .phone h3 { font-weight: 650; }

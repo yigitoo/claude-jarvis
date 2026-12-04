@@ -1,0 +1,48 @@
+/**
+ * Page behaviour outside the hero: tabs, copy buttons, the OS guess for Install, and the one
+ * restrained scroll motion (section titles rise in once; the how-it-works wire carries a packet).
+ * Everything is visible without JS; motion only runs with prefers-reduced-motion: no-preference.
+ */
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { initTabs } from "./tabs";
+import { initCopyButtons } from "./copy-button";
+
+gsap.registerPlugin(ScrollTrigger);
+
+export function startPage(labels: { done: string; failed: string; announce: string }): void {
+  for (const list of document.querySelectorAll<HTMLElement>("[data-tabs]")) {
+    const go = initTabs(list);
+    if (list.hasAttribute("data-os-tabs")) {
+      const ua = navigator.userAgent;
+      if (/Windows/i.test(ua)) go("os-tab-windows");
+      else if (/Linux|X11/i.test(ua) && !/Android/i.test(ua)) go("os-tab-linux");
+    }
+  }
+  initCopyButtons(labels);
+
+  const mm = gsap.matchMedia();
+  mm.add("(prefers-reduced-motion: no-preference)", () => {
+    for (const el of gsap.utils.toArray<HTMLElement>("[data-reveal]")) {
+      gsap.from(el, { y: 18, autoAlpha: 0, duration: 0.7, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 88%", once: true } });
+    }
+    // A packet travels computer -> phone along the dotted wires, then back.
+    const dots = gsap.utils.toArray<HTMLElement>(".wire span");
+    if (dots.length) {
+      const tl = gsap.timeline({ repeat: -1, repeatDelay: 1.2, paused: true });
+      const pass = (list: HTMLElement[]) =>
+        list.forEach((d, i) => {
+          tl.call(() => d.classList.add("lit"), [], i * 0.045);
+          tl.call(() => d.classList.remove("lit"), [], i * 0.045 + 0.18);
+        });
+      pass(dots);
+      tl.addLabel("back", "+=0.9");
+      const back = [...dots].reverse();
+      back.forEach((d, i) => {
+        tl.call(() => d.classList.add("lit"), [], `back+=${i * 0.045}`);
+        tl.call(() => d.classList.remove("lit"), [], `back+=${i * 0.045 + 0.18}`);
+      });
+      ScrollTrigger.create({ trigger: "#how", start: "top 80%", end: "bottom top", onToggle: (self) => (self.isActive ? tl.play() : tl.pause()) });
+    }
+  });
+}
