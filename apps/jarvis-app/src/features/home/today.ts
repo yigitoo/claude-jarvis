@@ -33,7 +33,7 @@ export function stateLine(t: Today): string {
   return parts.length ? parts.join(" · ") : "Nothing running. Ask for something below, or hold the mic and talk.";
 }
 
-/** "Thursday, Dec 4": the date is the headline, the state line says what is going on. */
+/** "Friday, Dec 4": the date is the headline, the state line says what is going on. */
 export function dateHeadline(now: number, locale?: string): string {
   return new Intl.DateTimeFormat(locale, { weekday: "long", month: "short", day: "numeric" }).format(now);
 }
