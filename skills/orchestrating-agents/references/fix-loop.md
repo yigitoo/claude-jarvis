@@ -49,7 +49,7 @@ Adjudicate only at the cap. Adjudicating earlier to end a loop is pre-judging un
 ## Final whole-branch review
 
 1. Package: `MERGE_BASE=$(git merge-base main HEAD)`; write `log`, `diff --stat`, `diff -U10` for `MERGE_BASE..HEAD` to `.superskill/reviews/branch-r0.diff`.
-2. Dispatch one reviewer, **most capable model**, `../superskill/prompts/reviewer.md` with `{{SCOPE}} = branch`, `{{WORK_ORDER_PATH}}` = the plan, the PRD, the package, Global Constraints, the plan's Review Focus verbatim, and every `minor (deferred)` and `parked` ledger line so it can triage which must be fixed before merge.
+2. Dispatch the `code-review` panel; its lead reader runs on the **most capable model**, `../superskill/prompts/reviewer.md` with `{{SCOPE}} = branch`, `{{WORK_ORDER_PATH}}` = the plan, the PRD, the package, Global Constraints, the plan's Review Focus verbatim, and every `minor (deferred)` and `parked` ledger line so it can triage which must be fixed before merge. Add the adversarial reader and, whenever a CLI is available, the second-model reader; merge with `../code-review/scripts/review-gate.mjs`.
 3. Re-grade findings by effect on a real user. Critical and Important enter one fix wave; Minor goes to the final report under "Deferred minors".
 4. **One** fix agent gets the complete list - not one fixer per finding (each would rebuild context and re-run suites).
 5. Exactly one scoped re-review of the fix wave (`branch-r1.diff`). Residuals are adjudicated as in the breaker. There is no second fix wave; residual load-bearing findings go to the user at Gate C.

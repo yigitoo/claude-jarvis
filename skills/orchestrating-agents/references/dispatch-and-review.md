@@ -59,7 +59,9 @@ Name packages `WO-xxxx-r<round>.diff` so fix rounds stay distinct. `.superskill/
 
 ## Reviewer dispatch
 
-`../superskill/prompts/reviewer.md` with `{{SCOPE}} = work-order`, the work order path, PRD section, contract, report path, BASE/HEAD, `{{DIFF_FILE}}` = the package, Global Constraints verbatim, lenses that fit the diff (`correctness, tests, api-contract` by default; add `security`, `data`, `performance`, `a11y` when the diff touches them), and `{{VERDICT_PATH}} = .superskill/reports/WO-xxxx.review.md`.
+You run the panel from `code-review` (under 50 changed lines: one reader plus an adversarial reader; 50 or more: at least two fresh readers by scope, an adversarial reader, and a second-model reader whenever a Codex, Gemini or OpenCode CLI works). One dispatch per reader, in the same message, each with `../superskill/prompts/reviewer.md` and `{{SCOPE}} = work-order`, the work order path, PRD section, contract, report path, BASE/HEAD, `{{DIFF_FILE}}` = the package, Global Constraints verbatim, its own lenses (`correctness, tests, api-contract` by default; `security`, `data`, `performance`, `a11y` when the diff touches them; `adversarial` for the adversarial reader), `{{FINDINGS_PATH}} = .superskill/reviews/WO-xxxx-<lens>.jsonl` and `{{VERDICT_PATH}} = .superskill/reports/WO-xxxx.<lens>.review.md`.
+
+Then run `node ../code-review/scripts/review-gate.mjs --repo <workdir> --second-model "<status>" --readers "<lenses>" .superskill/reviews/WO-xxxx-*.jsonl` (by absolute path) and write the merged verdict to `.superskill/reports/WO-xxxx.review.md`. The `Second model:` line is never omitted.
 
 What you must not add:
 - "Don't flag the missing index, the plan chose that." (pre-judging)

@@ -113,7 +113,7 @@ Answer an implementer's questions fully before it builds; do not rush it.
   { git log --oneline BASE..HEAD; git diff --stat BASE..HEAD; git diff -U10 BASE..HEAD; } \
     > .superskill/reviews/WO-0004-r0.diff
   ```
-- Dispatch the reviewer with `../superskill/prompts/reviewer.md`: work order path, report path, package path, Global Constraints verbatim. Set status `in_review`.
+- Dispatch the review panel from `code-review` (size by changed lines; readers are leaf agents, you run the panel) with `../superskill/prompts/reviewer.md`: work order path, report path, package path, Global Constraints verbatim, each reader's lenses and findings path. Merge with `../code-review/scripts/review-gate.mjs`; the merged report carries the `Second model:` line. Set status `in_review`.
 - Two verdicts, both required: **Spec compliance** (everything asked, nothing extra, every acceptance criterion actually tested) and **Quality** (correct, clean, tests exercise real behavior, follows patterns - `code-review` checklist). Findings are Critical / Important / Minor.
 - Never pre-judge findings in the dispatch. If you are writing "do not flag X", "at most Minor" or "the plan chose", stop.
 - Do not ask the reviewer to re-run suites the implementer already ran; it may run one focused test for a specific doubt.
@@ -157,7 +157,7 @@ While children run, keep doing local work (ledger, packaging the next review). W
 When every work order is complete, read `references/fix-loop.md` (final section) and:
 
 1. Package the whole branch (`git merge-base main HEAD`..HEAD) into one file.
-2. Dispatch one reviewer on the **most capable** model with `../superskill/prompts/reviewer.md` in branch scope, plus the ledger's deferred-minor and parked lines to triage, the plan's Review Focus verbatim, and the specialist lenses from `code-review` that apply (security, data, performance, UX/a11y).
+2. Dispatch the `code-review` panel in branch scope: the lead reader on the **most capable** model with `../superskill/prompts/reviewer.md`, the ledger's deferred-minor and parked lines to triage and the plan's Review Focus verbatim; the specialist lenses that apply (security, data, performance, UX/a11y); the adversarial reader; and a second-model reader whenever a CLI is available. Merge with `review-gate.mjs`.
 3. Findings -> **one** fix agent with the complete list (not one per finding), then one scoped re-review. Residuals are adjudicated as in the breaker. No second fix wave.
 4. Full verification (`verification-before-completion`) and QA (`browser-qa`) as the plan requires.
 5. Report, then go to Gate C. **REQUIRED SUB-SKILL:** `shipping-releases` - invoke it next, and no other skill. The report contains **"Rulings I made"**: every `Ruling:` line from the ledger, in order, each with its cost if wrong. A ruling that never reaches the user was a decision made in secret.
