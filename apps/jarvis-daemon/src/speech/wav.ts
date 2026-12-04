@@ -37,7 +37,7 @@ export function parseWav(bytes: Uint8Array): WavInfo {
   throw unsupportedAudio("WAV file has no readable fmt/data chunks.");
 }
 
-/** Minimal 16-bit PCM WAV encoder (tests and the CLI's silence probe). */
+/** Minimal 16-bit PCM WAV encoder (tests). */
 export function encodeWav(samples: Int16Array, sampleRate = 16_000): Uint8Array {
   const dataBytes = samples.length * 2;
   const out = new Uint8Array(44 + dataBytes);

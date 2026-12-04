@@ -63,6 +63,8 @@ Complete each phase before the next. Create a todo per phase; for Phase 1, a tod
 
 ### Phase 4 - Fix
 
+**REQUIRED SUB-SKILL:** `test-driven-development` - load it now; the fix follows its RED-GREEN cycle.
+
 1. **Failing test first** that reproduces the bug at the lowest level that shows it (`test-driven-development`). No framework? A script that exits non-zero, later promoted to a real test.
 2. **One fix, at the root cause.** No bundled refactors, no "while I'm here".
 3. **Verify** (`verification-before-completion`): regression test green, full suite green, the original symptom gone *in the original environment* (browser, staging, the CI job). Prove the test guards the bug: revert fix -> RED, restore -> GREEN.
