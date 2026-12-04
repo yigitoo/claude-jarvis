@@ -25,6 +25,8 @@ const ANSI = {
   yellow: [33, 39],
   red: [31, 39],
   cyan: [36, 39],
+  /** Jarvis signal colour (256-colour orange), for the logo's dot and accents. */
+  ember: ["38;5;208", 39],
 } as const;
 export type Tone = keyof typeof ANSI;
 
