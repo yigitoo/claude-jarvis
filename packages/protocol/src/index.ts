@@ -187,6 +187,9 @@ export const JarvisEventSchema = z.discriminatedUnion("type", [
   z.object({ ...base, type: z.literal("task.tool_result"), taskId: IdSchema, toolUseId: z.string(), ok: z.boolean(), summary: z.string() }),
   z.object({ ...base, type: z.literal("approval.requested"), approval: ApprovalSchema }),
   z.object({ ...base, type: z.literal("approval.resolved"), approval: ApprovalSchema }),
+  z.object({ ...base, type: z.literal("artifact.updated"), artifact: ArtifactSchema }),
+  z.object({ ...base, type: z.literal("artifact.deleted"), artifactId: IdSchema }),
+  z.object({ ...base, type: z.literal("action.ran"), actionId: IdSchema, via: z.enum(["tap", "voice", "gesture"]), ok: z.boolean() }),
   z.object({ ...base, type: z.literal("heartbeat") }),
 ]);
 export type JarvisEvent = z.infer<typeof JarvisEventSchema>;
@@ -262,6 +265,42 @@ export type GestureBinding = z.infer<typeof GestureBindingSchema>;
 // GET /v1/gestures -> GestureBinding[] ; PUT /v1/gestures body: GestureBinding[] (phone may edit bindings,
 // but only to existing action ids - actions themselves stay computer-defined)
 
+// ---------- artifacts ("make a report and show it") ----------
+// The agent produces live, modular views. It calls the MCP tool `show_artifact` (served by `jarvis mcp`)
+// or writes files under <workspace>/.jarvis/artifacts/<id>/ ; the daemon versions them and emits
+// artifact.updated so every open app re-renders instantly.
+//   markdown -> rendered + sanitized in the app
+//   table    -> { columns: string[], rows: (string|number|null)[][] }
+//   chart    -> Vega-Lite v5 JSON spec (data inlined); app renders with vega-embed, no remote data URLs
+//   html     -> self-contained HTML report, served from GET /v1/artifacts/:id/view with
+//               CSP "default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'"
+//               and shown in <iframe sandbox="allow-scripts"> (never allow-same-origin): no network, no token access.
+export const ArtifactKindSchema = z.enum(["markdown", "table", "chart", "html"]);
+export const ArtifactSchema = z.object({
+  id: IdSchema,
+  taskId: IdSchema.nullable(),
+  workspaceId: IdSchema.nullable(),
+  title: z.string().max(200),
+  kind: ArtifactKindSchema,
+  version: z.number().int().positive(),
+  createdAt: IsoDateSchema,
+  updatedAt: IsoDateSchema,
+  /** Where the agent asked to show it. "focus" = bring to front on all devices now. */
+  placement: z.enum(["panel", "focus"]).default("panel"),
+  pinned: z.boolean().default(false),
+});
+export type Artifact = z.infer<typeof ArtifactSchema>;
+export const ArtifactContentSchema = z.object({
+  artifact: ArtifactSchema,
+  /** markdown: string; table: {columns, rows}; chart: Vega-Lite spec; html: null (use the /view URL) */
+  content: z.unknown(),
+});
+export type ArtifactContent = z.infer<typeof ArtifactContentSchema>;
+// GET /v1/artifacts?taskId=&pinned= -> Artifact[] (newest first)
+// GET /v1/artifacts/:id -> ArtifactContent
+// GET /v1/artifacts/:id/view -> text/html (html kind only; sandbox CSP above)
+// PATCH /v1/artifacts/:id body { pinned?: boolean } -> Artifact ; DELETE /v1/artifacts/:id -> 204
+
 // ---------- route table (single source for both sides) ----------
 export const routes = {
   health: "GET /v1/health",
@@ -282,4 +321,9 @@ export const routes = {
   runAction: "POST /v1/actions/:id/run",
   getGestures: "GET /v1/gestures",
   putGestures: "PUT /v1/gestures",
+  listArtifacts: "GET /v1/artifacts",
+  getArtifact: "GET /v1/artifacts/:id",
+  viewArtifact: "GET /v1/artifacts/:id/view",
+  patchArtifact: "PATCH /v1/artifacts/:id",
+  deleteArtifact: "DELETE /v1/artifacts/:id",
 } as const;
