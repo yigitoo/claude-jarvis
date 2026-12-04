@@ -62,8 +62,8 @@ for (const name of skills) {
   for (const file of walk(path.join(skillsDir, name))) {
     const text = fs.readFileSync(file, "utf8");
     if (/(^|[^\w.-])playbooks\/[a-z]/m.test(text)) err(file, "leftover `playbooks/` path (use skill names)");
-    for (const m of text.matchAll(/\.\.\/([a-z0-9-]+)\//g)) {
-      if (!known.has(m[1]) && fs.existsSync(path.join(skillsDir, name, "..", m[1])) === false) {
+    for (const m of text.matchAll(/\.\.\/([a-z0-9-]+)\/(?:SKILL\.md|references\/|scripts\/|templates\/|prompts\/|examples\/)/g)) {
+      if (!known.has(m[1])) {
         err(file, `link to unknown sibling skill "../${m[1]}/"`);
       }
     }
@@ -76,7 +76,9 @@ if (fs.existsSync(router)) {
   for (const name of skills) {
     if (name !== ROUTER && !text.includes(`\`${name}\``)) err(router, `router does not mention \`${name}\``);
   }
-  for (const m of text.matchAll(/`([a-z0-9]+(?:-[a-z0-9]+)+)`/g)) {
+  const named = new Set([...text.matchAll(/`([a-z0-9]+(?:-[a-z0-9]+)+)`/g)].map((m) => m[1]));
+  for (const n of named) {
+    const m = [null, n];
     const looksLikeSkill = !m[1].includes(".") && /^[a-z]/.test(m[1]);
     if (looksLikeSkill && !known.has(m[1]) && !["superskill-frontend", "superskill-backend", "superskill-marketing", "superskill-reviewer", "show-artifact"].includes(m[1])) {
       err(router, `router names \`${m[1]}\` but no skills/${m[1]}/ exists`);
