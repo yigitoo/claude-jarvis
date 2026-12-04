@@ -13,6 +13,12 @@ Generate the board section with: node <skill-dir>/scripts/board.mjs -->
 
 ## TL;DR
 
+```
+Failed or skipped: <checks or work that failed or did not happen, or "none">
+Unverified: <claims without fresh evidence, or "none">
+Also changed: <scope or plan changes since the last update, or "none">
+```
+
 <!-- Two or three sentences: where we are, what changed, what's next. -->
 
 ## Decisions needed from you

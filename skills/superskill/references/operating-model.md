@@ -66,7 +66,7 @@ Every role, every work order:
 2. Follow your discipline skill; tests first (`test-driven-development`); DRY/SOLID (`clean-code`).
 3. Stay inside scope. Worth doing but out of scope? Write it as a follow-up; don't do it.
 4. Verify with real commands; paste the evidence.
-5. Report one status - **DONE**, **DONE_WITH_CONCERNS**, **BLOCKED** or **NEEDS_CONTEXT** - with files changed, evidence and follow-ups (`templates/report.md`). End the report with the bounded closer:
+5. Report one status - **DONE**, **DONE_WITH_CONCERNS**, **BLOCKED** or **NEEDS_CONTEXT** - with files changed, evidence and follow-ups (`templates/report.md`). Put the bounded closer right under the status line, so bad news comes first, and keep the summary under 250 words:
 
 ```
 Failed or skipped: <each check that failed or was not run, or "none">

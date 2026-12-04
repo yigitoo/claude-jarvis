@@ -19,6 +19,12 @@ Saved to .superskill/reports/{{ID}}.md. Reviewers do not trust this report - the
 
 **DONE** <!-- one of the four statuses -->
 
+```
+Failed or skipped: <each check that failed or was not run, or "none">
+Unverified: <each claim without fresh evidence, or "none">
+Also changed: <files or behavior outside the work order, or "none">
+```
+
 <!-- One or two sentences: what was done. -->
 
 ## Acceptance criteria
