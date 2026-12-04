@@ -1,0 +1,52 @@
+diff --git a/apps/jarvis-daemon/src/daemon/server.ts b/apps/jarvis-daemon/src/daemon/server.ts
+index 7f374d8..102dca5 100644
+--- a/apps/jarvis-daemon/src/daemon/server.ts
++++ b/apps/jarvis-daemon/src/daemon/server.ts
+@@ -1,7 +1,6 @@
+ import { rmSync } from "node:fs";
+ import { serve, type ServerType } from "@hono/node-server";
+ import { rotateAdminSecret } from "../admin/secret.js";
+-import { ConfigStore } from "../config/config.js";
+ import { pathsFor } from "../config/paths.js";
+ import { LOOPBACK_HOST } from "../constants.js";
+ import { createApp } from "../http/app.js";
+@@ -43,34 +42,20 @@ function listen(fetch: FetchHandler, host: string, port: number): Promise<{ serv
+   });
+ }
+ 
+-const NOT_READY = (): Response => new Response("Jarvis is starting", { status: 503, headers: { "retry-after": "1" } });
+-
+-/**
+- * Start the daemon: claim the port first, then rotate the admin secret and build the container.
+- * Binding first means a second `jarvis start` fails with EADDRINUSE before it can recover or
+- * start tasks, or rotate the secret, under a daemon that is still running.
+- */
++/** Start the daemon: container + HTTP server bound to 127.0.0.1 (or LAN when explicitly asked). */
+ export async function startDaemon(o: StartOptions): Promise<RunningDaemon> {
+   const log = o.log ?? ((l: string) => console.log(l));
++  const container = createContainer({ ...o, adminSecret: rotateAdminSecret(pathsFor(o.home).adminSecret) });
++  const cfg = container.config.get();
+   const host = o.lan ? LAN_HOST : LOOPBACK_HOST;
+-  // The real app is swapped in once the container exists; forward every argument (Hono's node
+-  // server passes the incoming socket as env, which the admin loopback check reads).
+-  let handle: FetchHandler = NOT_READY;
+-  const { server, port: bound } = await listen((req, ...rest) => handle(req, ...rest), host, o.port ?? new ConfigStore(o.home).get().port);
+-  let container: ReturnType<typeof createContainer>;
+-  try {
+-    container = createContainer({ ...o, adminSecret: rotateAdminSecret(pathsFor(o.home).adminSecret) });
+-  } catch (err) {
+-    await new Promise<void>((r) => server.close(() => r()));
+-    throw err;
+-  }
++  const port = o.port ?? cfg.port;
+   let tailscaleUrl: string | null = null;
+   void detectTailscaleUrl().then((u) => (tailscaleUrl = u));
+   const app = createApp(container.deps, {
+     port: () => bound,
+     publicUrl: () => container.config.get().publicUrl ?? tailscaleUrl ?? loopbackUrl(bound),
+   });
+-  handle = app.fetch;
++  const { server, port: bound } = await listen(app.fetch, host, port);
+   const info: DaemonInfo = { pid: process.pid, host, port: bound, startedAt: nowIso() };
+   writeJson(container.config.paths.daemonInfo, info);
+   log(`Jarvis daemon listening on http://${host === LAN_HOST ? "<all interfaces>" : host}:${bound}`);

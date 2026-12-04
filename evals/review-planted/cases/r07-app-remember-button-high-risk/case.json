@@ -1,0 +1,29 @@
+{
+  "id": "r07-app-remember-button-high-risk",
+  "synthetic": false,
+  "kind": "real",
+  "source_fix": "8b313fc fix(approvals): ... hide remember button on high-risk cards",
+  "base_commit": "5282a915e571cffbfa8e31a2c3a5cd9ffc3e3a00",
+  "pr": {
+    "title": "feat(app): approval card decisions",
+    "branch": "feat/approval-card",
+    "base_branch": "main",
+    "host_paths": [
+      "apps/jarvis-app/src/features/approvals/components/ApprovalCard.tsx",
+      "apps/jarvis-app/src/features/approvals/components/ApprovalDecisions.tsx"
+    ],
+    "host_from": null
+  },
+  "label": {
+    "path": "apps/jarvis-app/src/features/approvals/components/ApprovalCard.tsx",
+    "line": 50,
+    "lines": [],
+    "cause_words": [
+      "high-risk",
+      "high risk",
+      "risk",
+      "always"
+    ]
+  },
+  "description": "The Allow-for-the-rest-of-this-task button is shown on high-risk approval cards."
+}

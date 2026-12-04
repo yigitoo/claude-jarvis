@@ -1,0 +1,33 @@
+{
+  "id": "s10-pairing-code-reuse",
+  "synthetic": true,
+  "kind": "synthetic",
+  "source_fix": null,
+  "base_commit": "5282a915e571cffbfa8e31a2c3a5cd9ffc3e3a00",
+  "pr": {
+    "title": "feat(daemon): device pairing codes",
+    "branch": "feat/pairing",
+    "base_branch": "main",
+    "host_paths": [
+      "apps/jarvis-daemon/src/security/pairing.ts",
+      "apps/jarvis-daemon/src/http/routes/pair.ts"
+    ],
+    "host_from": null
+  },
+  "label": {
+    "path": "apps/jarvis-daemon/src/security/pairing.ts",
+    "line": 50,
+    "lines": [],
+    "cause_words": [
+      "once",
+      "single",
+      "reus",
+      "replay",
+      "remov",
+      "multiple",
+      "again",
+      "consum"
+    ]
+  },
+  "description": "consume() never removes the matched code, so a pairing code can pair any number of devices until it expires."
+}

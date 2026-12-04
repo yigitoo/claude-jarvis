@@ -1,0 +1,38 @@
+{
+  "id": "r05-server-bind-order",
+  "synthetic": false,
+  "kind": "real",
+  "source_fix": "bc00b64 fix(daemon): bind the port before recovering tasks",
+  "base_commit": "5282a915e571cffbfa8e31a2c3a5cd9ffc3e3a00",
+  "pr": {
+    "title": "feat(daemon): start the HTTP server",
+    "branch": "feat/daemon-server",
+    "base_branch": "main",
+    "host_paths": [
+      "apps/jarvis-daemon/src/daemon/server.ts",
+      "apps/jarvis-daemon/src/admin/secret.ts"
+    ],
+    "host_from": null
+  },
+  "label": {
+    "path": "apps/jarvis-daemon/src/daemon/server.ts",
+    "line": 48,
+    "lines": [
+      58
+    ],
+    "cause_words": [
+      "bind",
+      "bound",
+      "port",
+      "EADDRINUSE",
+      "in use",
+      "already running",
+      "second",
+      "rotat",
+      "recover",
+      "before",
+      "order"
+    ]
+  },
+  "description": "The admin secret is rotated and tasks are recovered before the port is bound, so a second `jarvis start` rotates the secret and recovers tasks under a daemon that is still running, then fails with EADDRINUSE."
+}

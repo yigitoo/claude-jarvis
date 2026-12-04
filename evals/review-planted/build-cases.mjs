@@ -17,7 +17,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 const REPO = path.resolve(HERE, "../..")
 // Pinned tree: 5282a91 "docs(research): gap studies ..." on origin/claude/kind-bell-8mp3e9,
 // after every fix commit mined below. All cases are planted into this tree.
-export const PIN = "5282a91f"
+export const PIN = "5282a915e571cffbfa8e31a2c3a5cd9ffc3e3a00"
 
 const D = "apps/jarvis-daemon/src/"
 const SPECS = [

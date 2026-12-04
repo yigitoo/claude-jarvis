@@ -56,7 +56,7 @@ Always fill every `{{placeholder}}` of the role prompt; never send a bare "do WO
 
 ## Model selection
 
-Use the least capable model that will succeed; **always set the model explicitly** - an omitted model inherits the session's, usually the most expensive.
+Use the least capable model that will succeed; **always set the model explicitly** - an omitted model inherits the session's, usually the most expensive. The `superskill-*` role agents set no model in their frontmatter for this reason: pass one on every dispatch.
 
 | Task signal | Tier |
 |---|---|
@@ -66,7 +66,7 @@ Use the least capable model that will succeed; **always set the model explicitly
 | Design judgment, broad codebase understanding, subtle concurrency, security | most capable |
 | Per-work-order review | standard floor; most capable for risky diffs (auth, money, migrations, concurrency) |
 | Scoped re-review of a small fix | cheap to standard |
-| Fix-loop round 3 (escalation) | one tier above the implementer that got stuck |
+| Fix-loop rounds 4-5 (escalation) | one tier above the implementer that got stuck |
 | Final whole-branch review | most capable |
 
 Turn count beats token price: the cheapest models often take 2-3x the turns on multi-step work. Standard is the floor for reviewers and for implementers working from prose.
@@ -120,7 +120,7 @@ Answer an implementer's questions fully before it builds; do not rush it.
 - Never accept a review missing either verdict. Implementer self-review never replaces it.
 - "Cannot verify from diff" items (requirements living in unchanged code or across work orders): resolve each yourself - you hold the cross-task context. A confirmed gap enters the fix loop.
 
-### 4. Fix loop - cap 3 rounds
+### 4. Fix loop - cap 5 rounds
 
 Triggers: spec not met, any Critical or Important finding, a confirmed cannot-verify gap. Minor findings go to the ledger (`WO-0004: minor (deferred): <one-liner>`) and to the final review - never into the loop. Read `references/fix-loop.md` before **every** round; it holds the cap, the breaker and the ledger lines, and your memory of it does not survive compaction.
 
@@ -160,7 +160,7 @@ When every work order is complete, read `references/fix-loop.md` (final section)
 2. Dispatch one reviewer on the **most capable** model with `../superskill/prompts/reviewer.md` in branch scope, plus the ledger's deferred-minor and parked lines to triage, the plan's Review Focus verbatim, and the specialist lenses from `code-review` that apply (security, data, performance, UX/a11y).
 3. Findings -> **one** fix agent with the complete list (not one per finding), then one scoped re-review. Residuals are adjudicated as in the breaker. No second fix wave.
 4. Full verification (`verification-before-completion`) and QA (`browser-qa`) as the plan requires.
-5. Report, then go to Gate C (`shipping-releases`). The report contains **"Rulings I made"**: every `Ruling:` line from the ledger, in order, each with its cost if wrong. A ruling that never reaches the user was a decision made in secret.
+5. Report, then go to Gate C. **REQUIRED SUB-SKILL:** `shipping-releases` - invoke it next, and no other skill. The report contains **"Rulings I made"**: every `Ruling:` line from the ledger, in order, each with its cost if wrong. A ruling that never reaches the user was a decision made in secret.
 
 ## Without subagents
 
@@ -202,7 +202,7 @@ When the user asks, or at milestones on L work: `node ../superskill/scripts/new.
 | Dispatch | `WO-0004: dispatched (base a1b2c3d, model standard, agent <id>)` |
 | Report | `WO-0004: report DONE_WITH_CONCERNS - <one line>` |
 | Review | `WO-0004: review r0 - spec FAIL (1), quality 1 Important, 2 Minor` |
-| Fix round | `WO-0004: fix round 1/3 (1 addressed, 0 open; commits e4f5a6b..9c8d7e6)` |
+| Fix round | `WO-0004: fix round 1/5 (1 addressed, 0 open; commits e4f5a6b..9c8d7e6)` |
 | Minor | `WO-0004: minor (deferred): <one-liner>` |
 | Parked | `WO-0004: parked - <finding> - Ruling: <why the code stands>` |
 | Ruling | `Ruling: <what> - <why> - <cost if wrong>` |

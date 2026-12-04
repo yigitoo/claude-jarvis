@@ -192,7 +192,7 @@ On GitHub, reply in the inline thread (`gh api repos/{owner}/{repo}/pulls/{pr}/c
 | "The reviewer needs my whole session to understand" | Give crafted context: WO, contract, report, range. |
 | "Reviewer said so, implement it" | Verify first. Reviewers are wrong sometimes. |
 | "Pushing back feels rude" | Shipping a wrong fix is worse. Give the reasoning. |
-| "Fourth fix round, nearly there" | Cap reached - escalate to the PM. |
+| "Sixth fix round, nearly there" | The cap is 5 rounds. Stop and escalate to the PM. |
 
 ## Red flags - STOP
 

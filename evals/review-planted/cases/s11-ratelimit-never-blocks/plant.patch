@@ -1,0 +1,13 @@
+diff --git a/apps/jarvis-daemon/src/security/ratelimit.ts b/apps/jarvis-daemon/src/security/ratelimit.ts
+index be8141f..6f76958 100644
+--- a/apps/jarvis-daemon/src/security/ratelimit.ts
++++ b/apps/jarvis-daemon/src/security/ratelimit.ts
+@@ -30,7 +30,7 @@ export class RateLimiter {
+ 
+   /** True if the key is currently over its limit (does not record a hit). */
+   blocked(key: string): boolean {
+-    return this.recent(key, this.clock.now()).length >= this.limit;
++    return this.recent(key, this.clock.now()).length > this.limit;
+   }
+ 
+   retryAfterSeconds(key: string): number {

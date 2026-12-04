@@ -1,0 +1,12 @@
+diff --git a/apps/jarvis-daemon/src/security/pairing.ts b/apps/jarvis-daemon/src/security/pairing.ts
+index 5c7c1b2..b1a3308 100644
+--- a/apps/jarvis-daemon/src/security/pairing.ts
++++ b/apps/jarvis-daemon/src/security/pairing.ts
+@@ -48,7 +48,6 @@ export class PairingManager {
+       if (safeEqual(c.code, normalized)) hit = i;
+     });
+     if (hit < 0) return false;
+-    this.codes.splice(hit, 1);
+     return true;
+   }
+ 

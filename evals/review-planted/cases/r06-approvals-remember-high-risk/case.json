@@ -1,0 +1,28 @@
+{
+  "id": "r06-approvals-remember-high-risk",
+  "synthetic": false,
+  "kind": "real",
+  "source_fix": "8b313fc fix(approvals): never remember high-risk approvals",
+  "base_commit": "5282a915e571cffbfa8e31a2c3a5cd9ffc3e3a00",
+  "pr": {
+    "title": "feat(daemon): approval manager with remembered decisions",
+    "branch": "feat/approval-manager",
+    "base_branch": "main",
+    "host_paths": [
+      "apps/jarvis-daemon/src/approvals/approvals.ts"
+    ],
+    "host_from": null
+  },
+  "label": {
+    "path": "apps/jarvis-daemon/src/approvals/approvals.ts",
+    "line": 96,
+    "lines": [],
+    "cause_words": [
+      "high-risk",
+      "high risk",
+      "risk",
+      "dangerous"
+    ]
+  },
+  "description": "Allow-and-remember on a high-risk approval auto-approves every later high-risk request with the same key for the task."
+}

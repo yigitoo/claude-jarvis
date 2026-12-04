@@ -1,0 +1,24 @@
+diff --git a/apps/jarvis-daemon/src/agents/codex.ts b/apps/jarvis-daemon/src/agents/codex.ts
+index c874660..63faa9b 100644
+--- a/apps/jarvis-daemon/src/agents/codex.ts
++++ b/apps/jarvis-daemon/src/agents/codex.ts
+@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
+ import { homedir } from "node:os";
+ import { join } from "node:path";
+ import type { ToolInput } from "../security/risk/index.js";
+-import { CliAgentAdapter, cliReadOnly, num, obj, str, type CliCommand, type CliRunState } from "./cli-adapter.js";
++import { CliAgentAdapter, num, obj, str, type CliCommand, type CliRunState } from "./cli-adapter.js";
+ import type { AgentEvent, AgentRunInput } from "./types.js";
+ 
+ 
+@@ -42,8 +42,8 @@ export class CodexAdapter extends CliAgentAdapter {
+   }
+ 
+   command(input: AgentRunInput, bin: string, prompt: string): CliCommand {
+-    // Never danger-full-access, never bypass approvals; ask and plan are read-only (see cliReadOnly).
+-    const sandbox = cliReadOnly(input.mode) ? "read-only" : "workspace-write";
++    // Never danger-full-access, never bypass approvals.
++    const sandbox = input.mode === "ask" ? "read-only" : "workspace-write";
+     const common = ["--json", "--skip-git-repo-check", "-c", `sandbox_mode="${sandbox}"`, "-c", 'approval_policy="never"'];
+     if (input.model) common.push("-m", input.model);
+     const args = input.resumeSessionId

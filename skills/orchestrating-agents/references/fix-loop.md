@@ -13,11 +13,13 @@ Everything else enters the loop.
 
 ## A round
 
-One fix dispatch + one scoped re-review. **Cap: 3 rounds per work order.**
+One fix dispatch + one scoped re-review. **Cap: 5 rounds per work order.**
 
-**Rounds 1-2 - resume the original implementer.** Send the open findings verbatim, plus the covering test files to re-run. Its context is intact: it knows the task, the code and its own choices. If your harness cannot message a live subagent, dispatch a fresh one with the work order path, the report path and the findings - the report file is the persistent memory either way.
+The cap and the escalation point match obra/superpowers `subagent-driven-development` (its 2026-07-15 fix-loop spec: three resumes, then two fresh dispatches on a more capable model). An earlier version of this pack used 3 with escalation at round 3; no run or measurement supported the change, so it was reverted. Change the number only with eval evidence, recorded per the repository's `ETHOS.md`.
 
-**Round 3 - fresh implementer, one model tier up**, with the work order path, the report path, the open findings, and: "A prior implementer attempted this task 2 times; you own it now. Read the report file for what was tried." A loop that survives two resumes usually means the implementer cannot see its own problem.
+**Rounds 1-3 - resume the original implementer.** Send the open findings verbatim, plus the covering test files to re-run. Its context is intact: it knows the task, the code and its own choices. If your harness cannot message a live subagent, dispatch a fresh one with the work order path, the report path and the findings - the report file is the persistent memory either way.
+
+**Rounds 4-5 - fresh implementer, one model tier up**, with the work order path, the report path, the open findings, and: "A prior implementer attempted this task <N> times; you own it now. Read the report file for what was tried." A loop that survives three resumes usually means the implementer cannot see its own problem - fresh eyes and a capability bump in one move.
 
 **Every round:** the implementer fixes, writes a failing test for each finding first where it is a behavior bug, re-runs the covering tests, appends a fix report (tests, command, output) to the same report file, and returns the short contract. Confirm the fix report has all three before re-review.
 
@@ -26,12 +28,12 @@ One fix dispatch + one scoped re-review. **Cap: 3 rounds per work order.**
 **Ledger after each round:**
 
 ```
-WO-0002: fix round 1/3 (1 addressed, 1 open - catch-all in job.ts:58; commits e4f5a6b..9c8d7e6)
+WO-0002: fix round 1/5 (1 addressed, 1 open - catch-all in job.ts:58; commits e4f5a6b..9c8d7e6)
 ```
 
 Never fix findings yourself in the controller session.
 
-## The breaker (still open after round 3)
+## The breaker (still open after round 5)
 
 Stop dispatching. Adjudicate each open finding yourself - you hold the plan and cross-task context the reviewer lacks. Every adjudication is a ledger entry; silent discards are forbidden.
 

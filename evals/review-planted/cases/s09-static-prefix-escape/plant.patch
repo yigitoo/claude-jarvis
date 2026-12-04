@@ -1,0 +1,13 @@
+diff --git a/apps/jarvis-daemon/src/http/static.ts b/apps/jarvis-daemon/src/http/static.ts
+index b67e21e..a51759f 100644
+--- a/apps/jarvis-daemon/src/http/static.ts
++++ b/apps/jarvis-daemon/src/http/static.ts
+@@ -40,7 +40,7 @@ function safeFile(root: string, urlPath: string): string | null {
+   }
+   if (decoded.includes("\0")) return null;
+   const p = resolve(root, "." + normalize("/" + decoded));
+-  if (p !== root && !p.startsWith(root + sep)) return null;
++  if (!p.startsWith(root)) return null;
+   return existsSync(p) && statSync(p).isFile() ? p : null;
+ }
+ 

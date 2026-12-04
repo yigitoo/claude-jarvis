@@ -1,0 +1,12 @@
+diff --git a/apps/jarvis-daemon/src/http/middleware/auth.ts b/apps/jarvis-daemon/src/http/middleware/auth.ts
+index d17805d..8306c46 100644
+--- a/apps/jarvis-daemon/src/http/middleware/auth.ts
++++ b/apps/jarvis-daemon/src/http/middleware/auth.ts
+@@ -23,7 +23,6 @@ export function requireDevice(devices: DeviceStore, failures: RateLimiter): Midd
+     const token = bearerToken(c.req.header("authorization"));
+     const device = token ? devices.authenticate(token) : null;
+     if (!device) {
+-      failures.hit(ip);
+       return problem(c, 401, ProblemCode.unauthorized, "Unauthorized", "Missing, invalid or revoked device token", { "WWW-Authenticate": 'Bearer realm="jarvis"' });
+     }
+     c.set("device", device);
