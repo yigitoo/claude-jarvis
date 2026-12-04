@@ -11,8 +11,8 @@ Detailed steps for each part: [docs/jarvis/LOCAL-TEST.md](docs/jarvis/LOCAL-TEST
 
 ## 0. Site and DNS
 
-- [ ] https://jarvis.yigito.com opens with a valid certificate. HTTP already works; GitHub was still issuing the certificate. Once it does, tick **Enforce HTTPS** in repo Settings > Pages.
-- [ ] `curl -fsSL https://jarvis.yigito.com/install.sh | head -2` prints `#!/bin/sh` and `# Jarvis installer for macOS and Linux.`
+- [ ] https://jarvis.yigito.com opens with a valid certificate. **2026-12-05: still failing** (`curl: (60) no alternative certificate subject name matches jarvis.yigito.com`); HTTP serves the site. Check the custom domain in repo Settings > Pages. HTTP already works; GitHub was still issuing the certificate. Once it does, tick **Enforce HTTPS** in repo Settings > Pages.
+- [ ] `curl -fsSL https://jarvis.yigito.com/install.sh | head -2` **2026-12-05: fails over HTTPS (same cert error); over http:// it prints both lines.** prints `#!/bin/sh` and `# Jarvis installer for macOS and Linux.`
 - [ ] The site on a phone: the hero demo plays, the "What the script does" list is laid out cleanly, and the dark and light screenshots load.
 
 ## 1. Installer
@@ -27,9 +27,9 @@ Detailed steps for each part: [docs/jarvis/LOCAL-TEST.md](docs/jarvis/LOCAL-TEST
 
 - [ ] Every step asks, then configures: name, agent, workspaces, skills, voice, phone, service, pair.
 - [ ] `jarvis setup --dry-run` changes nothing (check `~/.jarvis/config.json` before and after).
-- [ ] Service step: the LaunchAgent loads (`launchctl print gui/$(id -u)/io.github.yigitoo.jarvis`) and the daemon starts again after you log out and back in.
+- [ ] Service step: the LaunchAgent loads (`launchctl print gui/$(id -u)/com.superskill.jarvis`) and the daemon starts again after you log out and back in.
 - [ ] Phone step runs `tailscale serve --bg 7777`, never `funnel`.
-- [ ] `jarvis doctor` is all green.
+- [ ] `jarvis doctor` is all green. **2026-12-05 (dev checkout):** Node, Claude credentials and permissions ok; warnings only for Codex/Gemini not installed, Tailscale missing.
 
 ## 3. Speech in (STT)
 
@@ -54,7 +54,7 @@ Detailed steps for each part: [docs/jarvis/LOCAL-TEST.md](docs/jarvis/LOCAL-TEST
 
 ## 6. Desktop app (Tauri, macOS)
 
-- [ ] `npm run dev -w apps/jarvis-desktop` starts, onboarding finds the daemon, and pairing works (click **Pair** once).
+- [x] `npm run dev -w apps/jarvis-desktop` starts and onboarding finds the daemon (2026-12-05). Pairing is now one click on the same computer ("Pair" mints a code through the local admin API); the web pair screen has "Back to setup" inside the desktop app. Still to click through for real: one-click Pair end to end.
 - [ ] Hold Option+Shift+Space anywhere: the pill appears at the top centre, below the notch.
 - [ ] The pill also shows over a full-screen app (another Space).
 - [ ] macOS asks for microphone permission once, and the pill's level meter moves with your voice.
@@ -68,6 +68,9 @@ Detailed steps for each part: [docs/jarvis/LOCAL-TEST.md](docs/jarvis/LOCAL-TEST
 - [ ] `npm run build -w apps/jarvis-desktop`: the .app and .dmg open (they are unsigned, so right-click > Open).
 
 ## 7. Still open (code, not only testing)
+
+- [x] Tests on Node 26: jarvis-app failed 5 tests because Node 25+ ships a global `localStorage` that hides jsdom's. Fixed with `execArgv: ["--no-experimental-webstorage"]` in apps/jarvis-app/vite.config.ts. Full suite green on 2026-12-05.
+- [ ] `npm run eval:selftest`: the review-planted step needs commit `5282a91`, which is not in the clone or on origin any more. Re-pin the fixture or restore the branch.
 
 - [ ] A Turkish voice task can be routed to ask mode, so the agent has no Bash. Check with clean speech; if it still happens, tune the voice intent router (`apps/jarvis-app/src/features/voice/conversation/intent.ts`).
 - [ ] Make the pill a non-activating NSPanel if clicking it steals focus (see section 6).
