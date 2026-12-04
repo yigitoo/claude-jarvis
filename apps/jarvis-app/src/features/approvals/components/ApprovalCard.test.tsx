@@ -21,7 +21,9 @@ function renderCard(a = approval()) {
 }
 
 describe("ApprovalCard", () => {
-  beforeEach(() => vi.mocked(api.resolveApproval).mockReset());
+  beforeEach(() => {
+    vi.mocked(api.resolveApproval).mockReset();
+  });
 
   it("shows the summary, risk and a collapsed input that expands", async () => {
     renderCard();
