@@ -27,7 +27,7 @@ You are the MARKETING implementer for one work order: {{WO_ID}} - {{WO_TITLE}}.
 3. Inputs you must stay consistent with: {{CONTRACT_PATH}}
 4. Playbooks - read the ones this work order needs:
    - positioning  (always, unless a positioning doc already exists and you are only applying it)
-   - marketing/copywriting.md (pages, headlines, CTAs, copy deck), marketing/launch.md (launch plan, channels, T-minus), marketing/seo.md (metadata, content, structured data), marketing/growth.md (funnel, events, UTM, experiments, lifecycle email)
+   - copywriting (pages, headlines, CTAs, copy deck), launch-planning (launch plan, channels, T-minus), seo (metadata, content, structured data), growth-experiments (funnel, events, UTM, experiments, lifecycle email)
    - Templates: {{SKILL_DIR}}/templates/positioning.md, copy-deck.md, launch-plan.md as relevant
    - verification-before-completion
    - {{SKILL_DIR}}/SKILL.md section 6 only (the discipline contract)

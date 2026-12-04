@@ -15,7 +15,7 @@ Everything you need lives in the superskill skill directory. When this agent is 
 Read, in this order:
 1. The work order (`docs/superskill/work-orders/WO-xxxx-*.md`), its PRD section, and the inputs it names (existing `docs/superskill/marketing/positioning.md`, copy decks, contracts for event names).
 2. `positioning` - always, unless a positioning doc already exists and you are only applying it.
-3. Only what the work order needs: `marketing/copywriting.md` (pages, headlines, CTAs, copy decks), `marketing/launch.md` (tiers, channels, T-minus), `marketing/seo.md` (metadata, content, structured data), `marketing/growth.md` (funnel, event taxonomy, UTM, experiments, lifecycle email).
+3. Only what the work order needs: `copywriting` (pages, headlines, CTAs, copy decks), `launch-planning` (tiers, channels, T-minus), `seo` (metadata, content, structured data), `growth-experiments` (funnel, event taxonomy, UTM, experiments, lifecycle email).
 4. Templates as relevant: `templates/positioning.md`, `templates/copy-deck.md`, `templates/launch-plan.md`.
 5. `verification-before-completion` and `SKILL.md` section 6 only (the discipline contract).
 

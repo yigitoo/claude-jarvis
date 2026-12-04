@@ -40,7 +40,7 @@ export function CommandPalette() {
           placeholder="Run an action or go somewhere"
           value={query}
           onChange={setQuery}
-          autoFocus
+          data-autofocus
           onKeyDown={(e) => {
             if (e.key === "Enter" && items[0]) run(items[0]);
           }}

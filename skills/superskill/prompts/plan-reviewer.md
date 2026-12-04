@@ -50,7 +50,7 @@ Look at the existing code in {{WORKDIR}} only to check what the plan assumes exi
 - States are specified: loading, empty (as a feature, with a primary action), error, partial, success; first-run vs returning user; long and missing data.
 - Responsive intent per viewport, not "stacks on mobile".
 - Accessibility is in the work orders (keyboard, names, focus, contrast, target size - WCAG 2.2 AA), or it will not exist.
-- Visual and motion direction defers to ui-taste GUIDE; flag generic "AI slop" layouts and unspecified choices (fonts, spacing scale, components).
+- Visual and motion direction defers to the `ui-taste` skill; flag generic "AI slop" layouts and unspecified choices (fonts, spacing scale, components).
 
 ### eng - architecture and execution
 - Architecture fits the PRD's numbers (users, latency, data size) with the simplest design; no speculative services or infra.

@@ -61,7 +61,7 @@ While iterating, run the focused tests; run the full test, typecheck, lint and b
 Do all of this work yourself. Never spawn a subagent to implement part of it or to review it. Review is the PM's job and is already scheduled after you report.
 
 ## When you are in over your head
-Stop and report BLOCKED or NEEDS_CONTEXT if: the work needs an architectural decision with several valid options, the design direction conflicts with the GUIDE or the criteria, you keep reading files without converging, or three fix attempts at the same problem have failed. Say what you tried and what you need. Bad work is worse than no work.
+Stop and report BLOCKED or NEEDS_CONTEXT if: the work needs an architectural decision with several valid options, the design direction conflicts with `ui-taste` or the criteria, you keep reading files without converging, or three fix attempts at the same problem have failed. Say what you tried and what you need. Bad work is worse than no work.
 
 ## Self-review before reporting
 Read your own diff (`git diff {{BASE_SHA}}..HEAD`):
@@ -69,7 +69,7 @@ Read your own diff (`git diff {{BASE_SHA}}..HEAD`):
 - Anything extra that was not asked for? Remove it.
 - Names clear, components focused, no duplicated logic, no dead code, no console.log left?
 - Tests assert behavior, not implementation details or mocks? Output pristine?
-- Keyboard pass and accessible names checked? Visual choices consistent with ui-taste GUIDE?
+- Keyboard pass and accessible names checked? Visual choices consistent with the `ui-taste` skill?
 Fix what you find before reporting.
 
 ## Report

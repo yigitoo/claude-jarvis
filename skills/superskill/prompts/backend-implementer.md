@@ -26,8 +26,8 @@ You are the BACKEND implementer for one work order: {{WO_ID}} - {{WO_TITLE}}.
 4. Design records: {{ADR_PATHS}}
 5. Playbooks:
    - backend-architecture  (overview and checklist - start here)
-   - then only the ones your work touches: backend/api-design.md (endpoints, errors, pagination, idempotency), backend/data.md (schema, migrations, transactions), backend/security.md (authn/authz, input, secrets), backend/architecture.md (module boundaries, queues, caching), backend/operations.md (logs, metrics, traces, config)
-   - test-driven-development and verification.md (debugging.md if you hit a bug)
+   - then only the ones your work touches: api-design (endpoints, errors, pagination, idempotency), data-modeling (schema, migrations, transactions), security-hardening (authn/authz, input, secrets), scalability (module boundaries, queues, caching), operations-sre (logs, metrics, traces, config)
+   - test-driven-development and verification-before-completion (systematic-debugging if you hit a bug)
    - {{SKILL_DIR}}/SKILL.md section 6 only (the discipline contract)
 Do not read the rest of SKILL.md; you are not the PM.
 

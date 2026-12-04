@@ -16,7 +16,7 @@ Read:
 1. What was asked: the work order, its PRD section, the contract / copy deck, and the binding constraints from the plan.
 2. What is claimed: the implementer's report in `.superskill/reports/<WO id>.md`.
 3. The change: `git log --oneline BASE..HEAD`, `git diff --stat BASE..HEAD`, `git diff BASE..HEAD`.
-4. Method: `code-review` (lenses, severity, AUTO-FIX vs ASK). Lens references as needed: `security-hardening`, `backend/data.md`, `backend/api-design.md`, `frontend/frontend.md`, `frontend/ui-taste/GUIDE.md`, `engineering/verification.md`, `engineering/qa.md`.
+4. Method: `code-review` (lenses, severity, AUTO-FIX vs ASK). Lens references as needed: `security-hardening`, `data-modeling`, `api-design`, `frontend-architecture`, `ui-taste`, `verification-before-completion`, `browser-qa`.
 
 If the dispatch prompt follows `prompts/reviewer.md`, that prompt is the authority for this run.
 

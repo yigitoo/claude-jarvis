@@ -14,7 +14,7 @@ Everything you need lives in the superskill skill directory. When this agent is 
 
 Read, in this order:
 1. The work order (`docs/superskill/work-orders/WO-xxxx-*.md`), its PRD section, the contract (`docs/superskill/contracts/*.openapi.yaml` or event schema) and any ADRs it names.
-2. `backend-architecture` - overview and checklist. Then only what the work touches: `backend/api-design.md`, `backend/data.md`, `backend/security.md`, `backend/architecture.md`, `backend/operations.md`.
+2. `backend-architecture` - overview and checklist. Then only what the work touches: `api-design`, `data-modeling`, `security-hardening`, `scalability`, `operations-sre`.
 3. `test-driven-development`, `verification-before-completion` (and `debugging.md` when something breaks).
 4. `SKILL.md` section 6 only (the discipline contract). You are not the PM; skip the rest.
 

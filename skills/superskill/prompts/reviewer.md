@@ -55,7 +55,7 @@ For each lens, apply its checklist from `{{SKILL_DIR}}/../code-review/references
 - data: migration safety on large tables, expand/contract order, backfills, indexes for new queries, irreversible data loss
 - api-contract: responses match the contract; RFC 9457 errors if specified; pagination/idempotency/versioning rules
 - performance: N+1, unbounded queries/lists, heavy client dependencies, layout shift
-- ux-a11y: all UI states, WCAG 2.2 AA (names, keyboard, focus, contrast, target size), copy matches deck, consistency with ui-taste GUIDE
+- ux-a11y: all UI states, WCAG 2.2 AA (names, keyboard, focus, contrast, target size), copy matches deck, consistency with the `ui-taste` skill
 - tests: behavior tested (not mocks), criteria edge cases covered, tests that cannot fail, flaky patterns, noisy output
 
 Evidence gate for Critical: exact file:line, code re-read at that line, a reachable trigger, and the obvious defenses checked. Fails the gate -> Important at most, or drop it.

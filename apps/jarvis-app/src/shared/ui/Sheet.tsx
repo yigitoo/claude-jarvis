@@ -43,7 +43,7 @@ export function Sheet({ open, onClose, title, bare, description, children, wide 
           ) : (
             <SheetHeader titleId={titleId} title={title} description={description} onClose={onClose} />
           )}
-          <div className="safe-bottom min-h-0 flex-1 overflow-y-auto overscroll-contain">{children}</div>
+          <div className="safe-bottom min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none">{children}</div>
         </section>
       </div>
     </dialog>
