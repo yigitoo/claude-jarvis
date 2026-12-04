@@ -2,6 +2,7 @@ import type { TaskMode } from "@superskill/protocol";
 import type { ApprovalManager } from "../approvals/approvals.js";
 import type { CanUseTool, PermissionDecision } from "../agents/types.js";
 import { classify, modePolicy, type Classification } from "../security/risk/index.js";
+import { findSecretFiles } from "../security/secret-scan.js";
 
 export interface GateSettings {
   autoApproveMedium: boolean;
@@ -41,6 +42,31 @@ export class PermissionGate {
       if (toolUseId) decided.set(toolUseId, p);
       return p;
     };
+  }
+
+  /**
+   * Agents without per-tool approvals (CLI adapters) could read secret files unasked. Before one
+   * starts in a workspace that has any, ask once with a high-risk approval (never remembered).
+   * Returns null when the run may go ahead, otherwise the reason it may not.
+   */
+  async admitUngatedAgent(task: Pick<GateTask, "taskId" | "workspacePath">, agentName: string, signal: AbortSignal): Promise<string | null> {
+    const secrets = findSecretFiles(task.workspacePath);
+    if (secrets.length === 0) return null;
+    const files = secrets.join(", ");
+    const outcome = await this.approvals.request({
+      taskId: task.taskId,
+      tool: agentName,
+      input: { secretFiles: secrets },
+      classification: {
+        risk: "high",
+        summary: `Start ${agentName} in a workspace with secret files`,
+        reason: `${agentName} has no per-step approvals and could read ${files} without asking`,
+        autoApprovable: false,
+        rememberKey: `ungated-agent#${agentName}`,
+      },
+      signal,
+    });
+    return outcome.allowed ? null : `${agentName} was not started: ${outcome.message ?? "denied"}`;
   }
 
   private async decide(task: GateTask, tool: string, input: Record<string, unknown>, signal: AbortSignal): Promise<PermissionDecision> {

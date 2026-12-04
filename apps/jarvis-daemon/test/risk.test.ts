@@ -1,8 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { ApprovalManager } from "../src/approvals/approvals.js";
 import { EventBus } from "../src/events/bus.js";
 import { classify, modePolicy } from "../src/security/risk/index.js";
 import { PermissionGate } from "../src/tasks/permission-gate.js";
+import { tmpDir } from "./helpers.js";
 
 const WS = "/home/me/proj";
 
@@ -125,6 +128,26 @@ describe("permission gate", () => {
     expect(await first).toEqual({ behavior: "allow" });
     void can("Bash", { command: "rm -rf dist" }, { signal });
     await vi.waitFor(() => expect(approvals.list("pending")).toHaveLength(1));
+  });
+
+  it("asks once before an ungated agent enters a workspace with secret files", async () => {
+    const { approvals, gate } = setup();
+    const t = tmpDir();
+    try {
+      expect(await gate.admitUngatedAgent({ taskId: "t6", workspacePath: t.dir }, "Codex CLI", signal)).toBeNull();
+      writeFileSync(join(t.dir, ".env"), "API_KEY=x");
+      writeFileSync(join(t.dir, ".env.example"), "API_KEY=");
+      const pending = gate.admitUngatedAgent({ taskId: "t6", workspacePath: t.dir }, "Codex CLI", signal);
+      await vi.waitFor(() => expect(approvals.list("pending")).toHaveLength(1));
+      const ap = approvals.list("pending")[0]!;
+      expect(ap.risk).toBe("high");
+      expect(ap.reason).toContain(".env");
+      expect(ap.reason).not.toContain(".env.example");
+      approvals.resolve(ap.id, { decision: "deny", remember: false });
+      expect(await pending).toMatch(/Codex CLI was not started/);
+    } finally {
+      t.cleanup();
+    }
   });
 
   it("denies by mode policy without asking", async () => {

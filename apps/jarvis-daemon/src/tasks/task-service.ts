@@ -228,10 +228,15 @@ export class TaskService {
       const attachments = this.pendingAttachments.get(rec.task.id) ?? [];
       this.pendingAttachments.delete(rec.task.id);
       const prev = rec.task.continueTaskId ? this.deps.store.get(rec.task.continueTaskId) : undefined;
+      const adapter = this.deps.agents.get(rec.task.agent ?? cfg.defaultAgent);
+      if (!adapter.supportsApprovals) {
+        const refused = await this.deps.gate.admitUngatedAgent({ taskId: rec.task.id, workspacePath: ws.path }, adapter.name, signal);
+        if (refused) return { ok: false, result: null, error: refused, usage: null };
+      }
       return await runTask(
         {
           record: rec,
-          adapter: this.deps.agents.get(rec.task.agent ?? cfg.defaultAgent),
+          adapter,
           workspacePath: ws.path,
           resumeSessionId: prev?.sessionId ?? null,
           systemAppend: jarvisInstructions(rec.task.mode, cfg.name, this.deps.context(rec.task.prompt, ws)),

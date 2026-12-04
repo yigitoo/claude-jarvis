@@ -89,7 +89,7 @@ Secret-bearing files are written with mode `0600`.
 | `gemini` | `gemini -p ... -o stream-json`. Ask and plan use `--approval-mode plan`; build uses `auto_edit`. Optional `--sandbox` via `agents.gemini.sandbox`. | Sandbox only. |
 | `opencode` (experimental) | `opencode run --format json`. Ask and plan use `--agent plan`. Permissions are never auto-accepted. | Sandbox only. |
 
-CLI agents have no per-tool approvals, so Jarvis cannot enforce plan mode's "write only `docs/superskill/**`" rule for them. They run plan tasks fully read-only and return the plan in their reply.
+CLI agents have no per-tool approvals, so Jarvis cannot enforce plan mode's "write only `docs/superskill/**`" rule for them. They run plan tasks fully read-only and return the plan in their reply. They also cannot be stopped from reading a file, so before a CLI agent starts in a workspace that contains secret files (`.env`, keys, credentials), Jarvis sends one high-risk approval card naming the files. The card appears on every paired device (phone and computer), is never remembered, and denying it cancels the task.
 
 You can set the default agent with `jarvis config set defaultAgent codex`. The phone can also choose an agent for each task.
 
