@@ -28,7 +28,7 @@
     "marked": "^16.4.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "vega": "^5.33.1",
+    "vega": "^6.2.0",
     "vega-embed": "^6.29.0",
     "vega-interpreter": "^1.2.1",
     "vega-lite": "^5.23.0",
