@@ -1,7 +1,7 @@
 import type { PlanUsage } from "@superskill/protocol";
 
 export interface PlanWindowRow {
-  id: "fiveHour" | "sevenDay";
+  id: string;
   label: string;
   /** For the narrow sidebar. */
   short: string;
@@ -22,6 +22,7 @@ export function planWindows(plan: PlanUsage): PlanWindowRow[] {
   const pct = (p: number) => Math.min(100, Math.max(0, Math.round(p)));
   if (plan.fiveHour) rows.push({ id: "fiveHour", label: "Current session", short: "Session", percent: pct(plan.fiveHour.percent), resetsAt: plan.fiveHour.resetsAt });
   if (plan.sevenDay) rows.push({ id: "sevenDay", label: "Weekly · all models", short: "Weekly", percent: pct(plan.sevenDay.percent), resetsAt: plan.sevenDay.resetsAt });
+  for (const m of plan.models ?? []) rows.push({ id: `model:${m.name}`, label: `Weekly · ${m.name}`, short: m.name, percent: pct(m.percent), resetsAt: m.resetsAt });
   return rows;
 }
 
@@ -44,4 +45,11 @@ export function resetLabel(resetsAt: string | null, now: number, locale?: string
 /** Bar tone: calm, then a warning near the limit, then danger at it. */
 export function meterTone(percent: number): "ok" | "warn" | "full" {
   return percent >= 100 ? "full" : percent >= 80 ? "warn" : "ok";
+}
+
+/** "%15 of the monthly limit", "On", or null when extra usage is off or unknown. */
+export function extraUsageText(plan: PlanUsage): string | null {
+  const x = plan.extraUsage;
+  if (!x?.enabled) return null;
+  return x.percent !== null ? `%${Math.round(x.percent)} of the monthly limit` : "On";
 }

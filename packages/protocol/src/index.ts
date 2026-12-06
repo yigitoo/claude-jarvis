@@ -143,6 +143,18 @@ export const PlanUsageSchema = z.object({
   subscription: z.string().max(40).nullable(),
   fiveHour: PlanWindowSchema.optional(),
   sevenDay: PlanWindowSchema.optional(),
+  /** Weekly limits of one model family on their own ("Fable", "Opus", "Sonnet"). */
+  models: z.array(PlanWindowSchema.extend({ name: z.string().min(1).max(60) })).max(12).optional(),
+  /** Paid usage past the plan's limits, when turned on. Amounts in the plan's currency. */
+  extraUsage: z
+    .object({
+      enabled: z.boolean(),
+      usedCredits: z.number().nonnegative().nullable(),
+      monthlyLimit: z.number().nonnegative().nullable(),
+      percent: z.number().min(0).max(100).nullable(),
+      currency: z.string().max(8).nullable(),
+    })
+    .optional(),
 });
 export type PlanUsage = z.infer<typeof PlanUsageSchema>;
 

@@ -263,21 +263,24 @@ export function Composer({ label, placeholder, onSubmit, disabled, disabledReaso
             describedBy={hintId}
           />
           <MicButton ptt={ptt} disabled={disabled} />
-          <VoiceSendButton
-            hasText={hasText}
-            canSend={canSend}
-            pending={c.pending}
-            disabled={disabled}
-            onSend={() => void send()}
-            onTalk={startTalk}
-          />
+          {/* While a task runs and nothing is typed, the stop button stands alone (as in Claude): no voice-mode button beside it. */}
+          {stop && !hasText ? null : (
+            <VoiceSendButton
+              hasText={hasText}
+              canSend={canSend}
+              pending={c.pending}
+              disabled={disabled}
+              onSend={() => void send()}
+              onTalk={startTalk}
+            />
+          )}
           {stop && !hasText ? (
             <button
               type="button"
               aria-label="Stop this task"
               onClick={stop.onStop}
               disabled={stop.pending}
-              className="pressable inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-fg text-bg hover:opacity-90 disabled:opacity-60 pointer-fine:size-9"
+              className="pressable inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-3 text-fg ring-1 ring-line-strong hover:bg-fg/15 disabled:opacity-60 pointer-fine:size-9"
             >
               {stop.pending ? <Loader className="size-4" /> : <Square className="size-3.5 fill-current" strokeWidth={0} aria-hidden="true" />}
             </button>

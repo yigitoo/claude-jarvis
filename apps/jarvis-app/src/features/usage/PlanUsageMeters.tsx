@@ -2,7 +2,7 @@ import { useNow } from "../../shared/hooks/useNow";
 import { cx } from "../../shared/lib/cx";
 import { relative } from "../../shared/lib/format";
 import { usePlanUsage } from "../hud/hooks/usePlanUsage";
-import { meterTone, planWindows, resetLabel, type PlanWindowRow } from "./planWindows";
+import { extraUsageText, meterTone, planWindows, resetLabel, type PlanWindowRow } from "./planWindows";
 
 const barTone = { ok: "bg-signal", warn: "bg-ochre", full: "bg-danger" } as const;
 
@@ -40,7 +40,9 @@ export function PlanUsageMeters({ dense = false }: { dense?: boolean }) {
   const usage = usePlanUsage();
   const now = useNow(60_000);
   if (!usage) return null;
-  const rows = planWindows(usage.plan);
+  // The sidebar keeps the overall windows; Settings shows every one, per model too.
+  const rows = planWindows(usage.plan).filter((r) => !dense || !r.id.startsWith("model:"));
+  const extra = extraUsageText(usage.plan);
   if (!rows.length) return null;
   return (
     <div className={cx("flex flex-col", dense ? "gap-2.5" : "gap-5")}>
@@ -51,6 +53,12 @@ export function PlanUsageMeters({ dense = false }: { dense?: boolean }) {
       {rows.map((r) => (
         <Meter key={r.id} row={r} now={now} dense={dense} />
       ))}
+      {!dense && extra ? (
+        <p className="flex items-baseline gap-2 border-t border-line pt-4 text-sm">
+          <span className="flex-1 text-fg">Extra usage</span>
+          <span className="font-mono text-muted tabular-nums">{extra}</span>
+        </p>
+      ) : null}
     </div>
   );
 }

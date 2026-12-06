@@ -169,6 +169,49 @@ function planWindow(w: UsageWindow | null | undefined): PlanWindow | undefined {
   return { percent: Math.min(100, Math.max(0, pct)), resetsAt: w?.resets_at ?? null };
 }
 
+interface RateLimits {
+  five_hour?: UsageWindow | null;
+  seven_day?: UsageWindow | null;
+  seven_day_opus?: UsageWindow | null;
+  seven_day_sonnet?: UsageWindow | null;
+  model_scoped?: Array<UsageWindow & { display_name?: string }> | null;
+  extra_usage?: { is_enabled?: boolean; monthly_limit?: number | null; used_credits?: number | null; utilization?: number | null; currency?: string | null } | null;
+}
+
+const num = (n: unknown): number | null => (typeof n === "number" && Number.isFinite(n) ? n : null);
+
+/** Every window the plan reports: session, weekly, per model (Fable, Opus, Sonnet) and extra usage. */
+export function planFromRateLimits(subscription: string | null, rl: RateLimits): PlanUsage | null {
+  const plan: PlanUsage = { subscription };
+  const five = planWindow(rl.five_hour);
+  const week = planWindow(rl.seven_day);
+  if (five) plan.fiveHour = five;
+  if (week) plan.sevenDay = week;
+  const models: NonNullable<PlanUsage["models"]> = [];
+  for (const m of rl.model_scoped ?? []) {
+    const w = planWindow(m);
+    const name = m.display_name?.trim().slice(0, 60);
+    if (w && name && !models.some((x) => x.name === name)) models.push({ name, ...w });
+  }
+  for (const [name, w] of [["Opus", rl.seven_day_opus], ["Sonnet", rl.seven_day_sonnet]] as const) {
+    const pw = planWindow(w);
+    if (pw && !models.some((x) => x.name === name)) models.push({ name, ...pw });
+  }
+  if (models.length) plan.models = models.slice(0, 12);
+  const x = rl.extra_usage;
+  if (x && typeof x.is_enabled === "boolean") {
+    const pct = num(x.utilization);
+    plan.extraUsage = {
+      enabled: x.is_enabled,
+      usedCredits: num(x.used_credits) !== null ? Math.max(0, num(x.used_credits)!) : null,
+      monthlyLimit: num(x.monthly_limit) !== null ? Math.max(0, num(x.monthly_limit)!) : null,
+      percent: pct === null ? null : Math.min(100, Math.max(0, pct)),
+      currency: typeof x.currency === "string" ? x.currency.slice(0, 8) : null,
+    };
+  }
+  return plan.fiveHour || plan.sevenDay || plan.models ? plan : null;
+}
+
 /**
  * The claude.ai plan's 5-hour and weekly usage (the data behind Claude Code's /usage), or null
  * for API keys and when the SDK can't tell. Experimental in the SDK: any failure means "no plan".
@@ -182,15 +225,10 @@ async function planUsage(q: object): Promise<PlanUsage | null> {
     const r = (await Promise.race([fn.call(q, { skipBehaviors: true }), timeout])) as {
       subscription_type?: string | null;
       rate_limits_available?: boolean;
-      rate_limits?: { five_hour?: UsageWindow | null; seven_day?: UsageWindow | null } | null;
+      rate_limits?: RateLimits | null;
     } | null;
     if (!r?.rate_limits_available || !r.rate_limits) return null;
-    const plan: PlanUsage = { subscription: r.subscription_type ?? null };
-    const five = planWindow(r.rate_limits.five_hour);
-    const week = planWindow(r.rate_limits.seven_day);
-    if (five) plan.fiveHour = five;
-    if (week) plan.sevenDay = week;
-    return plan.fiveHour || plan.sevenDay ? plan : null;
+    return planFromRateLimits(r.subscription_type ?? null, r.rate_limits);
   } catch {
     return null;
   }
