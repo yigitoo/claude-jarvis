@@ -25,7 +25,7 @@ export function ArtifactList({ artifacts, selectedId, onOpen }: { artifacts: Art
         <SectionHeader count={list.length}>{title}</SectionHeader>
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-3">
           {list.map((a) => (
-            <li key={a.id}>
+            <li key={a.id} className="h-full">
               <ArtifactListItem artifact={a} now={now} selected={a.id === selectedId} onOpen={() => onOpen(a.id)} />
             </li>
           ))}
