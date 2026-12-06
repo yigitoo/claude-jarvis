@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Github, Lock } from "lucide-react";
-import { GithubRepoNameSchema, type GithubRepo } from "@superskill/protocol";
+import { GithubRepoNameSchema, type GithubRepo, type Workspace } from "@superskill/protocol";
 import { relative } from "../../shared/lib/format";
 import { Button } from "../../shared/ui/Button";
 import { Notice } from "../../shared/ui/Notice";
@@ -14,7 +14,7 @@ import { useEnvironmentMutations, useGithubRepos } from "./hooks";
  * Pick one of your GitHub repositories: Jarvis clones it on this computer (with the gh CLI you
  * signed in with) and it becomes a project. Already cloned ones just open.
  */
-export function GithubSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function GithubSheet({ open, onClose, host, workspaces = [] }: { open: boolean; onClose: () => void; host?: string; workspaces?: Workspace[] }) {
   const repos = useGithubRepos(open);
   const { clone } = useEnvironmentMutations();
   const [q, setQ] = useState("");
@@ -28,18 +28,28 @@ export function GithubSheet({ open, onClose }: { open: boolean; onClose: () => v
   const typed = GithubRepoNameSchema.safeParse(q.trim()).success && !data?.repos.some((r) => r.repo.toLowerCase() === needle) ? q.trim() : null;
   const now = Date.now();
 
+  /** The project this repository already is where we're cloning: here, or on the server. */
+  const openId = (r: Pick<GithubRepo, "repo" | "workspaceId">) => (host ? (workspaces.find((w) => w.host === host && w.repo?.toLowerCase() === r.repo.toLowerCase())?.id ?? null) : r.workspaceId);
   const pick = (r: Pick<GithubRepo, "repo" | "workspaceId">) => {
-    if (r.workspaceId) {
+    // On a server, "already cloned" means a project there from this repository, not the clone here.
+    const there = host ? workspaces.find((w) => w.host === host && w.repo?.toLowerCase() === r.repo.toLowerCase()) : null;
+    if (host && there) {
+      updateSettings({ workspaceId: there.id });
+      onClose();
+      return;
+    }
+    if (!host && r.workspaceId) {
       updateSettings({ workspaceId: r.workspaceId });
       onClose();
       return;
     }
-    clone.mutate(r.repo, { onSuccess: onClose });
+    clone.mutate({ repo: r.repo, ...(host ? { host } : {}) }, { onSuccess: onClose });
   };
-  const busy = (repo: string) => clone.isPending && clone.variables === repo;
+  const busy = (repo: string) => clone.isPending && clone.variables?.repo === repo;
 
   return (
-    <Sheet open={open} onClose={onClose} title="Work on a GitHub repository" description="Jarvis clones it on this computer and runs tasks there. Pushing still asks you first.">
+    <Sheet open={open} onClose={onClose} title={host ? `Clone on ${host.replace(/^[^@]*@/, "")}` : "Work on a GitHub repository"}
+      description={host ? `Jarvis clones it into ~/.jarvis/repos on ${host.replace(/^[^@]*@/, "")} with the server's own GitHub sign-in, and tasks run there.` : "Jarvis clones it on this computer and runs tasks there. Pushing still asks you first."}>
       <div className="flex flex-col gap-3 px-4 pt-1 pb-5">
         {repos.isError ? <Notice tone="danger" title="Couldn't load your repositories">{repos.error.message}</Notice> : null}
         {data?.status === "missing" ? (
@@ -111,7 +121,7 @@ export function GithubSheet({ open, onClose }: { open: boolean; onClose: () => v
                     </span>
                     <span className="truncate text-xs text-muted">{r.description ?? `Updated ${relative(r.updatedAt, now)}`}</span>
                   </span>
-                  <span className={r.workspaceId ? "text-xs font-medium text-signal-text" : "text-xs text-muted"}>{busy(r.repo) ? "Cloning…" : r.workspaceId ? "Open" : "Clone"}</span>
+                  <span className={openId(r) ? "text-xs font-medium text-signal-text" : "text-xs text-muted"}>{busy(r.repo) ? "Cloning…" : openId(r) ? "Open" : "Clone"}</span>
                 </button>
               </li>
             ))}

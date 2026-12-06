@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FileSearch } from "lucide-react";
+import { FileIcon } from "../fileIcons";
 import { api } from "../../../shared/api";
 import { queryKeys } from "../../../shared/api/queryKeys";
 import { useModalDialog } from "../../../shared/hooks/useModalDialog";
@@ -117,8 +118,9 @@ export function QuickOpen({ open, workspaceId, onClose, onPick }: { open: boolea
               aria-selected={i === sel}
               onMouseMove={() => setSel(i)}
               onClick={() => pick(r.path)}
-              className={cx("flex min-h-10 cursor-default items-baseline gap-2.5 px-4 py-1.5 pointer-fine:min-h-8", i === sel ? "bg-signal-soft" : "")}
+              className={cx("flex min-h-10 cursor-default items-center gap-2.5 px-4 py-1.5 pointer-fine:min-h-8", i === sel ? "bg-signal-soft" : "")}
             >
+              <FileIcon name={name} />
               <span className="shrink-0 font-mono text-[13px] text-fg">
                 <Highlighted text={name} hits={hits} offset={slash + 1} />
               </span>

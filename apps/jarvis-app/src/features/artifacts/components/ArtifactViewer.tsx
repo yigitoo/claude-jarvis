@@ -51,7 +51,7 @@ export function ArtifactViewer({ artifact, onClose }: { artifact: Artifact; onCl
           </IconButton>
         ) : null}
       </header>
-      <div className="min-h-0 flex-1 overflow-auto">
+      <div className="flex min-h-0 flex-1 flex-col overflow-auto">
         <ArtifactBody artifact={artifact} />
       </div>
     </section>

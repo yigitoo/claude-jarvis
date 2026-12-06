@@ -1,7 +1,13 @@
 /* Rendered markdown (assistant results, brain pages). Reading-optimized, still compact. */
+/* Chat text, as Settings > Appearance sets it: --chat-font, --chat-scale, --chat-leading on <html>. */
+.prose-jv,
+.chat-text {
+  font-family: var(--chat-font, inherit);
+  font-size: calc(var(--fs-body) * var(--chat-scale, 1));
+  /* A ratio, so the spacing follows the size: 1.53 is the body's 26/17 and 23/15. */
+  line-height: var(--chat-leading, 1.53);
+}
 .prose-jv {
-  font-size: var(--fs-body);
-  line-height: var(--lh-body);
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }

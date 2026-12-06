@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import "./styles.css";
 import { App } from "./app/App";
 import { reloadOnce } from "./app/ScreenErrorBoundary";
-import { applyAccent, applyTheme, getSettings } from "./features/settings/store";
+import { applyAccent, applyTheme, getSettings, applyChatText } from "./features/settings/store";
 import { consumePairHash } from "./features/auth/pairHash";
 import { markShell } from "./shared/lib/desktopShell";
 import { pathToHashRoute } from "./shared/lib/pathRoute";
@@ -19,6 +19,7 @@ pathToHashRoute();
 markShell();
 applyTheme(getSettings().theme);
 applyAccent(getSettings().accent);
+applyChatText(getSettings());
 consumePairHash();
 
 const root = document.getElementById("root");

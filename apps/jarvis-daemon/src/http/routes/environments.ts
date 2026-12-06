@@ -1,5 +1,6 @@
 import type { Hono } from "hono";
-import { AddServerRequestSchema, CloneGithubRepoRequestSchema, IdSchema, ServerTargetSchema } from "@superskill/protocol";
+import { AddServerRequestSchema, CloneGithubRepoRequestSchema, CreateProjectRequestSchema, IdSchema, ServerTargetSchema } from "@superskill/protocol";
+import { cloneOnServer, newProjectHere, newProjectOnServer } from "../../remote/projects.js";
 import { ConfigError } from "../../config/config.js";
 import { ProblemCode, ServiceError } from "../../errors.js";
 import { sshConfigHosts } from "../../remote/ssh.js";
@@ -24,8 +25,18 @@ export function registerEnvironments(app: Hono<AppEnv>, d: HttpDeps): void {
 
   const clone = routeOf("cloneGithubRepo");
   app.on(clone.method, clone.path, async (c) => {
-    const { repo } = await jsonBody(c, CloneGithubRepoRequestSchema);
+    const { repo, host } = await jsonBody(c, CloneGithubRepoRequestSchema);
     try {
+      if (host) {
+        // On a server: its own gh sign-in clones there; the project is that folder over SSH.
+        const lower = repo.toLowerCase();
+        const existing = d.config.get().workspaces.find((w) => w.host === host && w.repo?.toLowerCase() === lower);
+        if (existing) return c.json(workspaceView(d, existing), 200);
+        const path = await cloneOnServer(host, repo);
+        const known = d.config.get().workspaces.find((w) => w.host === host && w.path === path);
+        if (known) return c.json(workspaceView(d, known), 200);
+        return c.json(workspaceView(d, d.config.addRemoteWorkspace(host, path, repo.split("/")[1], { repo })), 201);
+      }
       const { workspace, created } = await d.github.clone(repo);
       return c.json(workspaceView(d, workspace), created ? 201 : 200);
     } catch (e) {
@@ -51,6 +62,18 @@ export function registerEnvironments(app: Hono<AppEnv>, d: HttpDeps): void {
       return c.json(workspaceView(d, d.config.addRemoteWorkspace(host, probe.path ?? path, name)), 201);
     } catch (e) {
       return invalid("Couldn't add the server", e);
+    }
+  });
+
+  const create = routeOf("createProject");
+  app.on(create.method, create.path, async (c) => {
+    const { name, host } = await jsonBody(c, CreateProjectRequestSchema);
+    try {
+      // The folder is always the daemon's choice (~/.jarvis/projects/<name>), never a path from the request.
+      if (host) return c.json(workspaceView(d, d.config.addRemoteWorkspace(host, await newProjectOnServer(host, name), name)), 201);
+      return c.json(workspaceView(d, d.config.addWorkspace(await newProjectHere(d.config.paths.home, name), name)), 201);
+    } catch (e) {
+      return invalid(`Couldn't create ${name}`, e);
     }
   });
 

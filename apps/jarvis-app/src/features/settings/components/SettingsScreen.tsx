@@ -42,7 +42,7 @@ export const SETTINGS_SECTIONS: readonly (readonly SettingsSection[])[] = [
   [
     { id: "voice", label: "Voice", icon: Mic, keywords: "dictation wake word speak tts language", Body: VoiceSection },
     { id: "gestures", label: "Gestures", icon: Hand, keywords: "camera hand", Body: GesturesSection },
-    { id: "appearance", label: "Appearance", icon: Palette, keywords: "theme dark light accent", Body: AppearanceSection },
+    { id: "appearance", label: "Appearance", icon: Palette, keywords: "theme dark light accent font text size chat line spacing", Body: AppearanceSection },
   ],
   [{ id: "about", label: "About", icon: Info, keywords: "version licence", Body: AboutSection }],
 ];

@@ -827,6 +827,8 @@ export const environmentRoutes = {
   checkServer: "POST /v1/servers/check",
   addServer: "POST /v1/servers",
   removeWorkspace: "DELETE /v1/workspaces/:id",
+  /** A new, empty project (a folder with git) the daemon makes, here or on a server. -> 201 Workspace */
+  createProject: "POST /v1/projects/new",
 } as const;
 
 export const GithubRepoSchema = z.object({
@@ -849,7 +851,13 @@ export const GithubReposResponseSchema = z.object({
 });
 export type GithubReposResponse = z.infer<typeof GithubReposResponseSchema>;
 
-export const CloneGithubRepoRequestSchema = z.object({ repo: GithubRepoNameSchema }).strict();
+/** host: clone on that server (into ~/.jarvis/repos there) instead of this computer. */
+export const CloneGithubRepoRequestSchema = z.object({ repo: GithubRepoNameSchema, host: SshHostSchema.optional() }).strict();
+
+/** A folder name for a new project: letters, digits, "-", "_" and ".", not starting with a dot or dash. */
+export const ProjectFolderNameSchema = z.string().trim().regex(/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$/, "Use letters, digits, - _ or .");
+export const CreateProjectRequestSchema = z.object({ name: ProjectFolderNameSchema, host: SshHostSchema.optional() }).strict();
+export type CreateProjectRequest = z.infer<typeof CreateProjectRequestSchema>;
 
 export const SshHostsResponseSchema = z.object({ hosts: z.array(z.string()) });
 

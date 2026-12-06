@@ -17,7 +17,7 @@ export function remoteCd(path: string): string {
 }
 
 /** Where npm, bun, pipx and Homebrew put CLIs; a non-interactive SSH session often lacks them. */
-const REMOTE_PATH_PREFIX = 'PATH="$HOME/.local/bin:$HOME/.npm-global/bin:$HOME/.bun/bin:$HOME/.claude/local:/usr/local/bin:/opt/homebrew/bin:$PATH"';
+export const REMOTE_PATH_PREFIX = 'PATH="$HOME/.local/bin:$HOME/.npm-global/bin:$HOME/.bun/bin:$HOME/.claude/local:/usr/local/bin:/opt/homebrew/bin:$PATH"';
 
 /**
  * The one command line SSH runs: a login shell (so the user's profile sets PATH), cd into the

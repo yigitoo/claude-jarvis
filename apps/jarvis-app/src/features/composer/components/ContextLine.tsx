@@ -5,7 +5,8 @@ import { projectIcon } from "../../projects/icons";
 import type { TaskMode, Workspace } from "@superskill/protocol";
 import { cx } from "../../../shared/lib/cx";
 import { useHealth } from "../../computer/hooks/useComputer";
-import { ContextPopover, ContextSheet, type ContextPart } from "./ContextSheet";
+import { ContextPopover, ContextSheet, type ContextPart, type ProjectAction } from "./ContextSheet";
+import { NewProjectSheet } from "../../environments/NewProjectSheet";
 import { whereIcon, whereLabel, whereOf, type Where } from "../../environments/environments";
 import { GithubSheet } from "../../environments/GithubSheet";
 import { ServerSheet } from "../../environments/ServerSheet";
@@ -44,6 +45,8 @@ export function ContextLine({ workspace, workspaces, mode }: { workspace: Worksp
   const WhereIcon = whereIcon[whereOf(workspace)];
   const [env, setEnv] = useState<Exclude<Where, "local"> | null>(null);
   const servers = workspaces.filter((w) => whereOf(w) === "vps");
+  // New project / clone happen where the current project lives: its server, or this computer.
+  const [action, setAction] = useState<ProjectAction | null>(null);
   const onWhere = (w: Where) => {
     if (w === "local") {
       const local = workspaces.find((x) => whereOf(x) === "local");
@@ -60,11 +63,13 @@ export function ContextLine({ workspace, workspaces, mode }: { workspace: Worksp
       </div>
       {/* Desktop: a dropdown on the chip. Phone: a bottom sheet in the thumb zone. */}
       {wide ? (
-        <ContextPopover part={part} anchor={open?.anchor ?? null} onClose={close} workspaces={workspaces} workspaceId={workspace.id} mode={mode} computer={computer} onWhere={onWhere} />
+        <ContextPopover part={part} anchor={open?.anchor ?? null} onClose={close} workspaces={workspaces} workspaceId={workspace.id} mode={mode} computer={computer} onWhere={onWhere} onAction={setAction} />
       ) : (
-        <ContextSheet part={part} onClose={close} workspaces={workspaces} workspaceId={workspace.id} mode={mode} computer={computer} onWhere={onWhere} />
+        <ContextSheet part={part} onClose={close} workspaces={workspaces} workspaceId={workspace.id} mode={mode} computer={computer} onWhere={onWhere} onAction={setAction} />
       )}
       <GithubSheet open={env === "github"} onClose={() => setEnv(null)} />
+      <GithubSheet open={action === "clone"} onClose={() => setAction(null)} host={workspace.host} workspaces={workspaces} />
+      <NewProjectSheet open={action === "new"} onClose={() => setAction(null)} host={workspace.host} />
       {env === "vps" ? <ServerSheet open onClose={() => setEnv(null)} servers={servers} /> : null}
     </>
   );

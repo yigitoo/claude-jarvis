@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Lock, X } from "lucide-react";
 import { cx } from "../../../shared/lib/cx";
 import type { FileTab } from "../session";
+import { FileIcon } from "../fileIcons";
 
 const nameOf = (p: string) => p.slice(p.lastIndexOf("/") + 1);
 
@@ -45,6 +46,7 @@ export function EditorTabs({ tabs, active, onSelect, onClose }: { tabs: readonly
             )}
           >
             {on ? <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[2px] bg-signal" /> : null}
+            <FileIcon name={nameOf(t.path)} />
             {t.readOnly ? <Lock className="size-3 text-subtle" strokeWidth={2} aria-label="read-only" /> : null}
             <span className={cx("max-w-48 truncate", t.status === "error" && "text-danger-text")}>{nameOf(t.path)}</span>
             {hints.get(t.path) ? <span className="max-w-32 truncate text-xs text-subtle">{hints.get(t.path)}</span> : null}

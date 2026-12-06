@@ -93,7 +93,7 @@ export class ConfigStore {
   }
 
   /** A project on a server: `path` is a path there, reached over SSH as `host`. */
-  addRemoteWorkspace(host: string, path: string, name?: string): WorkspaceConfig {
+  addRemoteWorkspace(host: string, path: string, name?: string, extra: { repo?: string } = {}): WorkspaceConfig {
     const clean = path.length > 1 ? path.replace(/\/+$/, "") : path;
     if (clean === "/" || clean === "~") throw new ConfigError("Pick a project folder on the server, not / or your home directory.");
     let added: WorkspaceConfig | undefined;
@@ -101,7 +101,7 @@ export class ConfigStore {
       if (cfg.workspaces.some((w) => w.host === host && w.path === clean)) throw new ConfigError(`Already a project: ${host}:${clean}`);
       const label = name ?? (basename(clean) || host);
       const id = uniqueId(slugify(`${label}`, 40), (x) => cfg.workspaces.some((w) => w.id === x));
-      added = { id, name: label, path: clean, host };
+      added = { id, name: label, path: clean, host, ...(extra.repo ? { repo: extra.repo } : {}) };
       cfg.workspaces.push(added);
     });
     return added!;

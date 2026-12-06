@@ -352,7 +352,7 @@ export class TaskService {
           workspacePath: ws.path,
           host: ws.host ?? null,
           resumeSessionId: prev?.sessionId ?? null,
-          systemAppend: jarvisInstructions(rec.task.mode, cfg.name, this.deps.context(rec.task.prompt, ws), this.deps.persona?.(rec.source === "voice") ?? "", cfg.agents.claude.chrome && !ws.host && (rec.task.agent ?? cfg.defaultAgent) === CLAUDE_CODE_AGENT_ID),
+          systemAppend: jarvisInstructions(rec.task.mode, cfg.name, this.deps.context(rec.task.prompt, ws), this.deps.persona?.(rec.source === "voice") ?? "", cfg.agents.claude.chrome && !ws.host && (rec.task.agent ?? cfg.defaultAgent) === CLAUDE_CODE_AGENT_ID, ws.host ?? null),
           attachments,
           tools: this.deps.tools,
           model: cfg.model,

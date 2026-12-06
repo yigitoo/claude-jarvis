@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { AddServerRequest, Workspace } from "@superskill/protocol";
+import type { AddServerRequest, CreateProjectRequest, Workspace } from "@superskill/protocol";
 import { api } from "../../shared/api";
 import { queryKeys } from "../../shared/api/queryKeys";
 import { toast } from "../../shared/toast/toast";
@@ -21,12 +21,20 @@ export function useEnvironmentMutations() {
     updateSettings({ workspaceId: w.id });
   };
   const clone = useMutation({
-    mutationFn: (repo: string) => api.cloneGithubRepo(repo),
-    onSuccess: (w, repo) => {
+    mutationFn: ({ repo, host }: { repo: string; host?: string }) => api.cloneGithubRepo(repo, host),
+    onSuccess: (w, { repo, host }) => {
       added(w);
-      toast(`${repo} is ready`, "success", { description: "New tasks run in it on this computer." });
+      toast(`${repo} is ready`, "success", { description: host ? `Cloned on ${host}; new tasks run there.` : "New tasks run in it on this computer." });
     },
-    onError: (e, repo) => toast(`Couldn't clone ${repo}`, "danger", { description: e.message }),
+    onError: (e, { repo }) => toast(`Couldn't clone ${repo}`, "danger", { description: e.message }),
+  });
+  const create = useMutation({
+    mutationFn: (body: CreateProjectRequest) => api.createProject(body),
+    onSuccess: (w) => {
+      added(w);
+      toast(`${w.name} is ready`, "success", { description: w.host ? `A new folder on ${w.host}, with git.` : "A new folder on this computer, with git." });
+    },
+    onError: (e) => toast("Couldn't create the project", "danger", { description: e.message }),
   });
   const addServer = useMutation({
     mutationFn: (body: AddServerRequest) => api.addServer(body),
@@ -46,5 +54,5 @@ export function useEnvironmentMutations() {
     },
     onError: (e) => toast("Couldn't remove it", "danger", { description: e.message }),
   });
-  return { clone, addServer, remove };
+  return { clone, create, addServer, remove };
 }

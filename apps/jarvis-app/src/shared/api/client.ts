@@ -26,6 +26,8 @@ import {
   type AddServerRequest,
   CheckServerResponseSchema,
   CloneGithubRepoRequestSchema,
+  CreateProjectRequestSchema,
+  type CreateProjectRequest,
   GithubReposResponseSchema,
   ServerTargetSchema,
   type ServerTarget,
@@ -151,7 +153,9 @@ export function createApiClient(opts: HttpOptions = {}) {
     deleteSchedule: (scheduleId: string) => http.empty("deleteSchedule", id(scheduleId)),
 
     githubRepos: () => http.json(GithubReposResponseSchema, "githubRepos"),
-    cloneGithubRepo: (repo: string) => http.json(WorkspaceSchema, "cloneGithubRepo", { body: CloneGithubRepoRequestSchema.parse({ repo }) }),
+    /** host: clone on that server instead of this computer. */
+    cloneGithubRepo: (repo: string, host?: string) => http.json(WorkspaceSchema, "cloneGithubRepo", { body: CloneGithubRepoRequestSchema.parse({ repo, ...(host ? { host } : {}) }) }),
+    createProject: (body: CreateProjectRequest) => http.json(WorkspaceSchema, "createProject", { body: CreateProjectRequestSchema.parse(body) }),
     sshHosts: () => http.json(SshHostsResponseSchema, "sshHosts"),
     checkServer: (target: ServerTarget) => http.json(CheckServerResponseSchema, "checkServer", { body: ServerTargetSchema.parse(target) }),
     addServer: (body: AddServerRequest) => http.json(WorkspaceSchema, "addServer", { body: AddServerRequestSchema.parse(body) }),

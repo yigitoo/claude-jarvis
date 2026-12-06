@@ -41,7 +41,7 @@ export function FollowUpComposer({ task }: { task: Task }) {
   }, [busy, queued]);
   return (
     <div className="shrink-0 px-3 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))] wide:px-8 wide:pb-[max(1.75rem,4vh)]">
-      <div className="mx-auto w-full max-w-[68ch]">
+      <div className="mx-auto w-full max-w-3xl">
         {queued ? (
           <div className="mb-2 flex items-center gap-2 rounded-xl bg-surface-2 px-3 py-2 text-sm">
             <span className="shrink-0 text-xs text-muted">Queued</span>

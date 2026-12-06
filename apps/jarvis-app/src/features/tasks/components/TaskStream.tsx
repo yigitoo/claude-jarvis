@@ -91,7 +91,7 @@ export function TaskStream({ detail }: { detail: TaskDetail }) {
 
   return (
     // One column width for the header and the transcript, so the title lines up with the content.
-    <div className="flex h-full min-h-0 flex-col [--page-w:68ch]">
+    <div className="flex h-full min-h-0 flex-col [--page-w:48rem]">
       <ScreenHeader
         title={root.title}
         morphTaskId={task.id}

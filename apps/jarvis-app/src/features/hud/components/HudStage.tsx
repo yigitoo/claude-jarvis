@@ -54,7 +54,7 @@ function StagePanel({ id, main, className }: { id: string; main: boolean; classN
           <X className="size-4" strokeWidth={1.75} aria-hidden="true" />
         </button>
       </header>
-      <div className="min-h-0 flex-1 overflow-auto">{artifact ? <ArtifactBody artifact={artifact} /> : <Skeleton className="m-4 h-40 rounded-md" />}</div>
+      <div className="flex min-h-0 flex-1 flex-col overflow-auto">{artifact ? <ArtifactBody artifact={artifact} /> : <Skeleton className="m-4 h-40 rounded-md" />}</div>
       {/* A side panel is a preview: a click anywhere on it brings it to the middle. */}
       {!main ? (
         <button type="button" tabIndex={-1} aria-hidden="true" onClick={() => stageArtifact(id)} className="absolute inset-x-0 top-11 bottom-0 cursor-pointer bg-transparent" />

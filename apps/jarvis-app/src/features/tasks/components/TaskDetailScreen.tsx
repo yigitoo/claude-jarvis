@@ -9,7 +9,7 @@ function TaskLoading() {
   return (
     <div className="flex flex-col">
       <ScreenHeader title={<Skeleton className="h-4 w-48" />} />
-      <div className="mx-auto flex w-full max-w-[68ch] flex-col gap-3 px-5 py-5 wide:px-8">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-5 py-5 wide:px-8">
         <Skeleton className="h-3 w-40" />
         <Skeleton className="h-16 rounded-lg" />
         <Skeleton className="h-3 w-4/5" />

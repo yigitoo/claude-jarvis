@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight, File, FileCode2, FileJson, FileText, Folder, FolderOpen, Link2 } from "lucide-react";
+import { ChevronRight, Folder, FolderOpen, Link2 } from "lucide-react";
+import { FileIcon } from "../fileIcons";
 import type { WorkspaceEntry } from "@superskill/protocol";
 import { api } from "../../../shared/api";
 import { queryKeys } from "../../../shared/api/queryKeys";
@@ -33,14 +34,6 @@ export function revealInTree(ws: string, path: string): void {
     parts.forEach((_, i) => set.add(parts.slice(0, i + 1).join("/")));
     return { ...all, [ws]: set };
   });
-}
-
-const CODE = /\.(m?[jt]sx?|c[jt]s|py|rs|go|rb|swift|kt|java|c|cc|cpp|h|hpp|css|scss|html?|vue|svelte|sh|sql|lua)$/i;
-function iconFor(e: WorkspaceEntry) {
-  if (/\.(json|jsonc|ya?ml|toml)$/i.test(e.name)) return FileJson;
-  if (CODE.test(e.name)) return FileCode2;
-  if (/\.(md|mdx|txt|rst)$/i.test(e.name)) return FileText;
-  return File;
 }
 
 /**
@@ -98,7 +91,7 @@ function TreeRow({ entry: e, workspaceId, depth, expanded, activePath, onOpen }:
   const open = isDir && expanded.has(e.path);
   const active = !isDir && e.path === activePath;
   const [hover, setHover] = useState(false);
-  const Icon = isDir ? (open ? FolderOpen : Folder) : iconFor(e);
+  const Icon = open ? FolderOpen : Folder;
   return (
     <>
       <div
@@ -127,7 +120,7 @@ function TreeRow({ entry: e, workspaceId, depth, expanded, activePath, onOpen }:
         )}
       >
         <ChevronRight className={cx("size-3.5 shrink-0 text-subtle transition-transform duration-100", isDir ? (open ? "rotate-90" : "") : "invisible")} strokeWidth={2} aria-hidden="true" />
-        <Icon className={cx("size-4 shrink-0", active ? "text-signal" : isDir ? "text-subtle" : "text-subtle")} strokeWidth={1.75} aria-hidden="true" />
+        {isDir ? <Icon className="size-4 shrink-0 text-subtle" strokeWidth={1.75} aria-hidden="true" /> : <FileIcon name={e.name} />}
         <span className="min-w-0 flex-1 truncate">{e.name}</span>
         {e.link ? <Link2 className="size-3 shrink-0 text-subtle" strokeWidth={2} aria-label="link" /> : null}
         {hover && !isDir && e.size !== undefined ? <span className="shrink-0 font-mono text-[11px] text-subtle tabular-nums">{e.size < 1024 ? `${e.size} B` : `${Math.round(e.size / 1024)} KB`}</span> : null}

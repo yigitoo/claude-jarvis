@@ -31,6 +31,8 @@ import { updateSettings } from "../../settings/store";
 import { filterSlash, slashQuery, type SlashContext, type SlashItem } from "../slash/slashItems";
 import { SlashMenu, slashOptionId } from "../slash/SlashMenu";
 import { useSlashItems } from "../slash/useSlashItems";
+import { insertMention, mentionQuery } from "../mention/mentions";
+import { MentionMenu, mentionOptionId, useMentionMatches } from "../mention/MentionMenu";
 import { composerFill } from "../fillStore";
 
 const MAX_HEIGHT = 200;
@@ -94,6 +96,15 @@ export function Composer({ label, placeholder, onSubmit, disabled, disabledReaso
   const menuOpen = menuWanted && (matches.length > 0 || slashData.loading);
   const active = Math.min(menuActive, Math.max(0, matches.length - 1));
   useEffect(() => setMenuActive(0), [query]);
+  // "@" mentions of the project's files and folders, at the caret.
+  const [caret, setCaret] = useState(0);
+  const mention = disabled || query !== null ? null : mentionQuery(c.text, Math.min(caret, c.text.length));
+  const mentionWanted = mention !== null && menuDismissed !== c.text;
+  const mentionWs = slash?.workspaceId ?? settings.workspaceId ?? undefined;
+  const mentionData = useMentionMatches(mentionWanted, mentionWs, mention?.query ?? "");
+  const mentionOpen = mentionWanted && !!mentionWs;
+  const mentionActive = Math.min(menuActive, Math.max(0, mentionData.matches.length - 1));
+  useEffect(() => setMenuActive(0), [mention?.query]);
   useVoiceHost();
   // Text handed over from elsewhere (a starter on Home): replace the draft, then focus at the end.
   const fill = composerFill.use();
@@ -174,6 +185,20 @@ export function Composer({ label, placeholder, onSubmit, disabled, disabledReaso
     taRef.current?.focus();
   }
 
+  /** Puts "@path " in place of the typed "@query" and keeps typing after it. */
+  function pickMention(path: string) {
+    if (!mention) return;
+    const next = insertMention(c.text, mention.start, Math.min(caret, c.text.length), path);
+    c.edit(next.text);
+    setCaret(next.caret);
+    requestAnimationFrame(() => {
+      const ta = taRef.current;
+      if (!ta) return;
+      ta.focus();
+      ta.setSelectionRange(next.caret, next.caret);
+    });
+  }
+
   // Full voice mode: when dictation is over (the pill was tapped, and any transcription is
   // back), send what was said. A refused or failed mic ends it without sending.
   const micFailed = ptt.dictation.state === "denied" || ptt.dictation.state === "error";
@@ -220,6 +245,7 @@ export function Composer({ label, placeholder, onSubmit, disabled, disabledReaso
     <div className="flex flex-col gap-1.5">
       {header}
       <div className={cx("relative rounded-xl bg-surface p-1.5 shadow-float", disabled && "opacity-70")}>
+        {mentionOpen ? <MentionMenu id={menuId} items={mentionData.matches} active={mentionActive} loading={mentionData.loading} onPick={pickMention} onHover={setMenuActive} /> : null}
         {menuOpen ? (
           <SlashMenu id={menuId} items={matches} active={active} agent={slashData.agent} agentName={slashData.agentName} loading={slashData.loading && matches.every((m) => m.type === "jarvis")} onPick={pick} onHover={setMenuActive} />
         ) : null}
@@ -238,7 +264,24 @@ export function Composer({ label, placeholder, onSubmit, disabled, disabledReaso
             label={label}
             value={c.text}
             onChange={c.edit}
+            onCaret={setCaret}
             onKeyDown={(e) => {
+              const found = mentionData.matches;
+              if (mentionOpen && found.length) {
+                if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                  e.preventDefault();
+                  const step = e.key === "ArrowDown" ? 1 : -1;
+                  return setMenuActive((mentionActive + step + found.length) % found.length);
+                }
+                if ((e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) || e.key === "Tab") {
+                  e.preventDefault();
+                  return pickMention(found[mentionActive]!);
+                }
+              }
+              if (mentionOpen && e.key === "Escape") {
+                e.preventDefault();
+                return setMenuDismissed(c.text);
+              }
               if (menuOpen && matches.length) {
                 if (e.key === "ArrowDown" || e.key === "ArrowUp") {
                   e.preventDefault();
@@ -257,7 +300,11 @@ export function Composer({ label, placeholder, onSubmit, disabled, disabledReaso
               sendOnEnter(e, () => void send());
             }}
             onFiles={withAttachments ? (files) => void attachFiles(files) : undefined}
-            menu={{ id: menuId, open: menuOpen, activeId: matches.length ? slashOptionId(menuId, active) : undefined }}
+            menu={
+              mentionOpen
+                ? { id: menuId, open: true, activeId: mentionData.matches.length ? mentionOptionId(menuId, mentionActive) : undefined }
+                : { id: menuId, open: menuOpen, activeId: matches.length ? slashOptionId(menuId, active) : undefined }
+            }
             placeholder={disabled && disabledReason ? disabledReason : placeholder}
             disabled={disabled}
             describedBy={hintId}

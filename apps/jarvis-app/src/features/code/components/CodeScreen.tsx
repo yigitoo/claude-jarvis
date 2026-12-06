@@ -242,7 +242,7 @@ export function CodeScreen({ id }: { id?: string }) {
 
   const recent = recentStore.use()[wsId] ?? (wsId ? recentFiles(wsId) : []);
   const askJarvis = (path: string) => {
-    sessionStorage.setItem(HOME_DRAFT_KEY, `About \`${path}\`: `);
+    sessionStorage.setItem(HOME_DRAFT_KEY, `@${path} `);
     updateSettings({ workspaceId: wsId });
     navigate("/");
   };

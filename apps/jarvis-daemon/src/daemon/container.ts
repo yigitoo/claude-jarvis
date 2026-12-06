@@ -1,6 +1,7 @@
 import { seedProfile } from "../brain/seed.js";
 import { TimerService } from "../timers/timer-service.js";
 import { timerTools } from "../timers/timer-tools.js";
+import { openTools } from "../system/open-tools.js";
 import { EmailService } from "../email/email-service.js";
 import { emailTools } from "../email/email-tools.js";
 import { GithubRepos } from "../remote/github.js";
@@ -107,7 +108,7 @@ export function createContainer(o: ContainerOptions): Container {
     agents,
     config,
     // Mail tools only here: in-process tasks pass every call through the phone approval gate.
-    tools: [...jarvisTools({ brain, artifacts }), ...emailTools(email), ...timerTools(timers)],
+    tools: [...jarvisTools({ brain, artifacts }), ...emailTools(email), ...timerTools(timers), ...openTools()],
     context: (prompt, ws) => {
       const b = config.get().brain;
       const fromBrain = b.enabled ? brainContext(brain, `${ws.name} ${prompt}`, { pages: b.contextPages, chars: b.contextChars }) : "";

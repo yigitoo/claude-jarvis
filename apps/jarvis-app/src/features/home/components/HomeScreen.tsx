@@ -58,7 +58,7 @@ export function HomeScreen() {
         actions={<WakeIndicator />}
       />
       <div className="fade-edges min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-[640px] flex-col gap-7 px-3 pt-3 pb-10 wide:gap-9 wide:pt-2 wide:pb-14">
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-7 px-3 pt-3 pb-10 wide:gap-9 wide:pt-2 wide:pb-14">
           <header className="flex items-center gap-3.5 px-3">
             <JarvisMark className="size-8 shrink-0 wide:size-9" live={today.working.length > 0} />
             <div className="min-w-0 flex-1">
@@ -81,7 +81,7 @@ export function HomeScreen() {
         </div>
       </div>
       <div className="shrink-0 px-3 pt-3 pb-2 wide:pt-4 wide:pb-[max(1.75rem,4vh)]">
-        <div className="mx-auto w-full max-w-[640px]">
+        <div className="mx-auto w-full max-w-3xl">
           <HomeComposer />
         </div>
       </div>

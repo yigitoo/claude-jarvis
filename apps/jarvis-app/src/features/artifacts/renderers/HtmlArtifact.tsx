@@ -41,7 +41,8 @@ export default function HtmlArtifact({ artifact }: ArtifactRendererProps) {
       srcDoc={withCsp(withReportHeight(html.data))}
       style={height ? { height } : undefined}
       // Light inside, matching the white canvas: a dark parent (the HUD) would otherwise make the report pick light text for a white page.
-      className="block min-h-[60dvh] w-full border-0 bg-white [color-scheme:light]"
+      // Fills the viewer (it is a flex column) until the report says how tall it is, then takes that height and the viewer scrolls.
+      className="block min-h-[60dvh] w-full shrink-0 grow border-0 bg-white [color-scheme:light]"
     />
   );
 }

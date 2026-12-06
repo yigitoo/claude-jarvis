@@ -39,3 +39,23 @@ describe("accent themes", () => {
     expect(isAccent("neon")).toBe(false);
   });
 });
+
+describe("chat text", () => {
+  it("sets only the variables that differ from the default", async () => {
+    const { chatTextVars } = await import("./store");
+    expect(chatTextVars({ chatFont: "system", chatSize: 100, chatLeading: "normal" })).toEqual({ "--chat-font": null, "--chat-scale": null, "--chat-leading": null });
+    const v = chatTextVars({ chatFont: "mono", chatSize: 120, chatLeading: "relaxed" });
+    expect(v["--chat-font"]).toBe("var(--font-mono)");
+    expect(v["--chat-scale"]).toBe("1.2");
+    expect(v["--chat-leading"]).toBe("1.8");
+  });
+
+  it("drops chat text values it does not know", async () => {
+    const { migrateSettings } = await import("./store");
+    const out = migrateSettings({ version: 3, chatFont: "comic" as never, chatSize: 400, chatLeading: "wide" as never });
+    expect(out).not.toHaveProperty("chatFont");
+    expect(out).not.toHaveProperty("chatSize");
+    expect(out).not.toHaveProperty("chatLeading");
+    expect(migrateSettings({ version: 3, chatSize: 115 }).chatSize).toBe(115);
+  });
+});
