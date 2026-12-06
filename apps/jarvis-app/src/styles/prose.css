@@ -107,3 +107,16 @@
   font-weight: 600;
   color: var(--fg-muted);
 }
+
+/* A file path in a reply: opens the file over the chat. */
+.prose-jv code[data-path] {
+  cursor: pointer;
+  text-decoration: underline dotted var(--fg-subtle);
+  text-underline-offset: 3px;
+}
+.prose-jv code[data-path]:hover,
+.prose-jv code[data-path]:focus-visible {
+  color: var(--signal-text);
+  text-decoration-color: currentColor;
+  outline: none;
+}

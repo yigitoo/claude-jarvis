@@ -1,6 +1,7 @@
 import type { AgentId, TaskMode } from "@superskill/protocol";
 import { createStore } from "../../shared/lib/createStore";
 import { readJson, writeJson } from "../../shared/lib/storage";
+import { EDITOR_THEMES, isEditorThemeId, type EditorThemeChoice, type EditorThemeId } from "../code/themes/ids";
 
 export type Theme = "system" | "light" | "dark";
 /** Accent colour themes: each swaps the signal tokens in styles.css via data-accent on <html>. */
@@ -46,6 +47,10 @@ export interface Settings {
   chatFont: ChatFont;
   chatSize: number;
   chatLeading: ChatLeading;
+  /** Code editor colours: a named theme, or "auto" (the dark or light pick, following the app). */
+  editorTheme: EditorThemeChoice;
+  editorThemeDark: EditorThemeId;
+  editorThemeLight: EditorThemeId;
 }
 
 const STORAGE_KEY = "jarvis.settings";
@@ -63,28 +68,37 @@ export const DEFAULT_SETTINGS: Settings = {
   workspaceId: null,
   mode: "build",
   agent: null,
-  pinnedNav: ["/projects", "/artifacts"],
+  pinnedNav: ["/projects", "/artifacts", "/hub"],
   chatFont: "system",
   chatSize: 100,
   chatLeading: "normal",
+  editorTheme: "jarvis",
+  editorThemeDark: "gruvbox-dark",
+  editorThemeLight: "gruvbox-light",
 };
 
 /** Bumped when a default changes for people who never chose: stored settings below it are migrated. */
-const SETTINGS_VERSION = 3;
+const SETTINGS_VERSION = 4;
 
 /**
  * v2: Jarvis speaks with its own voice (Kokoro). "browser" was the old default, not a choice.
  * v3: accent themes. Older settings have none and get Ember; an accent this build doesn't know
  * (a newer build's, or a typo) falls back to Ember too instead of leaving the app without a signal.
+ * v4: the Hub is new, so it is pinned in the sidebar for everyone once (unpinning it afterwards sticks).
  */
 export function migrateSettings(stored: Partial<Settings> & { version?: number }): Partial<Settings> {
   const { version = 1, ...rest } = stored;
   if (version < 2 && rest.speakReplies === "browser") rest.speakReplies = "kokoro";
   if (!isAccent(rest.accent)) rest.accent = "ember";
+  if (version < 4 && rest.pinnedNav && !rest.pinnedNav.includes("/hub")) rest.pinnedNav = [...rest.pinnedNav, "/hub"];
   // Chat text values from a newer build or a hand edit fall back to the defaults.
   if (rest.chatFont !== undefined && !(CHAT_FONTS as readonly string[]).includes(rest.chatFont)) delete rest.chatFont;
   if (rest.chatLeading !== undefined && !(CHAT_LEADINGS as readonly string[]).includes(rest.chatLeading)) delete rest.chatLeading;
   if (rest.chatSize !== undefined && !(typeof rest.chatSize === "number" && rest.chatSize >= CHAT_SIZE_MIN && rest.chatSize <= CHAT_SIZE_MAX)) delete rest.chatSize;
+  // Editor themes a newer build added (or a typo) fall back to the defaults.
+  if (rest.editorTheme !== undefined && rest.editorTheme !== "auto" && !isEditorThemeId(rest.editorTheme)) delete rest.editorTheme;
+  if (rest.editorThemeDark !== undefined && !isEditorThemeId(rest.editorThemeDark)) delete rest.editorThemeDark;
+  if (rest.editorThemeLight !== undefined && !isEditorThemeId(rest.editorThemeLight)) delete rest.editorThemeLight;
   return rest;
 }
 
@@ -113,6 +127,25 @@ function withoutTransitions(change: () => void): void {
   change();
   void root.offsetHeight; // commit the new colors before transitions come back
   requestAnimationFrame(() => requestAnimationFrame(() => root.removeAttribute("data-theme-switching")));
+}
+
+/**
+ * The settings a pick in the editor theme picker changes. A light theme (Gruvbox Light, Light+,
+ * Solarized Light, GitHub Light) turns the app light, a dark one dark, so the editor and the app
+ * around it match. Jarvis follows the app already and Auto follows it the other way round: neither
+ * touches the app's mode.
+ */
+export function editorThemePatch(choice: EditorThemeChoice): Partial<Settings> {
+  const dark = choice === "auto" ? null : (EDITOR_THEMES.find((t) => t.id === choice)?.dark ?? null);
+  return dark === null ? { editorTheme: choice } : { editorTheme: choice, theme: dark ? "dark" : "light" };
+}
+
+/** Saves an editor theme pick and applies the app mode it implies at once. */
+export function pickEditorTheme(choice: EditorThemeChoice): void {
+  const before = store.get().theme;
+  const patch = editorThemePatch(choice);
+  updateSettings(patch);
+  if (patch.theme && patch.theme !== before) applyTheme(patch.theme);
 }
 
 let systemListener: ((e: MediaQueryListEvent) => void) | null = null;

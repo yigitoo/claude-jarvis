@@ -36,7 +36,6 @@ export class ConfigStore {
 
   init(): void {
     ensureDir(this.paths.home);
-    ensureDir(this.paths.tasksDir);
     if (!existsSync(this.paths.config)) this.save(ConfigSchema.parse({}));
   }
 

@@ -1,7 +1,7 @@
 import type { Task } from "@superskill/protocol";
 import type { WorkspaceConfig } from "../config/schema.js";
 import { truncate, slugify } from "../util/text.js";
-import type { BrainStore } from "./brain-store.js";
+import type { Brain } from "./brain-hub.js";
 import { parsePage } from "./markdown.js";
 
 const DIGEST_HEADING_RE = /^##\s+Digest\s*$/im;
@@ -22,7 +22,7 @@ export function extractDigestSection(result: string | null): string | null {
 
 export const projectSlug = (workspaceId: string): string => `projects/${slugify(workspaceId, 80)}`;
 
-function ensureProjectPage(brain: BrainStore, ws: WorkspaceConfig): string {
+function ensureProjectPage(brain: Brain, ws: WorkspaceConfig): string {
   const slug = projectSlug(ws.id);
   if (!brain.exists(slug)) {
     brain.put(slug, {
@@ -99,7 +99,7 @@ export function upsertRecentWork(body: string, chatId: string, line: string | nu
  * handful of tidy pages (me/, projects/, people/, topics/) that the agents keep up to date.
  * Returns the project page's slug, or null when nothing was written.
  */
-export function writeTaskDigest(brain: BrainStore, task: Task, ws: WorkspaceConfig, filesTouched: readonly string[], chatId: string = task.id): string | null {
+export function writeTaskDigest(brain: Brain, task: Task, ws: WorkspaceConfig, filesTouched: readonly string[], chatId: string = task.id): string | null {
   const own = extractDigestSection(task.result);
   if (filesTouched.length === 0 && (!own || isEmptyDigest(own) || !firstPoint(own))) return null;
   const project = ensureProjectPage(brain, ws);
@@ -117,7 +117,7 @@ export function writeTaskDigest(brain: BrainStore, task: Task, ws: WorkspaceConf
  * and moves the pages to the brain's .archive folder. Pages the user kept (pinned) stay.
  * Returns how many pages left memory.
  */
-export function consolidateChatNotes(brain: BrainStore): number {
+export function consolidateChatNotes(brain: Brain): number {
   let moved = 0;
   for (const p of brain.list()) {
     if (p.type !== "task-digest" || p.pinned) continue;
@@ -160,7 +160,7 @@ function insertByDate(body: string, line: string): string {
 }
 
 /** Takes a chat's line out of every project page (the chat was deleted). */
-export function forgetChatLines(brain: BrainStore, chatId: string): void {
+export function forgetChatLines(brain: Brain, chatId: string): void {
   const mark = chatMark(chatId);
   for (const p of brain.list()) {
     if (p.type !== "project") continue;

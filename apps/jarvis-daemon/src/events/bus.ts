@@ -10,7 +10,7 @@ export type Listener = (e: JarvisEvent) => void;
 
 /** Narrow publishing interface for services (ISP). */
 export interface EventPublisher {
-  publish(input: EventInput): void;
+  publish(input: EventInput, audience?: readonly string[]): void;
 }
 
 /**
@@ -22,6 +22,8 @@ export class EventBus implements EventPublisher {
   private buf: JarvisEvent[] = [];
   private seq: number;
   private listeners = new Set<Listener>();
+  /** Who may see an event, when its publisher said (seq -> user ids). Pruned with the ring. */
+  private audiences = new Map<number, readonly string[]>();
 
   constructor(
     startSeq = 0,
@@ -35,9 +37,13 @@ export class EventBus implements EventPublisher {
     return this.seq;
   }
 
-  publish(input: EventInput): JarvisEvent {
+  /** audience: the users whose devices get it; omitted, the stream decides (task owner, everyone). */
+  publish(input: EventInput, audience?: readonly string[]): JarvisEvent {
     const e = { ...input, seq: ++this.seq, at: nowIso(this.clock) } as JarvisEvent;
     pushBounded(this.buf, e, this.capacity);
+    if (audience) this.audiences.set(e.seq, audience);
+    const oldest = this.buf[0]?.seq;
+    if (oldest !== undefined && this.audiences.size > this.capacity) for (const k of this.audiences.keys()) if (k < oldest) this.audiences.delete(k);
     for (const l of this.listeners) {
       try {
         l(e);
@@ -46,6 +52,11 @@ export class EventBus implements EventPublisher {
       }
     }
     return e;
+  }
+
+  /** The audience the publisher gave this event, if any. */
+  audienceOf(seq: number): readonly string[] | undefined {
+    return this.audiences.get(seq);
   }
 
   /** Heartbeats reuse the current seq so Last-Event-ID stays valid; they are never buffered. */

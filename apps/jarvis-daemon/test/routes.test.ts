@@ -65,7 +65,8 @@ describe("public routes", () => {
     const h = HealthSchema.parse(await res.json());
     expect(h.claude.available).toBe(true);
     expect(h.agents?.[0]).toMatchObject({ id: "claude-code", isDefault: true });
-    expect(h.brain).toEqual({ enabled: true, pages: 0 });
+    // A fresh hub seeds one profile page per user (yigit, efe).
+    expect(h.brain).toEqual({ enabled: true, pages: 2 });
   });
 
   it("sets strict security headers and no CORS headers", async () => {
@@ -127,7 +128,7 @@ describe("workspaces + tasks", () => {
   it("lists workspaces read-only; there is no API to add one", async () => {
     const { req, auth, json, ws } = setup();
     const list = WorkspaceSchema.array().parse(await (await req("/v1/workspaces", { headers: auth })).json());
-    expect(list).toEqual([{ id: ws.id, name: "Proj", path: ws.path, contextFiles: [], hasSuperskill: true }]);
+    expect(list).toEqual([{ id: ws.id, name: "Proj", path: ws.path, contextFiles: [], hasSuperskill: true, members: ["yigit"] }]);
     await expectProblem(await json("POST", "/v1/workspaces", { path: "/" }), 404);
   });
 
@@ -177,7 +178,7 @@ describe("workspaces + tasks", () => {
 describe("brain, artifacts, gestures, approvals", () => {
   it("serves brain search and multi-segment page slugs", async () => {
     const { container, req, auth } = setup();
-    container.deps.brain.put("projects/acme/decisions/auth", { title: "Auth", body: "Passkeys for [[projects/acme]]" });
+    container.deps.brain.for("yigit").put("projects/acme/decisions/auth", { title: "Auth", body: "Passkeys for [[projects/acme]]" });
     const hits = await body(req("/v1/brain/search?q=passkeys", { headers: auth }), BrainPageSchema.array());
     expect(hits[0]?.slug).toBe("projects/acme/decisions/auth");
     const page = await body(req("/v1/brain/pages/projects/acme/decisions/auth", { headers: auth }), BrainPageDetailSchema);

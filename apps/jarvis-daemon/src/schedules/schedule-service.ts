@@ -1,7 +1,9 @@
 import { SchedulesSchema, type CreateScheduleRequest, type PatchScheduleRequest, type Schedule, type Task, CreateScheduleRequestSchema, PatchScheduleRequestSchema, type CreateTaskRequest } from "@superskill/protocol";
 import { notFound } from "../errors.js";
 import { isoAt, systemClock, type Clock } from "../util/clock.js";
-import { readJsonChecked, writeJson } from "../util/fs.js";
+import { readJsonChecked } from "../util/fs.js";
+import { LEGACY_OWNER, type JarvisDb } from "../db/database.js";
+import { registerJsonMigration } from "../db/migrate-json.js";
 import { newId as defaultNewId, type IdGenerator } from "../util/id.js";
 import { nextRun } from "./next-run.js";
 
@@ -11,17 +13,27 @@ export const SCHEDULE_TICK_MS = 20_000;
 export const SCHEDULER_DEVICE = "scheduler";
 
 export interface ScheduleDeps {
-  file: string;
-  createTask: (req: CreateTaskRequest, by: string) => Task;
-  /** Throws when the workspace is unknown. */
-  checkWorkspace: (id: string) => void;
+  db: JarvisDb;
+  /** Starts the run as the schedule's owner. */
+  createTask: (req: CreateTaskRequest, by: string, userId: string) => Task;
+  /** Throws when the workspace is unknown, or (with userId) not one of that user's projects. */
+  checkWorkspace: (id: string, userId?: string) => void;
   clock?: Clock;
   newId?: IdGenerator;
   onError?: (s: Schedule, err: unknown) => void;
   log?: (line: string) => void;
 }
 
-/** schedules.json plus a timer: each due, enabled schedule starts one task and moves to its next time. */
+interface Owned {
+  userId: string;
+  s: Schedule;
+}
+
+/**
+ * Each user's schedules (in the hub database) plus one timer: each due, enabled schedule starts
+ * one task, as its owner, and moves to its next time. `as` scopes a call to one user: someone
+ * else's schedule is "not found". `as` undefined = the daemon itself (the timer, the local CLI).
+ */
 export class ScheduleService {
   private timer: ReturnType<typeof setInterval> | null = null;
   private readonly clock: Clock;
@@ -32,84 +44,98 @@ export class ScheduleService {
     this.newId = d.newId ?? defaultNewId;
   }
 
-  list(): Schedule[] {
-    const all = readJsonChecked<Schedule[]>(this.d.file, SchedulesSchema, [], (m) => this.d.log?.(`schedules: ${m}`));
-    return all.sort((a, b) => (a.nextRunAt ?? "~").localeCompare(b.nextRunAt ?? "~") || a.title.localeCompare(b.title));
+  private rows(as?: string): Owned[] {
+    const rows = as === undefined ? this.d.db.all<{ user_id: string; data: string }>("SELECT user_id, data FROM schedules") : this.d.db.all<{ user_id: string; data: string }>("SELECT user_id, data FROM schedules WHERE user_id = ?", as);
+    const out: Owned[] = [];
+    for (const r of rows) {
+      try {
+        out.push({ userId: r.user_id, s: JSON.parse(r.data) as Schedule });
+      } catch {
+        this.d.log?.("schedules: skipped an unreadable schedule");
+      }
+    }
+    return out;
   }
 
-  get(id: string): Schedule {
-    const s = this.list().find((x) => x.id === id);
-    if (!s) throw notFound(`Schedule ${id}`);
-    return s;
+  list(as?: string): Schedule[] {
+    return this.rows(as)
+      .map((r) => r.s)
+      .sort((a, b) => (a.nextRunAt ?? "~").localeCompare(b.nextRunAt ?? "~") || a.title.localeCompare(b.title));
   }
 
-  private save(all: Schedule[]): void {
-    writeJson(this.d.file, all);
+  private owned(id: string, as?: string): Owned {
+    const r = this.rows(as).find((x) => x.s.id === id);
+    if (!r) throw notFound(`Schedule ${id}`);
+    return r;
+  }
+
+  get(id: string, as?: string): Schedule {
+    return this.owned(id, as).s;
+  }
+
+  private save(userId: string, s: Schedule): void {
+    this.d.db.run("INSERT INTO schedules (id, user_id, data) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data", s.id, userId, JSON.stringify(s));
   }
 
   private next(s: Pick<Schedule, "repeat" | "time" | "weekday" | "enabled">): string | null {
     return s.enabled ? isoAt(nextRun(s, this.clock.now())) : null;
   }
 
-  create(input: CreateScheduleRequest): Schedule {
+  create(input: CreateScheduleRequest, userId: string = LEGACY_OWNER): Schedule {
     const req = CreateScheduleRequestSchema.parse(input);
-    this.d.checkWorkspace(req.workspaceId);
+    this.d.checkWorkspace(req.workspaceId, userId);
     const now = isoAt(this.clock.now());
     const s: Schedule = { id: this.newId("sch"), ...req, createdAt: now, updatedAt: now, nextRunAt: null, lastRunAt: null, lastTaskId: null };
     s.nextRunAt = this.next(s);
-    this.save([...this.list(), s]);
+    this.save(userId, s);
     return s;
   }
 
-  patch(id: string, input: PatchScheduleRequest): Schedule {
+  patch(id: string, input: PatchScheduleRequest, as?: string): Schedule {
     const body = PatchScheduleRequestSchema.parse(input);
-    const all = this.list();
-    const i = all.findIndex((x) => x.id === id);
-    if (i < 0) throw notFound(`Schedule ${id}`);
-    if (body.workspaceId) this.d.checkWorkspace(body.workspaceId);
-    const s: Schedule = { ...all[i]!, ...body, updatedAt: isoAt(this.clock.now()) };
+    const cur = this.owned(id, as);
+    if (body.workspaceId) this.d.checkWorkspace(body.workspaceId, cur.userId);
+    const s: Schedule = { ...cur.s, ...body, updatedAt: isoAt(this.clock.now()) };
     s.nextRunAt = this.next(s);
-    all[i] = s;
-    this.save(all);
+    this.save(cur.userId, s);
     return s;
   }
 
-  delete(id: string): boolean {
-    const all = this.list();
-    const rest = all.filter((x) => x.id !== id);
-    if (rest.length === all.length) return false;
-    this.save(rest);
+  delete(id: string, as?: string): boolean {
+    try {
+      this.owned(id, as);
+    } catch {
+      return false;
+    }
+    this.d.db.run("DELETE FROM schedules WHERE id = ?", id);
     return true;
   }
 
+  /** Whose schedule this is (null if none). */
+  ownerOf(id: string): string | null {
+    return this.rows().find((x) => x.s.id === id)?.userId ?? null;
+  }
+
   /** Starts the schedule's task now. A due run also moves the schedule to its next time. */
-  run(id: string, due = false): Task {
-    const all = this.list();
-    const i = all.findIndex((x) => x.id === id);
-    if (i < 0) throw notFound(`Schedule ${id}`);
-    const s = all[i]!;
-    const task = this.d.createTask({ workspaceId: s.workspaceId, prompt: s.prompt, mode: s.mode, source: "text", ...(s.agent ? { agent: s.agent } : {}) }, SCHEDULER_DEVICE);
+  run(id: string, due = false, as?: string): Task {
+    const { userId, s } = this.owned(id, as);
+    const task = this.d.createTask({ workspaceId: s.workspaceId, prompt: s.prompt, mode: s.mode, source: "text", ...(s.agent ? { agent: s.agent } : {}) }, SCHEDULER_DEVICE, userId);
     const now = this.clock.now();
-    all[i] = { ...s, lastRunAt: isoAt(now), lastTaskId: task.id, nextRunAt: due ? this.next(s) : s.nextRunAt };
-    this.save(all);
+    this.save(userId, { ...s, lastRunAt: isoAt(now), lastTaskId: task.id, nextRunAt: due ? this.next(s) : s.nextRunAt });
     return task;
   }
 
   /** Runs every enabled schedule whose time has come. Missed runs (computer asleep) run once. */
   tick(): void {
     const now = this.clock.now();
-    for (const s of this.list()) {
+    for (const { userId, s } of this.rows()) {
       if (!s.enabled || !s.nextRunAt || Date.parse(s.nextRunAt) > now) continue;
       try {
         this.run(s.id, true);
       } catch (err) {
         // Skip to the next time so a broken schedule does not retry every tick.
-        const all = this.list();
-        const i = all.findIndex((x) => x.id === s.id);
-        if (i >= 0) {
-          all[i] = { ...all[i]!, nextRunAt: this.next(all[i]!) };
-          this.save(all);
-        }
+        const cur = this.rows().find((x) => x.s.id === s.id);
+        if (cur) this.save(userId, { ...cur.s, nextRunAt: this.next(cur.s) });
         this.d.onError?.(s, err);
       }
     }
@@ -136,3 +162,14 @@ export class ScheduleService {
     this.timer = null;
   }
 }
+
+/** schedules.json from before the database: everything goes to the legacy owner. */
+registerJsonMigration({
+  name: "schedules",
+  source: (p) => p.schedules,
+  run: (db, file) => {
+    const all = readJsonChecked<Schedule[]>(file, SchedulesSchema, [], (m) => console.error(`jarvis: schedules.json: ${m}`));
+    for (const s of all) db.run("INSERT OR IGNORE INTO schedules (id, user_id, data) VALUES (?, ?, ?)", s.id, LEGACY_OWNER, JSON.stringify(s));
+    return all.length;
+  },
+});

@@ -3,6 +3,8 @@
  * the zod schemas from @superskill/protocol, so contract drift fails loudly here.
  */
 import { z } from "zod";
+
+const CreatedIssueSchema = z.object({ number: z.number().int(), url: z.string() });
 import {
   AgentSkillsResponseSchema,
   WorkspaceDirSchema,
@@ -26,6 +28,15 @@ import {
   type AddServerRequest,
   CheckServerResponseSchema,
   CloneGithubRepoRequestSchema,
+  TodoListSchema,
+  TodoSchema,
+  CreateTodoRequestSchema,
+  PatchTodoRequestSchema,
+  type PatchTodoRequest,
+  IssueListSchema,
+  type IssueState,
+  CreateIssueRequestSchema,
+  PatchIssueRequestSchema,
   CreateProjectRequestSchema,
   type CreateProjectRequest,
   GithubReposResponseSchema,
@@ -42,6 +53,16 @@ import {
   ArtifactContentSchema,
   ArtifactSchema,
   BrainPageDetailSchema,
+  HubActivitySchema,
+  MeSchema,
+  PutAvatarRequestSchema,
+  SetWorkspaceMembersRequestSchema,
+  DaemonLogLineSchema,
+  DevicePairCodeSchema,
+  HubItemDetailSchema,
+  HubItemSchema,
+  ShareToHubRequestSchema,
+  type ShareToHubRequest,
   BrainPageSchema,
   CreateTaskRequestSchema,
   DeviceSchema,
@@ -108,6 +129,15 @@ export function createApiClient(opts: HttpOptions = {}) {
     listWorkspaceDir: (workspaceId: string, path: string, signal?: AbortSignal) => http.json(WorkspaceDirSchema, "listWorkspaceDir", { ...id(workspaceId), query: { path }, signal }),
     listWorkspacePaths: (workspaceId: string, signal?: AbortSignal) => http.json(WorkspacePathsSchema, "listWorkspacePaths", { ...id(workspaceId), signal }),
     readWorkspaceFile: (workspaceId: string, path: string, signal?: AbortSignal) => http.json(WorkspaceFileContentSchema, "readWorkspaceFile", { ...id(workspaceId), query: { path }, signal }),
+    listTodos: (workspaceId: string) => http.json(TodoListSchema, "listTodos", id(workspaceId)),
+    createTodo: (workspaceId: string, title: string) => http.json(TodoSchema, "createTodo", { ...id(workspaceId), body: CreateTodoRequestSchema.parse({ title }) }),
+    patchTodo: (workspaceId: string, todoId: string, patch: PatchTodoRequest) => http.json(TodoSchema, "patchTodo", { params: { id: workspaceId, todoId }, body: PatchTodoRequestSchema.parse(patch) }),
+    deleteTodo: (workspaceId: string, todoId: string) => http.empty("deleteTodo", { params: { id: workspaceId, todoId } }),
+    listIssues: (workspaceId: string, state: IssueState, signal?: AbortSignal) => http.json(IssueListSchema, "listIssues", { ...id(workspaceId), query: { state }, signal }),
+    createIssue: (workspaceId: string, title: string, body: string) => http.json(CreatedIssueSchema, "createIssue", { ...id(workspaceId), body: CreateIssueRequestSchema.parse({ title, body }) }),
+    patchIssue: (workspaceId: string, number: number, state: IssueState) => http.empty("patchIssue", { params: { id: workspaceId, number: String(number) }, body: PatchIssueRequestSchema.parse({ state }) }),
+    /** Any file's bytes, for the viewers (PDF, spreadsheets, documents, images). */
+    readWorkspaceRaw: (workspaceId: string, path: string, signal?: AbortSignal) => http.bytes("readWorkspaceRaw", { ...id(workspaceId), query: { path }, signal, headers: { Accept: "application/octet-stream, application/problem+json" } }),
     writeWorkspaceFile: (workspaceId: string, body: WriteWorkspaceFileRequest) => http.json(WorkspaceFileContentSchema, "writeWorkspaceFile", { ...id(workspaceId), body: WriteWorkspaceFileRequestSchema.parse(body) }),
 
     listTasks: (p: ListTasksParams = {}) => http.json(TaskPageSchema, "listTasks", { query: { ...p } }),
@@ -146,6 +176,20 @@ export function createApiClient(opts: HttpOptions = {}) {
     patchArtifact: (artifactId: string, patch: PatchArtifactRequest) =>
       http.json(ArtifactSchema, "patchArtifact", { ...id(artifactId), body: PatchArtifactRequestSchema.parse(patch) }),
     deleteArtifact: (artifactId: string) => http.empty("deleteArtifact", id(artifactId)),
+
+    me: () => http.json(MeSchema, "me"),
+    putAvatar: (data: string) => http.json(MeSchema, "putAvatar", { body: PutAvatarRequestSchema.parse({ data }) }),
+    deleteAvatar: () => http.json(MeSchema, "deleteAvatar"),
+    userAvatar: (userId: string, signal?: AbortSignal) => http.bytes("userAvatar", { ...id(userId), signal, headers: { Accept: "image/*, application/problem+json" } }),
+    daemonLogs: (limit = 300) => http.json(z.array(DaemonLogLineSchema), "daemonLogs", { query: { limit } }),
+    setWorkspaceMembers: (workspaceId: string, members: string[]) => http.json(WorkspaceSchema, "setWorkspaceMembers", { ...id(workspaceId), body: SetWorkspaceMembersRequestSchema.parse({ members }) }),
+    createDevicePairCode: () => http.json(DevicePairCodeSchema, "createDevicePairCode"),
+    hubItems: () => http.json(z.array(HubItemSchema), "hubItems"),
+    hubItem: (itemId: string) => http.json(HubItemDetailSchema, "hubItem", id(itemId)),
+    hubItemRaw: (itemId: string, signal?: AbortSignal) => http.bytes("hubItemRaw", { ...id(itemId), signal, headers: { Accept: "application/octet-stream, application/problem+json" } }),
+    shareToHub: (req: ShareToHubRequest) => http.json(HubItemSchema, "shareToHub", { body: ShareToHubRequestSchema.parse(req) }),
+    unshareHubItem: (itemId: string) => http.empty("unshareHubItem", id(itemId)),
+    hubActivity: () => http.json(z.array(HubActivitySchema), "hubActivity"),
 
     listSchedules: () => http.json(SchedulesSchema, "listSchedules"),
     createSchedule: (req: CreateScheduleRequest) => http.json(ScheduleSchema, "createSchedule", { body: CreateScheduleRequestSchema.parse(req) }),

@@ -10,7 +10,7 @@ const STEP_MS = 90;
  */
 export function Loader({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 12 12" className={cx("jv-loader shrink-0", className)} aria-hidden="true">
+    <svg viewBox="0 0 12 12" className={cx("jv-loader shrink-0", !/\bsize-/.test(className ?? "") && "size-4", className)} aria-hidden="true">
       {DOTS.map((i) => {
         const x = i % COLS;
         const y = Math.floor(i / COLS);

@@ -1,12 +1,18 @@
 import type { EmailService } from "../email/email-service.js";
-import type { CheckServerResponse } from "@superskill/protocol";
+import type { CheckServerResponse, JarvisEvent } from "@superskill/protocol";
+import type { JarvisDb } from "../db/database.js";
+import type { UserDirectory } from "../db/users.js";
+import type { WorkspaceAccess } from "../db/workspace-access.js";
 import type { GithubRepos } from "../remote/github.js";
+import type { GithubIssues, TodoStore } from "../projects/issues.js";
 import type { ActionService } from "../actions/action-service.js";
 import type { AgentRegistry } from "../agents/registry.js";
 import type { ApprovalManager } from "../approvals/approvals.js";
 import type { ArtifactService } from "../artifacts/artifact-service.js";
 import type { AuditLog } from "../audit.js";
-import type { BrainStore } from "../brain/brain-store.js";
+import type { BrainHub } from "../brain/brain-hub.js";
+import type { HubService } from "../hub/hub-service.js";
+import type { LogBuffer } from "../logs/log-buffer.js";
 import type { ConfigStore } from "../config/config.js";
 import type { EventBus } from "../events/bus.js";
 import type { GestureStore } from "../gestures/gesture-store.js";
@@ -20,10 +26,21 @@ import type { IdempotencyStore } from "../tasks/idempotency.js";
 import type { TaskService } from "../tasks/task-service.js";
 import type { ProjectFiles } from "../projects/context-files.js";
 
+/** What changed, for the live channel: the app refetches that list. */
+export type ChangedResource = Extract<JarvisEvent, { type: "changed" }>["resource"];
+
 /** Everything the HTTP layer needs, injected by the composition root (daemon.ts) or tests. */
 export interface HttpDeps {
   version: string;
   config: ConfigStore;
+  db: JarvisDb;
+  users: UserDirectory;
+  /** Project membership: which projects a user sees and may work in. */
+  access: WorkspaceAccess;
+  /** Tell these users' devices that a list changed (null: everyone on the hub). */
+  changed: (users: string | readonly string[] | null, resource: ChangedResource, id: string | null) => void;
+  /** Whether this user's devices may hear this event. */
+  canSee: (userId: string, e: JarvisEvent) => boolean;
   devices: DeviceStore;
   pairing: PairingManager;
   pairLimiter: RateLimiter;
@@ -33,7 +50,9 @@ export interface HttpDeps {
   approvals: ApprovalManager;
   bus: EventBus;
   agents: AgentRegistry;
-  brain: BrainStore;
+  brain: BrainHub;
+  hub: HubService;
+  logs: LogBuffer;
   artifacts: ArtifactService;
   actions: ActionService;
   gestures: GestureStore;
@@ -46,6 +65,8 @@ export interface HttpDeps {
   projectFiles: ProjectFiles;
   /** GitHub repositories through the gh CLI (list, clone into ~/.jarvis/repos). */
   github: GithubRepos;
+  todos: TodoStore;
+  issues: GithubIssues;
   /** Mail: account, outbox (scheduled sends), templates. */
   email: EmailService;
   /** One SSH probe of a server folder (reachable, folder exists, agents installed). */

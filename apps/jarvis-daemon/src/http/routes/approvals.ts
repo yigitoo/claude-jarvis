@@ -11,13 +11,13 @@ const ListQuerySchema = z.object({ status: ApprovalSchema.shape.status.optional(
 
 export function registerApprovals(app: Hono<AppEnv>, d: HttpDeps): void {
   const list = routeOf("listApprovals");
-  app.on(list.method, list.path, (c) => c.json(d.approvals.list(query(c, ListQuerySchema).status)));
+  app.on(list.method, list.path, (c) => c.json(d.approvals.list(query(c, ListQuerySchema).status, c.get("device").userId)));
 
   const resolve = routeOf("resolveApproval");
   app.on(resolve.method, resolve.path, async (c) => {
     const id = param(c, "id", IdSchema);
     const body = await jsonBody(c, ResolveApprovalRequestSchema);
-    const r = d.approvals.resolve(id, body);
+    const r = d.approvals.resolve(id, body, c.get("device").userId);
     if (r.kind === "not_found") throw notFound(`Approval ${id}`);
     c.set("auditTaskId", r.approval.taskId);
     if (r.kind === "not_pending") throw conflict(`Approval already ${r.approval.status}.`);

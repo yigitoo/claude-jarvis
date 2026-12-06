@@ -5,8 +5,12 @@ import { Compartment, EditorState, Prec, type Extension } from "@codemirror/stat
 import { EditorView, keymap } from "@codemirror/view";
 import { getCM, vim, Vim } from "@replit/codemirror-vim";
 import { languageFor } from "../languages";
-import { docOf, setDirty } from "../session";
-import { jarvisEditorTheme } from "../theme";
+import { clearJump, docOf, jumpStore, setDirty } from "../session";
+import { goToDefinition } from "../definitionPlugin";
+import { editorBase } from "../theme";
+import { editorThemeExtension } from "../themes";
+import type { EditorThemeId } from "../themes/ids";
+import { useEditorTheme } from "../themes/useEditorTheme";
 
 export interface CursorInfo {
   line: number;
@@ -38,20 +42,22 @@ const vimSlot = new Compartment();
 const readOnlySlot = new Compartment();
 const langSlot = new Compartment();
 const wrapSlot = new Compartment();
+const themeSlot = new Compartment();
 
 interface Settings {
   vim: boolean;
   readOnly: boolean;
   wrap: boolean;
+  theme: EditorThemeId;
 }
 
-const vimExt = (on: boolean): Extension => (on ? vim({ status: true }) : []);
+const vimExt = (on: boolean): Extension => (on ? vim({ status: false }) : []);
 const roExt = (on: boolean): Extension => [EditorState.readOnly.of(on), EditorView.editable.of(!on)];
 const wrapExt = (on: boolean): Extension => (on ? EditorView.lineWrapping : []);
 
 /**
  * One CodeMirror view for the whole screen; each open file keeps its own EditorState (text, undo
- * history, selection, folds), swapped in when its tab is shown. Settings (Vim, read-only, wrap)
+ * history, selection, folds), swapped in when its tab is shown. Settings (Vim, read-only, wrap, theme)
  * are compartments, re-applied whenever a state is shown so a toggle reaches every tab.
  */
 export function CodeEditor({
@@ -69,11 +75,13 @@ export function CodeEditor({
   wrap: boolean;
   onCursor: (c: CursorInfo) => void;
 }) {
+  // The colour theme comes from Settings (with Auto following the app's mode), so every editor matches.
+  const theme = useEditorTheme();
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const shown = useRef<string | null>(null);
-  const settings = useRef<Settings>({ vim: vimOn, readOnly, wrap });
-  settings.current = { vim: vimOn, readOnly, wrap };
+  const settings = useRef<Settings>({ vim: vimOn, readOnly, wrap, theme });
+  settings.current = { vim: vimOn, readOnly, wrap, theme };
   const cursorCb = useRef(onCursor);
   cursorCb.current = onCursor;
 
@@ -113,7 +121,9 @@ export function CodeEditor({
           ]),
         ),
         basicSetup,
-        jarvisEditorTheme,
+        editorBase,
+        themeSlot.of(editorThemeExtension(s.theme)),
+        goToDefinition(ws, p),
         langSlot.of([]),
         readOnlySlot.of(roExt(s.readOnly)),
         wrapSlot.of(wrapExt(s.wrap)),
@@ -178,10 +188,23 @@ export function CodeEditor({
       shown.current = key;
     }
     const s = settings.current;
-    v.dispatch({ effects: [vimSlot.reconfigure(vimExt(s.vim)), readOnlySlot.reconfigure(roExt(s.readOnly)), wrapSlot.reconfigure(wrapExt(s.wrap))] });
+    v.dispatch({ effects: [vimSlot.reconfigure(vimExt(s.vim)), readOnlySlot.reconfigure(roExt(s.readOnly)), wrapSlot.reconfigure(wrapExt(s.wrap)), themeSlot.reconfigure(editorThemeExtension(s.theme))] });
     reportCursor(v);
     // A state swapped in after a reload has a new identity: depend on it too.
-  }, [workspaceId, path, vimOn, readOnly, wrap, docOf(workspaceId, path)]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [workspaceId, path, vimOn, readOnly, wrap, theme, docOf(workspaceId, path)]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A jump (go to definition) to this file: put the cursor on the line once it is shown.
+  const jump = jumpStore.use();
+  useEffect(() => {
+    const v = view.current;
+    if (!v || !jump || jump.ws !== workspaceId || jump.path !== path || shown.current !== `${workspaceId}\u0000${path}`) return;
+    const doc = v.state.doc;
+    const line = doc.line(Math.min(Math.max(1, jump.line), doc.lines));
+    const at = Math.min(line.from + Math.max(0, jump.col), line.to);
+    v.dispatch({ selection: { anchor: at }, effects: EditorView.scrollIntoView(at, { y: "center" }) });
+    v.focus();
+    clearJump();
+  }, [jump, workspaceId, path, docOf(workspaceId, path)]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <div ref={host} className="h-full min-h-0 w-full" />;
 }

@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { CreateTaskRequest, Task } from "@superskill/protocol";
 import { nextRun } from "../src/schedules/next-run.js";
 import { ScheduleService } from "../src/schedules/schedule-service.js";
+import { JarvisDb } from "../src/db/database.js";
 import { FakeClock, tmpDir } from "./helpers.js";
 
 const local = (y: number, m: number, d: number, h = 0, min = 0) => new Date(y, m - 1, d, h, min).getTime();
@@ -25,18 +26,20 @@ describe("ScheduleService", () => {
     const t = tmpDir();
     const clock = new FakeClock(local(2026, 12, 4, 8));
     const created: CreateTaskRequest[] = [];
+    const owners: string[] = [];
     const svc = new ScheduleService({
-      file: join(t.dir, "schedules.json"),
+      db: new JarvisDb(join(t.dir, "jarvis.db")),
       clock,
-      createTask: (req) => {
+      createTask: (req, _by, userId) => {
         created.push(req);
+        owners.push(userId);
         return { id: `t_${created.length}` } as Task;
       },
       checkWorkspace: (id) => {
         if (id !== "ws") throw new Error("unknown workspace");
       },
     });
-    return { svc, clock, created, ...t };
+    return { svc, clock, created, owners, ...t };
   }
 
   it("runs a due schedule once, then moves it to the next day", () => {
@@ -69,6 +72,21 @@ describe("ScheduleService", () => {
     expect(() => svc.create({ title: "x", prompt: "p", workspaceId: "nope", repeat: "daily", time: "09:00" })).toThrow(/unknown/);
     expect(svc.delete(s.id)).toBe(true);
     expect(svc.list()).toEqual([]);
+    cleanup();
+  });
+
+  it("keeps each user's schedules apart and runs them as their owner", () => {
+    const { svc, clock, owners, cleanup } = setup();
+    const efes = svc.create({ title: "Efe's check", prompt: "p", workspaceId: "ws", repeat: "daily", time: "09:00" }, "efe");
+    expect(svc.list("yigit")).toEqual([]);
+    expect(svc.list("efe").map((x) => x.id)).toEqual([efes.id]);
+    expect(() => svc.get(efes.id, "yigit")).toThrow(/not found/);
+    expect(() => svc.patch(efes.id, { enabled: false }, "yigit")).toThrow(/not found/);
+    expect(svc.delete(efes.id, "yigit")).toBe(false);
+    expect(() => svc.run(efes.id, false, "yigit")).toThrow(/not found/);
+    clock.t = local(2026, 12, 4, 9, 0) + 5_000;
+    svc.tick();
+    expect(owners).toEqual(["efe"]);
     cleanup();
   });
 });

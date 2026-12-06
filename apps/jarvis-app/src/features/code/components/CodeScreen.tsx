@@ -1,3 +1,5 @@
+import { FileViewer } from "../../viewers/FileViewer";
+import { viewerKind } from "../../viewers/kind";
 import { Notice } from "../../../shared/ui/Notice";
 import { Skeleton } from "../../../shared/ui/Skeleton";
 import "../code.css";
@@ -18,7 +20,10 @@ import { useWorkspaces } from "../../computer/hooks/useComputer";
 import { updateSettings, useSettings } from "../../settings/store";
 import { HOME_DRAFT_KEY } from "../../home/components/HomeComposer";
 import { languageFor } from "../languages";
-import { activate, anyDirty, closeTab, getTabs, openFile, prefsStore, recentFiles, recentStore, reloadFile, restoreTabs, saveFile, setPrefs, tabsStore } from "../session";
+import { definitionHost } from "../definitionPlugin";
+import type { Target } from "../definition";
+import { DefinitionPicker } from "./DefinitionPicker";
+import { activate, anyDirty, closeTab, getTabs, openAt, openFile, prefsStore, recentFiles, recentStore, reloadFile, restoreTabs, saveFile, setPrefs, tabsStore } from "../session";
 import { CodeEditor, editorCommands, focusEditor, type CursorInfo } from "./CodeEditor";
 import { EditorTabs } from "./EditorTabs";
 import { collapseTree, FileTree, revealInTree } from "./FileTree";
@@ -144,7 +149,7 @@ export function CodeScreen({ id }: { id?: string }) {
   const qc = useQueryClient();
   const settings = useSettings();
   const workspaces = useWorkspaces();
-  const local = (workspaces.data ?? []).filter((w) => !w.host);
+  const local = workspaces.data ?? [];
   const ws = local.find((w) => w.id === id) ?? local.find((w) => w.id === settings.workspaceId) ?? local[0] ?? null;
   const wsId = ws?.id ?? "";
 
@@ -174,6 +179,23 @@ export function CodeScreen({ id }: { id?: string }) {
     revealInTree(wsId, path);
     setPhonePane("editor");
   };
+
+  // Cmd+click (Ctrl+click) on a symbol: open where it is defined, pick among several, or say none.
+  const [defPick, setDefPick] = useState<{ name: string; targets: Target[] } | null>(null);
+  const goTo = (ws: string, t: Target) => {
+    openAt(ws, t.path, t.line, t.col);
+    revealInTree(ws, t.path);
+    setPhonePane("editor");
+  };
+  definitionHost.open = goTo;
+  definitionHost.pick = (_ws, name, targets) => setDefPick({ name, targets });
+  definitionHost.notFound = (name) => toast(name ? `No definition found for ${name}` : "No definition found", "neutral", { duration: 2000 });
+  useEffect(() => {
+    definitionHost.enabled = true;
+    return () => {
+      definitionHost.enabled = false;
+    };
+  }, []);
 
   const save = async (force = false) => {
     if (!wsId || !tab) return;
@@ -370,7 +392,7 @@ export function CodeScreen({ id }: { id?: string }) {
                     Overwrite with mine
                   </Button>
                 </div>
-              ) : tab?.readOnly ? (
+              ) : tab?.readOnly && !viewerKind(tab.path) ? (
                 <div className="flex items-center gap-2 border-b border-line px-4 py-1.5 text-xs text-muted">{tab.readOnly}</div>
               ) : null}
 
@@ -387,12 +409,14 @@ export function CodeScreen({ id }: { id?: string }) {
                       <Button size="sm" variant="ghost" onClick={() => closeTab(wsId, tab.path)}>Close</Button>
                     </div>
                   </div>
+                ) : viewerKind(tab.path) ? (
+                  <FileViewer workspaceId={wsId} path={tab.path} kind={viewerKind(tab.path)!} />
                 ) : (
                   <CodeEditor workspaceId={wsId} path={tab.path} vim={vimOn} readOnly={readOnly} wrap={prefs.wrap || !wide} onCursor={setCursor} />
                 )}
               </div>
 
-              {tab?.status === "ready" ? (
+              {tab?.status === "ready" && !viewerKind(tab.path) ? (
                 <footer aria-label="Status" className="flex h-7 shrink-0 items-center gap-3 border-t border-line bg-[var(--code-chrome)] px-3 font-mono text-[11px] text-subtle safe-bottom">
                   {vimOn && cursor?.vimMode && !readOnly ? (
                     <span className={cx("rounded px-1.5 py-px font-semibold tracking-wider", cursor.vimMode === "NORMAL" ? "bg-surface-3 text-fg" : "bg-signal text-signal-fg")}>{cursor.vimMode}</span>
@@ -436,6 +460,16 @@ export function CodeScreen({ id }: { id?: string }) {
           onPick={open}
         />
       ) : null}
+
+      <DefinitionPicker
+        name={defPick?.name ?? ""}
+        targets={defPick?.targets ?? null}
+        onClose={() => {
+          setDefPick(null);
+          requestAnimationFrame(focusEditor);
+        }}
+        onPick={(t) => wsId && goTo(wsId, t)}
+      />
 
       <ConfirmDialog
         open={confirmClose !== null}

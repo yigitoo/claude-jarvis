@@ -69,8 +69,20 @@ export const PairResponseSchema = z.object({
   deviceId: IdSchema,
   token: z.string().min(32), // shown once; daemon stores only a SHA-256 hash
   computerName: z.string(),
+  /** Who the new device belongs to (hubs with users). Additive. */
+  user: z.lazy(() => UserSchema).optional(),
 });
 export type PairRequest = z.infer<typeof PairRequestSchema>;
+
+// ---------- users (a hub serves a few people; each device belongs to one) ----------
+export const UserSchema = z.object({ id: IdSchema, name: z.string(), /** When their profile picture last changed; absent: none. Additive. */ avatarAt: IsoDateSchema.optional() });
+export type User = z.infer<typeof UserSchema>;
+/** GET /v1/me -> who this device belongs to, and everyone on the hub (for sharing projects). Additive. */
+export const MeSchema = z.object({ user: UserSchema, users: z.array(UserSchema) });
+export type Me = z.infer<typeof MeSchema>;
+/** POST /v1/devices/pair-code -> a one-time code that pairs a new device to the signed-in user. Additive. */
+export const DevicePairCodeSchema = z.object({ code: z.string(), url: z.string(), expiresAt: IsoDateSchema });
+export type DevicePairCode = z.infer<typeof DevicePairCodeSchema>;
 export type PairResponse = z.infer<typeof PairResponseSchema>;
 
 // GET /v1/devices -> Device[] ; DELETE /v1/devices/:id -> 204 (revoke; a device may revoke itself)
@@ -80,6 +92,8 @@ export const DeviceSchema = z.object({
   createdAt: IsoDateSchema,
   lastSeenAt: IsoDateSchema.nullable(),
   current: z.boolean(),
+  /** The user the device belongs to. Additive. */
+  userId: z.string().optional(),
 });
 export type Device = z.infer<typeof DeviceSchema>;
 
@@ -98,6 +112,8 @@ export const WorkspaceSchema = z.object({
   host: z.string().optional(),
   /** GitHub "owner/name" when the project was cloned from GitHub in the app. Additive. */
   repo: z.string().optional(),
+  /** User ids who may use the project on a shared hub (its creator first shares it). Additive. */
+  members: z.array(z.string()).optional(),
 });
 export type Workspace = z.infer<typeof WorkspaceSchema>;
 
@@ -362,6 +378,11 @@ export const JarvisEventSchema = z.discriminatedUnion("type", [
   z.object({ ...base, type: z.literal("action.ran"), actionId: IdSchema, via: z.enum(["tap", "voice", "gesture"]), ok: z.boolean() }),
   // A timer or reminder the agent set (set_timer) is due: say and show the label.
   z.object({ ...base, type: z.literal("timer.fired"), timerId: IdSchema, label: z.string(), taskId: IdSchema.nullable() }),
+  // Something in a list changed (another device of yours, or a shared project): refetch it. Additive.
+  z.object({ ...base, type: z.literal("changed"), resource: z.enum(["tasks", "todos", "schedules", "artifacts", "brain", "workspaces", "email", "devices", "hub"]), id: z.string().nullable() }),
+  // Someone shared something with the team: a page saved to team memory, or an item put on the
+  // Hub. Sent to everyone but the person who shared it. by = their user id. Additive.
+  z.object({ ...base, type: z.literal("shared"), kind: z.enum(["brain", "artifact", "file", "doc"]), id: z.string(), title: z.string(), by: z.string(), byName: z.string().optional() }),
   z.object({ ...base, type: z.literal("heartbeat") }),
 ]);
 export type JarvisEvent = z.infer<typeof JarvisEventSchema>;
@@ -398,6 +419,8 @@ export const routes = {
   viewArtifact: "GET /v1/artifacts/:id/view",
   patchArtifact: "PATCH /v1/artifacts/:id",
   deleteArtifact: "DELETE /v1/artifacts/:id",
+  me: "GET /v1/me",
+  createDevicePairCode: "POST /v1/devices/pair-code",
 } as const;
 
 // ---------- shared wire constants and shapes (additive; previously documented only in comments) ----------
@@ -829,7 +852,12 @@ export const environmentRoutes = {
   removeWorkspace: "DELETE /v1/workspaces/:id",
   /** A new, empty project (a folder with git) the daemon makes, here or on a server. -> 201 Workspace */
   createProject: "POST /v1/projects/new",
+  /** Share a project: replace its member list (user ids; must keep you in it). -> Workspace */
+  setWorkspaceMembers: "PUT /v1/workspaces/:id/members",
 } as const;
+
+export const SetWorkspaceMembersRequestSchema = z.object({ members: z.array(z.string().min(1).max(64)).min(1).max(50) }).strict();
+export type SetWorkspaceMembersRequest = z.infer<typeof SetWorkspaceMembersRequestSchema>;
 
 export const GithubRepoSchema = z.object({
   repo: GithubRepoNameSchema,
@@ -938,6 +966,8 @@ export const EmailAccountSchema = z.object({
   username: z.string(),
   /** Mail goes out from this one unless a draft names another. */
   isDefault: z.boolean(),
+  /** Whose account it is on a shared hub (absent on accounts from before users: the first user's). */
+  userId: z.string().optional(),
 });
 export type EmailAccount = z.infer<typeof EmailAccountSchema>;
 
@@ -1002,6 +1032,8 @@ export const OutboxItemSchema = z.object({
   /** app = you pressed Send; agent = a task sent it after your approval. */
   source: z.enum(["app", "agent"]),
   taskId: IdSchema.nullable(),
+  /** Who queued it on a shared hub (absent on mail from before users: the first user's). */
+  userId: z.string().optional(),
 });
 export type OutboxItem = z.infer<typeof OutboxItemSchema>;
 
@@ -1011,6 +1043,8 @@ export const EmailTemplateSchema = z.object({
   subject: z.string(),
   body: z.string(),
   updatedAt: IsoDateSchema,
+  /** Whose template it is on a shared hub (absent on templates from before users: the first user's). */
+  userId: z.string().optional(),
 });
 export type EmailTemplate = z.infer<typeof EmailTemplateSchema>;
 
@@ -1115,7 +1149,12 @@ export const fileRoutes = {
   readWorkspaceFile: "GET /v1/workspaces/:id/file",
   /** Save (or create) a text file. */
   writeWorkspaceFile: "PUT /v1/workspaces/:id/file",
+  /** Any file's bytes for the viewers (PDF, spreadsheets, documents, images): ?path=. */
+  readWorkspaceRaw: "GET /v1/workspaces/:id/raw",
 } as const;
+
+/** Files up to 25 MB open in the viewers (PDF, XLSX, DOCX, images). */
+export const VIEWER_FILE_MAX_BYTES = 25 * 1024 * 1024;
 
 /** Text files up to 1 MB open in the editor; larger or binary files are refused. */
 export const EDITOR_FILE_MAX_BYTES = 1024 * 1024;
@@ -1176,3 +1215,129 @@ export const WriteWorkspaceFileRequestSchema = z
   })
   .strict();
 export type WriteWorkspaceFileRequest = z.infer<typeof WriteWorkspaceFileRequestSchema>;
+
+// ---------- issues: a project's GitHub issues and Jarvis's own to-do list (additive) ----------
+export const issueRoutes = {
+  /** The project's to-do list, open first. */
+  listTodos: "GET /v1/workspaces/:id/todos",
+  createTodo: "POST /v1/workspaces/:id/todos",
+  patchTodo: "PATCH /v1/workspaces/:id/todos/:todoId",
+  deleteTodo: "DELETE /v1/workspaces/:id/todos/:todoId",
+  /** The GitHub repository's issues (gh on the computer): ?state=open|closed. */
+  listIssues: "GET /v1/workspaces/:id/issues",
+  createIssue: "POST /v1/workspaces/:id/issues",
+  /** Close or reopen. */
+  patchIssue: "PATCH /v1/workspaces/:id/issues/:number",
+} as const;
+
+export const TodoSchema = z.object({
+  id: IdSchema,
+  title: z.string().min(1).max(300),
+  done: z.boolean(),
+  createdAt: IsoDateSchema,
+  doneAt: IsoDateSchema.nullable(),
+});
+export type Todo = z.infer<typeof TodoSchema>;
+export const TodoListSchema = z.object({ todos: z.array(TodoSchema) });
+export const CreateTodoRequestSchema = z.object({ title: z.string().trim().min(1).max(300) }).strict();
+export const PatchTodoRequestSchema = z.object({ title: z.string().trim().min(1).max(300).optional(), done: z.boolean().optional() }).strict();
+export type PatchTodoRequest = z.infer<typeof PatchTodoRequestSchema>;
+
+export const IssueStateSchema = z.enum(["open", "closed"]);
+export type IssueState = z.infer<typeof IssueStateSchema>;
+export const IssueSchema = z.object({
+  number: z.number().int().positive(),
+  title: z.string(),
+  state: IssueStateSchema,
+  url: z.string(),
+  author: z.string().nullable(),
+  labels: z.array(z.object({ name: z.string(), color: z.string() })),
+  comments: z.number().int().nonnegative(),
+  updatedAt: z.string(),
+});
+export type Issue = z.infer<typeof IssueSchema>;
+export const IssueListSchema = z.object({
+  /** no-repo = the project has no GitHub remote; missing / signed-out = gh on the computer. */
+  status: z.enum(["ready", "no-repo", "missing", "signed-out"]),
+  repo: z.string().nullable(),
+  issues: z.array(IssueSchema),
+});
+export type IssueList = z.infer<typeof IssueListSchema>;
+export const IssueQuerySchema = z.object({ state: IssueStateSchema.default("open") });
+export const CreateIssueRequestSchema = z.object({ title: z.string().trim().min(1).max(256), body: z.string().max(20_000).default("") }).strict();
+export const PatchIssueRequestSchema = z.object({ state: IssueStateSchema }).strict();
+
+// ---------- hub: what the users of a shared Jarvis share with each other (additive) ----------
+// Sharing is by choice: you put one of your artifacts, memory pages or a file on the Hub; everyone
+// on this Jarvis can open it there; only you can take it off again. A doc is a memory page shown
+// live (edits show); a file is a copy uploaded to the hub.
+export const hubRoutes = {
+  hubItems: "GET /v1/hub",
+  shareToHub: "POST /v1/hub",
+  hubItem: "GET /v1/hub/:id",
+  /** A shared file's bytes (no-store, never sniffed into something that runs). */
+  hubItemRaw: "GET /v1/hub/:id/raw",
+  unshareHubItem: "DELETE /v1/hub/:id",
+  /** What happened on the hub lately, for everyone: shares, projects shared, new chats. */
+  hubActivity: "GET /v1/hub/activity",
+} as const;
+
+export const HUB_FILE_MAX_BYTES = 10 * 1024 * 1024;
+
+export const HubItemKindSchema = z.enum(["artifact", "doc", "file"]);
+export const HubItemSchema = z.object({
+  id: IdSchema,
+  kind: HubItemKindSchema,
+  title: z.string(),
+  /** Who shared it (user id) and their name. */
+  by: z.string(),
+  byName: z.string(),
+  createdAt: IsoDateSchema,
+  /** artifact: its kind (markdown, table, chart, html); file: its byte size. */
+  artifactKind: z.string().optional(),
+  size: z.number().int().optional(),
+});
+export type HubItem = z.infer<typeof HubItemSchema>;
+
+export const HubItemDetailSchema = z.object({
+  item: HubItemSchema,
+  /** doc: the page's Markdown as it is now. */
+  markdown: z.string().optional(),
+  /** artifact: the artifact and its content, as GET /v1/artifacts/:id gives it. */
+  artifact: ArtifactContentSchema.optional(),
+});
+export type HubItemDetail = z.infer<typeof HubItemDetailSchema>;
+
+export const ShareToHubRequestSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("artifact"), id: IdSchema }).strict(),
+  z.object({ kind: z.literal("doc"), slug: z.string().min(1).max(200) }).strict(),
+  z.object({ kind: z.literal("file"), name: z.string().trim().min(1).max(200), data: z.string().max(Math.ceil((HUB_FILE_MAX_BYTES * 4) / 3) + 4) }).strict(),
+]);
+export type ShareToHubRequest = z.infer<typeof ShareToHubRequestSchema>;
+
+export const HubActivitySchema = z.object({
+  at: IsoDateSchema,
+  /** Who did it (user id) and their name. */
+  by: z.string(),
+  byName: z.string(),
+  /** One plain line, e.g. "shared a file: plan.pdf". Never a chat's text or a private page. */
+  text: z.string(),
+});
+export type HubActivity = z.infer<typeof HubActivitySchema>;
+
+// ---------- Daemon log ----------
+// GET /v1/system/logs?limit= -> DaemonLogLine[]  (the daemon's recent console lines, oldest first,
+// kept in memory since it started; for Settings > Logs). Additive.
+export const logRoutes = { daemonLogs: "GET /v1/system/logs" } as const;
+export const DaemonLogLineSchema = z.object({ at: IsoDateSchema, level: z.enum(["info", "warn", "error"]), text: z.string() });
+export type DaemonLogLine = z.infer<typeof DaemonLogLineSchema>;
+
+// ---------- Profile pictures ----------
+// PUT    /v1/me/avatar   body: PutAvatarRequest -> Me   (your picture: PNG, JPEG or WebP, <= 256 KB)
+// DELETE /v1/me/avatar   -> Me
+// GET    /v1/users/:id/avatar -> the picture's bytes (any paired device; 404 when none)
+// A user with a picture has `avatarAt` (when it last changed) in Me's user and users. Additive.
+export const AVATAR_MAX_BYTES = 256 * 1024;
+export const avatarRoutes = { putAvatar: "PUT /v1/me/avatar", deleteAvatar: "DELETE /v1/me/avatar", userAvatar: "GET /v1/users/:id/avatar" } as const;
+export const PutAvatarRequestSchema = z.object({ data: z.string().min(1).max(Math.ceil((AVATAR_MAX_BYTES * 4) / 3) + 4) }).strict();
+export type PutAvatarRequest = z.infer<typeof PutAvatarRequestSchema>;

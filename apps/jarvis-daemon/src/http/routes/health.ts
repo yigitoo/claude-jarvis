@@ -39,7 +39,7 @@ async function health(d: HttpDeps, detectAgents: () => Promise<Agents>): Promise
     protocol: PROTOCOL_VERSION,
     claude: { available: claude?.available ?? false, detail: claude?.detail },
     agents,
-    brain: { enabled: cfg.brain.enabled, pages: d.brain.count() },
+    brain: { enabled: cfg.brain.enabled, pages: d.brain.count(d.users.list().map((u) => u.id)) },
   };
 }
 

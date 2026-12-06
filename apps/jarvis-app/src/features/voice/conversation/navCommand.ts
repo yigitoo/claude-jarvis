@@ -2,6 +2,7 @@
 const SCREENS: readonly { stem: RegExp; path: string }[] = [
   { stem: /ayar|settings|preferences/i, path: "/settings" },
   { stem: /zamanlanm|schedul/i, path: "/scheduled" },
+  { stem: /issue|yapılacak|to-?do/i, path: "/issues" },
   { stem: /e-?posta|mail|inbox/i, path: "/email" },
   { stem: /hafıza|beyin|brain|memory/i, path: "/settings/memory" },
   { stem: /proje|projects?\b/i, path: "/projects" },

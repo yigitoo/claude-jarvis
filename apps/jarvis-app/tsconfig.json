@@ -21,5 +21,5 @@
       "@jarvis-desktop/bridge": ["../jarvis-desktop/ui/src/bridge-types.ts"]
     }
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["src", "vite.config.ts", "scripts/material-icons-plugin.ts"]
 }

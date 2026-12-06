@@ -10,7 +10,12 @@ export const desktopPairLink = (code: string): string => `${DESKTOP_PAIR_SCHEME}
 /** Asks the running daemon for a one-time code and prints it as a terminal QR. */
 export const pairCommand: CommandHandler = async (args, { io, config }) => {
   const admin = new AdminClient(config.paths);
-  const res = await admin.request("POST", adminRoutes.pairCode, PairCodeResponseSchema);
+  // `--user efe`: the new device signs in as that user (default: the hub's first user).
+  const at = args.indexOf("--user");
+  const user = at >= 0 ? args[at + 1] : undefined;
+  if (at >= 0 && !user) throw new Error("usage: jarvis pair [--user <id>] [--json]");
+  const path = user ? `${adminRoutes.pairCode}?user=${encodeURIComponent(user)}` : adminRoutes.pairCode;
+  const res = await admin.request("POST", path, PairCodeResponseSchema);
   if (args.includes("--json")) {
     // For `jarvis connect` on another computer: it pairs through its own SSH tunnel.
     io.out(JSON.stringify({ ...res, port: admin.info()?.port ?? null }));
@@ -20,6 +25,7 @@ export const pairCommand: CommandHandler = async (args, { io, config }) => {
   io.out(qr);
   io.out(`Scan with your phone, or open: ${res.url}`);
   io.out(`Desktop app: ${desktopPairLink(res.code)}`);
+  if (user) io.out(`Pairs a device for user: ${user}`);
   io.out(`Code: ${res.code}  (single use, expires ${new Date(res.expiresAt).toLocaleTimeString()})`);
   if (res.url.startsWith("http://")) {
     io.out("");

@@ -73,14 +73,15 @@ export const GROUPS: readonly Group[] = [
     commands: [
       {
         name: "pair",
-        args: "",
+        args: "[--user <id>]",
         summary: "one-time code + QR for a phone or browser",
         notes: [
           "The code works once and expires after 5 minutes.",
           "Phone: scan the QR code. Browser: type the code on the pair screen.",
           "The desktop app on this computer pairs itself with one click; it needs no code.",
+          "--user picks whose device it becomes (yigit, efe); each user sees only their own chats and memory.",
         ],
-        examples: ["jarvis pair"],
+        examples: ["jarvis pair", "jarvis pair --user efe"],
       },
       {
         name: "devices",

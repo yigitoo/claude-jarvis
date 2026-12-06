@@ -1,5 +1,5 @@
 import { truncate } from "../util/text.js";
-import type { BrainStore } from "./brain-store.js";
+import type { Brain } from "./brain-hub.js";
 
 export interface BrainContextOptions {
   pages: number;
@@ -10,7 +10,7 @@ export interface BrainContextOptions {
  * Relevant brain pages for a new task, bounded in size, formatted for the system prompt.
  * Empty string when nothing relevant exists.
  */
-export function brainContext(brain: BrainStore, query: string, opts: BrainContextOptions): string {
+export function brainContext(brain: Brain, query: string, opts: BrainContextOptions): string {
   if (opts.pages === 0 || opts.chars === 0) return "";
   const hits = brain.related(query, opts.pages);
   if (hits.length === 0) return "";

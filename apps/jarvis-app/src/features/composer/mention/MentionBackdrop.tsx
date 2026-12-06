@@ -1,6 +1,5 @@
 import { forwardRef } from "react";
-import { Folder } from "lucide-react";
-import { FileIcon } from "../../code/fileIcons";
+import { FileIcon, FolderIcon } from "../../code/fileIcons";
 import { splitMentions } from "./mentions";
 
 /**
@@ -21,7 +20,7 @@ export const MentionBackdrop = forwardRef<HTMLDivElement, { text: string; classN
             <span className="relative">
               <span className="invisible">@</span>
               <span className="absolute inset-0 flex items-center justify-center">
-                {dir ? <Folder className="size-3.5" strokeWidth={2} /> : <FileIcon name={name} small />}
+                {dir ? <FolderIcon name={name} small /> : <FileIcon name={name} small />}
               </span>
             </span>
             {p.path}

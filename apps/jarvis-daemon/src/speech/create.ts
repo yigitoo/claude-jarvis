@@ -1,6 +1,6 @@
 import { homedir } from "node:os";
 import type { AgentRegistry } from "../agents/registry.js";
-import type { BrainStore } from "../brain/brain-store.js";
+import type { Brain } from "../brain/brain-hub.js";
 import type { ConfigStore } from "../config/config.js";
 import { findMlxAudioServer, findTranscribeCli, findWhisperServer, HOMEBREW_BIN_DIRS, userBinDirs, type MlxAudioLauncher } from "./binary.js";
 import { ModelCatalog } from "./catalog.js";
@@ -28,7 +28,7 @@ export interface SpeechOverrides {
 }
 
 /** Vocabulary from what the daemon knows: workspaces, brain project pages, agents, user terms. */
-export function daemonVocabulary(config: ConfigStore, brain: BrainStore, agents: AgentRegistry): () => VocabularySources {
+export function daemonVocabulary(config: ConfigStore, brain: Pick<Brain, "titlesUnder">, agents: AgentRegistry): () => VocabularySources {
   return () => {
     const cfg = config.get();
     return {

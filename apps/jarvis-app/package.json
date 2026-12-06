@@ -48,7 +48,10 @@
     "codemirror": "^6.0.2",
     "dompurify": "^3.3.0",
     "lucide-react": "^0.550.0",
+    "mammoth": "^1.13.1",
     "marked": "^16.4.0",
+    "material-icon-theme": "^5.41.0",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "vega": "^5.33.1",
@@ -56,6 +59,7 @@
     "vega-interpreter": "^1.2.1",
     "vega-lite": "^5.23.0",
     "wouter": "^3.7.1",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "zod": "^3.23.8"
   },
   "devDependencies": {

@@ -109,7 +109,7 @@ export function TaskStream({ detail }: { detail: TaskDetail }) {
         <div className="mx-auto flex w-full max-w-(--page-w) flex-col gap-6 px-5 pt-4 pb-8 wide:px-8">
           {task.continueTaskId ? <EarlierTurns id={task.continueTaskId} /> : null}
           <PromptBubble task={task} />
-          <Transcript events={events} running={running} />
+          <Transcript events={events} running={running} workspaceId={task.workspaceId} />
           {approvals.map((a) => (
             <ApprovalCard key={a.id} approval={a} />
           ))}

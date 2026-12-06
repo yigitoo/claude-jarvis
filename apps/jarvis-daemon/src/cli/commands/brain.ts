@@ -1,13 +1,14 @@
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { BrainStore } from "../../brain/brain-store.js";
+import { BrainHub } from "../../brain/brain-hub.js";
+import { LEGACY_OWNER } from "../../db/database.js";
 import { requireArg, UsageError, type CommandHandler } from "../io.js";
 
 const USAGE = "usage: jarvis brain search <query> | get <slug> | add <slug> [--title T] [--type T] [--file F] | backlinks <slug>";
 
-/** Local access to the brain (same files the daemon and `jarvis mcp` use). */
+/** Local access to the brain (same files the daemon and `jarvis mcp` use), as JARVIS_USER (default: the first user). */
 export const brainCommand: CommandHandler = async (args, { io, config }) => {
-  const brain = new BrainStore(config.paths.brainDir);
+  const brain = new BrainHub(config.paths.brainDir).for(process.env.JARVIS_USER || LEGACY_OWNER);
   const [sub, ...rest] = args;
   switch (sub) {
     case "search": {

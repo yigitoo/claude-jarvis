@@ -30,7 +30,8 @@ export function Segmented<T extends string>({
       role="radiogroup"
       aria-label={label}
       className={cx("relative grid rounded-md bg-surface-2 p-0.5", className)}
-      style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
+      // Equal columns, each as wide as the longest label needs, so no label spills past its pill.
+      style={{ gridTemplateColumns: `repeat(${options.length}, 1fr)` }}
     >
       <span
         aria-hidden="true"
@@ -42,7 +43,7 @@ export function Segmented<T extends string>({
           key={o.value}
           title={o.hint}
           className={cx(
-            "relative z-10 flex h-10 cursor-pointer items-center justify-center rounded-sm text-xs font-medium transition-colors pointer-fine:h-7",
+            "relative z-10 flex h-10 cursor-pointer items-center justify-center rounded-sm px-2.5 text-xs font-medium whitespace-nowrap transition-colors pointer-fine:h-7",
             o.value === value ? "text-fg" : "text-muted hover:text-fg",
             o.disabled && "cursor-not-allowed opacity-40",
           )}

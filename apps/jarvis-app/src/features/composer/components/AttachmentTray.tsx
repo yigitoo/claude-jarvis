@@ -1,4 +1,5 @@
-import { FileText, X } from "lucide-react";
+import { X } from "lucide-react";
+import { FileIcon } from "../../code/fileIcons";
 import { attachmentsStore, removeAttachment } from "../../vision/attachmentsStore";
 
 const kb = (n: number) => (n < 1024 ? `${n} B` : `${Math.round(n / 1024)} KB`);
@@ -13,7 +14,7 @@ export function AttachmentTray() {
         <li key={a.id} className="jv-pop relative">
           {a.file ? (
             <div className="flex h-14 max-w-56 items-center gap-2.5 rounded-md bg-surface-2 py-2 pr-4 pl-3 ring-1 ring-line">
-              <FileText className="size-5 shrink-0 text-muted" strokeWidth={1.5} aria-hidden="true" />
+              <FileIcon name={a.file.name} className="size-5" />
               <span className="flex min-w-0 flex-col">
                 <span className="truncate text-sm text-fg">{a.file.name}</span>
                 <span className="text-xs text-subtle tabular-nums">{kb(a.file.size)}</span>

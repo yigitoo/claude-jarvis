@@ -4,7 +4,8 @@ import { AdminClient } from "../admin/client.js";
 import { adminPath, adminRoutes } from "../admin/contract.js";
 import { ArtifactService } from "../artifacts/artifact-service.js";
 import { ArtifactStore } from "../artifacts/artifact-store.js";
-import { BrainStore } from "../brain/brain-store.js";
+import { BrainHub } from "../brain/brain-hub.js";
+import { LEGACY_OWNER } from "../db/database.js";
 import type { ConfigStore } from "../config/config.js";
 import type { EventPublisher } from "../events/bus.js";
 import { JARVIS_MCP_SERVER } from "../security/risk/index.js";
@@ -36,7 +37,7 @@ export function buildMcpServer(tools: readonly JarvisTool[], ctx: ToolContext): 
 export async function runStdioMcp(config: ConfigStore): Promise<void> {
   const p = config.paths;
   const artifacts = new ArtifactService(new ArtifactStore(p.artifactsDir), daemonNotifier(new AdminClient(p)));
-  const tools = jarvisTools({ brain: new BrainStore(p.brainDir), artifacts });
+  const tools = jarvisTools({ brain: new BrainHub(p.brainDir).for(process.env.JARVIS_USER || LEGACY_OWNER), artifacts });
   const server = buildMcpServer(tools, { taskId: null, workspaceId: null });
   await server.connect(new StdioServerTransport());
 }

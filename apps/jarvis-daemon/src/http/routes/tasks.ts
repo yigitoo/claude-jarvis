@@ -20,7 +20,7 @@ const ListQuerySchema = z.object({
 
 export function registerTasks(app: Hono<AppEnv>, d: HttpDeps): void {
   const list = routeOf("listTasks");
-  app.on(list.method, list.path, (c) => c.json(d.tasks.list(query(c, ListQuerySchema))));
+  app.on(list.method, list.path, (c) => c.json(d.tasks.list({ ...query(c, ListQuerySchema), userId: c.get("device").userId })));
 
   const create = routeOf("createTask");
   app.on(create.method, create.path, limitBody(BODY_LIMIT_TASK_BYTES), async (c) => {
@@ -28,7 +28,7 @@ export function registerTasks(app: Hono<AppEnv>, d: HttpDeps): void {
     const device = c.get("device");
     const key = c.req.header(IDEMPOTENCY_KEY_HEADER);
     if (key === undefined) {
-      const task = d.tasks.create(body, device.id);
+      const task = d.tasks.create(body, device.id, device.userId);
       c.set("auditTaskId", task.id);
       return c.json(task, 201);
     }
@@ -39,8 +39,8 @@ export function registerTasks(app: Hono<AppEnv>, d: HttpDeps): void {
     }
     const seen = d.idempotency.lookup(device.id, key, body);
     if (seen.kind === "conflict") throw new ServiceError(422, ProblemCode.idempotencyConflict, "Idempotency-Key reused with a different request");
-    if (seen.kind === "hit" && d.tasks.exists(seen.taskId)) return c.json(d.tasks.get(seen.taskId).task, 200);
-    const task = d.tasks.create(body, device.id);
+    if (seen.kind === "hit" && d.tasks.exists(seen.taskId, device.userId)) return c.json(d.tasks.get(seen.taskId, device.userId).task, 200);
+    const task = d.tasks.create(body, device.id, device.userId);
     d.idempotency.remember(device.id, key, body, task.id);
     c.set("auditTaskId", task.id);
     return c.json(task, 201);
@@ -50,21 +50,21 @@ export function registerTasks(app: Hono<AppEnv>, d: HttpDeps): void {
   app.on(get.method, get.path, (c) => {
     const id = param(c, "id", IdSchema);
     c.set("auditTaskId", id);
-    return c.json(d.tasks.get(id));
+    return c.json(d.tasks.get(id, c.get("device").userId));
   });
 
   const patch = routeOf("patchTask");
   app.on(patch.method, patch.path, async (c) => {
     const id = param(c, "id", IdSchema);
     c.set("auditTaskId", id);
-    return c.json(d.tasks.update(id, await jsonBody(c, PatchTaskRequestSchema)));
+    return c.json(d.tasks.update(id, await jsonBody(c, PatchTaskRequestSchema), c.get("device").userId));
   });
 
   const del = routeOf("deleteTask");
   app.on(del.method, del.path, (c) => {
     const id = param(c, "id", IdSchema);
     c.set("auditTaskId", id);
-    d.tasks.remove(id);
+    d.tasks.remove(id, c.get("device").userId);
     return c.body(null, 204);
   });
 
@@ -72,6 +72,6 @@ export function registerTasks(app: Hono<AppEnv>, d: HttpDeps): void {
   app.on(cancel.method, cancel.path, (c) => {
     const id = param(c, "id", IdSchema);
     c.set("auditTaskId", id);
-    return c.json(d.tasks.cancel(id));
+    return c.json(d.tasks.cancel(id, c.get("device").userId));
   });
 }

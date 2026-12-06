@@ -242,6 +242,17 @@ export class BrainStore {
     return this.rank(text, false, limit).map((p) => ({ page: this.toPublic(p), body: p.body }));
   }
 
+  /** Ranked matches with their scores, so another section's hits can be merged in order. */
+  scored(text: string, requireAll: boolean, limit: number): Array<{ page: BrainPage; body: string; score: number }> {
+    const terms = [...new Set(tokenize(text))];
+    return this.all()
+      .map((p) => ({ p, s: scorePage(p, terms, requireAll) }))
+      .filter((x) => x.s > 0)
+      .sort((a, b) => b.s - a.s || b.p.updatedAt.localeCompare(a.p.updatedAt))
+      .slice(0, limit)
+      .map((x) => ({ page: this.toPublic(x.p), body: x.p.body, score: x.s }));
+  }
+
   private rank(text: string, requireAll: boolean, limit: number): CachedPage[] {
     const terms = [...new Set(tokenize(text))];
     return this.all()

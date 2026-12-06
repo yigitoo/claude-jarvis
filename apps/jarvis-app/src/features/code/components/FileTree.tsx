@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight, Folder, FolderOpen, Link2 } from "lucide-react";
-import { FileIcon } from "../fileIcons";
+import { ChevronRight, Link2 } from "lucide-react";
+import { FileIcon, FolderIcon } from "../fileIcons";
 import type { WorkspaceEntry } from "@superskill/protocol";
 import { api } from "../../../shared/api";
 import { queryKeys } from "../../../shared/api/queryKeys";
@@ -91,7 +91,6 @@ function TreeRow({ entry: e, workspaceId, depth, expanded, activePath, onOpen }:
   const open = isDir && expanded.has(e.path);
   const active = !isDir && e.path === activePath;
   const [hover, setHover] = useState(false);
-  const Icon = open ? FolderOpen : Folder;
   return (
     <>
       <div
@@ -120,7 +119,7 @@ function TreeRow({ entry: e, workspaceId, depth, expanded, activePath, onOpen }:
         )}
       >
         <ChevronRight className={cx("size-3.5 shrink-0 text-subtle transition-transform duration-100", isDir ? (open ? "rotate-90" : "") : "invisible")} strokeWidth={2} aria-hidden="true" />
-        {isDir ? <Icon className="size-4 shrink-0 text-subtle" strokeWidth={1.75} aria-hidden="true" /> : <FileIcon name={e.name} />}
+        {isDir ? <FolderIcon name={e.name} open={open} /> : <FileIcon name={e.name} />}
         <span className="min-w-0 flex-1 truncate">{e.name}</span>
         {e.link ? <Link2 className="size-3 shrink-0 text-subtle" strokeWidth={2} aria-label="link" /> : null}
         {hover && !isDir && e.size !== undefined ? <span className="shrink-0 font-mono text-[11px] text-subtle tabular-nums">{e.size < 1024 ? `${e.size} B` : `${Math.round(e.size / 1024)} KB`}</span> : null}

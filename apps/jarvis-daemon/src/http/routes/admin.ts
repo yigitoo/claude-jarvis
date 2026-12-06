@@ -3,6 +3,7 @@ import { z } from "zod";
 import { CreateTaskRequestSchema, IdSchema, PAIR_FRAGMENT_PREFIX, PatchScheduleRequestSchema, ResolveApprovalRequestSchema, TaskStatusSchema } from "@superskill/protocol";
 import { ADMIN_HEADER, ADMIN_PREFIX, adminRoutes, TERMINAL_CREATOR, type AdminStatus, type PairCodeResponse } from "../../admin/contract.js";
 import { ProblemCode, notFound } from "../../errors.js";
+import { LEGACY_OWNER } from "../../db/database.js";
 import { ACTIVE_STATUSES } from "../../tasks/task-store.js";
 import { safeEqual } from "../../util/crypto.js";
 import { isLoopback, isProxied, socketAddress } from "../client-ip.js";
@@ -34,7 +35,10 @@ export function registerAdmin(app: Hono<AppEnv>, d: HttpDeps, info: AdminInfo): 
   app.use(`${ADMIN_PREFIX}/*`, requireAdmin(d.adminSecret));
 
   app.post(adminRoutes.pairCode, (c) => {
-    const { code, expiresAt } = d.pairing.create();
+    // `jarvis pair --user efe`: the new device signs in as that user.
+    const user = c.req.query("user") ?? LEGACY_OWNER;
+    if (!d.users.get(user)) return problem(c, 404, ProblemCode.notFound, "Unknown user", `No user "${user}" on this hub. Users: ${d.users.list().map((u) => u.id).join(", ")}.`);
+    const { code, expiresAt } = d.pairing.create(user);
     const body: PairCodeResponse = { code, url: `${info.publicUrl()}/${PAIR_FRAGMENT_PREFIX}${code}`, expiresAt: expiresAt.toISOString() };
     return c.json(body);
   });

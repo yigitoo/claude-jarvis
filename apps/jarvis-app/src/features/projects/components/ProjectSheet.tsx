@@ -1,12 +1,14 @@
 import { deleteAfterConfirm } from "../../../shared/ui/confirmDelete";
 import { useRef } from "react";
-import { FileText, Paperclip, X } from "lucide-react";
+import { Paperclip, X } from "lucide-react";
+import { FileIcon } from "../../code/fileIcons";
 import type { Workspace } from "@superskill/protocol";
 import { cx } from "../../../shared/lib/cx";
 import { Button } from "../../../shared/ui/Button";
 import { Sheet } from "../../../shared/ui/Sheet";
 import { projectIcons } from "../icons";
 import { useManageProject } from "../useManageProject";
+import { ProjectMembers } from "./ProjectMembers";
 
 const kb = (n: number) => (n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${Math.round(n / 1024)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 
@@ -47,6 +49,8 @@ export function ProjectSheet({ workspace, section, onClose }: { workspace: Works
             </div>
           </section>
 
+          <ProjectMembers workspace={w} />
+
           <section aria-labelledby="project-files">
             <div className="mb-1.5 flex items-center justify-between gap-3 px-2">
               <h3 id="project-files" className="text-sm font-medium">Context files</h3>
@@ -71,7 +75,7 @@ export function ProjectSheet({ workspace, section, onClose }: { workspace: Works
               <ul className="flex flex-col">
                 {files.map((f) => (
                   <li key={f.name} className="group flex min-h-11 items-center gap-3 rounded-md px-2 hover:bg-surface-2 pointer-fine:min-h-9">
-                    <FileText className="size-4 shrink-0 text-muted" strokeWidth={1.75} aria-hidden="true" />
+                    <FileIcon name={f.name} />
                     <span className="min-w-0 flex-1 truncate text-sm">{f.name}</span>
                     <span className="shrink-0 font-mono text-xs text-subtle tabular-nums">{kb(f.size)}</span>
                     <button

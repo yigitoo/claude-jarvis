@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { cloneOnServer, newProjectHere, newProjectOnServer } from "../src/remote/projects.js";
 
-const ok = (stdout: string) => ({ code: 0, stdout, stderr: "", timedOut: false });
+const ok = (stdout: string) => ({ code: 0, stdout, stderr: "", timedOut: false, signal: null });
 
 describe("projects on a server", () => {
   it("clones into ~/.jarvis/repos over ssh without a prompt and returns the folder", async () => {
@@ -23,7 +23,7 @@ describe("projects on a server", () => {
   });
 
   it("says why a clone failed", async () => {
-    await expect(cloneOnServer("h", "a/b", async () => ({ code: 1, stdout: "", stderr: "fatal: repository not found", timedOut: false }))).rejects.toThrow("repository not found");
+    await expect(cloneOnServer("h", "a/b", async () => ({ code: 1, stdout: "", stderr: "fatal: repository not found", timedOut: false, signal: null }))).rejects.toThrow("repository not found");
   });
 
   it("makes a new project folder with git on the server", async () => {

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Route, Router, Switch } from "wouter";
 import { useHashLocation } from "wouter/use-hash-location";
@@ -12,11 +12,26 @@ import { OrbScreen } from "../features/orb/OrbScreen";
 import { isOrbRoute } from "../features/orb/orbMode";
 import { eventHandlers, resyncHandlers } from "./eventHandlers";
 import { makeQueryClient } from "./queryClient";
+import { clearSavedCaches, persistCache, restoreCache } from "./persistCache";
 import { Shell } from "./Shell";
 
 export function App() {
-  const [qc] = useState(makeQueryClient);
   const cred = credentials.use();
+  // What this device last saw, so lists open at once and stay readable offline.
+  const [qc] = useState(() => {
+    const client = makeQueryClient();
+    const id = credentials.get()?.deviceId;
+    if (id) restoreCache(client, id);
+    return client;
+  });
+  const deviceId = cred?.deviceId ?? null;
+  useEffect(() => {
+    if (!deviceId) {
+      clearSavedCaches();
+      return;
+    }
+    return persistCache(qc, deviceId);
+  }, [qc, deviceId]);
   const [repair, setRepair] = useState(() => pendingPairCode() !== null);
   const [pillOnly] = useState(isVoicePillRoute);
   const [orbOnly] = useState(isOrbRoute);
@@ -42,6 +57,7 @@ export function App() {
           alreadyPairedWith={cred?.computerName ?? null}
           onPaired={() => {
             qc.clear();
+            clearSavedCaches();
             setRepair(false);
           }}
           onCancel={cred ? () => setRepair(false) : undefined}

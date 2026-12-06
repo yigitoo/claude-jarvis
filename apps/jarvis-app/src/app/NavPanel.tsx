@@ -1,6 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { useState } from "react";
-import { Ellipsis, PanelLeftClose, Pin, PinOff, Plus, Search, Settings, X } from "lucide-react";
+import { Ellipsis, PanelLeftClose, Pin, PinOff, Plus, Search, X } from "lucide-react";
 import { cx } from "../shared/lib/cx";
 import { isCurrent, splitSidebar, type NavItem } from "../shared/lib/nav";
 import { toggleSidebar } from "../shared/lib/sidebar";
@@ -11,7 +11,7 @@ import { ApprovalsButton } from "../features/approvals/components/ApprovalsButto
 import { openPalette } from "../features/palette/paletteStore";
 import { updateSettings, useSettings } from "../features/settings/store";
 import { TaskList } from "../features/tasks/components/TaskList";
-import { PlanUsageMeters } from "../features/usage/PlanUsageMeters";
+import { AccountMenu } from "./AccountMenu";
 
 const rowClass = (current: boolean) =>
   cx(
@@ -148,13 +148,7 @@ export function NavPanel({ onNavigate, drawer }: { onNavigate?: () => void; draw
       </div>
 
       <div className="shrink-0 border-t border-line/70 p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
-        <Link href="/settings/usage" onClick={onNavigate} aria-label="Plan usage" className="pressable mb-1 block rounded-md px-3 py-2.5 hover:bg-surface-2/45 empty:hidden">
-          <PlanUsageMeters dense />
-        </Link>
-        <Link href="/settings" onClick={onNavigate} aria-current={isCurrent("/settings", location) ? "page" : undefined} className={rowClass(isCurrent("/settings", location))}>
-          <Settings className={cx(iconClass, "text-muted")} strokeWidth={1.75} aria-hidden="true" />
-          Settings
-        </Link>
+        <AccountMenu onNavigate={onNavigate} />
       </div>
     </div>
   );

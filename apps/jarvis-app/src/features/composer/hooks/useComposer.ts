@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Attachment } from "@superskill/protocol";
 import { ApiError, newIdempotencyKey } from "../../../shared/api";
 import { HTTP_TOO_MANY } from "../../../shared/api/errors";
+import { onReconnected } from "../../live/reconnected";
 
 export interface ComposerPayload {
   prompt: string;
@@ -12,7 +13,7 @@ export type ComposerSubmit = (payload: ComposerPayload, idempotencyKey: string) 
 
 function submitErrorText(err: unknown): string {
   if (!(err instanceof ApiError)) return "Couldn't send. Try again.";
-  if (err.isNetwork) return "Couldn't reach your computer. Your text is kept; send again when you're back online.";
+  if (err.isNetwork) return "No connection. Kept as a draft: it sends by itself when you're back online.";
   if (err.code === "workspace_not_allowed") return "That project isn't allowed on the computer anymore.";
   if (err.status === HTTP_TOO_MANY) return "Too many requests right now. Try again in a moment.";
   return err.message;
@@ -42,6 +43,8 @@ export function useComposer({ submit, draftKey, routeVoice }: { submit: Composer
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const keyRef = useRef(newIdempotencyKey());
+  /** A send that failed for want of a network, to try again (same key) once the hub is back. */
+  const waiting = useRef<{ attachments?: Attachment[]; decorate?: (prompt: string) => string } | null>(null);
   const textRef = useRef(text);
   textRef.current = text;
 
@@ -49,6 +52,8 @@ export function useComposer({ submit, draftKey, routeVoice }: { submit: Composer
     (value: string) => {
       setText(value);
       setError(null);
+      // Edited: it's a new message now, sent when the person sends it.
+      waiting.current = null;
       keyRef.current = newIdempotencyKey();
     },
     [setText],
@@ -80,6 +85,7 @@ export function useComposer({ submit, draftKey, routeVoice }: { submit: Composer
         return true;
       } catch (e) {
         setError(submitErrorText(e));
+        if (e instanceof ApiError && e.isNetwork) waiting.current = { attachments, decorate };
         return false;
       } finally {
         setPending(false);
@@ -87,6 +93,23 @@ export function useComposer({ submit, draftKey, routeVoice }: { submit: Composer
     },
     [pending, submit, usedVoice, setText],
   );
+
+  const sendRef = useRef(send);
+  sendRef.current = send;
+  useEffect(() => {
+    const retry = () => {
+      const w = waiting.current;
+      if (!w) return;
+      waiting.current = null;
+      void sendRef.current(w.attachments, w.decorate);
+    };
+    const offReconnect = onReconnected(retry);
+    window.addEventListener("online", retry);
+    return () => {
+      offReconnect();
+      window.removeEventListener("online", retry);
+    };
+  }, []);
 
   return { text, edit, addSpoken, send, pending, error };
 }

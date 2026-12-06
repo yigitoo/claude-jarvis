@@ -9,6 +9,7 @@ import {
   applyChatText,
   applyTheme,
   getSettings,
+  pickEditorTheme,
   updateSettings,
   useSettings,
   type Accent,
@@ -18,6 +19,8 @@ import {
   type Theme,
 } from "../store";
 import { SettingsGroup } from "./SettingsGroup";
+import { SelectPill } from "../../../shared/ui/SelectPill";
+import { EDITOR_THEMES, type EditorThemeChoice, type EditorThemeId } from "../../code/themes/ids";
 
 const modes: { value: Theme; label: string }[] = [
   { value: "system", label: "System" },
@@ -53,12 +56,13 @@ function setChatText(patch: Partial<Pick<Settings, "chatFont" | "chatSize" | "ch
   applyChatText(getSettings());
 }
 
-/** Theme: light/dark/system plus the accent colour, then the chat's text. All apply the moment they're picked. */
+/** Theme: light/dark/system plus the accent colour, the chat's text, then the code editor's colours. All apply the moment they're picked. */
 export function AppearanceSection() {
   return (
     <>
       <ThemeGroup />
       <ChatTextGroup />
+      <EditorThemeGroup />
     </>
   );
 }
@@ -184,5 +188,93 @@ function AccentCard({ accent, checked, onSelect }: { accent: Accent; checked: bo
       </span>
       <span className="text-xs font-medium text-fg">{label}</span>
     </label>
+  );
+}
+
+const darkThemes = EDITOR_THEMES.filter((t) => t.dark !== false).map((t) => ({ value: t.id, label: t.label }));
+const lightThemes = EDITOR_THEMES.filter((t) => t.dark !== true).map((t) => ({ value: t.id, label: t.label }));
+
+/**
+ * The code editor's colour theme. Applies to open editors at once (CodeEditor swaps a
+ * compartment); Auto uses the dark or light pick, following the app's mode.
+ */
+function EditorThemeGroup() {
+  const { editorTheme, editorThemeDark, editorThemeLight } = useSettings();
+  // A light or dark theme also switches the app to match (pickEditorTheme); Jarvis and Auto don't.
+  const pick = (v: EditorThemeChoice) => pickEditorTheme(v);
+  return (
+    <SettingsGroup title="Code editor">
+      <div className="flex flex-col gap-3 py-3.5">
+        <span id="settings-editor-theme" className="text-sm font-medium">
+          Color theme
+        </span>
+        <div role="radiogroup" aria-labelledby="settings-editor-theme" className="grid grid-cols-2 gap-2 sm:grid-cols-3 wide:grid-cols-4">
+          <EditorThemeCard id="auto" label="Auto" swatch={[...autoSwatch(editorThemeDark), ...autoSwatch(editorThemeLight)]} checked={editorTheme === "auto"} onSelect={() => pick("auto")} />
+          {EDITOR_THEMES.map((t) => (
+            <EditorThemeCard key={t.id} id={t.id} label={t.label} swatch={[...t.swatch]} checked={editorTheme === t.id} onSelect={() => pick(t.id)} />
+          ))}
+        </div>
+      </div>
+      {editorTheme === "auto" ? (
+        <>
+          <div className="flex min-h-14 items-center justify-between gap-4 py-2">
+            <span className="text-sm font-medium">In dark mode</span>
+            <SelectPill label="Editor theme in dark mode" value={editorThemeDark} options={darkThemes} onChange={(v) => updateSettings({ editorThemeDark: v as EditorThemeId })} />
+          </div>
+          <div className="flex min-h-14 items-center justify-between gap-4 py-2">
+            <span className="text-sm font-medium">In light mode</span>
+            <SelectPill label="Editor theme in light mode" value={editorThemeLight} options={lightThemes} onChange={(v) => updateSettings({ editorThemeLight: v as EditorThemeId })} />
+          </div>
+        </>
+      ) : null}
+    </SettingsGroup>
+  );
+}
+
+/** The first two swatch colours of a theme (ground and keyword), for the Auto card's split. */
+function autoSwatch(id: EditorThemeId): string[] {
+  const t = EDITOR_THEMES.find((x) => x.id === id) ?? EDITOR_THEMES[0];
+  return [t.swatch[0], t.swatch[1]];
+}
+
+/** A theme as a strip of its colours: the ground with a few syntax bars on it. */
+function EditorThemeCard({ id, label, swatch, checked, onSelect }: { id: string; label: string; swatch: string[]; checked: boolean; onSelect: () => void }) {
+  const [bg, ...ink] = swatch;
+  // Auto shows dark | light halves: [darkBg, darkInk, lightBg, lightInk].
+  const split = id === "auto";
+  return (
+    <label
+      className={cx(
+        "pressable relative flex cursor-pointer flex-col gap-2 rounded-md bg-surface-2 p-2 ring-1 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-signal",
+        checked ? "ring-2 ring-signal" : "ring-line hover:ring-line-strong",
+      )}
+    >
+      <input type="radio" name="editor-theme" value={id} checked={checked} onChange={onSelect} className="sr-only" />
+      {split ? (
+        <span aria-hidden="true" className="flex h-10 overflow-hidden rounded-sm ring-1 ring-line">
+          <ThemeStrip bg={swatch[0]!} ink={[swatch[1]!]} />
+          <ThemeStrip bg={swatch[2]!} ink={[swatch[3]!]} />
+        </span>
+      ) : (
+        <span aria-hidden="true" className="flex h-10 overflow-hidden rounded-sm ring-1 ring-line">
+          <ThemeStrip bg={bg!} ink={ink} />
+        </span>
+      )}
+      <span className="text-xs font-medium text-fg">{label}</span>
+    </label>
+  );
+}
+
+function ThemeStrip({ bg, ink }: { bg: string; ink: string[] }) {
+  const widths = ["w-7", "w-5", "w-9"];
+  return (
+    <span className="flex flex-1 flex-col justify-center gap-1 px-2" style={{ background: bg }}>
+      {[0, 1, 2].map((i) => (
+        <span key={i} className="flex gap-1">
+          <span className={cx("h-1 rounded-full", widths[i])} style={{ background: ink[i % ink.length] }} />
+          <span className="h-1 w-3 rounded-full" style={{ background: ink[(i + 1) % ink.length] }} />
+        </span>
+      ))}
+    </span>
   );
 }

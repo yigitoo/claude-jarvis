@@ -12,6 +12,8 @@ export function makeQueryClient(): QueryClient {
       queries: {
         staleTime: DEFAULT_STALE_MS,
         refetchOnWindowFocus: true,
+        // Offline the saved copy is shown as it is, instead of waiting for a network that isn't there.
+        networkMode: "offlineFirst",
         retry: (count, err) => {
           const clientError = err instanceof ApiError && err.status !== null && err.status < HTTP_SERVER_ERROR;
           return !clientError && count < MAX_RETRIES;

@@ -48,6 +48,7 @@ export function Menu({
   triggerClassName,
   placement = "up",
   onOpenChange,
+  fullWidth,
 }: {
   label: string;
   trigger: ReactNode;
@@ -55,6 +56,8 @@ export function Menu({
   triggerClassName?: string;
   placement?: "up" | "down";
   onOpenChange?: (open: boolean) => void;
+  /** "up" only: the panel spans its container's width instead of its own (a sidebar footer). */
+  fullWidth?: boolean;
 }) {
   const [open, setOpenState] = useState(false);
   const [pos, setPos] = useState<CSSProperties | null>(null);
@@ -86,13 +89,24 @@ export function Menu({
     const away = () => setOpen(false);
     document.addEventListener("pointerdown", outside);
     if (floating) window.addEventListener("resize", away);
-    (menu.current ?? root.current)?.querySelector<HTMLElement>("[role=menuitem]:not(:disabled)")?.focus();
+    // Keys reach the menu wherever focus is: WebKit (the desktop app, Safari) doesn't focus a
+    // clicked button, and a floating panel can't take focus until it is placed, so a listener on
+    // the menu alone sometimes never heard the shortcut.
+    const onDocKey = (e: globalThis.KeyboardEvent) => handleKey.current(e);
+    document.addEventListener("keydown", onDocKey, true);
     return () => {
+      document.removeEventListener("keydown", onDocKey, true);
       document.removeEventListener("pointerdown", outside);
       window.removeEventListener("resize", away);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, floating]);
+
+  // First item focused once the panel is visible (after it is placed, for a floating one).
+  const placed = !floating || pos !== null;
+  useEffect(() => {
+    if (open && placed) menu.current?.querySelector<HTMLElement>("[role=menuitem]:not(:disabled)")?.focus();
+  }, [open, placed]);
 
   const close = () => {
     setOpen(false);
@@ -100,12 +114,15 @@ export function Menu({
   };
 
   const keys = menuKeys(items.map((i) => i.label));
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+  const handleKey = useRef<(e: globalThis.KeyboardEvent) => void>(() => undefined);
+  const onKeyDown = (e: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "altKey" | "preventDefault" | "stopPropagation">) => {
+    if (!open) return;
     if (e.key === "Escape") {
+      e.preventDefault();
       e.stopPropagation();
       return close();
     }
-    if (open && e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) {
       const i = keys.indexOf(e.key.toLocaleUpperCase());
       const item = items[i];
       if (item && !item.disabled) {
@@ -127,18 +144,19 @@ export function Menu({
     list[(i + (e.key === "ArrowDown" ? 1 : -1) + list.length) % list.length]?.focus();
   };
 
+  handleKey.current = onKeyDown;
+
   const panel = open ? (
     <div
       ref={menu}
       id={menuId}
       role="menu"
       aria-label={label}
-      onKeyDown={onKeyDown}
       style={floating ? (pos ?? { position: "fixed", visibility: "hidden" }) : undefined}
       className={cx(
         // Grows out of the trigger (purpose: spatial), from the corner nearest it.
         "jv-popover z-50 flex min-w-52 flex-col rounded-lg bg-surface p-2 shadow-float ring-1 ring-line",
-        floating ? (pos && "bottom" in pos ? "origin-bottom-right" : "origin-top-right") : "absolute bottom-full left-0 mb-2 min-w-56 origin-bottom-left",
+        floating ? (pos && "bottom" in pos ? "origin-bottom-right" : "origin-top-right") : cx("absolute bottom-full left-0 mb-2 origin-bottom-left", fullWidth ? "right-0" : "min-w-56"),
       )}
     >
       {items.map(({ label: text, icon: Icon, onSelect, disabled, tone, hint, separated }, i) => (
@@ -157,21 +175,22 @@ export function Menu({
             onSelect(button.current);
           }}
           className={cx(
-            "pressable flex min-h-11 items-center gap-3 rounded-md px-3 text-left text-sm whitespace-nowrap hover:bg-surface-2 focus-visible:bg-surface-2 disabled:opacity-40 pointer-fine:min-h-8",
+            "pressable flex min-h-11 min-w-0 items-center gap-3 rounded-md px-3 text-left text-sm whitespace-nowrap hover:bg-surface-2 focus-visible:bg-surface-2 disabled:opacity-40 pointer-fine:min-h-8",
             tone === "danger" && "text-danger-text",
           )}
         >
           <Icon className={cx("size-4.5 shrink-0 pointer-fine:size-4", tone === "danger" ? "text-danger-text" : "text-muted")} strokeWidth={1.75} aria-hidden="true" />
           {hint ? (
-            <span className="flex flex-col py-1.5 leading-tight">
-              {text}
-              <span className="text-xs text-muted">{hint}</span>
+            // A long hint truncates instead of pushing the shortcut key out of a narrow menu.
+            <span className="flex min-w-0 flex-col py-1.5 leading-tight">
+              <span className="truncate">{text}</span>
+              <span className="truncate text-xs text-muted">{hint}</span>
             </span>
           ) : (
-            text
+            <span className="min-w-0 truncate">{text}</span>
           )}
           {keys[i] ? (
-            <kbd className="ml-auto hidden min-w-5 rounded border border-line px-1 text-center font-sans text-[11px] leading-5 text-subtle pointer-fine:inline-block" aria-hidden="true">
+            <kbd className="ml-auto hidden min-w-5 shrink-0 rounded border border-line px-1 text-center font-sans text-[11px] leading-5 text-subtle pointer-fine:inline-block" aria-hidden="true">
               {keys[i]}
             </kbd>
           ) : null}
@@ -182,7 +201,7 @@ export function Menu({
   ) : null;
 
   return (
-    <div ref={root} className="relative" onKeyDown={onKeyDown}>
+    <div ref={root} className="relative">
       <button
         ref={button}
         type="button"

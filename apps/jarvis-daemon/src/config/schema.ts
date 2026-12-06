@@ -81,6 +81,8 @@ export const ConfigSchema = z.object({
         security: z.enum(["tls", "starttls"]).default("tls"),
         username: z.string().min(1),
         isDefault: z.boolean().default(false),
+        /** Owner on a shared hub; absent = the first user (accounts from before users). */
+        userId: z.string().optional(),
       }),
     )
     .default([]),

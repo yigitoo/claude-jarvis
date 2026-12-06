@@ -5,6 +5,7 @@ import { credentials } from "../../shared/auth/credentials";
 import { createEventStream, type StreamStatus } from "./stream";
 import { StreamStatusContext } from "./StreamStatusContext";
 import type { EventHandler, ResyncHandler } from "./types";
+import { notifyReconnected } from "./reconnected";
 
 /** Owns the single GET /v1/events connection and fans events out to feature handlers. */
 export function LiveProvider({
@@ -23,9 +24,15 @@ export function LiveProvider({
 
   useEffect(() => {
     const token = credentials.get()?.token ?? null;
+    let last: StreamStatus = "idle";
     const stream = createEventStream({
       client: api,
-      onStatus: setStatus,
+      onStatus: (s) => {
+        // Back from connecting/reconnecting: whatever waited for the hub (an unsent message) goes now.
+        if (s === "live" && last !== "live" && last !== "idle") notifyReconnected();
+        last = s;
+        setStatus(s);
+      },
       onUnauthorized: () => credentials.rejected(token),
       onEvent: (event) => {
         const ctx = { qc, deviceId: credentials.get()?.deviceId ?? null };

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { ApiError } from "../../../shared/api";
 import { useComposer, type ComposerSubmit } from "./useComposer";
+import { notifyReconnected } from "../../live/reconnected";
 
 function setup(submit: ComposerSubmit, routeVoice?: (t: string) => boolean) {
   return renderHook(() => useComposer({ submit, routeVoice }));
@@ -16,12 +17,28 @@ describe("useComposer", () => {
     await act(() => result.current.send());
     const [first, second] = submit.mock.calls.map(([, key]) => key);
     expect(first).toBe(second);
-    expect(result.current.error).toMatch(/Your text is kept/);
+    expect(result.current.error).toMatch(/Kept as a draft/);
     expect(result.current.text).toBe("Deploy");
 
     act(() => result.current.edit("Deploy to staging"));
     await act(() => result.current.send());
     expect(submit.mock.calls[2]?.[1]).not.toBe(first);
+  });
+
+  it("keeps an unsent message as a draft and sends it by itself when the hub is back", async () => {
+    const submit = vi.fn<ComposerSubmit>().mockRejectedValueOnce(new ApiError("network", "offline")).mockResolvedValue(undefined);
+    const { result } = setup(submit);
+    act(() => result.current.edit("Ship it"));
+    await act(() => result.current.send());
+    expect(result.current.text).toBe("Ship it");
+    await act(async () => notifyReconnected());
+    expect(submit).toHaveBeenCalledTimes(2);
+    // Same message, same key: the hub can't start it twice.
+    expect(submit.mock.calls[1]?.[1]).toBe(submit.mock.calls[0]?.[1]);
+    expect(result.current.text).toBe("");
+    // Nothing left waiting.
+    await act(async () => notifyReconnected());
+    expect(submit).toHaveBeenCalledTimes(2);
   });
 
   it("clears the draft after a successful send and marks voice input", async () => {

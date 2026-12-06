@@ -5,6 +5,8 @@ import { nowIso, systemClock, type Clock } from "./util/clock.js";
 
 export interface AuditEntry {
   deviceId: string | null;
+  /** The user the device belongs to. */
+  userId?: string | null;
   ip: string | null;
   method: string;
   route: string;

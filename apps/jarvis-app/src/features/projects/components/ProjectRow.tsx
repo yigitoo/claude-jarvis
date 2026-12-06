@@ -1,6 +1,6 @@
 import { locationHint } from "../../environments/environments";
 import { useState } from "react";
-import { Code2, Ellipsis, ImageIcon, Paperclip, Pencil } from "lucide-react";
+import { Code2, Ellipsis, ImageIcon, Paperclip, Pencil, Users } from "lucide-react";
 import { useLocation } from "wouter";
 import type { Workspace } from "@superskill/protocol";
 import { cx } from "../../../shared/lib/cx";
@@ -70,10 +70,12 @@ export function ProjectRow({
           placement="down"
           onOpenChange={setMenuOpen}
           items={[
-            ...(workspace.host ? [] : [{ label: "Open in editor", icon: Code2, onSelect: () => navigate(`/code/${encodeURIComponent(workspace.id)}`) }]),
+            { label: "Open in editor", icon: Code2, onSelect: () => navigate(`/code/${encodeURIComponent(workspace.id)}`) },
             { label: "Rename", icon: Pencil, onSelect: () => setRenaming(true) },
             { label: "Change icon", icon: ImageIcon, onSelect: () => onCustomize("icon") },
             { label: "Context files", icon: Paperclip, onSelect: () => onCustomize("files") },
+            // The sheet opened at files starts with "Shared with".
+            { label: "Share", icon: Users, onSelect: () => onCustomize("files") },
           ]}
           trigger={<Ellipsis className="size-4" strokeWidth={2} aria-hidden="true" />}
           triggerClassName="pressable inline-flex size-11 items-center justify-center rounded-md text-muted hover:bg-surface-3 hover:text-fg pointer-fine:size-8"

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACCENTS, DEFAULT_SETTINGS, isAccent, migrateSettings } from "./store";
+import { ACCENTS, DEFAULT_SETTINGS, editorThemePatch, isAccent, migrateSettings } from "./store";
 
 describe("settings", () => {
   it("speaks with Jarvis's own voice by default", () => {
@@ -57,5 +57,36 @@ describe("chat text", () => {
     expect(out).not.toHaveProperty("chatSize");
     expect(out).not.toHaveProperty("chatLeading");
     expect(migrateSettings({ version: 3, chatSize: 115 }).chatSize).toBe(115);
+  });
+});
+
+describe("editor themes", () => {
+  it("keeps the Jarvis look until one is chosen", () => {
+    expect(DEFAULT_SETTINGS.editorTheme).toBe("jarvis");
+  });
+
+  it("keeps a known theme and auto, drops unknown ones", () => {
+    expect(migrateSettings({ editorTheme: "gruvbox-dark" }).editorTheme).toBe("gruvbox-dark");
+    expect(migrateSettings({ editorTheme: "auto" }).editorTheme).toBe("auto");
+    expect(migrateSettings({ editorTheme: "monokai" as never }).editorTheme).toBeUndefined();
+    expect(migrateSettings({ editorThemeDark: "nope" as never }).editorThemeDark).toBeUndefined();
+  });
+
+  it("pins the new Hub once for people who saved their sidebar before it existed", () => {
+    expect(migrateSettings({ pinnedNav: ["/projects"] }).pinnedNav).toEqual(["/projects", "/hub"]);
+    // Unpinned after v4: it stays unpinned.
+    expect(migrateSettings({ pinnedNav: ["/projects"], version: 4 }).pinnedNav).toEqual(["/projects"]);
+  });
+});
+
+describe("editor theme picks set the app mode", () => {
+  it("turns the app light for a light theme and dark for a dark one", () => {
+    for (const id of ["gruvbox-light", "vscode-light", "solarized-light", "github-light"] as const) expect(editorThemePatch(id)).toEqual({ editorTheme: id, theme: "light" });
+    for (const id of ["gruvbox-dark", "vscode-dark", "one-dark", "dracula", "nord", "tokyo-night", "solarized-dark", "github-dark"] as const) expect(editorThemePatch(id)).toEqual({ editorTheme: id, theme: "dark" });
+  });
+
+  it("leaves the app mode alone for Auto and Jarvis", () => {
+    expect(editorThemePatch("auto")).toEqual({ editorTheme: "auto" });
+    expect(editorThemePatch("jarvis")).toEqual({ editorTheme: "jarvis" });
   });
 });

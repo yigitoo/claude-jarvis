@@ -1,5 +1,6 @@
 import { AdminClient } from "../../admin/client.js";
 import { AdminDeviceListSchema, adminPath, adminRoutes } from "../../admin/contract.js";
+import { JarvisDb } from "../../db/database.js";
 import { DeviceStore } from "../../security/devices.js";
 import { requireArg, table, type CommandHandler } from "../io.js";
 
@@ -19,6 +20,16 @@ export function olderPairingIds(list: readonly { id: string; name: string; creat
   return new Set(active.filter((d) => newest.get(d.name) !== d).map((d) => d.id));
 }
 
+/** The device table straight from the database, when the daemon isn't running. */
+function withDevices<T>(file: string, fn: (s: DeviceStore) => T): T {
+  const db = new JarvisDb(file);
+  try {
+    return fn(new DeviceStore(db));
+  } finally {
+    db.close();
+  }
+}
+
 /** `jarvis devices [revoke <id>]`: via the daemon when running (so live streams are cut), else on disk. */
 export const devicesCommand: CommandHandler = async (args, { io, config }) => {
   const admin = new AdminClient(config.paths);
@@ -26,18 +37,18 @@ export const devicesCommand: CommandHandler = async (args, { io, config }) => {
   if (args[0] === "revoke") {
     const id = requireArg(args, 1, "usage: jarvis devices revoke <deviceId>");
     if (running) await admin.request("DELETE", adminPath(adminRoutes.revokeDevice, id), null);
-    else if (!new DeviceStore(config.paths.devices).revoke(id)) throw new Error(`No active device ${id}`);
+    else if (!withDevices(config.paths.db, (s) => s.revoke(id))) throw new Error(`No active device ${id}`);
     io.out(`Revoked ${id}. Its token no longer works.`);
     return 0;
   }
-  const list = running ? await admin.request("GET", adminRoutes.devices, AdminDeviceListSchema) : new DeviceStore(config.paths.devices).list(true);
+  const list = running ? await admin.request("GET", adminRoutes.devices, AdminDeviceListSchema) : withDevices(config.paths.db, (s) => s.list(true));
   if (list.length === 0) {
     io.out("No paired devices. Run `jarvis pair`.");
     return 0;
   }
   const older = olderPairingIds(list);
-  const rows = list.map((d) => [d.id, d.name, localStamp(d.createdAt), d.lastSeenAt ? localStamp(d.lastSeenAt) : "never", d.revokedAt ? "revoked" : older.has(d.id) ? "active (older pairing)" : "active"]);
-  table([["ID", "NAME", "PAIRED", "LAST SEEN", "STATE"], ...rows]).forEach((l) => io.out(l));
+  const rows = list.map((d) => [d.id, d.userId ?? "-", d.name, localStamp(d.createdAt), d.lastSeenAt ? localStamp(d.lastSeenAt) : "never", d.revokedAt ? "revoked" : older.has(d.id) ? "active (older pairing)" : "active"]);
+  table([["ID", "USER", "NAME", "PAIRED", "LAST SEEN", "STATE"], ...rows]).forEach((l) => io.out(l));
   if (older.size) io.out(`\n${older.size} older pairing${older.size === 1 ? "" : "s"}: the same device paired again later. Sign one out: jarvis devices revoke <id>`);
   return 0;
 };

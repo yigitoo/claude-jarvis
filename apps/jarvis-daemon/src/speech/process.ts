@@ -24,6 +24,8 @@ export interface RunOptions {
   timeoutMs: number;
   signal?: AbortSignal;
   env?: NodeJS.ProcessEnv;
+  /** Written to the child's stdin, which is then closed. */
+  input?: string;
 }
 
 /**
@@ -34,7 +36,11 @@ export interface RunOptions {
 export function runProcess(bin: string, args: readonly string[], o: RunOptions): Promise<RunResult> {
   return new Promise((resolve, reject) => {
     if (o.signal?.aborted) return reject(o.signal.reason instanceof Error ? o.signal.reason : new Error("aborted"));
-    const child = spawn(bin, [...args], { stdio: ["ignore", "pipe", "pipe"], env: o.env ?? process.env, windowsHide: true, shell: false });
+    const child = spawn(bin, [...args], { stdio: [o.input === undefined ? "ignore" : "pipe", "pipe", "pipe"], env: o.env ?? process.env, windowsHide: true, shell: false });
+    if (o.input !== undefined) {
+      child.stdin?.on("error", () => undefined); // the child may exit before reading it all
+      child.stdin?.end(o.input);
+    }
     const out: Buffer[] = [];
     const err: Buffer[] = [];
     child.stdout?.on("data", (b: Buffer) => out.push(b));

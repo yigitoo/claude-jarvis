@@ -1,5 +1,5 @@
 import { useMemo, useState, type ComponentType } from "react";
-import { Archive, ArrowLeft, BookOpen, Gauge, Info, Laptop, Mail, Mic, Palette, Search, Server, Smartphone, Sparkles, Hand, X, type LucideIcon } from "lucide-react";
+import { Archive, ArrowLeft, BookOpen, Gauge, Info, Laptop, Mail, Mic, Palette, ScrollText, Search, Server, Smartphone, Sparkles, Hand, X, type LucideIcon } from "lucide-react";
 import { useLocation, useParams } from "wouter";
 import { useModalDialog } from "../../../shared/hooks/useModalDialog";
 import { cx } from "../../../shared/lib/cx";
@@ -13,6 +13,7 @@ import { EnvironmentsSection } from "./EnvironmentsSection";
 import { GesturesSection } from "./GesturesSection";
 import { SettingsPaneTitle } from "./SettingsGroup";
 import { UsageSection } from "./UsageSection";
+import { LogsSection } from "./LogsSection";
 import { MemorySection } from "./MemorySection";
 import { ArchivedSection } from "./ArchivedSection";
 import { VoiceSection } from "./VoiceSection";
@@ -42,9 +43,12 @@ export const SETTINGS_SECTIONS: readonly (readonly SettingsSection[])[] = [
   [
     { id: "voice", label: "Voice", icon: Mic, keywords: "dictation wake word speak tts language", Body: VoiceSection },
     { id: "gestures", label: "Gestures", icon: Hand, keywords: "camera hand", Body: GesturesSection },
-    { id: "appearance", label: "Appearance", icon: Palette, keywords: "theme dark light accent font text size chat line spacing", Body: AppearanceSection },
+    { id: "appearance", label: "Appearance", icon: Palette, keywords: "theme dark light accent font text size chat line spacing code editor syntax colors gruvbox", Body: AppearanceSection },
   ],
-  [{ id: "about", label: "About", icon: Info, keywords: "version licence", Body: AboutSection }],
+  [
+    { id: "logs", label: "Logs", icon: ScrollText, keywords: "daemon log errors warnings debug output", Body: LogsSection },
+    { id: "about", label: "About", icon: Info, keywords: "version licence", Body: AboutSection },
+  ],
 ];
 const ALL = SETTINGS_SECTIONS.flat();
 

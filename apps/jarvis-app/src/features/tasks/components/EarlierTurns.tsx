@@ -47,7 +47,7 @@ export function EarlierTurns({ id, depth = 1 }: { id: string; depth?: number }) 
       {task.continueTaskId && depth < MAX_TURNS ? <EarlierTurns id={task.continueTaskId} depth={depth + 1} /> : null}
       <section aria-label="Earlier in this chat" className="flex flex-col gap-6">
         <PromptBubble task={task} />
-        <Transcript events={events} running={false} />
+        <Transcript events={events} running={false} workspaceId={task.workspaceId} />
         <TaskOutcome task={task} streamedText={streamedText} />
       </section>
     </>

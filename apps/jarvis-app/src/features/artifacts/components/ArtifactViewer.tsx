@@ -1,5 +1,6 @@
 import { deleteAfterConfirm } from "../../../shared/ui/confirmDelete";
-import { Pin, PinOff, Trash2, X } from "lucide-react";
+import { Pin, PinOff, Share2, Trash2, X } from "lucide-react";
+import { useShareToHub } from "../../hub/useHub";
 import type { Artifact } from "@superskill/protocol";
 import { cx } from "../../../shared/lib/cx";
 import { relative } from "../../../shared/lib/format";
@@ -14,6 +15,7 @@ import { ArtifactBody } from "./ArtifactBody";
 export function ArtifactViewer({ artifact, onClose }: { artifact: Artifact; onClose?: () => void }) {
   const pin = usePinArtifact();
   const del = useDeleteArtifact();
+  const share = useShareToHub();
   const ticking = useVersionTick(artifact.version);
   const now = useNow(30_000);
   const { label, icon: Icon } = artifactRegistry[artifact.kind];
@@ -41,6 +43,9 @@ export function ArtifactViewer({ artifact, onClose }: { artifact: Artifact; onCl
         </div>
         <IconButton label={artifact.pinned ? "Unpin" : "Pin"} aria-pressed={artifact.pinned} onClick={() => pin.mutate(artifact)}>
           {artifact.pinned ? <PinOff className="size-4.5" strokeWidth={1.75} aria-hidden="true" /> : <Pin className="size-4.5" strokeWidth={1.75} aria-hidden="true" />}
+        </IconButton>
+        <IconButton label="Share to Hub" disabled={share.isPending} onClick={() => share.mutate({ kind: "artifact", id: artifact.id })}>
+          <Share2 className="size-4.5" strokeWidth={1.75} aria-hidden="true" />
         </IconButton>
         <IconButton label="Delete" onClick={confirmDelete}>
           <Trash2 className="size-4.5" strokeWidth={1.75} aria-hidden="true" />

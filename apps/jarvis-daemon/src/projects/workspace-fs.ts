@@ -1,23 +1,23 @@
 import { createHash } from "node:crypto";
 import { chmodSync, existsSync, lstatSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync, type Stats } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
-import { EDITOR_FILE_MAX_BYTES, EDITOR_PATHS_MAX, type WorkspaceDir, type WorkspaceEntry, type WorkspaceFileContent, type WorkspacePaths } from "@superskill/protocol";
+import { EDITOR_FILE_MAX_BYTES, EDITOR_PATHS_MAX, VIEWER_FILE_MAX_BYTES, type WorkspaceDir, type WorkspaceEntry, type WorkspaceFileContent, type WorkspacePaths } from "@superskill/protocol";
 import { ProblemCode, ServiceError } from "../errors.js";
 import { isControlPath, isSecretPath } from "../security/risk/paths.js";
 
 /** Never listed, read or written: the repository's own database. */
 const HIDDEN = new Set([".git", ".ds_store"]);
 /** Case-insensitive: macOS and Windows file systems treat ".GIT" as ".git". */
-const isHidden = (name: string) => HIDDEN.has(name.toLowerCase());
+export const isHidden = (name: string) => HIDDEN.has(name.toLowerCase());
 /** Listed in the tree, but quick open does not walk into them. */
-const HEAVY_DIRS = new Set(["node_modules", ".git", "dist", "build", "out", ".next", ".nuxt", ".turbo", ".cache", "coverage", "target", ".venv", "venv", "__pycache__", ".gradle", "Pods", "DerivedData", ".svelte-kit", ".parcel-cache"]);
+export const HEAVY_DIRS = new Set(["node_modules", ".git", "dist", "build", "out", ".next", ".nuxt", ".turbo", ".cache", "coverage", "target", ".venv", "venv", "__pycache__", ".gradle", "Pods", "DerivedData", ".svelte-kit", ".parcel-cache"]);
 const BINARY_SNIFF_BYTES = 8000;
 const utf8 = new TextDecoder("utf-8", { fatal: true });
 
-const forbidden = (detail: string) => new ServiceError(403, ProblemCode.forbidden, "Not allowed", detail);
-const notFound = () => new ServiceError(404, ProblemCode.notFound, "File not found");
+export const forbidden = (detail: string) => new ServiceError(403, ProblemCode.forbidden, "Not allowed", detail);
+export const notFound = () => new ServiceError(404, ProblemCode.notFound, "File not found");
 
-const hashOf = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
+export const hashOf = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
 const toPosix = (p: string) => p.split(sep).join("/");
 
 /** True when `p` is `root` itself or below it (both already real, absolute paths). */
@@ -27,19 +27,39 @@ function within(root: string, p: string): boolean {
 }
 
 /** Why a file can be read but not saved from the app, or undefined when it can be saved. */
-function readOnlyReason(rel: string): string | undefined {
+export function readOnlyReason(rel: string): string | undefined {
   if (isControlPath(rel)) return "This file controls what may run on the computer (hooks, CI, agent settings). Edit it on the computer.";
   return undefined;
 }
 
 /** Text or not: no NUL byte near the start and valid UTF-8 throughout. */
-function decodeText(bytes: Buffer): string | null {
+export function decodeText(bytes: Buffer): string | null {
   if (bytes.subarray(0, BINARY_SNIFF_BYTES).includes(0)) return null;
   try {
     return utf8.decode(bytes);
   } catch {
     return null;
   }
+}
+
+/**
+ * The lexical half of every path check, shared with the server projects: relative, no "..", no
+ * .git, no secret files. Returns the normalised "/"-separated form ("" = the root).
+ */
+export function checkRel(input: string): string {
+  const raw = input.replace(/\\/g, "/").replace(/^\.\/+/, "");
+  if (raw.startsWith("/") || /^[a-zA-Z]:/.test(raw)) throw forbidden("Paths are relative to the project.");
+  const parts = raw.split("/").filter((s) => s !== "" && s !== ".");
+  if (parts.some((s) => s === "..")) throw forbidden("Paths may not leave the project.");
+  if (parts.some(isHidden)) throw forbidden("The .git folder is not available here.");
+  const rel = parts.join("/");
+  if (rel && isSecretPath(rel)) throw forbidden("Secret files (.env, keys, credentials) are not opened from the app.");
+  return rel;
+}
+
+/** A real path (relative to the root) the app may not reach through a link. */
+export function refuseRealRel(relReal: string): void {
+  if (relReal && (relReal.split("/").some(isHidden) || isSecretPath(relReal))) throw forbidden("This path points to a file the app may not open.");
 }
 
 /**
@@ -60,14 +80,8 @@ export class WorkspaceFs {
 
   /** Lexical checks, then the absolute (not yet real) path and its normalised relative form. */
   private lexical(input: string): { abs: string; rel: string } {
-    const raw = input.replace(/\\/g, "/").replace(/^\.\/+/, "");
-    if (raw.startsWith("/") || /^[a-zA-Z]:/.test(raw)) throw forbidden("Paths are relative to the project.");
-    const parts = raw.split("/").filter((s) => s !== "" && s !== ".");
-    if (parts.some((s) => s === "..")) throw forbidden("Paths may not leave the project.");
-    if (parts.some(isHidden)) throw forbidden("The .git folder is not available here.");
-    const rel = parts.join("/");
-    if (rel && isSecretPath(rel)) throw forbidden("Secret files (.env, keys, credentials) are not opened from the app.");
-    return { abs: join(this.root, ...parts), rel };
+    const rel = checkRel(input);
+    return { abs: rel ? join(this.root, ...rel.split("/")) : this.root, rel };
   }
 
   /** The real path of an existing entry, refused when it resolves outside the workspace. */
@@ -79,8 +93,7 @@ export class WorkspaceFs {
       throw notFound();
     }
     if (!within(this.root, real)) throw forbidden("This path points outside the project.");
-    const relReal = toPosix(relative(this.root, real));
-    if (relReal && (relReal.split("/").some(isHidden) || isSecretPath(relReal))) throw forbidden("This path points to a file the app may not open.");
+    refuseRealRel(toPosix(relative(this.root, real)));
     return real;
   }
 
@@ -161,6 +174,17 @@ export class WorkspaceFs {
     if (content === null) throw new ServiceError(415, ProblemCode.unsupportedMediaType, "Binary file", "Only text files open in the editor.");
     const readOnly = readOnlyReason(rel) ?? readOnlyReason(toPosix(relative(this.root, real)));
     return { path: rel, content, size: st.size, modifiedAt: st.mtime.toISOString(), hash: hashOf(bytes), ...(readOnly ? { readOnly } : {}) };
+  }
+
+  /** Any file's bytes, for the viewers. */
+  raw(path: string): { path: string; bytes: Buffer } {
+    const { abs, rel } = this.lexical(path);
+    if (!rel) throw new ServiceError(400, ProblemCode.badRequest, "Not a file");
+    const real = this.real(abs);
+    const st = statSync(real);
+    if (!st.isFile()) throw new ServiceError(400, ProblemCode.badRequest, "Not a file");
+    if (st.size > VIEWER_FILE_MAX_BYTES) throw new ServiceError(413, ProblemCode.payloadTooLarge, "File too large", "Files up to 25 MB open in the viewer.");
+    return { path: rel, bytes: readFileSync(real) };
   }
 
   /**

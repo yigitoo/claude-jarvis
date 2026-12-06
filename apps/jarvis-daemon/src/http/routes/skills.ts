@@ -12,7 +12,8 @@ export function registerSkills(app: Hono<AppEnv>, d: HttpDeps): void {
     const q = ListSkillsQuerySchema.safeParse({ agent: c.req.query("agent") || undefined, workspaceId: c.req.query("workspaceId") || undefined });
     const cfg = d.config.get();
     const agent = (q.success ? q.data.agent : undefined) ?? cfg.defaultAgent;
-    const ws = q.success && q.data.workspaceId ? cfg.workspaces.find((w) => w.id === q.data.workspaceId) : undefined;
+    // A project you are not a member of is treated as no project: its skills are not yours to see.
+    const ws = q.success && q.data.workspaceId && d.access.canUse(c.get("device").userId, q.data.workspaceId) ? cfg.workspaces.find((w) => w.id === q.data.workspaceId) : undefined;
     // A workspace on a server: its project folder isn't on this computer, only the user's skills are.
     const workspacePath = ws && !ws.host ? ws.path : null;
     const body: AgentSkillsResponse = { agent, skills: listSkills(agent, workspacePath).map(({ path: _path, ...s }) => s) };

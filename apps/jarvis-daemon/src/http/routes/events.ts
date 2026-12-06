@@ -21,6 +21,9 @@ export function registerEvents(app: Hono<AppEnv>, d: HttpDeps): void {
   const { method, path } = routeOf("events");
   app.on(method, path, (c) => {
     const deviceId = c.get("device").id;
+    const userId = c.get("device").userId;
+    // Each device hears only its user's events: their tasks, approvals, artifacts and lists.
+    const visible = (e: JarvisEvent): boolean => e.type === "heartbeat" || d.canSee(userId, e);
     const lastId = parseLastEventId(c.req.header(LAST_EVENT_ID_HEADER));
     c.header("Cache-Control", "no-store");
     c.header("X-Accel-Buffering", "no");
@@ -55,6 +58,7 @@ export function registerEvents(app: Hono<AppEnv>, d: HttpDeps): void {
       let sent = resume ?? d.bus.lastSeq;
       const backlog = resume === null ? [d.bus.heartbeat()] : d.bus.since(resume).events;
       for (const e of backlog) {
+        if (!visible(e)) continue;
         await stream.writeSSE(frame(e));
         if (e.type !== "heartbeat") sent = e.seq;
       }
@@ -66,6 +70,7 @@ export function registerEvents(app: Hono<AppEnv>, d: HttpDeps): void {
         }
         if (e.type !== "heartbeat" && e.seq <= sent) continue;
         if (e.type !== "heartbeat") sent = e.seq;
+        if (!visible(e)) continue;
         await stream.writeSSE(frame(e));
       }
     });

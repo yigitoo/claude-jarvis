@@ -6,6 +6,7 @@ import { useDevices } from "../../computer/hooks/useComputer";
 import { useRevokeDevice } from "../hooks/useDeviceActions";
 import { SettingsGroup } from "./SettingsGroup";
 import { deleteAfterConfirm } from "../../../shared/ui/confirmDelete";
+import { PairNewDevice } from "./PairNewDevice";
 
 const seen = (d: Device) => d.lastSeenAt ?? d.createdAt;
 
@@ -63,7 +64,8 @@ export function DevicesSection() {
           </Button>
         </p>
       ) : null}
-      <ul className="divide-y divide-line">
+      <PairNewDevice />
+      <ul className="divide-y divide-line border-t border-line">
         {list.map((d) => (
           <DeviceRow key={d.id} device={d} older={older.has(d.id)} />
         ))}

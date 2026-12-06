@@ -194,6 +194,34 @@ describe("EmailService", () => {
     }
   });
 
+  it("keeps each user's accounts, mail and templates apart on a shared hub", async () => {
+    const { t, email } = setup();
+    try {
+      await email.configure({ address: "yigit@gmail.com", appPassword: "goodgoodgoodgood" }, "yigit");
+      // efe has no account yet: yigit's is not his to send from.
+      await expect(email.submit({ to: ["a@x.com"], subject: "s", body: "b" }, "app", null, "efe")).rejects.toMatchObject({ status: 409 });
+      await expect(email.submit({ to: ["a@x.com"], subject: "s", body: "b", from: "yigit@gmail.com" }, "app", null, "efe")).rejects.toMatchObject({ status: 409 });
+      const st = await email.configure({ address: "efe@gmail.com", appPassword: "goodgoodgoodgood" }, "efe");
+      expect(st.accounts.map((a) => [a.address, a.isDefault])).toEqual([["efe@gmail.com", true]]);
+      expect(email.status("yigit").accounts.map((a) => [a.address, a.isDefault])).toEqual([["yigit@gmail.com", true]]);
+      const mail = await email.submit({ to: ["a@x.com"], subject: "from efe", body: "b", sendAt: "2026-12-06T10:00:00.000Z" }, "app", null, "efe");
+      expect(mail.from).toBe("efe@gmail.com");
+      expect(email.outbox("yigit")).toEqual([]);
+      expect(email.outbox("efe").map((m) => m.id)).toEqual([mail.id]);
+      expect(() => email.cancel(mail.id, "yigit")).toThrow(/not found/i);
+      const tpl = email.saveTemplate({ name: "Hi", body: "Hello" }, undefined, "efe");
+      expect(email.templates("yigit")).toEqual([]);
+      expect(() => email.deleteTemplate(tpl.id, "yigit")).toThrow(/not found/i);
+      expect(() => email.removeAccount(st.accounts[0]!.id, "yigit")).toThrow(/not found/i);
+      // Disconnecting removes only your own accounts.
+      email.disconnect("efe");
+      expect(email.status("efe").configured).toBe(false);
+      expect(email.status("yigit").configured).toBe(true);
+    } finally {
+      t.cleanup();
+    }
+  });
+
   it("keeps the spaces of a normal password and explains when a service wants an app password", async () => {
     const { t, email } = setup();
     try {

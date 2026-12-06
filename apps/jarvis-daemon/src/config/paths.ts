@@ -20,9 +20,12 @@ export function resolveJarvisHome(env: NodeJS.ProcessEnv = process.env): string 
 export interface Paths {
   home: string;
   config: string;
+  /** The hub database (SQLite, WAL): users, devices, chats, lists. */
+  db: string;
   devices: string;
   gestures: string;
   schedules: string;
+  /** Where tasks were kept before the database (migrated once, then renamed .migrated). */
   tasksDir: string;
   idempotency: string;
   audit: string;
@@ -30,6 +33,9 @@ export interface Paths {
   daemonInfo: string;
   brainDir: string;
   artifactsDir: string;
+  /** Files shared on the Hub: hub/<item id>/<name>. */
+  hubDir: string;
+  avatarsDir: string;
   /** Speech models (whisper.cpp ggml files), see src/speech/model-store.ts. */
   modelsDir: string;
   /** Per-project context files: projects/<workspaceId>/context/<file>. */
@@ -46,6 +52,7 @@ export function pathsFor(home: string): Paths {
   return {
     home,
     config: join(home, "config.json"),
+    db: join(home, "jarvis.db"),
     devices: join(home, "devices.json"),
     gestures: join(home, "gestures.json"),
     schedules: join(home, "schedules.json"),
@@ -56,6 +63,8 @@ export function pathsFor(home: string): Paths {
     daemonInfo: join(home, "daemon.json"),
     brainDir: join(home, "brain"),
     artifactsDir: join(home, "artifacts"),
+    hubDir: join(home, "hub"),
+    avatarsDir: join(home, "avatars"),
     modelsDir: join(home, "models"),
     projectsDir: join(home, "projects"),
     emailSecret: join(home, "email.secret"),

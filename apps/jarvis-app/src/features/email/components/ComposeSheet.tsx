@@ -30,17 +30,28 @@ function at(day: Date, time: string): Date {
  * Write an email and send it now or later from one of your accounts. You pressing Send is the approval, so
  * nothing else asks; a template fills the subject and body and asks for its {{fields}}.
  */
-export function ComposeSheet({ open, onClose, template }: { open: boolean; onClose: () => void; template?: EmailTemplate | null }) {
+export function ComposeSheet({
+  open,
+  onClose,
+  template,
+  initial,
+}: {
+  open: boolean;
+  onClose: () => void;
+  template?: EmailTemplate | null;
+  /** Start from an earlier email (Send again): its recipients, subject and body. */
+  initial?: { to: string[]; cc: string[]; subject: string; body: string };
+}) {
   const send = useSendEmail();
   const templates = useEmailTemplates().data ?? [];
   const accounts = useEmailStatus().data?.accounts ?? [];
   const [from, setFrom] = useState<string | null>(null);
   const sender = accounts.find((a) => a.address === from) ?? accounts[0];
-  const [to, setTo] = useState("");
-  const [cc, setCc] = useState("");
-  const [showCc, setShowCc] = useState(false);
-  const [subject, setSubject] = useState(template?.subject ?? "");
-  const [body, setBody] = useState(template?.body ?? "");
+  const [to, setTo] = useState(initial?.to.join(", ") ?? "");
+  const [cc, setCc] = useState(initial?.cc.join(", ") ?? "");
+  const [showCc, setShowCc] = useState(!!initial?.cc.length);
+  const [subject, setSubject] = useState(template?.subject ?? initial?.subject ?? "");
+  const [body, setBody] = useState(template?.body ?? initial?.body ?? "");
   const [values, setValues] = useState<Record<string, string>>({});
   const [later, setLater] = useState(false);
   const days = useMemo(() => dayChoices(new Date()), []);

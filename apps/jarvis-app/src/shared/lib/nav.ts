@@ -1,4 +1,4 @@
-import { BookOpen, CalendarClock, Code2, FolderClosed, Mail, MessageCircle, Settings, Shapes, Zap, type LucideIcon } from "lucide-react";
+import { BookOpen, CalendarClock, CircleDot, Code2, FolderClosed, Mail, MessageCircle, Settings, Shapes, Users, Zap, type LucideIcon } from "lucide-react";
 
 export interface NavItem {
   href: string;
@@ -16,7 +16,9 @@ export const navItems: readonly NavItem[] = [
 
 /** Reached from the drawer, the sidebar footer and the command palette. */
 export const secondaryNavItems: readonly NavItem[] = [
+  { href: "/hub", label: "Hub", icon: Users },
   { href: "/code", label: "Code", icon: Code2 },
+  { href: "/issues", label: "Issues", icon: CircleDot },
   { href: "/scheduled", label: "Scheduled", icon: CalendarClock },
   { href: "/email", label: "Email", icon: Mail },
   { href: "/actions", label: "Actions", icon: Zap },

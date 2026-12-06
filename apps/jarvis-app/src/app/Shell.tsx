@@ -7,6 +7,7 @@ import { isTopLevel } from "../shared/lib/nav";
 import { hasNativeVoicePill } from "../shared/lib/desktopShell";
 import { HeaderAccessoryProvider, HeaderSearchProvider } from "../shared/ui/HeaderAccessory";
 import { ApprovalsSheet } from "../features/approvals/components/ApprovalsSheet";
+import { FileDialogHost } from "../features/code/components/FileDialog";
 import { ApprovalsButton } from "../features/approvals/components/ApprovalsButton";
 import { useApprovalExpiry } from "../features/approvals/cache";
 import { ArtifactSheet } from "../features/artifacts/components/ArtifactSheet";
@@ -99,6 +100,7 @@ export function Shell() {
           )}
           <NavDrawer />
           <ApprovalsSheet />
+          <FileDialogHost />
           <DeleteTaskDialog />
           <ArtifactSheet />
           <ConfirmActionDialog />

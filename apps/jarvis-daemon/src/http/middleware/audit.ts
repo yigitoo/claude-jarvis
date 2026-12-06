@@ -14,6 +14,7 @@ export function auditTrail(audit: AuditLog): MiddlewareHandler<AppEnv> {
     if (!device && c.res.status === 429) return;
     audit.write({
       deviceId: device?.id ?? null,
+      userId: device?.userId ?? null,
       ip: c.get("ip") ?? null,
       method: c.req.method,
       route: c.req.routePath,

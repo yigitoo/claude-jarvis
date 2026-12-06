@@ -1,3 +1,4 @@
+import { viewerKind } from "../viewers/kind";
 import type { EditorState } from "@codemirror/state";
 import { api } from "../../shared/api";
 import { ApiError } from "../../shared/api/errors";
@@ -58,6 +59,11 @@ function message(e: unknown): string {
 }
 
 async function load(ws: string, path: string): Promise<void> {
+  // PDFs, spreadsheets, documents and pictures open in a viewer that reads the bytes itself.
+  if (viewerKind(path)) {
+    patchTab(ws, path, { status: "ready", error: undefined, dirty: false, conflict: false, readOnly: "Shown in the viewer." });
+    return;
+  }
   try {
     const f = await api.readWorkspaceFile(ws, path);
     docs.set(docKey(ws, path), { hash: f.hash, saved: f.content, state: null });
@@ -176,3 +182,23 @@ export function setPrefs(patch: Partial<CodePrefs>): void {
     return next;
   });
 }
+
+// ---------- jumps (go to definition) ----------
+export interface Jump {
+  ws: string;
+  path: string;
+  /** 1-based line, 0-based column. */
+  line: number;
+  col: number;
+  /** Bumped per request, so jumping twice to the same place still runs. */
+  seq: number;
+}
+let jumpSeq = 0;
+/** Where the editor should put the cursor once the file is shown; cleared by the editor. */
+export const jumpStore = createStore<Jump | null>(null);
+/** Opens a file (or focuses its tab) and moves the cursor to a line and column. */
+export function openAt(ws: string, path: string, line: number, col = 0): void {
+  openFile(ws, path);
+  jumpStore.set(() => ({ ws, path, line, col, seq: ++jumpSeq }));
+}
+export const clearJump = (): void => jumpStore.set(() => null);

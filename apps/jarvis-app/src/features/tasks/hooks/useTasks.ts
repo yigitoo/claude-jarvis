@@ -17,6 +17,15 @@ export const useTaskList = (workspaceId: string | null) =>
     enabled: workspaceId !== null,
   });
 
+/** The sidebar's history: every project's chats, newest first; `limit` grows as you scroll. */
+export const useSidebarTasks = (limit: number) =>
+  useQuery({
+    queryKey: ["tasks", "sidebar", limit],
+    queryFn: () => api.listTasks({ limit }),
+    // Growing the list keeps the rows on screen while the longer page loads.
+    placeholderData: (prev) => prev,
+  });
+
 /** Recent tasks across every workspace (the Projects list shows each one's last activity). */
 export const useAllRecentTasks = () => useQuery({ queryKey: queryKeys.tasks(null), queryFn: () => api.listTasks({ limit: TASK_PAGE_SIZE }) });
 

@@ -16,6 +16,7 @@ import {
   ConfigureEmailRequestSchema,
 } from "@superskill/protocol";
 import type { ConfigStore } from "../config/config.js";
+import { LEGACY_OWNER } from "../db/database.js";
 import { ServiceError, ProblemCode, notFound } from "../errors.js";
 import { isoAt, systemClock, type Clock } from "../util/clock.js";
 import { readJson, writeFileAtomic, writeJson, readJsonChecked } from "../util/fs.js";
@@ -23,6 +24,8 @@ import { newId as defaultNewId, type IdGenerator } from "../util/id.js";
 import { GMAIL_SMTP, SmtpError, sendSmtp, verifySmtp, type OutgoingMail, type SmtpServer } from "./smtp.js";
 
 type AccountConfig = EmailAccount;
+/** Owner of an account, mail or template; records from before users are the first user's. */
+const ownerOf = (x: { userId?: string }): string => x.userId ?? LEGACY_OWNER;
 const SecretsSchema = z.record(z.string(), z.string());
 
 /** How often due scheduled mail is looked for; it goes out within this of its time. */
@@ -131,24 +134,24 @@ export class EmailService {
   }
 
   /** Accounts that have a saved password, the default first. */
-  accounts(): AccountConfig[] {
+  accounts(as: string = LEGACY_OWNER): AccountConfig[] {
     this.migrate();
     const secrets = this.secrets();
-    const list = this.d.config.get().emailAccounts.filter((a) => secrets[a.id]);
+    const list = this.d.config.get().emailAccounts.filter((a) => secrets[a.id] && ownerOf(a) === as);
     // Exactly one default, even if the file was edited by hand.
     const def = list.find((a) => a.isDefault) ?? list[0];
     return list.map((a) => ({ ...a, isDefault: a === def })).sort((a, b) => Number(b.isDefault) - Number(a.isDefault));
   }
 
-  status(): EmailStatus {
-    const accounts = this.accounts();
+  status(as: string = LEGACY_OWNER): EmailStatus {
+    const accounts = this.accounts(as);
     const def = accounts[0];
     return { configured: !!def, address: def?.address ?? null, fromName: def?.fromName ?? null, accounts };
   }
 
   /** The account that sends from `address` (any case), or the default one. */
-  private account(address?: string | null): AccountConfig {
-    const accounts = this.accounts();
+  private account(address: string | null | undefined, as: string): AccountConfig {
+    const accounts = this.accounts(as);
     if (!accounts.length) throw unconfigured();
     if (!address) return accounts[0]!;
     const a = accounts.find((x) => x.address.toLowerCase() === address.toLowerCase());
@@ -163,7 +166,7 @@ export class EmailService {
   }
 
   /** Adds an account (or updates the one with this address). Signs in once; only a working password is saved. */
-  async configure(input: ConfigureEmailRequest): Promise<EmailStatus> {
+  async configure(input: ConfigureEmailRequest, as: string = LEGACY_OWNER): Promise<EmailStatus> {
     const req = ConfigureEmailRequestSchema.parse(input);
     const preset = req.provider === "custom" ? null : EMAIL_PROVIDERS[req.provider];
     const raw = (req.password ?? req.appPassword)!;
@@ -186,60 +189,62 @@ export class EmailService {
       throw new ServiceError(422, ProblemCode.validation, `Couldn't sign in to ${label}`, why);
     }
     this.migrate();
-    const existing = this.d.config.get().emailAccounts.find((a) => a.address.toLowerCase() === req.address.toLowerCase());
+    const existing = this.d.config.get().emailAccounts.find((a) => ownerOf(a) === as && a.address.toLowerCase() === req.address.toLowerCase());
     const id = existing?.id ?? this.newId("acct");
     this.writeSecrets({ ...this.secrets(), [id]: pass });
     this.d.config.update((cfg) => {
-      const hasDefault = cfg.emailAccounts.some((a) => a.isDefault && a.id !== id);
-      const next: AccountConfig = { id, address: req.address, fromName: req.fromName?.trim() || null, provider: req.provider, host, port, security, username, isDefault: existing?.isDefault ?? !hasDefault };
+      const hasDefault = cfg.emailAccounts.some((a) => ownerOf(a) === as && a.isDefault && a.id !== id);
+      const next: AccountConfig = { id, address: req.address, fromName: req.fromName?.trim() || null, provider: req.provider, host, port, security, username, isDefault: existing?.isDefault ?? !hasDefault, ...(as === LEGACY_OWNER ? {} : { userId: as }) };
       cfg.emailAccounts = existing ? cfg.emailAccounts.map((a) => (a.id === id ? next : a)) : [...cfg.emailAccounts, next];
     });
-    return this.status();
+    return this.status(as);
   }
 
-  removeAccount(id: string): EmailStatus {
-    const was = this.d.config.get().emailAccounts.find((a) => a.id === id);
+  removeAccount(id: string, as: string = LEGACY_OWNER): EmailStatus {
+    const was = this.d.config.get().emailAccounts.find((a) => a.id === id && ownerOf(a) === as);
     if (!was) throw notFound(`Email account ${id}`);
     const { [id]: _gone, ...rest } = this.secrets();
     this.writeSecrets(rest);
     this.d.config.update((cfg) => {
       cfg.emailAccounts = cfg.emailAccounts.filter((a) => a.id !== id);
-      if (was.isDefault && cfg.emailAccounts[0]) cfg.emailAccounts[0].isDefault = true;
+      const next = cfg.emailAccounts.find((a) => ownerOf(a) === as);
+      if (was.isDefault && next) next.isDefault = true;
     });
-    return this.status();
+    return this.status(as);
   }
 
-  setDefault(id: string): EmailStatus {
-    if (!this.d.config.get().emailAccounts.some((a) => a.id === id)) throw notFound(`Email account ${id}`);
+  setDefault(id: string, as: string = LEGACY_OWNER): EmailStatus {
+    if (!this.d.config.get().emailAccounts.some((a) => a.id === id && ownerOf(a) === as)) throw notFound(`Email account ${id}`);
     this.d.config.update((cfg) => {
-      for (const a of cfg.emailAccounts) a.isDefault = a.id === id;
+      for (const a of cfg.emailAccounts) if (ownerOf(a) === as) a.isDefault = a.id === id;
     });
-    return this.status();
+    return this.status(as);
   }
 
-  /** Removes every account and its password. */
-  disconnect(): void {
-    rmSync(this.paths.emailSecrets, { force: true });
-    rmSync(this.paths.emailSecret, { force: true });
+  /** Removes every account of this user, and its password. */
+  disconnect(as: string = LEGACY_OWNER): void {
+    const gone = new Set(this.d.config.get().emailAccounts.filter((a) => ownerOf(a) === as).map((a) => a.id));
+    this.writeSecrets(Object.fromEntries(Object.entries(this.secrets()).filter(([id]) => !gone.has(id))));
+    if (as === LEGACY_OWNER) rmSync(this.paths.emailSecret, { force: true });
     this.d.config.update((cfg) => {
-      cfg.email = null;
-      cfg.emailAccounts = [];
+      if (as === LEGACY_OWNER) cfg.email = null;
+      cfg.emailAccounts = cfg.emailAccounts.filter((a) => !gone.has(a.id));
     });
   }
 
   // ---------- outbox ----------
 
-  outbox(): OutboxItem[] {
-    return this.read().outbox.sort((a, b) => {
+  outbox(as: string = LEGACY_OWNER): OutboxItem[] {
+    return this.read().outbox.filter((x) => ownerOf(x) === as).sort((a, b) => {
       const pending = (x: OutboxItem) => (x.status === "scheduled" || x.status === "sending" ? 0 : 1);
       return pending(a) - pending(b) || (pending(a) === 0 ? a.sendAt.localeCompare(b.sendAt) : b.createdAt.localeCompare(a.createdAt));
     });
   }
 
   /** Queues a mail (now, or at sendAt) and, when it is due, sends it before returning. */
-  async submit(input: EmailDraft, source: OutboxItem["source"], taskId: string | null = null): Promise<OutboxItem> {
+  async submit(input: EmailDraft, source: OutboxItem["source"], taskId: string | null = null, as: string = LEGACY_OWNER): Promise<OutboxItem> {
     const draft = EmailDraftSchema.parse(input);
-    const sender = this.account(draft.from); // fail before queueing: no account, or not one of yours
+    const sender = this.account(draft.from, as); // fail before queueing: no account, or not one of yours
     const now = this.clock.now();
     const at = draft.sendAt ? Date.parse(draft.sendAt) : now;
     if (at - now > MAX_AHEAD_MS) throw new ServiceError(422, ProblemCode.validation, "Too far ahead", "Schedule mail at most a year ahead.");
@@ -257,6 +262,7 @@ export class EmailService {
       createdAt: isoAt(now),
       source,
       taskId,
+      ...(as === LEGACY_OWNER ? {} : { userId: as }),
     };
     this.update((s) => {
       if (s.outbox.filter(isPending).length >= MAX_SCHEDULED) {
@@ -269,9 +275,9 @@ export class EmailService {
     return item;
   }
 
-  cancel(id: string): OutboxItem {
+  cancel(id: string, as: string = LEGACY_OWNER): OutboxItem {
     return this.update((s) => {
-      const item = s.outbox.find((x) => x.id === id);
+      const item = s.outbox.find((x) => x.id === id && ownerOf(x) === as);
       if (!item) throw notFound(`Mail ${id}`);
       if (item.status !== "scheduled") throw new ServiceError(409, ProblemCode.conflict, "Already sent", "Only scheduled mail can be cancelled.");
       item.status = "cancelled";
@@ -281,10 +287,10 @@ export class EmailService {
   }
 
   /** Sends a failed mail again, now, from the same account. */
-  async retry(id: string): Promise<OutboxItem> {
+  async retry(id: string, as: string = LEGACY_OWNER): Promise<OutboxItem> {
     const now = this.clock.now();
     const item = this.update((s) => {
-      const m = s.outbox.find((x) => x.id === id);
+      const m = s.outbox.find((x) => x.id === id && ownerOf(x) === as);
       if (!m) throw notFound(`Mail ${id}`);
       if (m.status !== "failed") throw new ServiceError(409, ProblemCode.conflict, "Not failed", "Only mail that failed can be sent again.");
       if (s.outbox.filter(isPending).length >= MAX_SCHEDULED) {
@@ -321,7 +327,7 @@ export class EmailService {
     if (!item) return null;
     try {
       // The account named when it was queued; mail from before accounts goes from the default.
-      const a = this.account(item.from);
+      const a = this.account(item.from, ownerOf(item));
       await this.sendMail(this.server(a), { from: a.address, fromName: a.fromName, to: item.to, cc: item.cc, subject: item.subject, text: item.body });
       const sent = this.patch(id, { status: "sent", sentAt: isoAt(this.clock.now()), error: null });
       this.d.onSent?.(sent);
@@ -366,30 +372,30 @@ export class EmailService {
 
   // ---------- templates ----------
 
-  templates(): EmailTemplate[] {
-    return this.read().templates.sort((a, b) => a.name.localeCompare(b.name));
+  templates(as: string = LEGACY_OWNER): EmailTemplate[] {
+    return this.read().templates.filter((t) => ownerOf(t) === as).sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  saveTemplate(input: SaveEmailTemplateRequest, id?: string): EmailTemplate {
+  saveTemplate(input: SaveEmailTemplateRequest, id?: string, as: string = LEGACY_OWNER): EmailTemplate {
     const req = SaveEmailTemplateRequestSchema.parse(input);
     return this.update((s) => {
       const at = isoAt(this.clock.now());
       if (id) {
-        const t = s.templates.find((x) => x.id === id);
+        const t = s.templates.find((x) => x.id === id && ownerOf(x) === as);
         if (!t) throw notFound(`Template ${id}`);
         Object.assign(t, req, { updatedAt: at });
         return { ...t };
       }
-      const t: EmailTemplate = { id: this.newId("tpl"), ...req, updatedAt: at };
+      const t: EmailTemplate = { id: this.newId("tpl"), ...req, updatedAt: at, ...(as === LEGACY_OWNER ? {} : { userId: as }) };
       s.templates.push(t);
       return t;
     });
   }
 
-  deleteTemplate(id: string): void {
+  deleteTemplate(id: string, as: string = LEGACY_OWNER): void {
     this.update((s) => {
       const before = s.templates.length;
-      s.templates = s.templates.filter((t) => t.id !== id);
+      s.templates = s.templates.filter((t) => !(t.id === id && ownerOf(t) === as));
       if (s.templates.length === before) throw notFound(`Template ${id}`);
     });
   }

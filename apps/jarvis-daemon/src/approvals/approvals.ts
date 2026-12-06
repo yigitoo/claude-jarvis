@@ -27,6 +27,8 @@ export interface ApprovalDeps {
   newId?: IdGenerator;
   /** Called whenever a task's set of pending approvals changes. */
   onChange?: (taskId: string) => void;
+  /** Whose chat a task is: a user sees and answers only their own approvals. */
+  ownerOf?: (taskId: string) => string | null;
 }
 
 export interface ApprovalRequest {
@@ -88,10 +90,16 @@ export class ApprovalManager {
     });
   }
 
-  resolve(id: string, body: ResolveApprovalRequest): ResolveResult {
-    if (!this.pending.has(id)) {
+  /** as: the user answering; another user's approval is "not_found", as if it didn't exist. */
+  private mine(a: Approval, as: string | undefined): boolean {
+    return as === undefined || !this.deps.ownerOf || this.deps.ownerOf(a.taskId) === as;
+  }
+
+  resolve(id: string, body: ResolveApprovalRequest, as?: string): ResolveResult {
+    const open = this.pending.get(id);
+    if (!open || !this.mine(open.approval, as)) {
       const done = this.recent.find((a) => a.id === id);
-      return done ? { kind: "not_pending", approval: done } : { kind: "not_found" };
+      return done && this.mine(done, as) ? { kind: "not_pending", approval: done } : { kind: "not_found" };
     }
     const allowed = body.decision === "allow";
     const outcome: ApprovalOutcome = allowed ? { allowed } : { allowed, message: body.message?.trim() || DENY_DEFAULT };
@@ -133,8 +141,8 @@ export class ApprovalManager {
     return [...this.pending.values()].some((p) => p.approval.taskId === taskId);
   }
 
-  list(status?: Approval["status"]): Approval[] {
-    const all = [...[...this.pending.values()].map((p) => p.approval), ...this.recent];
+  list(status?: Approval["status"], as?: string): Approval[] {
+    const all = [...[...this.pending.values()].map((p) => p.approval), ...this.recent].filter((a) => this.mine(a, as));
     return (status ? all.filter((a) => a.status === status) : all).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 

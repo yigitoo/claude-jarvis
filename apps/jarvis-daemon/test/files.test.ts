@@ -241,16 +241,19 @@ describe("workspace files: saving", () => {
     await expectProblem(await put({ path: "src/big.ts", content: "x".repeat(1024 * 1024 + 1), baseHash: null }), 413);
   });
 
-  it("refuses a server project", async () => {
+  it("reaches a server project over ssh, and says so when the server can't be reached", async () => {
     const { t } = setup();
     const container = createContainer({ home: join(t.dir, "home2"), adapters: [quick], adminSecret: null });
     cleanups.unshift(() => container.shutdown());
     container.config.update((cfg) => {
-      cfg.workspaces.push({ id: "srv", name: "Srv", path: "/srv/app", host: "box" } as never);
+      cfg.workspaces.push({ id: "srv", name: "Srv", path: "/srv/app", host: "jarvis-test-unreachable.invalid" } as never);
     });
     const app = createApp(container.deps, { port: () => 7777, publicUrl: () => "https://box.tail.ts.net" });
     const { token } = container.deps.devices.create("p");
     const res = await app.request("/v1/workspaces/srv/file?path=a.ts", { headers: { Authorization: `Bearer ${token}` } });
-    await expectProblem(res, 400);
+    await expectProblem(res, 502);
+    // The lexical rules still apply before anything goes to the server.
+    const secret = await app.request("/v1/workspaces/srv/file?path=.env", { headers: { Authorization: `Bearer ${token}` } });
+    await expectProblem(secret, 403);
   });
 });

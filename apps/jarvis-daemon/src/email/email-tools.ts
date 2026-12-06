@@ -10,7 +10,9 @@ export const EMAIL_TOOL_NAMES = { send: "send_email", templates: "email_template
  * Mail tools for tasks run by the daemon only. They are never served by `jarvis mcp`, where no
  * phone approval stands between an agent and the send.
  */
-export function emailTools(email: EmailService): JarvisTool[] {
+export function emailTools(email: EmailService, ownerOfTask: (taskId: string) => string | null = () => null): JarvisTool[] {
+  // A task acts as the user who started it: their accounts, their templates.
+  const as = (taskId: string | null): string | undefined => (taskId ? (ownerOfTask(taskId) ?? undefined) : undefined);
   return [
     defineTool({
       name: EMAIL_TOOL_NAMES.send,
@@ -26,7 +28,7 @@ export function emailTools(email: EmailService): JarvisTool[] {
       },
       handler: async (a, ctx) => {
         const sendAt = a.send_at ? new Date(a.send_at).toISOString() : undefined;
-        const r = await email.submit({ to: a.to, cc: a.cc ?? [], subject: a.subject, body: a.body, ...(sendAt ? { sendAt } : {}), ...(a.from ? { from: a.from } : {}) }, "agent", ctx.taskId);
+        const r = await email.submit({ to: a.to, cc: a.cc ?? [], subject: a.subject, body: a.body, ...(sendAt ? { sendAt } : {}), ...(a.from ? { from: a.from } : {}) }, "agent", ctx.taskId, as(ctx.taskId));
         if (r.status === "failed") return { text: `Not sent: ${r.error}`, isError: true };
         return { text: r.status === "scheduled" ? `Scheduled for ${r.sendAt} (outbox id ${r.id}).` : `Sent to ${[...r.to, ...r.cc].join(", ")}.` };
       },
@@ -35,8 +37,8 @@ export function emailTools(email: EmailService): JarvisTool[] {
       name: EMAIL_TOOL_NAMES.accounts,
       description: "List the addresses the user can send email from (the default first). Pass one as send_email's from.",
       shape: {},
-      handler: () => {
-        const list = email.status().accounts.map((a) => ({ address: a.address, name: a.fromName, default: a.isDefault }));
+      handler: (_a, ctx) => {
+        const list = email.status(as(ctx.taskId)).accounts.map((a) => ({ address: a.address, name: a.fromName, default: a.isDefault }));
         return { text: list.length ? JSON.stringify(list, null, 2) : "No email account is set up." };
       },
     }),
@@ -44,8 +46,8 @@ export function emailTools(email: EmailService): JarvisTool[] {
       name: EMAIL_TOOL_NAMES.templates,
       description: "List the user's saved email templates (name, subject, body, {{placeholders}}). Fill the placeholders yourself before send_email.",
       shape: {},
-      handler: () => {
-        const list = email.templates().map((t) => ({ name: t.name, subject: t.subject, body: t.body, fields: templateFields(`${t.subject}\n${t.body}`) }));
+      handler: (_a, ctx) => {
+        const list = email.templates(as(ctx.taskId)).map((t) => ({ name: t.name, subject: t.subject, body: t.body, fields: templateFields(`${t.subject}\n${t.body}`) }));
         return { text: list.length ? JSON.stringify(list, null, 2) : "No saved templates." };
       },
     }),

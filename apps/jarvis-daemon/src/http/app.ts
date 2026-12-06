@@ -15,6 +15,9 @@ import { registerAdmin, type AdminInfo } from "./routes/admin.js";
 import { registerApprovals } from "./routes/approvals.js";
 import { registerArtifacts } from "./routes/artifacts.js";
 import { registerBrain } from "./routes/brain.js";
+import { registerHub } from "./routes/hub.js";
+import { registerLogs } from "./routes/logs.js";
+import { registerAvatars } from "./routes/avatars.js";
 import { registerDevices } from "./routes/devices.js";
 import { registerEvents } from "./routes/events.js";
 import { registerGestures } from "./routes/gestures.js";
@@ -29,6 +32,7 @@ import { registerEmail } from "./routes/email.js";
 import { registerSkills } from "./routes/skills.js";
 import { registerSystem } from "./routes/system.js";
 import { registerFiles } from "./routes/files.js";
+import { registerIssues } from "./routes/issues.js";
 import { registerStatic } from "./static.js";
 import type { AppEnv } from "./types.js";
 
@@ -61,7 +65,7 @@ export function createApp(d: HttpDeps, admin: AdminInfo): Hono<AppEnv> {
   const auth = requireDevice(d.devices, d.authFailureLimiter);
   app.use(API_ROUTES, async (c, next) => (PUBLIC_PATHS.has(c.req.path) ? next() : auth(c, next)));
 
-  for (const register of [registerHealth, registerPair, registerDevices, registerWorkspaces, registerEnvironments, registerEmail, registerTasks, registerApprovals, registerEvents, registerBrain, registerActions, registerGestures, registerArtifacts, registerSpeech, registerSchedules, registerSkills, registerSystem, registerFiles]) {
+  for (const register of [registerHealth, registerPair, registerDevices, registerWorkspaces, registerEnvironments, registerEmail, registerTasks, registerApprovals, registerEvents, registerBrain, registerActions, registerGestures, registerArtifacts, registerSpeech, registerSchedules, registerSkills, registerSystem, registerFiles, registerIssues, registerHub, registerLogs, registerAvatars]) {
     register(app, d);
   }
   registerAdmin(app, d, admin);

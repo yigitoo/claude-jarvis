@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Folder } from "lucide-react";
 import { api } from "../../../shared/api";
 import { queryKeys } from "../../../shared/api/queryKeys";
 import { cx } from "../../../shared/lib/cx";
-import { FileIcon } from "../../code/fileIcons";
+import { FileIcon, FolderIcon } from "../../code/fileIcons";
 import { fuzzyFilter } from "../../code/fuzzy";
 import { mentionCandidates } from "./mentions";
 
@@ -58,7 +57,7 @@ export function MentionMenu({ id, items, active, loading, onPick, onHover }: { i
               className={cx("flex min-h-10 cursor-pointer items-center gap-3 rounded-md px-2.5 py-1.5 pointer-fine:min-h-9", on ? "bg-surface-2" : "")}
             >
               <span aria-hidden="true" className="flex w-5 shrink-0 justify-center">
-                {dir ? <Folder className="size-4 text-subtle" strokeWidth={1.75} /> : <FileIcon name={nameOf(path)} />}
+                {dir ? <FolderIcon name={nameOf(path)} /> : <FileIcon name={nameOf(path)} />}
               </span>
               <span className="shrink-0 text-sm text-fg">{nameOf(path)}</span>
               <span className="min-w-0 truncate font-mono text-xs text-subtle">{dirOf(path)}</span>

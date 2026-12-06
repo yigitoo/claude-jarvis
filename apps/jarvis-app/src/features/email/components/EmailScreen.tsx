@@ -1,184 +1,237 @@
-import { useState } from "react";
-import { Bot, CircleAlert, Clock, Ellipsis, FileText, Mail, Pencil, Plus, Send, Trash2 } from "lucide-react";
+import { useState, type CSSProperties } from "react";
+import { Clock, FileText, Inbox, Mail, Pencil, Plus, Send } from "lucide-react";
 import type { EmailTemplate, OutboxItem } from "@superskill/protocol";
 import { useNow } from "../../../shared/hooks/useNow";
-import { relative } from "../../../shared/lib/format";
 import { cx } from "../../../shared/lib/cx";
 import { Button } from "../../../shared/ui/Button";
 import { EmptyState } from "../../../shared/ui/EmptyState";
-import { Menu } from "../../../shared/ui/Menu";
 import { Notice } from "../../../shared/ui/Notice";
 import { ScreenHeader } from "../../../shared/ui/ScreenHeader";
-import { SectionHeader } from "../../../shared/ui/SectionHeader";
 import { Skeleton } from "../../../shared/ui/Skeleton";
-import { sendTimeText, useCancelEmail, useRetryEmail, useEmailStatus, useEmailTemplates, useOutbox, useTemplateMutations } from "../hooks";
+import { useEmailStatus, useEmailTemplates, useOutbox } from "../hooks";
+import { mailAt, matches } from "../format";
 import { ComposeSheet } from "./ComposeSheet";
 import { ConnectEmailForm } from "./ConnectEmailForm";
+import { MailRow, TemplateRow } from "./MailList";
+import { MailRail, MailTabs, folderIcons, type FolderInfo, type MailFolder } from "./MailRail";
+import { MessageView, NewTemplateView, TemplateView } from "./MailReader";
 import { TemplateSheet } from "./TemplateSheet";
-import { deleteAfterConfirm } from "../../../shared/ui/confirmDelete";
 
-function OutboxRow({ m, now }: { m: OutboxItem; now: number }) {
-  const cancel = useCancelEmail();
-  const retry = useRetryEmail();
-  const scheduled = m.status === "scheduled";
-  const Icon = m.status === "failed" ? CircleAlert : scheduled ? Clock : Send;
-  const meta =
-    m.status === "scheduled"
-      ? `Goes out ${sendTimeText(m.sendAt)}`
-      : m.status === "sent"
-        ? `Sent ${relative(m.sentAt ?? m.sendAt, now)}`
-        : m.status === "failed"
-          ? `Failed: ${m.error ?? "unknown error"}`
-          : m.status === "cancelled"
-            ? "Cancelled"
-            : "Sending…";
-  return (
-    <li className="flex items-start gap-3 rounded-lg px-3 py-3 hover:bg-surface-2/60">
-      <span className={cx("mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg", scheduled ? "bg-signal/15 text-signal-text" : m.status === "failed" ? "bg-danger/10 text-danger" : "bg-surface-2 text-muted")}>
-        <Icon className="size-4" strokeWidth={1.75} aria-hidden="true" />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="flex items-center gap-1.5">
-          <span className="truncate text-sm font-medium">{m.subject}</span>
-          {m.source === "agent" ? <Bot className="size-3.5 shrink-0 text-subtle" strokeWidth={2} aria-label="Sent by a task" /> : null}
-        </span>
-        <span className="truncate text-xs text-muted">To {[...m.to, ...m.cc].join(", ")}</span>
-        <span className={cx("truncate pt-0.5 text-xs", m.status === "failed" ? "text-danger-text" : "text-subtle")}>{meta}</span>
-      </span>
-      {scheduled ? (
-        <Button size="sm" onClick={() => cancel.mutate(m.id)} loading={cancel.isPending}>
-          Cancel
-        </Button>
-      ) : m.status === "failed" ? (
-        <Button size="sm" onClick={() => retry.mutate(m.id)} loading={retry.isPending}>
-          Try again
-        </Button>
-      ) : null}
-    </li>
-  );
-}
+type Selection = { kind: "mail"; id: string } | { kind: "template"; id: string; editing?: boolean } | { kind: "new-template"; draft?: { subject: string; body: string }; n: number } | null;
+type Compose = { template?: EmailTemplate | null; initial?: { to: string[]; cc: string[]; subject: string; body: string }; n: number };
 
-function TemplateRow({ t, onUse, onEdit }: { t: EmailTemplate; onUse: () => void; onEdit: () => void }) {
-  const { remove } = useTemplateMutations();
-  return (
-    <li className="flex items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-surface-2/60">
-      <FileText className="size-4.5 shrink-0 text-muted" strokeWidth={1.75} aria-hidden="true" />
-      <button type="button" onClick={onUse} className="flex min-w-0 flex-1 flex-col text-left">
-        <span className="truncate text-sm font-medium">{t.name}</span>
-        <span className="truncate text-xs text-muted">{t.subject || t.body.split("\n")[0]}</span>
-      </button>
-      <Menu
-        label={`More for ${t.name}`}
-        placement="down"
-        items={[
-          { label: "Write with it", icon: Send, onSelect: onUse },
-          { label: "Edit", icon: Pencil, onSelect: onEdit },
-          { label: "Delete", icon: Trash2, tone: "danger", onSelect: () => deleteAfterConfirm({ title: `Delete the "${t.name}" template?` }, () => remove.mutate(t)) },
-        ]}
-        trigger={<Ellipsis className="size-4.5" strokeWidth={2} aria-hidden="true" />}
-        triggerClassName="pressable inline-flex size-11 items-center justify-center rounded-md text-muted hover:bg-surface-2 hover:text-fg pointer-fine:size-8"
-      />
-    </li>
-  );
-}
+const isPending = (m: OutboxItem) => m.status === "scheduled" || m.status === "sending";
+const newestFirst = (a: OutboxItem, b: OutboxItem) => Date.parse(mailAt(b)) - Date.parse(mailAt(a));
+const soonestFirst = (a: OutboxItem, b: OutboxItem) => Date.parse(a.sendAt) - Date.parse(b.sendAt);
 
-/** Mail sent as you: write now or schedule, saved templates, and what tasks sent after you approved. */
+const LABELS: Record<MailFolder, string> = { sent: "Sent", scheduled: "Scheduled", templates: "Templates" };
+
+/**
+ * Mail sent as you, laid out like a mail client. Wide: folder rail | message list | reading pane.
+ * Medium: an icon rail, and the reading pane takes the list's place. Phone: folder tabs over the
+ * list, the message on its own with a back button, Compose as a floating button. The layout follows
+ * the pane's own width (container queries), so it also fits beside the app's sidebar.
+ */
 export function EmailScreen() {
   const status = useEmailStatus();
   const outbox = useOutbox();
   const templatesQ = useEmailTemplates();
-  const templates = templatesQ.data ?? [];
   const now = useNow(30_000);
-  const [compose, setCompose] = useState<{ template: EmailTemplate | null } | null>(null);
-  const [tpl, setTpl] = useState<{ editing: EmailTemplate | null } | null>(null);
+  const [folder, setFolder] = useState<MailFolder>("sent");
+  const [sel, setSel] = useState<Selection>(null);
+  const [q, setQ] = useState("");
+  const [compose, setCompose] = useState<Compose | null>(null);
+  const [saveDraft, setSaveDraft] = useState<{ subject: string; body: string } | null>(null);
+
   const configured = status.data?.configured;
   const items = outbox.data ?? [];
-  const pending = items.filter((m) => m.status === "scheduled" || m.status === "sending");
-  const history = items.filter((m) => !pending.includes(m));
+  const templates = templatesQ.data ?? [];
+  const pending = items.filter(isPending).sort(soonestFirst);
+  const sent = items.filter((m) => !isPending(m)).sort(newestFirst);
+  const accounts = status.data?.accounts.map((a) => a.address) ?? (status.data?.address ? [status.data.address] : []);
+
+  const folders: FolderInfo[] = [
+    { id: "sent", label: LABELS.sent, icon: folderIcons.sent, count: sent.length },
+    { id: "scheduled", label: LABELS.scheduled, icon: folderIcons.scheduled, count: pending.length },
+    { id: "templates", label: LABELS.templates, icon: folderIcons.templates, count: templates.length },
+  ];
+
+  const mailList = (folder === "scheduled" ? pending : sent).filter((m) => matches(q, m.subject, m.body, ...m.to, ...m.cc));
+  const templateList = templates.filter((t) => matches(q, t.name, t.subject, t.body));
+  const listQuery = folder === "templates" ? templatesQ : outbox;
+
+  const openFolder = (f: MailFolder) => {
+    setFolder(f);
+    setSel(null);
+  };
+  const openCompose = (c: Omit<Compose, "n"> = {}) => setCompose({ ...c, n: Date.now() });
+  const newTemplate = (draft?: { subject: string; body: string }) => {
+    setFolder("templates");
+    setSel({ kind: "new-template", draft, n: Date.now() });
+  };
+
+  const selMail = sel?.kind === "mail" ? items.find((m) => m.id === sel.id) : undefined;
+  const selTemplate = sel?.kind === "template" ? templates.find((t) => t.id === sel.id) : undefined;
+  const open = !!(selMail || selTemplate || sel?.kind === "new-template");
+  const back = () => setSel(null);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <ScreenHeader
-        title="Email"
-        backHref={null}
-        subtitle={status.data?.address ?? undefined}
-        actions={
-          configured ? (
-            <Button size="sm" variant="primary" onClick={() => setCompose({ template: null })}>
-              <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
-              New email
-            </Button>
-          ) : undefined
-        }
-      />
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="page-x flex w-full flex-col gap-7 pt-4 pb-8">
-          {status.isError ? <Notice tone="danger" title="Couldn't reach email" action={<Button size="sm" onClick={() => void status.refetch()}>Try again</Button>}>{status.error.message}</Notice> : null}
-          {status.isPending ? <Skeleton className="h-40 rounded-lg" /> : null}
-          {status.data && !configured ? (
-            <div className="flex flex-col gap-6">
-              <EmptyState icon={Mail} title="Send email as you">
-                Write and schedule mail from your phone, keep templates, and let tasks draft emails that you approve before they go.
-              </EmptyState>
-              <div className="mx-auto w-full max-w-md rounded-lg bg-surface p-5 shadow-card">
-                <ConnectEmailForm />
-              </div>
-            </div>
-          ) : null}
-          {configured ? (
-            <>
-              {pending.length ? (
-                <section aria-label="Scheduled" className="flex flex-col gap-1">
-                  <SectionHeader count={pending.length}>Scheduled</SectionHeader>
-                  <ul className="-mx-3 flex flex-col">
-                    {pending.map((m) => (
-                      <OutboxRow key={m.id} m={m} now={now} />
-                    ))}
-                  </ul>
-                </section>
-              ) : null}
-              <section aria-label="Templates" className="flex flex-col gap-1">
-                <div className="flex items-center justify-between">
-                  <SectionHeader count={templates.length || undefined}>Templates</SectionHeader>
-                  <button type="button" onClick={() => setTpl({ editing: null })} className="pressable inline-flex h-11 items-center gap-1 rounded-md px-2 text-xs text-muted hover:text-fg pointer-fine:h-8">
-                    <Plus className="size-3.5" strokeWidth={2} aria-hidden="true" />
-                    New
-                  </button>
-                </div>
-                {templatesQ.isError ? (
-                  <Notice tone="danger" title="Couldn't load templates" action={<Button size="sm" onClick={() => void templatesQ.refetch()}>Try again</Button>}>{templatesQ.error.message}</Notice>
-                ) : templates.length ? (
-                  <ul className="-mx-3 flex flex-col">
-                    {templates.map((t) => (
-                      <TemplateRow key={t.id} t={t} onUse={() => setCompose({ template: t })} onEdit={() => setTpl({ editing: t })} />
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-sm text-muted">Save emails you write often. Words like {"{{name}}"} become blanks you fill in each time.</p>
-                )}
-              </section>
-              <section aria-label="Sent" className="flex flex-col gap-1">
-                <SectionHeader count={history.length || undefined}>Sent</SectionHeader>
-                {outbox.isError ? (
-                  <Notice tone="danger" title="Couldn't load sent mail" action={<Button size="sm" onClick={() => void outbox.refetch()}>Try again</Button>}>{outbox.error.message}</Notice>
-                ) : outbox.isPending ? (
-                  <Skeleton className="h-24 rounded-lg" />
-                ) : history.length ? (
-                  <ul className="-mx-3 flex flex-col">
-                    {history.map((m) => (
-                      <OutboxRow key={m.id} m={m} now={now} />
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-sm text-muted">Nothing sent from Jarvis yet.</p>
-                )}
-              </section>
-            </>
-          ) : null}
-        </div>
+    // A full-width page: the header lines up with the rail instead of the centred reading column.
+    <div className="flex min-h-0 flex-1 flex-col" style={{ "--page-w": "100%" } as CSSProperties}>
+      {/* On a phone the open message has its own bar with back, so the screen header steps aside. */}
+      <div className={open ? "hidden wide:contents" : "contents"}>
+        <ScreenHeader
+          title="Email"
+          backHref={null}
+          subtitle={status.data?.address ?? undefined}
+          find={configured ? { label: `Search ${LABELS[folder].toLowerCase()}`, placeholder: `Search ${LABELS[folder].toLowerCase()}`, value: q, onChange: setQ } : undefined}
+        />
       </div>
-      {compose ? <ComposeSheet key={compose.template?.id ?? "blank"} open onClose={() => setCompose(null)} template={compose.template} /> : null}
-      {tpl ? <TemplateSheet key={tpl.editing?.id ?? "new"} open onClose={() => setTpl(null)} editing={tpl.editing} /> : null}
+
+      {status.isError ? (
+        <div className="page-x pt-4">
+          <Notice tone="danger" title="Couldn't reach email" action={<Button size="sm" onClick={() => void status.refetch()}>Try again</Button>}>
+            {status.error.message}
+          </Notice>
+        </div>
+      ) : null}
+      {status.isPending ? (
+        <div className="page-x pt-4">
+          <Skeleton className="h-40 rounded-lg" />
+        </div>
+      ) : null}
+      {status.data && !configured ? (
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="page-x flex flex-col gap-6 pt-4 pb-8">
+            <EmptyState icon={Mail} title="Send email as you">
+              Write and schedule mail from your phone, keep templates, and let tasks draft emails that you approve before they go.
+            </EmptyState>
+            <div className="mx-auto w-full max-w-md rounded-lg bg-surface p-5 shadow-card">
+              <ConnectEmailForm />
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {configured ? (
+        <div className="@container min-h-0 flex-1">
+          <div className="flex h-full min-h-0 @2xl:pr-3 @2xl:pb-3">
+            <MailRail folders={folders} folder={folder} onFolder={openFolder} onCompose={() => openCompose()} accounts={accounts} />
+
+            <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden @2xl:rounded-xl @2xl:bg-surface @2xl:shadow-card @2xl:ring-1 @2xl:ring-line">
+              {/* The list: always on wide panes, hidden behind the open item below that. */}
+              <section aria-label={LABELS[folder]} className={cx("relative min-h-0 min-w-0 flex-col @4xl:flex @4xl:w-80 @4xl:shrink-0 @4xl:border-r @4xl:border-line @6xl:w-96", open ? "hidden" : "flex flex-1 @4xl:flex-none")}>
+                <MailTabs folders={folders} folder={folder} onFolder={openFolder} />
+                <div className="hidden h-12 shrink-0 items-center justify-between gap-2 border-b border-line px-4 @2xl:flex">
+                  <h2 className="text-sm font-semibold">
+                    {LABELS[folder]}
+                    {q ? <span className="font-normal text-subtle"> - matching "{q}"</span> : null}
+                  </h2>
+                  {folder === "templates" ? (
+                    <Button size="sm" variant="ghost" onClick={() => newTemplate()}>
+                      <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
+                      New template
+                    </Button>
+                  ) : (
+                    <span className="text-xs tabular-nums text-subtle">{(folder === "scheduled" ? pending : sent).length}</span>
+                  )}
+                </div>
+                <div className="min-h-0 flex-1 overflow-y-auto pb-24 @2xl:pb-0">
+                  {listQuery.isError ? (
+                    <div className="p-4">
+                      <Notice tone="danger" title="Couldn't load this folder" action={<Button size="sm" onClick={() => void listQuery.refetch()}>Try again</Button>}>
+                        {listQuery.error.message}
+                      </Notice>
+                    </div>
+                  ) : listQuery.isPending ? (
+                    <div className="flex flex-col gap-2 p-4">
+                      {[0, 1, 2, 3].map((i) => (
+                        <Skeleton key={i} className="h-14 rounded-md" />
+                      ))}
+                    </div>
+                  ) : folder === "templates" ? (
+                    templateList.length ? (
+                      <ul>
+                        {folder === "templates" && !q ? (
+                          <li className="@2xl:hidden">
+                            <button type="button" onClick={() => newTemplate()} className="flex w-full items-center gap-3 border-b border-line/70 px-4 py-3 text-left text-sm text-muted hover:bg-surface-2/70 hover:text-fg">
+                              <span className="inline-flex size-8 items-center justify-center rounded-full border border-dashed border-line-strong">
+                                <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
+                              </span>
+                              New template
+                            </button>
+                          </li>
+                        ) : null}
+                        {templateList.map((t) => (
+                          <TemplateRow key={t.id} t={t} now={now} selected={sel?.kind === "template" && sel.id === t.id} onOpen={() => setSel({ kind: "template", id: t.id })} />
+                        ))}
+                      </ul>
+                    ) : (
+                      <EmptyState compact icon={FileText} title={q ? "No templates match" : "No templates yet"} action={q ? undefined : <Button size="sm" onClick={() => newTemplate()}>New template</Button>}>
+                        {q ? "Try other words." : <>Save emails you write often. Words like {"{{name}}"} become blanks you fill in each time.</>}
+                      </EmptyState>
+                    )
+                  ) : mailList.length ? (
+                    <ul>
+                      {mailList.map((m) => (
+                        <MailRow key={m.id} m={m} now={now} selected={sel?.kind === "mail" && sel.id === m.id} onOpen={() => setSel({ kind: "mail", id: m.id })} />
+                      ))}
+                    </ul>
+                  ) : (
+                    <EmptyState compact icon={folder === "scheduled" ? Clock : Send} title={q ? "Nothing matches" : folder === "scheduled" ? "Nothing scheduled" : "Nothing sent yet"}>
+                      {q ? "Try other words." : folder === "scheduled" ? "Pick Send later in Compose and the email waits here until its time." : "Mail you send from Jarvis, or that a task sends after you approve it, shows up here."}
+                    </EmptyState>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openCompose()}
+                  className="pressable absolute right-4 bottom-[calc(env(safe-area-inset-bottom)+1rem)] inline-flex h-14 items-center gap-2.5 rounded-2xl bg-signal-soft px-5 text-sm font-semibold text-fg shadow-card ring-1 ring-line @2xl:hidden"
+                >
+                  <Pencil className="size-4.5" strokeWidth={1.75} aria-hidden="true" />
+                  Compose
+                </button>
+              </section>
+
+              {/* The reading pane: beside the list on wide panes, on its own below that. */}
+              <section aria-label="Reading pane" className={cx("min-h-0 min-w-0 flex-1 flex-col", open ? "flex" : "hidden @4xl:flex")}>
+                {selMail ? (
+                  <MessageView
+                    key={selMail.id}
+                    m={selMail}
+                    now={now}
+                    onBack={back}
+                    backLabel={LABELS[folder]}
+                    onSendAgain={() => openCompose({ initial: { to: selMail.to, cc: selMail.cc, subject: selMail.subject, body: selMail.body } })}
+                    onSaveTemplate={() => setSaveDraft({ subject: selMail.subject, body: selMail.body })}
+                  />
+                ) : selTemplate && sel?.kind === "template" ? (
+                  <TemplateView
+                    key={selTemplate.id}
+                    t={selTemplate}
+                    editing={!!sel.editing}
+                    onEdit={() => setSel({ kind: "template", id: selTemplate.id, editing: true })}
+                    onDoneEditing={() => setSel({ kind: "template", id: selTemplate.id })}
+                    onBack={back}
+                    onUse={() => openCompose({ template: selTemplate })}
+                    onDeleted={back}
+                  />
+                ) : sel?.kind === "new-template" ? (
+                  <NewTemplateView key={sel.n} initialDraft={sel.draft} onBack={back} onSaved={(t) => setSel({ kind: "template", id: t.id })} />
+                ) : (
+                  <div className="m-auto flex flex-col items-center gap-2 p-8 text-center">
+                    <Inbox className="size-10 text-subtle/70" strokeWidth={1.25} aria-hidden="true" />
+                    <p className="text-sm text-muted">{folder === "templates" ? "Pick a template to read, use or edit it." : "Pick an email to read it."}</p>
+                  </div>
+                )}
+              </section>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {compose ? <ComposeSheet key={compose.n} open onClose={() => setCompose(null)} template={compose.template} initial={compose.initial} /> : null}
+      {saveDraft ? <TemplateSheet open onClose={() => setSaveDraft(null)} initial={saveDraft} /> : null}
     </div>
   );
 }

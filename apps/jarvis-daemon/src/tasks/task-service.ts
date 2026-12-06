@@ -14,11 +14,14 @@ import { decodeCursor, encodeCursor } from "./cursor.js";
 import type { PermissionGate } from "./permission-gate.js";
 import { jarvisInstructions } from "./system-prompt.js";
 import { runTask, type RunOutcome } from "./task-runner.js";
-import { ACTIVE_STATUSES, type TaskRecord, type TaskStore } from "./task-store.js";
+import { ACTIVE_STATUSES, ownerOf, type TaskRecord, type TaskStore } from "./task-store.js";
+import { LEGACY_OWNER } from "../db/database.js";
+import { eventTaskId } from "../events/task-of.js";
 
 export type FinishedListener = (task: Task, record: TaskRecord, ws: WorkspaceConfig) => void;
 /** Brain notes relevant to a prompt (empty string when none). */
-export type ContextProvider = (prompt: string, ws: WorkspaceConfig) => string;
+/** Notes for the system prompt; userId = whose task it is (their memory, not the other user's). */
+export type ContextProvider = (prompt: string, ws: WorkspaceConfig, userId: string) => string;
 
 export interface TaskServiceDeps {
   store: TaskStore;
@@ -29,6 +32,8 @@ export interface TaskServiceDeps {
   config: ConfigStore;
   tools: readonly JarvisTool[];
   context: ContextProvider;
+  /** Whether a user may start work in a project (membership); absent = everyone may. */
+  canUseWorkspace?: (userId: string, workspaceId: string) => boolean;
   /** Jarvis persona for a task (voice = spoken request); empty or absent = none. */
   persona?: (voice: boolean) => string;
   clock?: Clock;
@@ -36,6 +41,8 @@ export interface TaskServiceDeps {
 }
 
 export interface ListQuery {
+  /** Only this user's tasks (every API call); undefined = all (the daemon's own bookkeeping). */
+  userId?: string;
   workspaceId?: string;
   status?: TaskStatus;
   cursor?: string;
@@ -89,21 +96,8 @@ export class TaskService {
   }
 
   private taskIdOf(e: JarvisEvent): string | null {
-    switch (e.type) {
-      case "task.updated":
-        return e.task.id;
-      case "task.text":
-      case "task.tool":
-      case "task.tool_result":
-        return e.taskId;
-      case "approval.requested":
-      case "approval.resolved":
-        return e.approval.taskId;
-      case "artifact.updated":
-        return e.artifact.taskId;
-      default:
-        return null;
-    }
+    // A deletion isn't logged into the (gone) task; everything else about a task is.
+    return e.type === "task.deleted" || e.type === "timer.fired" ? null : eventTaskId(e);
   }
 
   private recordEvent(e: JarvisEvent): void {
@@ -117,10 +111,25 @@ export class TaskService {
     return ws;
   }
 
-  private validateFollowUp(req: CreateTaskRequest, agentId: string): void {
+  /**
+   * The record, if `as` may see it. Someone else's task answers 404, the same as a missing one,
+   * so ids don't reveal whether another user's chat exists. `as` undefined = the daemon itself.
+   */
+  private own(id: string, as?: string): TaskRecord {
+    const rec = this.deps.store.get(id);
+    if (!rec || (as !== undefined && ownerOf(rec) !== as)) throw notFound(`Task ${id}`);
+    return rec;
+  }
+
+  /** The user whose chat this task is (null if unknown). */
+  ownerOf(id: string): string | null {
+    const rec = this.deps.store.get(id);
+    return rec ? ownerOf(rec) : null;
+  }
+
+  private validateFollowUp(req: CreateTaskRequest, agentId: string, userId: string): void {
     if (!req.continueTaskId) return;
-    const prev = this.deps.store.get(req.continueTaskId);
-    if (!prev) throw notFound(`Task ${req.continueTaskId}`);
+    const prev = this.own(req.continueTaskId, userId);
     if (prev.task.workspaceId !== req.workspaceId) throw conflict("A follow-up must use the same workspace as the task it continues.");
     const prevAgent = prev.task.agent ?? CLAUDE_CODE_AGENT_ID;
     if (prevAgent !== agentId) throw conflict("A follow-up must use the same agent as the task it continues.");
@@ -128,10 +137,14 @@ export class TaskService {
     if (!this.deps.agents.get(prevAgent).supportsResume) throw conflict("This agent cannot continue previous sessions.");
   }
 
-  create(req: CreateTaskRequest, createdBy: string): Task {
+  /** userId: whose chat it is (the device's user; schedules and actions pass their owner). */
+  create(req: CreateTaskRequest, createdBy: string, userId: string = LEGACY_OWNER): Task {
     this.workspace(req.workspaceId);
+    if (this.deps.canUseWorkspace && !this.deps.canUseWorkspace(userId, req.workspaceId)) {
+      throw new ServiceError(404, ProblemCode.workspaceNotAllowed, "Unknown workspace", `Workspace "${req.workspaceId}" is not configured on this computer.`);
+    }
     const adapter = this.deps.agents.select(req.agent);
-    this.validateFollowUp(req, adapter.id);
+    this.validateFollowUp(req, adapter.id, userId);
     const now = isoAt(this.clock.now());
     const task: Task = {
       id: this.newId("t"),
@@ -151,7 +164,7 @@ export class TaskService {
       agent: adapter.id,
     };
     const attachments = req.attachments ?? [];
-    this.deps.store.put({ task, sessionId: null, events: [], filesTouched: [], attachmentCount: attachments.length, source: req.source });
+    this.deps.store.put({ task, sessionId: null, events: [], filesTouched: [], attachmentCount: attachments.length, source: req.source, userId });
     if (attachments.length) this.pendingAttachments.set(task.id, attachments);
     this.deps.bus.publish({ type: "task.updated", task });
     // Continuing an archived chat brings it back, so the new turn isn't a stray row of its own.
@@ -160,14 +173,14 @@ export class TaskService {
     return task;
   }
 
-  get(id: string): TaskDetail {
-    const rec = this.deps.store.get(id);
-    if (!rec) throw notFound(`Task ${id}`);
+  get(id: string, as?: string): TaskDetail {
+    const rec = this.own(id, as);
     return { task: rec.task, events: rec.events };
   }
 
-  exists(id: string): boolean {
-    return this.deps.store.get(id) !== undefined;
+  exists(id: string, as?: string): boolean {
+    const rec = this.deps.store.get(id);
+    return rec !== undefined && (as === undefined || ownerOf(rec) === as);
   }
 
   /** True while a task in this workspace is queued, running or waiting for an approval. */
@@ -178,7 +191,7 @@ export class TaskService {
   list(q: ListQuery): TaskPage {
     const after = q.cursor ? decodeCursor(q.cursor) : undefined;
     if (q.cursor && !after) throw new ServiceError(400, ProblemCode.validation, "Invalid cursor");
-    const { items, hasMore } = this.deps.store.query({ workspaceId: q.workspaceId, status: q.status, archived: q.archived ?? false, after: after ?? undefined, limit: q.limit });
+    const { items, hasMore } = this.deps.store.query({ userId: q.userId, workspaceId: q.workspaceId, status: q.status, archived: q.archived ?? false, after: after ?? undefined, limit: q.limit });
     const last = items[items.length - 1];
     return { items, nextCursor: hasMore && last ? encodeCursor(last) : null };
   }
@@ -209,9 +222,9 @@ export class TaskService {
   }
 
   /** Rename, pin or archive a whole chat, asked on any of its turns. Does not touch updatedAt: the history keeps its order. */
-  update(id: string, patch: PatchTaskRequest): Task {
+  update(id: string, patch: PatchTaskRequest, as?: string): Task {
     // From the chat's first turn, whichever turn was asked: the chat is renamed or archived whole.
-    if (!this.deps.store.get(id)) throw notFound(`Task ${id}`);
+    this.own(id, as);
     const thread = this.threadFrom(this.rootId(id));
     const archivedAt = patch.archived !== undefined ? (patch.archived ? isoAt(this.clock.now()) : null) : undefined;
     if (patch.title !== undefined || archivedAt !== undefined) {
@@ -254,14 +267,17 @@ export class TaskService {
   }
 
   /** Deletes a finished task, the follow-ups continuing it, and their logs for good. */
-  remove(id: string): void {
+  remove(id: string, as?: string): void {
+    this.own(id, as);
     const thread = this.threadFrom(id);
     if (thread.length === 0) throw notFound(`Task ${id}`);
     if (thread.some((r) => !isTerminalTaskStatus(r.task.status))) throw conflict("A turn of this chat is still running; cancel it first.");
     for (const rec of [...thread].reverse()) {
       const taskId = rec.task.id;
+      const owner = ownerOf(rec);
       this.deps.store.delete(taskId);
-      this.deps.bus.publish({ type: "task.deleted", taskId });
+      // Said to the owner by name: once the record is gone, the stream can't look it up.
+      this.deps.bus.publish({ type: "task.deleted", taskId }, [owner]);
       for (const l of this.removedListeners) {
         try {
           l(taskId);
@@ -272,9 +288,8 @@ export class TaskService {
     }
   }
 
-  cancel(id: string): Task {
-    const rec = this.deps.store.get(id);
-    if (!rec) throw notFound(`Task ${id}`);
+  cancel(id: string, as?: string): Task {
+    const rec = this.own(id, as);
     if (rec.task.status === "cancelled") return rec.task;
     if (isTerminalTaskStatus(rec.task.status)) throw conflict(`Task already ${rec.task.status}.`);
     if (rec.task.status === "queued") {
@@ -352,7 +367,7 @@ export class TaskService {
           workspacePath: ws.path,
           host: ws.host ?? null,
           resumeSessionId: prev?.sessionId ?? null,
-          systemAppend: jarvisInstructions(rec.task.mode, cfg.name, this.deps.context(rec.task.prompt, ws), this.deps.persona?.(rec.source === "voice") ?? "", cfg.agents.claude.chrome && !ws.host && (rec.task.agent ?? cfg.defaultAgent) === CLAUDE_CODE_AGENT_ID, ws.host ?? null),
+          systemAppend: jarvisInstructions(rec.task.mode, cfg.name, this.deps.context(rec.task.prompt, ws, ownerOf(rec)), this.deps.persona?.(rec.source === "voice") ?? "", cfg.agents.claude.chrome && !ws.host && (rec.task.agent ?? cfg.defaultAgent) === CLAUDE_CODE_AGENT_ID, ws.host ?? null),
           attachments,
           tools: this.deps.tools,
           model: cfg.model,

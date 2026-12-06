@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Pin, PinOff, Trash2 } from "lucide-react";
+import { Pin, PinOff, Share2, Trash2 } from "lucide-react";
+import { useShareToHub } from "../../hub/useHub";
 import { Button } from "../../../shared/ui/Button";
 import { ConfirmDialog } from "../../../shared/ui/ConfirmDialog";
 import { relative } from "../../../shared/lib/format";
@@ -15,6 +16,7 @@ export function BrainPageScreen({ slug }: { slug: string }) {
   const page = useBrainPage(slug);
   const p = page.data?.page;
   const { pin, remove } = useBrainPageMutations();
+  const share = useShareToHub();
   const [, navigate] = useLocation();
   const [confirming, setConfirming] = useState(false);
   const pinned = p?.pinned ?? false;
@@ -30,6 +32,9 @@ export function BrainPageScreen({ slug }: { slug: string }) {
               <Button size="sm" variant={pinned ? "secondary" : "ghost"} loading={pin.isPending} onClick={() => pin.mutate({ slug: p.slug, pinned: !pinned })} title={pinned ? "Let it go with its chat" : "Keep it even if the chat is deleted"}>
                 {pinned ? <PinOff className="size-4" strokeWidth={1.75} aria-hidden="true" /> : <Pin className="size-4" strokeWidth={1.75} aria-hidden="true" />}
                 {pinned ? "Kept" : "Keep for good"}
+              </Button>
+              <Button size="sm" variant="ghost" aria-label="Share to Hub" title="Share to Hub: everyone on this Jarvis can read this page" loading={share.isPending} onClick={() => share.mutate({ kind: "doc", slug: p.slug })}>
+                <Share2 className="size-4" strokeWidth={1.75} aria-hidden="true" />
               </Button>
               <Button size="sm" variant="ghost" aria-label="Delete page" title="Delete" onClick={() => setConfirming(true)}>
                 <Trash2 className="size-4" strokeWidth={1.75} aria-hidden="true" />
