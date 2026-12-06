@@ -51,6 +51,8 @@ export interface Settings {
   editorTheme: EditorThemeChoice;
   editorThemeDark: EditorThemeId;
   editorThemeLight: EditorThemeId;
+  /** Show the "## Digest" section (decisions, files, follow-ups) under replies. Memory keeps it either way. */
+  showDigest: boolean;
 }
 
 const STORAGE_KEY = "jarvis.settings";
@@ -75,6 +77,7 @@ export const DEFAULT_SETTINGS: Settings = {
   editorTheme: "jarvis",
   editorThemeDark: "gruvbox-dark",
   editorThemeLight: "gruvbox-light",
+  showDigest: false,
 };
 
 /** Bumped when a default changes for people who never chose: stored settings below it are migrated. */

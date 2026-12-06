@@ -53,3 +53,13 @@ export function markdownToSpeech(md: string): string {
     .replace(/\s+/g, " ")
     .trim();
 }
+
+/**
+ * The reply without its "## Digest" section (decisions, files touched, follow-ups for memory).
+ * The section runs to the next heading of the same or a higher level, or to the end.
+ */
+export function stripDigest(md: string): string {
+  const re = /(^|\n)(#{1,3})[ \t]*Digest[ \t]*\n[\s\S]*?(?=\n#{1,3}[ \t]|$)/i;
+  if (!re.test(md)) return md;
+  return md.replace(re, (_m, lead: string) => lead).replace(/\n{3,}(?=#)/g, "\n\n").trimEnd();
+}

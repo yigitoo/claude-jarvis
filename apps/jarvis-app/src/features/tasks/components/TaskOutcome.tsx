@@ -8,7 +8,7 @@ import type { Task } from "@superskill/protocol";
 import { Markdown } from "../../../shared/ui/Markdown";
 import { Notice } from "../../../shared/ui/Notice";
 import { Button } from "../../../shared/ui/Button";
-import { markdownToSpeech } from "../../../shared/lib/markdown";
+import { markdownToSpeech, stripDigest } from "../../../shared/lib/markdown";
 import { speechLang, useSettings } from "../../settings/store";
 import { speak } from "../../voice/speech";
 import { UsageFooter } from "./UsageFooter";
@@ -16,9 +16,12 @@ import { UsageFooter } from "./UsageFooter";
 /** End of a task: failure reason, or the final summary when it adds to the stream, then usage. */
 export function TaskOutcome({ task, streamedText }: { task: Task; streamedText: string }) {
   const settings = useSettings();
-  const showResult = task.result && task.result.trim() !== streamedText.trim();
+  const visible = (md: string) => (settings.showDigest ? md : stripDigest(md)).trim();
+  const result = visible(task.result ?? "");
+  const streamed = visible(streamedText);
+  const showResult = result !== "" && result !== streamed;
   // What the reply said: the final summary, else what streamed (a chat turn often has only that).
-  const reply = (task.result ?? "").trim() || streamedText.trim();
+  const reply = result || streamed;
   const [copied, setCopied] = useState(false);
   const create = useCreateTask();
   const [, navigate] = useLocation();
@@ -55,9 +58,9 @@ export function TaskOutcome({ task, streamedText }: { task: Task; streamedText: 
           </Button>
         </div>
       ) : null}
-      {showResult && task.result ? (
+      {showResult ? (
         <section aria-label="Result">
-          <Markdown source={task.result} />
+          <Markdown source={result} />
         </section>
       ) : null}
       {task.usage ? <UsageFooter usage={task.usage} /> : null}

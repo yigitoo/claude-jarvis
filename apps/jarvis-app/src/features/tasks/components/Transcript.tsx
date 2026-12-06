@@ -2,15 +2,20 @@ import { useEffect, useMemo, useRef } from "react";
 import type { JarvisEvent } from "@superskill/protocol";
 import { looksLikePath, openFileDialog } from "../../code/fileDialog";
 import { Markdown } from "../../../shared/ui/Markdown";
+import { stripDigest } from "../../../shared/lib/markdown";
+import { useSettings } from "../../settings/store";
 import { buildLog, groupLog, type DisplayBlock } from "../taskLog";
 import { ToolGroup } from "./ToolGroup";
 import { ResolvedApprovalLine } from "./ResolvedApprovalLine";
 import { ArtifactLogLine } from "../../artifacts/components/ArtifactLogLine";
 
 function Block({ block, streaming }: { block: DisplayBlock; streaming: boolean }) {
+  const { showDigest } = useSettings();
   switch (block.kind) {
-    case "text":
-      return <Markdown source={block.text} className={streaming ? "jv-caret-last" : undefined} />;
+    case "text": {
+      const text = showDigest ? block.text : stripDigest(block.text);
+      return text ? <Markdown source={text} className={streaming ? "jv-caret-last" : undefined} /> : null;
+    }
     case "tools":
       return <ToolGroup items={block.items} />;
     case "approval":

@@ -1,6 +1,7 @@
 import { cx } from "../../../shared/lib/cx";
 import { JarvisMark } from "../../../shared/ui/JarvisMark";
 import { Segmented } from "../../../shared/ui/Segmented";
+import { Switch } from "../../../shared/ui/Switch";
 import {
   ACCENTS,
   CHAT_SIZE_MAX,
@@ -69,7 +70,7 @@ export function AppearanceSection() {
 
 /** The chat's reading text: font, size and line spacing, with a sample that wears them. */
 function ChatTextGroup() {
-  const { chatFont, chatSize, chatLeading } = useSettings();
+  const { chatFont, chatSize, chatLeading, showDigest } = useSettings();
   const changed = chatFont !== "system" || chatSize !== 100 || chatLeading !== "normal";
   return (
     <SettingsGroup title="Chat text">
@@ -103,6 +104,12 @@ function ChatTextGroup() {
         <span className="text-sm font-medium">Line spacing</span>
         <Segmented label="Line spacing" value={chatLeading} options={leadings} className="w-72" onChange={(l) => setChatText({ chatLeading: l })} />
       </div>
+      <Switch
+        checked={showDigest}
+        onChange={(v) => updateSettings({ showDigest: v })}
+        label="Show digest"
+        description="The decisions, files and follow-ups list under each reply. Memory keeps it either way."
+      />
       <div className="flex flex-col gap-3 py-3.5">
         <div aria-label="Preview" className="flex flex-col gap-3 rounded-md bg-surface-2 p-4 ring-1 ring-line">
           <p className="chat-text self-end rounded-lg rounded-br-sm bg-surface-3 px-3.5 py-2">Bugün neler yaptık?</p>
