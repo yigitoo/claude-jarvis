@@ -1,7 +1,7 @@
-import { actionManageRoutes, brainManageRoutes, skillRoutes, speechSettingsRoutes, environmentRoutes, emailRoutes, computerRoutes, fileRoutes, routes, workspaceRoutes, scheduleRoutes, taskManageRoutes, speechRoutes, ttsRoutes, systemRoutes, issueRoutes, hubRoutes, logRoutes, avatarRoutes } from "@superskill/protocol";
+import { actionManageRoutes, brainManageRoutes, skillRoutes, speechSettingsRoutes, environmentRoutes, emailRoutes, computerRoutes, fileRoutes, routes, workspaceRoutes, scheduleRoutes, taskManageRoutes, speechRoutes, ttsRoutes, systemRoutes, issueRoutes, hubRoutes, logRoutes, avatarRoutes, prefsRoutes } from "@superskill/protocol";
 
 /** Every protocol route: the frozen v1 table plus additive tables (speech, text-to-speech). */
-const ALL_ROUTES = { ...routes, ...speechRoutes, ...ttsRoutes, ...scheduleRoutes, ...taskManageRoutes, ...computerRoutes, ...workspaceRoutes, ...actionManageRoutes, ...brainManageRoutes, ...speechSettingsRoutes, ...environmentRoutes, ...emailRoutes, ...skillRoutes, ...systemRoutes, ...fileRoutes, ...issueRoutes, ...hubRoutes, ...logRoutes, ...avatarRoutes } as const;
+const ALL_ROUTES = { ...routes, ...speechRoutes, ...ttsRoutes, ...scheduleRoutes, ...taskManageRoutes, ...computerRoutes, ...workspaceRoutes, ...actionManageRoutes, ...brainManageRoutes, ...speechSettingsRoutes, ...environmentRoutes, ...emailRoutes, ...skillRoutes, ...systemRoutes, ...fileRoutes, ...issueRoutes, ...hubRoutes, ...logRoutes, ...avatarRoutes, ...prefsRoutes } as const;
 
 export type RouteKey = keyof typeof ALL_ROUTES;
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";

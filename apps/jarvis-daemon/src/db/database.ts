@@ -41,6 +41,8 @@ const MIGRATIONS: readonly string[] = [
      user_id TEXT NOT NULL, created_at TEXT NOT NULL, size INTEGER, artifact_kind TEXT);
    CREATE INDEX hub_items_at ON hub_items(created_at DESC);
    CREATE TABLE activity (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, user_id TEXT NOT NULL, text TEXT NOT NULL);`,
+  // v3: each user's app preferences (theme, chat text...), shared by their devices.
+  `CREATE TABLE user_prefs (user_id TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT NOT NULL);`,
 ];
 
 /**

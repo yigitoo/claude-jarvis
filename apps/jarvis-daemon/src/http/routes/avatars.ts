@@ -1,12 +1,12 @@
 import type { Hono } from "hono";
-import { IdSchema, PutAvatarRequestSchema, type Me } from "@superskill/protocol";
+import { IdSchema, PutAvatarRequestSchema, PutUserPrefsRequestSchema, type Me } from "@superskill/protocol";
 import { notFound } from "../../errors.js";
 import type { HttpDeps } from "../deps.js";
 import { routeOf } from "../route-table.js";
 import type { AppEnv } from "../types.js";
 import { jsonBody, param } from "../validate.js";
 
-/** Profile pictures: yours to set or clear, everyone's to see (the account row, the Hub). */
+/** Profile pictures (yours to set or clear, everyone's to see) and your preferences. */
 export function registerAvatars(app: Hono<AppEnv>, d: HttpDeps): void {
   const meBody = (userId: string): Me => {
     const user = d.users.get(userId);
@@ -39,5 +39,18 @@ export function registerAvatars(app: Hono<AppEnv>, d: HttpDeps): void {
     return new Response(new Uint8Array(pic.bytes), {
       headers: { "Content-Type": pic.type, "Content-Length": String(pic.bytes.length), "Cache-Control": "private, no-cache", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox" },
     });
+  });
+
+  // Preferences: the same theme and chat text on every device of yours.
+  const getPrefs = routeOf("getPrefs");
+  app.on(getPrefs.method, getPrefs.path, (c) => c.json(d.users.prefs(c.get("device").userId)));
+
+  const putPrefs = routeOf("putPrefs");
+  app.on(putPrefs.method, putPrefs.path, async (c) => {
+    const userId = c.get("device").userId;
+    const body = await jsonBody(c, PutUserPrefsRequestSchema);
+    const saved = d.users.setPrefs(userId, body.prefs);
+    d.changed(userId, "devices", null);
+    return c.json(saved);
   });
 }

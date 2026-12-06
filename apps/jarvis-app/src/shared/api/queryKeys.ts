@@ -19,6 +19,7 @@ export const queryKeys = {
   brainPinned: ["brain", "pinned"] as const,
   brainPages: ["brain", "pages"] as const,
   me: ["me"] as const,
+  prefs: ["me", "prefs"] as const,
   daemonLogs: ["system", "logs"] as const,
   hubAll: ["hub"] as const,
   hubItems: ["hub", "items"] as const,

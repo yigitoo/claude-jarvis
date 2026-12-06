@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { AVATAR_MAX_BYTES, type User } from "@superskill/protocol";
+import { AVATAR_MAX_BYTES, PREFS_MAX_BYTES, type User, type UserPrefs } from "@superskill/protocol";
 import { ProblemCode, ServiceError } from "../errors.js";
 import { ensureDir, writeFileAtomic } from "../util/fs.js";
 import type { JarvisDb } from "./database.js";
@@ -61,5 +61,25 @@ export class UserDirectory {
   removeAvatar(id: string): void {
     const f = this.file(id);
     if (f) rmSync(f, { force: true });
+  }
+
+  /** Their app preferences; none saved yet: empty, with no date. */
+  prefs(id: string): UserPrefs {
+    const row = this.db.one<{ data: string; updated_at: string }>("SELECT data, updated_at FROM user_prefs WHERE user_id = ?", id);
+    if (!row) return { prefs: {}, updatedAt: null };
+    try {
+      return { prefs: JSON.parse(row.data) as Record<string, unknown>, updatedAt: row.updated_at };
+    } catch {
+      return { prefs: {}, updatedAt: null };
+    }
+  }
+
+  setPrefs(id: string, prefs: Record<string, unknown>, at: Date = new Date()): UserPrefs {
+    if (!this.db.userExists(id)) throw new ServiceError(404, ProblemCode.notFound, "No such user");
+    const data = JSON.stringify(prefs);
+    if (Buffer.byteLength(data) > PREFS_MAX_BYTES) throw new ServiceError(413, ProblemCode.payloadTooLarge, "Preferences too large", "Preferences can be up to 16 KB.");
+    const updatedAt = at.toISOString();
+    this.db.run("INSERT INTO user_prefs (user_id, data, updated_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at", id, data, updatedAt);
+    return { prefs, updatedAt };
   }
 }

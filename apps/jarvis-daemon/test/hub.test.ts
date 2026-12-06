@@ -141,3 +141,18 @@ describe("profile pictures", () => {
     expect((await efe.call("GET", "/v1/users/yigit/avatar")).status).toBe(404);
   });
 });
+
+describe("preferences", () => {
+  it("keeps each user's own preferences for all their devices, and refuses too much", async () => {
+    const { yigit, efe } = setup();
+    expect(await (await yigit.call("GET", "/v1/me/prefs")).json()).toEqual({ prefs: {}, updatedAt: null });
+    const saved = (await (await yigit.call("PUT", "/v1/me/prefs", { prefs: { theme: "dark", chatSize: 110 } })).json()) as { prefs: Record<string, unknown>; updatedAt: string };
+    expect(saved.prefs).toEqual({ theme: "dark", chatSize: 110 });
+    expect(saved.updatedAt).toBeTruthy();
+    expect(((await (await yigit.call("GET", "/v1/me/prefs")).json()) as { prefs: unknown }).prefs).toEqual({ theme: "dark", chatSize: 110 });
+    // Efe's are his own.
+    expect(((await (await efe.call("GET", "/v1/me/prefs")).json()) as { prefs: unknown }).prefs).toEqual({});
+    expect((await yigit.call("PUT", "/v1/me/prefs", { prefs: { big: "x".repeat(17 * 1024) } })).status).toBe(413);
+    expect((await yigit.call("PUT", "/v1/me/prefs", { theme: "dark" })).status).toBe(422);
+  });
+});

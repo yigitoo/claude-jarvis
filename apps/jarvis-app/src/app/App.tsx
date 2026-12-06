@@ -14,6 +14,8 @@ import { eventHandlers, resyncHandlers } from "./eventHandlers";
 import { makeQueryClient } from "./queryClient";
 import { clearSavedCaches, persistCache, restoreCache } from "./persistCache";
 import { Shell } from "./Shell";
+import { SettingsSync } from "../features/settings/SettingsSync";
+import { writeSyncState } from "../features/settings/sync";
 
 export function App() {
   const cred = credentials.use();
@@ -58,6 +60,8 @@ export function App() {
           onPaired={() => {
             qc.clear();
             clearSavedCaches();
+            // Maybe someone else's hub or account now: take its settings, don't overwrite them.
+            writeSyncState({ at: null, dirty: false });
             setRepair(false);
           }}
           onCancel={cred ? () => setRepair(false) : undefined}
@@ -70,6 +74,7 @@ export function App() {
     <QueryClientProvider client={qc}>
       <Router hook={useHashLocation}>
         <LiveProvider key={cred.deviceId} handlers={eventHandlers} onResync={resyncHandlers}>
+          <SettingsSync />
           <Switch>
             <Route path="/hud" component={HudScreen} />
             <Route component={Shell} />

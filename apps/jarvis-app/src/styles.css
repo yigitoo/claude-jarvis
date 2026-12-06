@@ -263,6 +263,26 @@
   label {
     touch-action: manipulation;
   }
+  /* Everything you can press shows the hand (Tailwind's preflight resets buttons to the arrow). */
+  button:not(:disabled):not([aria-disabled="true"]),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="menuitem"],
+  [role="option"],
+  [role="tab"],
+  [role="switch"],
+  summary,
+  select,
+  label:has(> input:not(:disabled)),
+  input[type="file"],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  input[type="range"] {
+    cursor: pointer;
+  }
+  button:disabled,
+  button[aria-disabled="true"] {
+    cursor: not-allowed;
+  }
 }
 
 /* Press feedback: fires on pointer-down, short, no bounce. Purpose: feedback. */

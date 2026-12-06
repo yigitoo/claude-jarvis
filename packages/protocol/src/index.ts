@@ -1341,3 +1341,15 @@ export const AVATAR_MAX_BYTES = 256 * 1024;
 export const avatarRoutes = { putAvatar: "PUT /v1/me/avatar", deleteAvatar: "DELETE /v1/me/avatar", userAvatar: "GET /v1/users/:id/avatar" } as const;
 export const PutAvatarRequestSchema = z.object({ data: z.string().min(1).max(Math.ceil((AVATAR_MAX_BYTES * 4) / 3) + 4) }).strict();
 export type PutAvatarRequest = z.infer<typeof PutAvatarRequestSchema>;
+
+// ---------- Preferences ----------
+// GET /v1/me/prefs -> UserPrefs   (your app preferences, the same on every device you pair)
+// PUT /v1/me/prefs body: PutUserPrefsRequest -> UserPrefs   (replaces them; <= 16 KB of JSON)
+// The keys are the app's business; the hub keeps them as given. A change sends `changed`
+// "devices" to your other devices, which refetch. Additive.
+export const PREFS_MAX_BYTES = 16 * 1024;
+export const prefsRoutes = { getPrefs: "GET /v1/me/prefs", putPrefs: "PUT /v1/me/prefs" } as const;
+export const UserPrefsSchema = z.object({ prefs: z.record(z.string(), z.unknown()), updatedAt: IsoDateSchema.nullable() });
+export type UserPrefs = z.infer<typeof UserPrefsSchema>;
+export const PutUserPrefsRequestSchema = z.object({ prefs: z.record(z.string(), z.unknown()) }).strict();
+export type PutUserPrefsRequest = z.infer<typeof PutUserPrefsRequestSchema>;

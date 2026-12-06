@@ -113,10 +113,55 @@ const store = createStore<Settings>({ ...DEFAULT_SETTINGS, ...migrateSettings(re
 
 export const getSettings = store.get;
 export const useSettings = store.use;
+export const subscribeSettings = store.subscribe;
+/** Whether this device had saved settings before this start (a fresh install or address has none). */
+export const hadSavedSettings = readJson<Record<string, unknown> | null>(STORAGE_KEY, null) !== null;
+
+/**
+ * The settings that follow you to every device (kept on the hub). The rest belong to the device:
+ * its voices, wake word, haptics and the project it is on.
+ */
+export const SYNCED_KEYS = [
+  "theme", "accent", "speakResults", "speakReplies", "kokoroVoice", "speechRate", "voiceLang", "mode", "agent",
+  "pinnedNav", "chatFont", "chatSize", "chatLeading", "editorTheme", "editorThemeDark", "editorThemeLight", "showDigest",
+] as const satisfies readonly (keyof Settings)[];
+
+export function syncedSettings(s: Settings): Record<string, unknown> {
+  const out: Record<string, unknown> = { version: SETTINGS_VERSION };
+  for (const k of SYNCED_KEYS) out[k] = s[k];
+  return out;
+}
+
+/** Listeners told when the user changes a setting that syncs (not when the hub's copy is applied). */
+const syncedEdits = new Set<() => void>();
+export function onSyncedEdit(l: () => void): () => void {
+  syncedEdits.add(l);
+  return () => void syncedEdits.delete(l);
+}
 
 export function updateSettings(patch: Partial<Settings>): void {
+  const before = store.get();
   store.set((s) => ({ ...s, ...patch }));
   writeJson(STORAGE_KEY, { ...store.get(), version: SETTINGS_VERSION });
+  if (SYNCED_KEYS.some((k) => k in patch && JSON.stringify(patch[k]) !== JSON.stringify(before[k]))) syncedEdits.forEach((l) => l());
+}
+
+/**
+ * Takes the hub's copy of the synced settings (from another device of yours) and applies it at
+ * once: theme, accent and chat text included. Unknown or invalid values fall back as in a migration.
+ */
+export function applySyncedSettings(remote: Record<string, unknown>): void {
+  const clean = migrateSettings({ ...(remote as Partial<Settings>), version: typeof remote.version === "number" ? remote.version : SETTINGS_VERSION });
+  const patch: Partial<Settings> = {};
+  for (const k of SYNCED_KEYS) if (k in clean) (patch as Record<string, unknown>)[k] = clean[k];
+  const before = store.get();
+  store.set((s) => ({ ...s, ...patch }));
+  writeJson(STORAGE_KEY, { ...store.get(), version: SETTINGS_VERSION });
+  const after = store.get();
+  if (typeof document === "undefined") return;
+  if (after.theme !== before.theme) applyTheme(after.theme);
+  if (after.accent !== before.accent) applyAccent(after.accent);
+  applyChatText(after);
 }
 
 /**
