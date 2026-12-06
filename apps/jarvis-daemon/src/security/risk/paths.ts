@@ -5,7 +5,8 @@ const SECRET_FILE_RE =
   /(^|[\\/])(\.env(\.[^\\/]*)?|\.envrc|\.npmrc|\.pypirc|\.netrc|\.pgpass|id_(rsa|dsa|ecdsa|ed25519)(\.pub)?|[^\\/]*\.(pem|key|p12|pfx|keystore|jks)|credentials(\.json)?|secrets?(\.[a-z]+)?|\.git-credentials|service-account[^\\/]*\.json|\.aws[\\/][^\\/]*|\.ssh[\\/][^\\/]*|\.gnupg[\\/][^\\/]*|\.docker[\\/]config\.json|\.kube[\\/]config)$/i;
 const SECRET_TEMPLATE_RE = /\.env\.(example|sample|template)$/i;
 /** Paths whose modification changes what is allowed to run (privilege escalation). */
-const CONTROL_FILE_RE = /(^|[\\/])(\.git[\\/](hooks|config)|\.claude[\\/]settings[^\\/]*\.json|\.husky[\\/]|\.github[\\/]workflows[\\/])/i;
+const CONTROL_FILE_RE =
+  /(^|[\\/])(\.git[\\/](hooks|config)|\.claude[\\/](settings[^\\/]*\.json|hooks[\\/])|\.mcp\.json$|\.codex[\\/]config\.toml$|\.gemini[\\/]settings\.json$|\.vscode[\\/]tasks\.json$|\.husky[\\/]|\.github[\\/]workflows[\\/]|\.gitlab-ci\.ya?ml$|\.circleci[\\/])/i;
 const FILE_PATH_KEYS = ["file_path", "path", "notebook_path"] as const;
 
 export function isSecretPath(p: string): boolean {

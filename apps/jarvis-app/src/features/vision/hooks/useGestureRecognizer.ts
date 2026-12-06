@@ -17,11 +17,18 @@ export interface RecognizedFrame {
 async function createRecognizer(): Promise<GestureRecognizer> {
   const { FilesetResolver, GestureRecognizer } = await import("@mediapipe/tasks-vision");
   const fileset = await FilesetResolver.forVisionTasks(WASM_BASE);
-  return GestureRecognizer.createFromOptions(fileset, {
-    baseOptions: { modelAssetPath: MODEL_PATH, delegate: "GPU" },
-    runningMode: "VIDEO",
-    numHands: 1,
-  });
+  const create = (delegate: "GPU" | "CPU") =>
+    GestureRecognizer.createFromOptions(fileset, {
+      baseOptions: { modelAssetPath: MODEL_PATH, delegate },
+      runningMode: "VIDEO",
+      numHands: 1,
+      // MediaPipe's defaults (0.5) drop a hand that turns a little; tracking holds it better.
+      minHandDetectionConfidence: 0.4,
+      minHandPresenceConfidence: 0.4,
+      minTrackingConfidence: 0.4,
+    });
+  // WebGL in some webviews (WKWebView among them) can refuse the GPU delegate: CPU still works.
+  return create("GPU").catch(() => create("CPU"));
 }
 
 /**
@@ -38,6 +45,7 @@ export function useGestureRecognizer(videoRef: RefObject<HTMLVideoElement | null
     if (!active) return;
     let raf = 0;
     let last = 0;
+    let lastVideoTime = -1;
     let cancelled = false;
 
     const loop = (now: number) => {
@@ -45,8 +53,16 @@ export function useGestureRecognizer(videoRef: RefObject<HTMLVideoElement | null
       const video = videoRef.current;
       const r = recognizer.current;
       if (!r || !video || video.readyState < 2 || now - last < FRAME_INTERVAL_MS) return;
+      // Same camera frame as last time: nothing new to recognize.
+      if (video.currentTime === lastVideoTime) return;
+      lastVideoTime = video.currentTime;
       last = now;
-      const top = r.recognizeForVideo(video, now).gestures[0]?.[0];
+      let top;
+      try {
+        top = r.recognizeForVideo(video, now).gestures[0]?.[0];
+      } catch {
+        return; // a dropped frame (e.g. the video resized); the next one usually works
+      }
       const gesture = top && top.categoryName !== "None" ? top.categoryName : null;
       onFrameRef.current({ gesture, score: top?.score ?? 0, t: now });
     };

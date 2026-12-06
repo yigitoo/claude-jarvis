@@ -46,7 +46,15 @@ beforeAll(async () => {
   const config = new ConfigStore(home);
   config.init();
   wsId = config.addWorkspace(makeWorkspace(t.dir, "app"), "App").id;
-  daemon = await startDaemon({ home, port: 0, adapters: [fake], log: () => {}, heartbeatMs: 200 });
+  daemon = await startDaemon({
+    home,
+    port: 0,
+    adapters: [fake],
+    log: () => {},
+    heartbeatMs: 200,
+    checkServer: async (host, path) =>
+      host === "down" ? { ok: false, detail: "Couldn't connect to down.", agents: [], path: null } : { ok: true, detail: `Connected to ${host}.`, agents: ["claude-code"], path: path.replace(/^~/, "/home/me") },
+  });
   base = daemon.url;
 });
 
@@ -105,14 +113,14 @@ describe("end to end: pair -> task -> approval -> completion", () => {
     expect(TaskSchema.parse(await replay.json()).id).toBe(task.id);
   });
 
-  it("wrote a brain digest for the finished task (using the agent's ## Digest)", async () => {
+  it("noted the finished chat in its project's Recent work (using the agent's ## Digest)", async () => {
     const hits = await body(fetch(`${base}/v1/brain/search?q=build%20folder`, { headers: auth() }), BrainPageSchema.array());
-    const digest = hits.find((h: { slug: string }) => h.slug.startsWith("tasks/"));
-    expect(digest).toBeTruthy();
-    const page = await body(fetch(`${base}/v1/brain/pages/${digest?.slug}`, { headers: auth() }), BrainPageDetailSchema);
-    expect(page.markdown).toContain("Cleaned the build output");
-    expect(page.markdown).toContain("`src/clean.ts`");
-    expect(page.markdown).toContain("[[projects/");
+    const project = hits.find((h: { slug: string }) => h.slug.startsWith("projects/"));
+    expect(project).toBeTruthy();
+    expect(hits.some((h: { slug: string }) => h.slug.startsWith("tasks/"))).toBe(false);
+    const page = await body(fetch(`${base}/v1/brain/pages/${project?.slug}`, { headers: auth() }), BrainPageDetailSchema);
+    expect(page.markdown).toContain("## Recent work");
+    expect(page.markdown).toContain("Delete the build folder: Cleaned the build output");
   });
 
   it("replays missed events with Last-Event-ID", async () => {
@@ -148,6 +156,135 @@ describe("end to end: pair -> task -> approval -> completion", () => {
     await expect.poll(async () => TaskDetailSchema.parse(await (await fetch(`${base}/v1/tasks/${a.id}`, { headers: auth() })).json()).task.status).toBe("cancelled");
     await expect.poll(async () => (await pendingApprovals()).length).toBe(1);
     expect(fake.inputs.at(-1)?.taskId).toBe(b.id);
+  });
+
+  it("renames, pins, archives and deletes finished tasks; refuses to delete a running one", async () => {
+    const req = (method: string, path: string, b?: unknown) => fetch(base + path, { method, headers: { ...auth(), "Content-Type": "application/json" }, body: b === undefined ? undefined : JSON.stringify(b) });
+    const list = async (q = "") => (await body(fetch(`${base}/v1/tasks?limit=50${q}`, { headers: auth() }), TaskPageSchema)).items;
+    const done = (await list()).find((x) => x.status === "succeeded")!;
+    const renamed = TaskSchema.parse(await (await req("PATCH", `/v1/tasks/${done.id}`, { title: "Camera check", pinned: true })).json());
+    expect(renamed).toMatchObject({ title: "Camera check", pinned: true, updatedAt: done.updatedAt });
+    // Pinning a follow-up pins its chat, which is the first turn the history shows.
+    const all = await list();
+    const follow = all.find((x) => x.continueTaskId && all.some((p) => p.id === x.continueTaskId && !p.continueTaskId));
+    expect(follow).toBeDefined();
+    await req("PATCH", `/v1/tasks/${follow!.id}`, { pinned: true });
+    const after = await list();
+    expect(after.find((x) => x.id === follow!.continueTaskId)?.pinned).toBe(true);
+    expect(after.find((x) => x.id === follow!.id)?.pinned).toBeFalsy();
+    // Renaming on a follow-up renames the whole chat, its first turn included.
+    await req("PATCH", `/v1/tasks/${follow!.id}`, { title: "Whole chat" });
+    const renamedChat = await list();
+    expect(renamedChat.find((x) => x.id === follow!.continueTaskId)?.title).toBe("Whole chat");
+    expect(renamedChat.find((x) => x.id === follow!.id)?.title).toBe("Whole chat");
+    await req("PATCH", `/v1/tasks/${done.id}`, { archived: true });
+    expect((await list()).some((x) => x.id === done.id)).toBe(false);
+    // The chat goes as a whole: its follow-ups are archived with it.
+    const archived = await list("&archived=true");
+    expect(archived.map((x) => x.id)).toContain(done.id);
+    expect(archived.every((x) => x.id === done.id || x.continueTaskId !== null)).toBe(true);
+    expect((await req("PATCH", `/v1/tasks/${done.id}`, { nope: 1 })).status).toBe(422);
+    const active = (await list()).find((x) => x.status === "running" || x.status === "waiting_approval" || x.status === "queued");
+    if (active) expect((await req("DELETE", `/v1/tasks/${active.id}`)).status).toBe(409);
+    const sse = await openSse(`${base}/v1/events`, auth());
+    await sse.next();
+    expect((await req("DELETE", `/v1/tasks/${done.id}`)).status).toBe(204);
+    // Other devices learn it is gone.
+    expect(await sse.next((e) => e.type === "task.deleted" && e.taskId === done.id)).toMatchObject({ type: "task.deleted" });
+    sse.close();
+    expect((await req("GET", `/v1/tasks/${done.id}`)).status).toBe(404);
+    // Deleting the chat deleted its follow-ups too.
+    for (const t of archived) expect((await req("GET", `/v1/tasks/${t.id}`)).status).toBe(404);
+  });
+
+  it("renames the computer", async () => {
+    const res = await fetch(`${base}/v1/computer`, { method: "PATCH", headers: { ...auth(), "Content-Type": "application/json" }, body: JSON.stringify({ name: "Studio" }) });
+    expect(((await res.json()) as { name: string }).name).toBe("Studio");
+    expect(((await (await fetch(`${base}/v1/health`, { headers: auth() })).json()) as { name: string }).name).toBe("Studio");
+    expect((await fetch(`${base}/v1/computer`, { method: "PATCH", headers: { ...auth(), "Content-Type": "application/json" }, body: JSON.stringify({ name: " " }) })).status).toBe(422);
+  });
+
+  it("renames a project, sets its icon and keeps context files", async () => {
+    const patch = (body: unknown) => fetch(`${base}/v1/workspaces/${wsId}`, { method: "PATCH", headers: { ...auth(), "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const renamed = (await (await patch({ name: "Jarvis", icon: "rocket" })).json()) as { name: string; icon?: string };
+    expect(renamed).toMatchObject({ name: "Jarvis", icon: "rocket" });
+    expect((await patch({ path: "/etc" })).status).toBe(422);
+    const added = await post(`/v1/workspaces/${wsId}/files`, { name: "brief.md", data: Buffer.from("# Brief").toString("base64") });
+    expect(added.status).toBe(201);
+    expect(((await added.json()) as { contextFiles: { name: string }[] }).contextFiles.map((f) => f.name)).toEqual(["brief.md"]);
+    expect((await post(`/v1/workspaces/${wsId}/files`, { name: "../x", data: "" })).status).toBe(422);
+    const removed = await fetch(`${base}/v1/workspaces/${wsId}/files/brief.md`, { method: "DELETE", headers: auth() });
+    expect(((await removed.json()) as { contextFiles: unknown[] }).contextFiles).toEqual([]);
+    expect(((await (await patch({ icon: null })).json()) as { icon?: string }).icon).toBeUndefined();
+  });
+
+  it("adds and removes actions from the app", async () => {
+    const created = await post("/v1/actions", { name: "Docs", kind: "open-url", target: "https://example.com", phrases: ["open docs"] });
+    expect(created.status).toBe(201);
+    const a = (await created.json()) as { id: string; name: string };
+    expect(a.name).toBe("Docs");
+    expect((await post("/v1/actions", { name: "Bad", kind: "open-url", target: "file:///etc" })).status).toBe(422);
+    expect((await post("/v1/actions", { name: "Report", kind: "task", task: { workspaceId: wsId, prompt: "Write the standup" } })).status).toBe(201);
+    const listed = (await (await fetch(`${base}/v1/actions`, { headers: auth() })).json()) as { id: string }[];
+    expect(listed.map((x) => x.id)).toContain(a.id);
+    const del = await fetch(`${base}/v1/actions/${a.id}`, { method: "DELETE", headers: auth() });
+    expect(del.status).toBe(200);
+    expect((await fetch(`${base}/v1/actions/${a.id}`, { method: "DELETE", headers: auth() })).status).toBe(404);
+  });
+
+  it("adds a server project, refuses unreachable ones and removes it", async () => {
+    expect((await post("/v1/servers", { host: "-oProxyCommand=x", path: "/srv/app" })).status).toBe(422);
+    expect((await post("/v1/servers", { host: "down", path: "/srv/app" })).status).toBe(422);
+    const added = await post("/v1/servers", { host: "deploy@box", path: "~/app/" });
+    expect(added.status).toBe(201);
+    const ws = (await added.json()) as { id: string; host: string; path: string; hasSuperskill: boolean };
+    expect(ws).toMatchObject({ host: "deploy@box", path: "/home/me/app", hasSuperskill: false });
+    expect((await post("/v1/servers", { host: "deploy@box", path: "~/app" })).status).toBe(422);
+    expect((await fetch(`${base}/v1/workspaces/${wsId}`, { method: "DELETE", headers: auth() })).status).toBe(403);
+    expect((await fetch(`${base}/v1/workspaces/${ws.id}`, { method: "DELETE", headers: auth() })).status).toBe(204);
+    const hosts = (await (await fetch(`${base}/v1/ssh/hosts`, { headers: auth() })).json()) as { hosts: string[] };
+    expect(Array.isArray(hosts.hosts)).toBe(true);
+  });
+
+  it("runs a terminal task through the admin API, never without the secret", async () => {
+    const secret = (await import("node:fs")).readFileSync(pathsFor(home).adminSecret, "utf8").trim();
+    const h = { [ADMIN_HEADER]: secret, "Content-Type": "application/json" };
+    expect((await fetch(`${base}/_admin/tasks`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ workspaceId: wsId, prompt: "hi" }) })).status).toBe(403);
+    const res = await fetch(`${base}/_admin/tasks`, { method: "POST", headers: h, body: JSON.stringify({ workspaceId: wsId, prompt: "hello from the terminal", mode: "ask" }) });
+    expect(res.status).toBe(201);
+    const t = TaskSchema.parse(await res.json());
+    expect(t.createdBy).toBe("terminal");
+    expect((await fetch(`${base}/_admin/tasks/${t.id}`, { headers: h })).status).toBe(200);
+    expect((await fetch(`${base}/_admin/approvals`, { headers: h })).status).toBe(200);
+    await fetch(`${base}/_admin/tasks/${t.id}/cancel`, { method: "POST", headers: h });
+  });
+
+  it("serves email status, templates and refuses to send before setup", async () => {
+    const st = (await (await fetch(`${base}/v1/email`, { headers: auth() })).json()) as { configured: boolean };
+    expect(st.configured).toBe(false);
+    expect((await post("/v1/email/send", { to: ["a@x.com"], subject: "s", body: "b" })).status).toBe(409);
+    expect((await post("/v1/email/send", { to: ["not-an-address"], subject: "s", body: "b" })).status).toBe(422);
+    const tpl = await post("/v1/email/templates", { name: "Thanks", subject: "Thanks {{name}}", body: "Hi {{name}}" });
+    expect(tpl.status).toBe(201);
+    const { id } = (await tpl.json()) as { id: string };
+    expect((await fetch(`${base}/v1/email/templates/${id}`, { method: "DELETE", headers: auth() })).status).toBe(204);
+  });
+
+  it("creates, lists, runs and deletes a schedule", async () => {
+    const created = await post("/v1/schedules", { title: "Nightly", prompt: "Run the tests", workspaceId: wsId, repeat: "daily", time: "03:00" });
+    expect(created.status).toBe(201);
+    const s = (await created.json()) as { id: string; nextRunAt: string | null };
+    expect(s.nextRunAt).not.toBeNull();
+    expect((await post("/v1/schedules", { title: "x", prompt: "p", workspaceId: "missing", repeat: "daily", time: "03:00" })).status).toBe(404);
+    expect((await post("/v1/schedules", { title: "x", prompt: "p", workspaceId: wsId, repeat: "daily", time: "25:00" })).status).toBe(422);
+    const listed = (await (await fetch(`${base}/v1/schedules`, { headers: auth() })).json()) as { id: string }[];
+    expect(listed.map((x) => x.id)).toEqual([s.id]);
+    const ran = await post(`/v1/schedules/${s.id}/run`, {});
+    expect(ran.status).toBe(201);
+    const task = TaskSchema.parse(await ran.json());
+    expect(task.createdBy).toBe("scheduler");
+    await post(`/v1/tasks/${task.id}/cancel`, {});
+    expect((await fetch(`${base}/v1/schedules/${s.id}`, { method: "DELETE", headers: auth() })).status).toBe(204);
   });
 
   it("marks running tasks failed after a restart", async () => {

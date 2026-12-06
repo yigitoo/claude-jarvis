@@ -6,6 +6,7 @@
  * reduced motion.
  */
 import { flushSync } from "react-dom";
+import { isDesktopShell } from "./desktopShell";
 
 const TITLE = "task-title";
 /** How long the old frame may stay frozen while the next screen's title mounts. */
@@ -13,8 +14,15 @@ const MAX_WAIT_MS = 280;
 
 type Doc = Document & { startViewTransition?: (cb: () => Promise<void> | void) => { finished: Promise<void> } };
 
+/**
+ * Phones only. On the desktop layout the sidebar row and the header are both on screen and you
+ * switch conversations dozens of times an hour: there the switch is instant, with no animation
+ * (a flying title across panes read as fast and jarring).
+ */
 export function canMorph(): boolean {
-  return typeof document !== "undefined" && typeof (document as Doc).startViewTransition === "function" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (typeof document === "undefined" || typeof (document as Doc).startViewTransition !== "function") return false;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+  return !(isDesktopShell() || matchMedia("(min-width: 1024px)").matches);
 }
 
 function headerTitle(): HTMLElement | null {

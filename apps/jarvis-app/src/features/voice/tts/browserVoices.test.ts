@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickVoice, rankVoices, voiceLabel, type VoiceInfo } from "./browserVoices";
+import { offeredVoices, pickVoice, rankVoices, voiceLabel, type VoiceInfo } from "./browserVoices";
 
 const v = (name: string, lang: string, localService = true, isDefault = false): VoiceInfo => ({ voiceURI: `uri:${name}`, name, lang, localService, default: isDefault });
 
@@ -37,5 +37,19 @@ describe("browser voices", () => {
   it("labels voices without a trailing locale", () => {
     expect(voiceLabel(v("Yelda (tr-TR)", "tr-TR"))).toBe("Yelda");
     expect(voiceLabel(v("Yelda (Enhanced)", "tr-TR"))).toBe("Yelda (Enhanced)");
+  });
+
+  it("offers one entry per voice and, for English, only Samantha and Daniel", () => {
+    const mac: VoiceInfo[] = [
+      { voiceURI: "com.apple.voice.compact.en-US.Samantha", name: "Samantha", lang: "en-US", localService: true, default: true },
+      { voiceURI: "com.apple.voice.enhanced.en-US.Samantha", name: "Samantha", lang: "en-US", localService: true, default: false },
+      v("Daniel", "en-GB"),
+      v("Karen", "en-AU"),
+      v("Fred", "en-US"),
+      v("Bubbles", "en-US"),
+    ];
+    const offered = offeredVoices(mac, "en-US");
+    expect(offered.map((x) => x.voiceURI)).toEqual(["com.apple.voice.enhanced.en-US.Samantha", "uri:Daniel"]);
+    expect(offeredVoices(voices, "tr-TR").map((x) => x.name)).toEqual(["Yelda (Enhanced)"]);
   });
 });

@@ -3,7 +3,7 @@ import type { Approval, Artifact, JarvisEvent } from "@superskill/protocol";
 /** A task's transcript, folded from its events. */
 export type LogItem =
   | { kind: "text"; key: string; text: string }
-  | { kind: "tool"; key: string; toolUseId: string; tool: string; summary: string; result: { ok: boolean; summary: string } | null }
+  | { kind: "tool"; key: string; toolUseId: string; tool: string; summary: string; title?: string; detail?: string; result: { ok: boolean; summary: string; output?: string } | null }
   | { kind: "approval"; key: string; approval: Approval }
   | { kind: "artifact"; key: string; artifact: Artifact };
 
@@ -65,13 +65,13 @@ const folders: { [T in JarvisEvent["type"]]?: Folder<T> } = {
     else f.items.push({ kind: "text", key: `t${e.seq}`, text: e.text });
   },
   "task.tool": (f, e) => {
-    const item: ToolItem = { kind: "tool", key: `u${e.seq}`, toolUseId: e.toolUseId, tool: e.tool, summary: e.summary, result: null };
+    const item: ToolItem = { kind: "tool", key: `u${e.seq}`, toolUseId: e.toolUseId, tool: e.tool, summary: e.summary, title: e.title, detail: e.detail, result: null };
     f.tools.set(e.toolUseId, item);
     f.items.push(item);
   },
   "task.tool_result": (f, e) => {
     const tool = f.tools.get(e.toolUseId);
-    if (tool) tool.result = { ok: e.ok, summary: e.summary };
+    if (tool) tool.result = { ok: e.ok, summary: e.summary, output: e.output };
   },
   "approval.requested": foldApproval,
   "approval.resolved": foldApproval,

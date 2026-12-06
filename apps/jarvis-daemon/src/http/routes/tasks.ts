@@ -1,6 +1,6 @@
 import type { Hono } from "hono";
 import { z } from "zod";
-import { CreateTaskRequestSchema, IDEMPOTENCY_KEY_HEADER, IdSchema, TaskStatusSchema } from "@superskill/protocol";
+import { CreateTaskRequestSchema, PatchTaskRequestSchema, IDEMPOTENCY_KEY_HEADER, IdSchema, TaskStatusSchema } from "@superskill/protocol";
 import { BODY_LIMIT_TASK_BYTES, TASK_PAGE_DEFAULT, TASK_PAGE_MAX } from "../../constants.js";
 import { ProblemCode, ServiceError, errorMessage } from "../../errors.js";
 import { limitBody } from "../body-limit.js";
@@ -15,6 +15,7 @@ const ListQuerySchema = z.object({
   status: TaskStatusSchema.optional(),
   cursor: z.string().max(512).optional(),
   limit: z.coerce.number().int().min(1).max(TASK_PAGE_MAX).default(TASK_PAGE_DEFAULT),
+  archived: z.enum(["true", "false"]).transform((v) => v === "true").optional(),
 });
 
 export function registerTasks(app: Hono<AppEnv>, d: HttpDeps): void {
@@ -50,6 +51,21 @@ export function registerTasks(app: Hono<AppEnv>, d: HttpDeps): void {
     const id = param(c, "id", IdSchema);
     c.set("auditTaskId", id);
     return c.json(d.tasks.get(id));
+  });
+
+  const patch = routeOf("patchTask");
+  app.on(patch.method, patch.path, async (c) => {
+    const id = param(c, "id", IdSchema);
+    c.set("auditTaskId", id);
+    return c.json(d.tasks.update(id, await jsonBody(c, PatchTaskRequestSchema)));
+  });
+
+  const del = routeOf("deleteTask");
+  app.on(del.method, del.path, (c) => {
+    const id = param(c, "id", IdSchema);
+    c.set("auditTaskId", id);
+    d.tasks.remove(id);
+    return c.body(null, 204);
   });
 
   const cancel = routeOf("cancelTask");

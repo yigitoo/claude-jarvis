@@ -1,9 +1,9 @@
 import type { z } from "zod";
-import { routes, speechRoutes, ttsRoutes } from "@superskill/protocol";
+import { actionManageRoutes, brainManageRoutes, skillRoutes, speechSettingsRoutes, environmentRoutes, emailRoutes, computerRoutes, fileRoutes, routes, workspaceRoutes, scheduleRoutes, taskManageRoutes, speechRoutes, ttsRoutes, systemRoutes } from "@superskill/protocol";
 import { ApiError, errorFromResponse, HTTP_UNAUTHORIZED, isAbort, networkError } from "./errors";
 
 /** The protocol's routes plus its separate speech tables (speech-to-text and text-to-speech). */
-const ROUTES = { ...routes, ...speechRoutes, ...ttsRoutes } as const;
+const ROUTES = { ...routes, ...speechRoutes, ...ttsRoutes, ...scheduleRoutes, ...taskManageRoutes, ...computerRoutes, ...workspaceRoutes, ...actionManageRoutes, ...brainManageRoutes, ...speechSettingsRoutes, ...environmentRoutes, ...emailRoutes, ...skillRoutes, ...systemRoutes, ...fileRoutes } as const;
 export type RouteName = keyof typeof ROUTES;
 export type Query = Record<string, string | number | boolean | undefined>;
 
@@ -62,7 +62,8 @@ export function createHttp(opts: HttpOptions = {}) {
   /** Raw request: resolves for any HTTP status, rejects only on network failure. */
   async function send(name: RouteName, init: RequestInit = {}): Promise<Response> {
     const { method, path } = resolveRoute(name, init.params, init.query);
-    const token = PUBLIC_ROUTES.has(name) ? null : opts.getToken?.() || null;
+    // Health is public but answers a paired device in full (agents, memory), so it gets the token.
+    const token = name === "pair" ? null : opts.getToken?.() || null;
     try {
       const res = await doFetch(`${base}${path}`, {
         method,

@@ -1,4 +1,4 @@
-import { GestureBindingSchema, type GestureBinding } from "@superskill/protocol";
+import { GestureBindingSchema, isAppActionId, type GestureBinding } from "@superskill/protocol";
 import { z } from "zod";
 import { ProblemCode, ServiceError } from "../errors.js";
 import { readJson, writeJson } from "../util/fs.js";
@@ -7,10 +7,14 @@ const FileSchema = z.array(GestureBindingSchema);
 
 /** gestures.json: gesture -> action bindings. The phone may edit them, but only to existing action ids. */
 export class GestureStore {
+  private readonly actionExists: (id: string) => boolean;
   constructor(
     private readonly file: string,
-    private readonly actionExists: (id: string) => boolean,
-  ) {}
+    computerActionExists: (id: string) => boolean,
+  ) {
+    // Built-in app commands (stop, new chat, search, approvals) are always valid targets.
+    this.actionExists = (id) => isAppActionId(id) || computerActionExists(id);
+  }
 
   get(): GestureBinding[] {
     const parsed = FileSchema.safeParse(readJson<unknown>(this.file, []));

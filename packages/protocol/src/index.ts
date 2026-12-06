@@ -90,13 +90,23 @@ export const WorkspaceSchema = z.object({
   name: z.string(),
   path: z.string(), // display only; the app can never add or change paths
   hasSuperskill: z.boolean(), // docs/superskill exists
+  /** Icon picked in the app (a key from the app's icon set); absent = folder. Additive. */
+  icon: z.string().max(32).optional(),
+  /** Files attached as project context; the agent sees them on every task here. Additive. */
+  contextFiles: z.array(z.lazy(() => WorkspaceFileSchema)).optional(),
+  /** SSH destination when the project lives on a server (VPS); tasks run there. Additive. */
+  host: z.string().optional(),
+  /** GitHub "owner/name" when the project was cloned from GitHub in the app. Additive. */
+  repo: z.string().optional(),
 });
 export type Workspace = z.infer<typeof WorkspaceSchema>;
 
 // ---------- tasks ----------
 // mode: ask = read-only answer; plan = superskill PM produces/updates plan docs, no code edits;
 //       build = full superskill pipeline incl. edits (approvals still apply).
-export const TaskModeSchema = z.enum(["ask", "plan", "build"]);
+// full = Build without asking: every step runs, except a few critical ones (root, disks, running
+// downloaded code, secrets, sending mail). Additive.
+export const TaskModeSchema = z.enum(["ask", "plan", "build", "full"]);
 export const TaskStatusSchema = z.enum([
   "queued", "running", "waiting_approval", "succeeded", "failed", "cancelled",
 ]);
@@ -118,11 +128,31 @@ export const CreateTaskRequestSchema = z.object({
 });
 export type CreateTaskRequest = z.infer<typeof CreateTaskRequestSchema>;
 
+/** One plan rate-limit window: how much of it is used and when it resets. */
+export const PlanWindowSchema = z.object({
+  /** Percent of the window used, 0-100. */
+  percent: z.number().min(0).max(100),
+  /** ISO time the window resets, or null when unknown. */
+  resetsAt: z.string().max(64).nullable(),
+});
+export type PlanWindow = z.infer<typeof PlanWindowSchema>;
+
+/** A subscription's usage after the run (Claude Code on a claude.ai plan); absent for API keys. */
+export const PlanUsageSchema = z.object({
+  /** "pro", "max", "team", "enterprise". */
+  subscription: z.string().max(40).nullable(),
+  fiveHour: PlanWindowSchema.optional(),
+  sevenDay: PlanWindowSchema.optional(),
+});
+export type PlanUsage = z.infer<typeof PlanUsageSchema>;
+
 export const UsageSchema = z.object({
   inputTokens: z.number().int().nonnegative().optional(),
   outputTokens: z.number().int().nonnegative().optional(),
+  /** What the run would cost at API prices. On a subscription it is not billed: see plan. */
   costUsd: z.number().nonnegative().optional(),
   durationMs: z.number().int().nonnegative().optional(),
+  plan: PlanUsageSchema.optional(),
 });
 
 export const TaskSchema = z.object({
@@ -140,6 +170,10 @@ export const TaskSchema = z.object({
   error: z.string().nullable(),
   usage: UsageSchema.nullable(),
   agent: AgentIdSchema.optional(), // optional for v1 compat; daemon always sets it
+  /** Kept at the top of the history (additive; absent = false). */
+  pinned: z.boolean().optional(),
+  /** Hidden from the history unless asked for (additive; absent or null = not archived). */
+  archivedAt: IsoDateSchema.nullable().optional(),
 });
 export type Task = z.infer<typeof TaskSchema>;
 
@@ -189,6 +223,10 @@ export const BrainPageSchema = z.object({
   type: z.string().optional(), // project | decision | person | note | task-digest ...
   updatedAt: IsoDateSchema,
   excerpt: z.string(),
+  /** Kept for good: never removed with the conversation it came from (additive). */
+  pinned: z.boolean().optional(),
+  /** The conversation that wrote it (task digests), if any (additive). */
+  taskId: IdSchema.optional(),
 });
 export type BrainPage = z.infer<typeof BrainPageSchema>;
 // GET /v1/brain/search?q=&limit= -> BrainPage[]   (keyword search, no keys needed)
@@ -251,6 +289,11 @@ export type GestureBinding = z.infer<typeof GestureBindingSchema>;
 // GET /v1/gestures -> GestureBinding[] ; PUT /v1/gestures body: GestureBinding[] (phone may edit bindings,
 // but only to existing action ids - actions themselves stay computer-defined)
 
+/** Built-in app commands a gesture may also be bound to (additive); the app runs them itself. */
+export const APP_ACTION_IDS = ["app_stop", "app_new_chat", "app_search", "app_approvals"] as const;
+export type AppActionId = (typeof APP_ACTION_IDS)[number];
+export const isAppActionId = (id: string): id is AppActionId => (APP_ACTION_IDS as readonly string[]).includes(id);
+
 // ---------- artifacts ("make a report and show it") ----------
 // The agent produces live, modular views. It calls the MCP tool `show_artifact` (served by `jarvis mcp`)
 // or writes files under <workspace>/.jarvis/artifacts/<id>/ ; the daemon versions them and emits
@@ -294,13 +337,19 @@ const base = { seq: z.number().int().nonnegative(), at: IsoDateSchema };
 export const JarvisEventSchema = z.discriminatedUnion("type", [
   z.object({ ...base, type: z.literal("task.updated"), task: TaskSchema }),
   z.object({ ...base, type: z.literal("task.text"), taskId: IdSchema, text: z.string() }), // assistant prose, append
-  z.object({ ...base, type: z.literal("task.tool"), taskId: IdSchema, toolUseId: z.string(), tool: z.string(), summary: z.string() }),
-  z.object({ ...base, type: z.literal("task.tool_result"), taskId: IdSchema, toolUseId: z.string(), ok: z.boolean(), summary: z.string() }),
+  // title: what the step is for, in words (Bash's description); detail: the full command or target. Both optional (older daemons, other agents).
+  z.object({ ...base, type: z.literal("task.tool"), taskId: IdSchema, toolUseId: z.string(), tool: z.string(), summary: z.string(), title: z.string().optional(), detail: z.string().optional() }),
+  // output: the step's output, redacted and clipped, line breaks kept (summary is one line).
+  z.object({ ...base, type: z.literal("task.tool_result"), taskId: IdSchema, toolUseId: z.string(), ok: z.boolean(), summary: z.string(), output: z.string().optional() }),
   z.object({ ...base, type: z.literal("approval.requested"), approval: ApprovalSchema }),
   z.object({ ...base, type: z.literal("approval.resolved"), approval: ApprovalSchema }),
   z.object({ ...base, type: z.literal("artifact.updated"), artifact: ArtifactSchema }),
   z.object({ ...base, type: z.literal("artifact.deleted"), artifactId: IdSchema }),
+  // A task deleted for good (with its chat's follow-ups, one event each): drop it from every list.
+  z.object({ ...base, type: z.literal("task.deleted"), taskId: IdSchema }),
   z.object({ ...base, type: z.literal("action.ran"), actionId: IdSchema, via: z.enum(["tap", "voice", "gesture"]), ok: z.boolean() }),
+  // A timer or reminder the agent set (set_timer) is due: say and show the label.
+  z.object({ ...base, type: z.literal("timer.fired"), timerId: IdSchema, label: z.string(), taskId: IdSchema.nullable() }),
   z.object({ ...base, type: z.literal("heartbeat") }),
 ]);
 export type JarvisEvent = z.infer<typeof JarvisEventSchema>;
@@ -453,6 +502,8 @@ export const SpeechStatusSchema = z.object({
   engine: SpeechEngineIdSchema.nullable(),
   engines: z.array(SpeechEngineStatusSchema),
   models: z.array(SpeechModelSchema),
+  /** speech.provider in config (additive): the dictation model the user picked. */
+  provider: z.enum(["whisper", "parakeet", "hex"]).optional(),
   /** What to install or run when not ready, e.g. "brew install whisper-cpp". */
   hint: z.string().optional(),
 });
@@ -588,3 +639,520 @@ export function speakableText(markdown: string): string {
     .filter(Boolean)
     .join("\n");
 }
+
+// ---------- scheduled tasks (additive) ----------
+// A schedule starts the same task on a timer, on this computer, with the same safety checks as a
+// task started from the phone (approvals still apply). Times are the daemon's local time.
+//   GET    /v1/schedules              -> Schedule[] (soonest next run first)
+//   POST   /v1/schedules              body: CreateScheduleRequest -> 201 Schedule
+//   PATCH  /v1/schedules/:id          body: PatchScheduleRequest  -> Schedule
+//   DELETE /v1/schedules/:id          -> 204
+//   POST   /v1/schedules/:id/run      -> 201 Task (run it now; the timer is unchanged)
+export const scheduleRoutes = {
+  listSchedules: "GET /v1/schedules",
+  createSchedule: "POST /v1/schedules",
+  patchSchedule: "PATCH /v1/schedules/:id",
+  deleteSchedule: "DELETE /v1/schedules/:id",
+  runSchedule: "POST /v1/schedules/:id/run",
+} as const;
+
+/** hourly: at :MM every hour. daily: every day at HH:MM. weekdays: Monday-Friday. weekly: on `weekday`. */
+export const ScheduleRepeatSchema = z.enum(["hourly", "daily", "weekdays", "weekly"]);
+export type ScheduleRepeat = z.infer<typeof ScheduleRepeatSchema>;
+/** 24-hour local time, "HH:MM". */
+export const ScheduleTimeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+
+export const ScheduleSchema = z.object({
+  id: IdSchema,
+  title: z.string().min(1).max(120),
+  prompt: z.string().min(1).max(20_000),
+  workspaceId: IdSchema,
+  mode: TaskModeSchema,
+  agent: AgentIdSchema.optional(),
+  repeat: ScheduleRepeatSchema,
+  time: ScheduleTimeSchema,
+  /** 0 = Sunday ... 6 = Saturday; used by "weekly". */
+  weekday: z.number().int().min(0).max(6).default(1),
+  enabled: z.boolean(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  /** Next time it will start, or null while paused. */
+  nextRunAt: z.string().nullable(),
+  lastRunAt: z.string().nullable(),
+  lastTaskId: IdSchema.nullable(),
+});
+export type Schedule = z.infer<typeof ScheduleSchema>;
+
+export const CreateScheduleRequestSchema = ScheduleSchema.pick({ title: true, prompt: true, workspaceId: true, repeat: true, time: true, weekday: true, agent: true })
+  .extend({ mode: TaskModeSchema.default("build"), enabled: z.boolean().default(true) })
+  .strict();
+export type CreateScheduleRequest = z.input<typeof CreateScheduleRequestSchema>;
+
+export const PatchScheduleRequestSchema = CreateScheduleRequestSchema.partial().strict();
+export type PatchScheduleRequest = z.input<typeof PatchScheduleRequestSchema>;
+export const SchedulesSchema = z.array(ScheduleSchema);
+
+// ---------- managing tasks in the history (additive) ----------
+//   PATCH  /v1/tasks/:id   body: PatchTaskRequest -> Task  (rename, pin, archive)
+//   DELETE /v1/tasks/:id   -> 204 (only a finished task; 409 while it runs)
+// GET /v1/tasks leaves archived tasks out unless ?archived=true (then it lists only those).
+export const taskManageRoutes = {
+  patchTask: "PATCH /v1/tasks/:id",
+  deleteTask: "DELETE /v1/tasks/:id",
+} as const;
+
+export const PatchTaskRequestSchema = z
+  .object({
+    title: z.string().trim().min(1).max(200),
+    pinned: z.boolean(),
+    archived: z.boolean(),
+  })
+  .partial()
+  .strict();
+export type PatchTaskRequest = z.infer<typeof PatchTaskRequestSchema>;
+
+// ---------- the computer's own name (additive) ----------
+//   PATCH /v1/computer   body: RenameComputerRequest -> Health
+export const computerRoutes = {
+  renameComputer: "PATCH /v1/computer",
+} as const;
+export const RenameComputerRequestSchema = z.object({ name: z.string().trim().min(1).max(64) }).strict();
+export type RenameComputerRequest = z.infer<typeof RenameComputerRequestSchema>;
+
+// ---------- project customisation (additive) ----------
+//   PATCH  /v1/workspaces/:id               body: PatchWorkspaceRequest -> Workspace (name, icon; never the path)
+//   POST   /v1/workspaces/:id/files         body: AddWorkspaceFileRequest -> 201 Workspace
+//   DELETE /v1/workspaces/:id/files/:name   -> Workspace
+export const workspaceRoutes = {
+  patchWorkspace: "PATCH /v1/workspaces/:id",
+  addWorkspaceFile: "POST /v1/workspaces/:id/files",
+  deleteWorkspaceFile: "DELETE /v1/workspaces/:id/files/:name",
+} as const;
+
+export const WorkspaceFileSchema = z.object({
+  name: z.string(),
+  size: z.number().int().nonnegative(),
+  addedAt: IsoDateSchema,
+});
+export type WorkspaceFile = z.infer<typeof WorkspaceFileSchema>;
+
+export const PatchWorkspaceRequestSchema = z
+  .object({
+    name: z.string().trim().min(1).max(120),
+    /** null resets to the default folder icon. */
+    icon: z.string().max(32).nullable(),
+  })
+  .partial()
+  .strict();
+export type PatchWorkspaceRequest = z.infer<typeof PatchWorkspaceRequestSchema>;
+
+/** A context file: plain name (no folders) and base64 bytes, at most 2 MB decoded. */
+export const WORKSPACE_FILE_MAX_BYTES = 2 * 1024 * 1024;
+export const AddWorkspaceFileRequestSchema = z
+  .object({
+    name: z.string().trim().min(1).max(120).regex(/^[^/\\\0]+$/, "a file name, not a path").refine((n) => n !== "." && n !== "..", "a file name"),
+    data: z.string().max(Math.ceil((WORKSPACE_FILE_MAX_BYTES * 4) / 3) + 4),
+  })
+  .strict();
+export type AddWorkspaceFileRequest = z.infer<typeof AddWorkspaceFileRequestSchema>;
+
+// ---------- actions defined from the app (additive) ----------
+//   POST   /v1/actions       body: CreateActionRequest -> 201 Action
+//   DELETE /v1/actions/:id   -> { ok: true }
+export const actionManageRoutes = {
+  createAction: "POST /v1/actions",
+  deleteAction: "DELETE /v1/actions/:id",
+} as const;
+export const CreateActionRequestSchema = z
+  .object({
+    name: z.string().trim().min(1).max(60),
+    kind: ActionKindSchema,
+    /** App name, http(s) URL, a path inside a project, or a media command. Ignored for task actions. */
+    target: z.string().trim().max(500).default(""),
+    phrases: z.array(z.string().trim().min(1).max(80)).max(8).default([]),
+    confirm: z.boolean().default(false),
+    task: z.object({ workspaceId: IdSchema, prompt: z.string().trim().min(1).max(4000), mode: TaskModeSchema.default("ask") }).strict().optional(),
+  })
+  .strict();
+export type CreateActionRequest = z.input<typeof CreateActionRequestSchema>;
+
+// ---------- memory you can manage (additive) ----------
+//   GET    /v1/brain/pinned          -> BrainPage[]  (pages kept for good, newest first)
+//   PATCH  /v1/brain/pages/:slug     body: PatchBrainPageRequest -> BrainPage
+//   DELETE /v1/brain/pages/:slug     -> { ok: true }
+// Deleting a conversation also deletes the digest it wrote, unless that page is pinned.
+//   GET    /v1/brain/pages           -> BrainPage[]  (every page but chat notes, newest first: the memory overview)
+export const brainManageRoutes = {
+  brainPages: "GET /v1/brain/pages",
+  brainPinned: "GET /v1/brain/pinned",
+  patchBrainPage: "PATCH /v1/brain/pages/:slug",
+  deleteBrainPage: "DELETE /v1/brain/pages/:slug",
+} as const;
+export const PatchBrainPageRequestSchema = z.object({ pinned: z.boolean() }).strict();
+export type PatchBrainPageRequest = z.infer<typeof PatchBrainPageRequestSchema>;
+
+// ---------- dictation model choice (additive) ----------
+//   PATCH /v1/speech/settings   body: PatchSpeechSettingsRequest -> SpeechStatus
+// Parakeet falls back to whisper.cpp for any request it cannot take.
+export const speechSettingsRoutes = { patchSpeechSettings: "PATCH /v1/speech/settings" } as const;
+export const SpeechProviderSchema = z.enum(["whisper", "parakeet", "hex"]);
+export type SpeechProvider = z.infer<typeof SpeechProviderSchema>;
+export const PatchSpeechSettingsRequestSchema = z.object({ provider: SpeechProviderSchema }).strict();
+export type PatchSpeechSettingsRequest = z.infer<typeof PatchSpeechSettingsRequestSchema>;
+
+// ---------- environments: GitHub repositories and SSH servers (additive) ----------
+/** "owner/name" as GitHub spells it. */
+export const GithubRepoNameSchema = z.string().regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/).refine((r) => !r.split("/").some((p) => p.startsWith("-") || p === "." || p === ".."), "Not a repository name");
+/** An SSH destination: a Host alias from ~/.ssh/config or user@host. Never starts with "-". */
+export const SshHostSchema = z.string().regex(/^[A-Za-z0-9_][A-Za-z0-9_.-]*(@[A-Za-z0-9][A-Za-z0-9.-]*)?$/, "Use a Host from ~/.ssh/config or user@host").max(200);
+/** Absolute ("/srv/app") or home-relative ("~/app") path on the server. */
+export const RemotePathSchema = z.string().min(1).max(500).regex(/^(\/|~(\/|$))[^\0\n\r]*$/, "Use an absolute path or one starting with ~/");
+
+export const environmentRoutes = {
+  githubRepos: "GET /v1/github/repos",
+  cloneGithubRepo: "POST /v1/github/clone",
+  sshHosts: "GET /v1/ssh/hosts",
+  checkServer: "POST /v1/servers/check",
+  addServer: "POST /v1/servers",
+  removeWorkspace: "DELETE /v1/workspaces/:id",
+} as const;
+
+export const GithubRepoSchema = z.object({
+  repo: GithubRepoNameSchema,
+  description: z.string().nullable(),
+  private: z.boolean(),
+  updatedAt: z.string(),
+  /** Id of the project already cloned from it, if any. */
+  workspaceId: IdSchema.nullable(),
+});
+export type GithubRepo = z.infer<typeof GithubRepoSchema>;
+
+export const GithubReposResponseSchema = z.object({
+  /** missing = the gh CLI is not installed; signed-out = gh is not signed in. */
+  status: z.enum(["ready", "missing", "signed-out"]),
+  account: z.string().nullable(),
+  repos: z.array(GithubRepoSchema),
+  /** Whose repositories are listed: the account first, then its organizations. */
+  owners: z.array(z.string()).optional(),
+});
+export type GithubReposResponse = z.infer<typeof GithubReposResponseSchema>;
+
+export const CloneGithubRepoRequestSchema = z.object({ repo: GithubRepoNameSchema }).strict();
+
+export const SshHostsResponseSchema = z.object({ hosts: z.array(z.string()) });
+
+export const ServerTargetSchema = z.object({ host: SshHostSchema, path: RemotePathSchema }).strict();
+export type ServerTarget = z.infer<typeof ServerTargetSchema>;
+
+export const CheckServerResponseSchema = z.object({
+  ok: z.boolean(),
+  /** One line: what worked or what failed. */
+  detail: z.string(),
+  /** Agent CLIs found on the server's PATH. */
+  agents: z.array(AgentIdSchema),
+  /** The folder as an absolute path on the server ("~/app" resolved), when it was reached. */
+  path: z.string().nullable(),
+});
+export type CheckServerResponse = z.infer<typeof CheckServerResponseSchema>;
+
+export const AddServerRequestSchema = ServerTargetSchema.extend({ name: z.string().trim().min(1).max(120).optional() }).strict();
+export type AddServerRequest = z.infer<typeof AddServerRequestSchema>;
+
+// ---------- email: sending accounts, saved templates, scheduled sends (additive) ----------
+export const EmailAddressSchema = z.string().trim().max(254).regex(/^[^\s@<>()",;:\\[\]]+@[^\s@<>()",;:\\[\]]+\.[^\s@<>()",;:\\[\]]+$/, "Not an email address");
+
+export const emailRoutes = {
+  emailStatus: "GET /v1/email",
+  configureEmail: "PUT /v1/email",
+  removeEmail: "DELETE /v1/email",
+  sendEmail: "POST /v1/email/send",
+  emailOutbox: "GET /v1/email/outbox",
+  cancelEmail: "DELETE /v1/email/outbox/:id",
+  /** A failed mail, sent again now. -> OutboxItem */
+  retryEmail: "POST /v1/email/outbox/:id/retry",
+  emailTemplates: "GET /v1/email/templates",
+  createEmailTemplate: "POST /v1/email/templates",
+  updateEmailTemplate: "PUT /v1/email/templates/:id",
+  deleteEmailTemplate: "DELETE /v1/email/templates/:id",
+  removeEmailAccount: "DELETE /v1/email/accounts/:id",
+  setDefaultEmailAccount: "PUT /v1/email/accounts/:id/default",
+} as const;
+
+/** Where the mail goes out. "custom" is any SMTP server (your domain, your host's mail). */
+export const EmailProviderSchema = z.enum(["gmail", "outlook", "icloud", "yandex", "zoho", "custom"]);
+export type EmailProvider = z.infer<typeof EmailProviderSchema>;
+/** tls = implicit TLS (usually 465); starttls = plain connection upgraded before sign-in (usually 587). */
+export const SmtpSecuritySchema = z.enum(["tls", "starttls"]);
+export type SmtpSecurity = z.infer<typeof SmtpSecuritySchema>;
+
+export interface EmailProviderPreset {
+  label: string;
+  host: string;
+  port: number;
+  security: SmtpSecurity;
+  /** "app": the service refuses the normal password over SMTP; it needs an app password. */
+  password: "app" | "account";
+  /** Where the app password is made, when one is needed. */
+  passwordUrl?: string;
+}
+
+/** Known providers' submission servers. Custom asks for host, port and security instead. */
+export const EMAIL_PROVIDERS: Readonly<Record<Exclude<EmailProvider, "custom">, EmailProviderPreset>> = {
+  gmail: { label: "Gmail", host: "smtp.gmail.com", port: 465, security: "tls", password: "app", passwordUrl: "https://myaccount.google.com/apppasswords" },
+  outlook: { label: "Outlook", host: "smtp-mail.outlook.com", port: 587, security: "starttls", password: "app", passwordUrl: "https://account.live.com/proofs/AppPassword" },
+  icloud: { label: "iCloud Mail", host: "smtp.mail.me.com", port: 587, security: "starttls", password: "app", passwordUrl: "https://account.apple.com/account/manage" },
+  yandex: { label: "Yandex", host: "smtp.yandex.com", port: 465, security: "tls", password: "app", passwordUrl: "https://id.yandex.com/security/app-passwords" },
+  zoho: { label: "Zoho Mail", host: "smtp.zoho.com", port: 465, security: "tls", password: "account" },
+};
+
+/** One sending account. Its password is kept on the computer and never returned. */
+export const EmailAccountSchema = z.object({
+  id: IdSchema,
+  address: z.string(),
+  fromName: z.string().nullable(),
+  provider: EmailProviderSchema,
+  host: z.string(),
+  port: z.number().int(),
+  security: SmtpSecuritySchema,
+  /** Sign-in name when it isn't the address (some hosts use a separate login). */
+  username: z.string(),
+  /** Mail goes out from this one unless a draft names another. */
+  isDefault: z.boolean(),
+});
+export type EmailAccount = z.infer<typeof EmailAccountSchema>;
+
+export const EmailStatusSchema = z.object({
+  configured: z.boolean(),
+  /** The default account (null when none). */
+  address: z.string().nullable(),
+  fromName: z.string().nullable(),
+  accounts: z.array(EmailAccountSchema).default([]),
+});
+export type EmailStatus = z.infer<typeof EmailStatusSchema>;
+
+/**
+ * Adds an account, or updates the one with this address. The password is checked by signing in
+ * once and is never returned. `appPassword` is the older name for `password` (Gmail).
+ */
+export const ConfigureEmailRequestSchema = z
+  .object({
+    address: EmailAddressSchema,
+    password: z.string().min(1).max(256).optional(),
+    appPassword: z.string().min(1).max(256).optional(),
+    fromName: z.string().trim().max(80).optional(),
+    provider: EmailProviderSchema.default("gmail"),
+    /** custom only (presets fill these in). */
+    host: z.string().trim().min(3).max(253).regex(/^[A-Za-z0-9.-]+$/, "Not a host name").optional(),
+    port: z.number().int().min(1).max(65535).optional(),
+    security: SmtpSecuritySchema.optional(),
+    username: z.string().trim().min(1).max(254).optional(),
+  })
+  .strict()
+  .refine((r) => r.password !== undefined || r.appPassword !== undefined, { message: "A password is required", path: ["password"] })
+  .refine((r) => r.provider !== "custom" || (r.host !== undefined && r.port !== undefined), { message: "A custom server needs its host and port", path: ["host"] });
+export type ConfigureEmailRequest = z.input<typeof ConfigureEmailRequestSchema>;
+
+export const EmailDraftSchema = z
+  .object({
+    to: z.array(EmailAddressSchema).min(1).max(20),
+    cc: z.array(EmailAddressSchema).max(20).default([]),
+    subject: z.string().trim().min(1).max(300),
+    body: z.string().min(1).max(50_000),
+    /** Send later; absent or past = now. At most a year ahead. */
+    sendAt: IsoDateSchema.optional(),
+    /** Which account sends it (its address); absent = the default account. */
+    from: EmailAddressSchema.optional(),
+  })
+  .strict();
+export type EmailDraft = z.input<typeof EmailDraftSchema>;
+
+export const OutboxItemSchema = z.object({
+  id: IdSchema,
+  /** The sending account's address (null on mail queued before accounts). */
+  from: z.string().nullable().default(null),
+  to: z.array(z.string()),
+  cc: z.array(z.string()),
+  subject: z.string(),
+  body: z.string(),
+  status: z.enum(["scheduled", "sending", "sent", "failed", "cancelled"]),
+  sendAt: IsoDateSchema,
+  sentAt: IsoDateSchema.nullable(),
+  error: z.string().nullable(),
+  createdAt: IsoDateSchema,
+  /** app = you pressed Send; agent = a task sent it after your approval. */
+  source: z.enum(["app", "agent"]),
+  taskId: IdSchema.nullable(),
+});
+export type OutboxItem = z.infer<typeof OutboxItemSchema>;
+
+export const EmailTemplateSchema = z.object({
+  id: IdSchema,
+  name: z.string(),
+  subject: z.string(),
+  body: z.string(),
+  updatedAt: IsoDateSchema,
+});
+export type EmailTemplate = z.infer<typeof EmailTemplateSchema>;
+
+export const SaveEmailTemplateRequestSchema = z
+  .object({
+    name: z.string().trim().min(1).max(80),
+    subject: z.string().max(300).default(""),
+    body: z.string().min(1).max(50_000),
+  })
+  .strict();
+export type SaveEmailTemplateRequest = z.input<typeof SaveEmailTemplateRequestSchema>;
+
+/** "{{name}}" style placeholders in a template, in order of first use. */
+export function templateFields(text: string): string[] {
+  const out: string[] = [];
+  for (const m of text.matchAll(/\{\{\s*([\p{L}\p{N}_ .-]{1,40}?)\s*\}\}/gu)) if (!out.includes(m[1]!)) out.push(m[1]!);
+  return out;
+}
+
+/** Fills "{{field}}" placeholders; unknown ones stay as written. */
+export function fillTemplate(text: string, values: Readonly<Record<string, string>>): string {
+  return text.replace(/\{\{\s*([\p{L}\p{N}_ .-]{1,40}?)\s*\}\}/gu, (all, k: string) => (values[k] !== undefined && values[k] !== "" ? values[k]! : all));
+}
+
+// ---------- skills and slash commands of the active agent (additive) ----------
+// GET /v1/skills?agent=&workspaceId= : what "/" offers in the composer. Read live from the agent's
+// own folders (~/.claude/skills, ~/.codex/skills, ...), so it stays in sync with the agent.
+export const skillRoutes = { listSkills: "GET /v1/skills" } as const;
+
+/** skill = a SKILL.md folder; command = a prompt file (Claude/OpenCode .md, Gemini .toml, Codex prompts). */
+export const AgentSkillKindSchema = z.enum(["skill", "command"]);
+export type AgentSkillKind = z.infer<typeof AgentSkillKindSchema>;
+export const AgentSkillSchema = z.object({
+  /** What follows the "/": "graphify", "frontend:review" for a nested command. */
+  name: z.string().min(1).max(200),
+  description: z.string().max(400),
+  kind: AgentSkillKindSchema,
+  /** user = the home folder (every project); project = this workspace's own. */
+  source: z.enum(["user", "project"]),
+});
+export type AgentSkill = z.infer<typeof AgentSkillSchema>;
+export const ListSkillsQuerySchema = z.object({ agent: AgentIdSchema.optional(), workspaceId: z.string().max(200).optional() });
+export const AgentSkillsResponseSchema = z.object({ agent: AgentIdSchema, skills: z.array(AgentSkillSchema) });
+export type AgentSkillsResponse = z.infer<typeof AgentSkillsResponseSchema>;
+
+// ---------- this computer's load, for the full-screen HUD (additive) ----------
+// GET /v1/system/stats -> SystemStats. Read on request from the OS (no history is kept); the HUD
+// polls it every few seconds while it is open.
+export const systemRoutes = { systemStats: "GET /v1/system/stats", weather: "GET /v1/system/weather" } as const;
+
+// GET /v1/system/weather -> Weather: the current weather where the HUD's owner is (Istanbul by
+// default), fetched by the daemon from Open-Meteo and cached for ten minutes.
+export const WeatherSchema = z.object({
+  place: z.string(),
+  /** Air temperature, °C. */
+  temperatureC: z.number(),
+  /** WMO weather code (0 clear ... 99 thunderstorm with hail). */
+  code: z.number().int(),
+  /** Short English description of the code ("Partly cloudy"). */
+  summary: z.string(),
+  isDay: z.boolean(),
+  /** When the reading was taken (ISO). */
+  at: z.string(),
+});
+export type Weather = z.infer<typeof WeatherSchema>;
+
+export const SystemStatsSchema = z.object({
+  /** When the sample was taken (ISO). */
+  at: z.string(),
+  cpu: z.object({
+    /** Busy share of all cores since the previous sample (or over a short window), 0-100. */
+    percent: z.number().min(0).max(100),
+    cores: z.number().int().nonnegative(),
+    model: z.string().optional(),
+  }),
+  memory: z.object({
+    /** Used the way the OS's own monitor counts it (macOS: app + wired + compressed). */
+    usedBytes: z.number().nonnegative(),
+    totalBytes: z.number().nonnegative(),
+    percent: z.number().min(0).max(100),
+  }),
+  /** The volume of the home folder; null when it can't be read. */
+  disk: z
+    .object({ usedBytes: z.number().nonnegative(), totalBytes: z.number().nonnegative(), percent: z.number().min(0).max(100) })
+    .nullable(),
+  /** null on a computer without a battery, or when it can't be read. */
+  battery: z.object({ percent: z.number().min(0).max(100), charging: z.boolean() }).nullable(),
+  uptimeSec: z.number().nonnegative(),
+});
+export type SystemStats = z.infer<typeof SystemStatsSchema>;
+
+// ---------- workspace files: browse, read and edit a project's own files (additive) ----------
+// The code screen in the app. Paths are relative to the workspace root, "/"-separated, and never
+// leave it (no "..", no symlink out). Local workspaces only; secret files (.env, keys) are never
+// served, and files that change what may run (.git hooks, CI workflows, agent settings) are read-only.
+export const fileRoutes = {
+  /** One folder level: ?path= ("" = the root). */
+  listWorkspaceDir: "GET /v1/workspaces/:id/tree",
+  /** Every file path under the root for quick open (⌘P), heavy folders skipped. */
+  listWorkspacePaths: "GET /v1/workspaces/:id/paths",
+  /** A text file: ?path=. */
+  readWorkspaceFile: "GET /v1/workspaces/:id/file",
+  /** Save (or create) a text file. */
+  writeWorkspaceFile: "PUT /v1/workspaces/:id/file",
+} as const;
+
+/** Text files up to 1 MB open in the editor; larger or binary files are refused. */
+export const EDITOR_FILE_MAX_BYTES = 1024 * 1024;
+/** Quick open lists at most this many paths (truncated is set past it). */
+export const EDITOR_PATHS_MAX = 20_000;
+
+export const WorkspacePathSchema = z
+  .string()
+  .max(1024)
+  .refine((p) => !p.includes("\0"), "no NUL bytes");
+
+export const WorkspaceDirQuerySchema = z.object({ path: WorkspacePathSchema.default("") });
+export const WorkspaceFileQuerySchema = z.object({ path: WorkspacePathSchema.pipe(z.string().min(1)) });
+
+export const WorkspaceEntrySchema = z.object({
+  name: z.string(),
+  /** Relative to the workspace root, "/"-separated. */
+  path: z.string(),
+  type: z.enum(["file", "dir"]),
+  /** Bytes, files only. */
+  size: z.number().int().nonnegative().optional(),
+  /** A symbolic link (it is listed only when it stays inside the workspace). */
+  link: z.boolean().optional(),
+});
+export type WorkspaceEntry = z.infer<typeof WorkspaceEntrySchema>;
+
+export const WorkspaceDirSchema = z.object({
+  path: z.string(),
+  /** Folders first, then files, each alphabetical. */
+  entries: z.array(WorkspaceEntrySchema),
+});
+export type WorkspaceDir = z.infer<typeof WorkspaceDirSchema>;
+
+export const WorkspacePathsSchema = z.object({
+  paths: z.array(z.string()),
+  truncated: z.boolean(),
+});
+export type WorkspacePaths = z.infer<typeof WorkspacePathsSchema>;
+
+export const WorkspaceFileContentSchema = z.object({
+  path: z.string(),
+  content: z.string(),
+  size: z.number().int().nonnegative(),
+  modifiedAt: IsoDateSchema,
+  /** sha256 of the bytes on disk; send it back as baseHash when saving. */
+  hash: z.string(),
+  /** Set when the file may be read but not saved from the app, with the reason. */
+  readOnly: z.string().optional(),
+});
+export type WorkspaceFileContent = z.infer<typeof WorkspaceFileContentSchema>;
+
+export const WriteWorkspaceFileRequestSchema = z
+  .object({
+    path: WorkspacePathSchema.pipe(z.string().min(1)),
+    content: z.string(),
+    /** The hash the edit started from; null creates a new file (refused if one exists). A mismatch is a 409. */
+    baseHash: z.string().max(128).nullable(),
+  })
+  .strict();
+export type WriteWorkspaceFileRequest = z.infer<typeof WriteWorkspaceFileRequestSchema>;

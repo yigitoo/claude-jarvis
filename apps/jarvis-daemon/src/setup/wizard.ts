@@ -1,3 +1,4 @@
+import { defaultEmaPython, EMA_INSTALL_HINT } from "../speech/tts/ema.js";
 import { basename, join, resolve } from "node:path";
 import type { AgentInfo } from "@superskill/protocol";
 import type { AuthHint } from "../agents/claude-detect.js";
@@ -32,6 +33,8 @@ const TITLES: Record<StepName, string> = {
 
 export const NAME_MAX = 64;
 const DEFAULT_TTS_VOICE = "bm_george";
+/** transcribe.cpp, which runs Parakeet (speech/errors.ts PARAKEET_INSTALL_HINT). */
+const PARAKEET_REPO = "https://github.com/anomalyco/transcribe.cpp";
 /** Only package-manager installs from a hint are offered; anything else is printed, never run. */
 const INSTALLERS = new Set(["uv", "pip", "pip3", "pipx", "brew"]);
 function offerableInstall(argv: string[] | null): string[] | null {
@@ -48,7 +51,7 @@ export const DESKTOP_BUNDLE_ID = "io.github.yigitoo.jarvis";
 /** One-click pairing link the desktop app handles (src-tauri/src/deep_link.rs). */
 export const desktopPairUrl = (code: string): string => `jarvis://pair/${encodeURIComponent(code)}`;
 
-type Missing = "git" | "whisper" | "tailscale";
+type Missing = "git" | "whisper" | "tailscale" | "uv" | "cmake";
 
 /**
  * The Homebrew command that installs a missing tool here, or null when there is no safe
@@ -58,6 +61,8 @@ export function brewInstallArgs(pkg: Missing, platform: NodeJS.Platform, hasBrew
   if (!hasBrew || (platform !== "darwin" && platform !== "linux")) return null;
   if (pkg === "git") return ["install", "git"];
   if (pkg === "whisper") return ["install", "whisper-cpp"];
+  if (pkg === "uv") return ["install", "uv"];
+  if (pkg === "cmake") return ["install", "cmake"];
   // The Tailscale app is a cask (macOS only); on Linux tailscaled needs root, so it is printed, never run.
   return platform === "darwin" ? ["install", "--cask", "tailscale"] : null;
 }
@@ -707,13 +712,55 @@ export class SetupWizard {
         this.report.add("needs", `install whisper.cpp: ${hint}`);
       }
     }
-    if (pick === "parakeet" && !this.d.speech.parakeetBinary()) {
+    if (pick === "parakeet" && !this.d.speech.parakeetBinary() && !(await this.buildParakeet())) {
       ok = false;
       this.warn("transcribe-cli (transcribe.cpp) not found; Whisper is used until it is on PATH.");
-      this.report.add("needs", "Parakeet: put transcribe-cli on PATH or set JARVIS_TRANSCRIBE_CLI");
+      this.report.add("needs", "Parakeet: jarvis setup --step voice builds transcribe.cpp (needs git and cmake)");
     }
     this.report.add(ok ? "configured" : "needs", ok ? `voice: ${pick}` : "voice: check with jarvis speech status");
     return false;
+  }
+
+  /**
+   * Parakeet runs on transcribe.cpp, which has no package: clone it into ~/.jarvis/tools, build
+   * it with CMake and point speech.parakeet.binaryPath at the CLI. Asked first; under --yes only
+   * with --install-deps. cmake comes from Homebrew when missing. True when the CLI is there.
+   */
+  private async buildParakeet(): Promise<boolean> {
+    const git = this.d.runner.which("git");
+    if (!git) return false;
+    const go = this.o.yes
+      ? this.o.installDeps === true
+      : await this.confirm(`Build transcribe.cpp for Parakeet now (${PARAKEET_REPO}, a few minutes)?`, true);
+    if (!go) return false;
+    if (!this.d.runner.which("cmake")) await this.offerInstall("cmake", "CMake");
+    const cmake = this.d.runner.which("cmake");
+    if (!cmake) {
+      this.warn("CMake is needed to build transcribe.cpp (brew install cmake).");
+      return false;
+    }
+    const dir = join(this.d.home, ".jarvis", "tools", "transcribe.cpp");
+    const cli = join(dir, "build", "bin", "transcribe-cli");
+    const steps: RunSpec[] = [
+      ...(this.d.files.read(join(dir, "CMakeLists.txt")) === null ? [{ cmd: git, args: ["clone", "--depth", "1", PARAKEET_REPO, dir], write: true, inherit: true, timeoutMs: 10 * 60_000 }] : []),
+      // Only the CLI: the tests would double the build time and Jarvis never runs them.
+      { cmd: cmake, args: ["-S", dir, "-B", join(dir, "build"), "-DCMAKE_BUILD_TYPE=Release", "-DTRANSCRIBE_BUILD_TESTS=OFF"], write: true, inherit: true, timeoutMs: 10 * 60_000 },
+      { cmd: cmake, args: ["--build", join(dir, "build"), "--config", "Release", "--target", "transcribe-cli", "-j"], write: true, inherit: true, timeoutMs: 30 * 60_000 },
+    ];
+    for (const spec of steps) {
+      const r = await this.exec(spec);
+      if (r.code !== 0 && !this.o.dryRun) {
+        this.fail(`\`${formatCommand(spec.cmd, spec.args)}\` exited with ${r.code}.`);
+        return false;
+      }
+    }
+    this.updateConfig(`speech.parakeet.binaryPath = ${this.tilde(cli)}`, (c) => {
+      c.speech.parakeet.binaryPath = cli;
+    });
+    if (this.o.dryRun) return true;
+    const found = !!this.d.speech.parakeetBinary();
+    if (found) this.ok(`Built transcribe.cpp (${this.tilde(cli)})`);
+    return found;
   }
 
   /** First `backticked` command in a hint, split into argv (double quotes respected). */
@@ -745,7 +792,8 @@ export class SetupWizard {
       ...(kokoroHere ? [{ value: "kokoro-mlx" as const, label: "Kokoro-82M on this Mac", hint: "English and 8 other languages, no Turkish" }] : []),
       { value: "off", label: "Off" },
     ];
-    const def = tts.provider === "kokoro-mlx" && !kokoroHere ? "browser" : tts.provider;
+    // Jarvis's own voice is the default where it runs; the browser voice still covers Turkish.
+    const def = tts.provider === "off" ? "off" : kokoroHere ? "kokoro-mlx" : "browser";
     const pick = await this.select("Should Jarvis speak back?", choices, def);
     if (pick !== "kokoro-mlx") {
       if (pick !== tts.provider) {
@@ -756,15 +804,29 @@ export class SetupWizard {
       } else this.report.add("already", `speech out: ${pick === "off" ? "off" : "browser voice"}`);
       return;
     }
-    this.note("Kokoro has no Turkish voice; Turkish replies use the browser voice.");
     let st = await this.d.tts.checkKokoro();
     const install = offerableInstall(SetupWizard.commandFromHint(st.hint));
-    if (!st.ready && install && !this.o.yes) {
+    if (!st.ready && install && (!this.o.yes || this.o.installDeps)) {
       this.warn(`Kokoro is not ready: ${st.detail ?? "not installed"}.`);
-      if (await this.confirm(`Run \`${formatCommand(install[0]!, install.slice(1))}\` now?`, false)) {
+      const shown = formatCommand(install[0]!, install.slice(1));
+      const go = this.o.yes ? true : await this.confirm(`Install Kokoro now? This runs \`${shown}\`.`, true);
+      // uv itself comes from Homebrew when it is missing.
+      if (go && install[0] === "uv" && !this.d.runner.which("uv")) await this.offerInstall("uv", "uv (Python tool installer)");
+      if (go) {
         const bin = this.d.runner.which(install[0]!);
-        const r = bin ? await this.exec({ cmd: bin, args: install.slice(1), write: true, inherit: true }) : { code: 127 };
+        const r = bin ? await this.exec({ cmd: bin, args: install.slice(1), write: true, inherit: true, timeoutMs: 30 * 60_000 }) : { code: 127 };
         if (!bin) this.warn(`${install[0]} is not on PATH.`);
+        if (r.code === 0 && !this.o.dryRun) st = await this.d.tts.checkKokoro();
+      }
+    }
+    // Installed but the weights are missing: fetch them now, or the first reply waits for 330 MB.
+    const fetch = SetupWizard.commandFromHint(st.hint);
+    if (!st.ready && fetch?.[0] === "mlx_audio.tts.generate" && (!this.o.yes || this.o.installDeps)) {
+      const go = this.o.yes ? true : await this.confirm("Download Kokoro's voice model now (about 330 MB)?", true);
+      const bin = go ? this.d.runner.which(fetch[0]) : null;
+      if (go && !bin) this.warn(`${fetch[0]} is not on PATH.`);
+      if (bin) {
+        const r = await this.exec({ cmd: bin, args: fetch.slice(1), write: true, inherit: true, timeoutMs: 30 * 60_000 });
         if (r.code === 0 && !this.o.dryRun) st = await this.d.tts.checkKokoro();
       }
     }
@@ -773,10 +835,46 @@ export class SetupWizard {
     if (st.ready || this.o.dryRun) {
       if (!this.o.dryRun) this.ok("Kokoro is ready (voice bm_george).");
       this.report.add("configured", "speech out: Kokoro (bm_george)");
+      await this.turkishVoice();
     } else {
       this.warn(`Kokoro is not ready yet: ${st.detail ?? "not installed"}. The browser voice is used until it is.`);
       if (st.hint) this.note(st.hint);
       this.report.add("needs", "Kokoro: install mlx-audio (see jarvis setup --step voice)");
+    }
+  }
+
+  /** Kokoro has no Turkish: EMA Lightning (8.6M params, CPU) in its own venv speaks Turkish replies. */
+  private async turkishVoice(): Promise<void> {
+    const python = defaultEmaPython(this.d.home);
+    if (this.d.files.exists(python)) {
+      this.ok("Turkish voice: EMA Lightning.");
+      this.report.add("already", "Turkish voice: EMA Lightning");
+      return;
+    }
+    if (this.o.yes && !this.o.installDeps) {
+      this.report.add("needs", `Turkish voice: ${EMA_INSTALL_HINT}`);
+      return;
+    }
+    const go = this.o.yes ? true : await this.confirm("Install Jarvis's Turkish voice (EMA Lightning, about 1 GB with PyTorch)?", true);
+    if (!go) {
+      this.note("Turkish replies use the browser voice.");
+      return;
+    }
+    if (!this.d.runner.which("uv")) await this.offerInstall("uv", "uv (Python tool installer)");
+    const uv = this.d.runner.which("uv");
+    if (!uv) {
+      this.warn("uv is not on PATH; Turkish replies use the browser voice.");
+      return;
+    }
+    const venv = join(this.d.home, ".jarvis", "tts-tr");
+    const a = await this.exec({ cmd: uv, args: ["venv", venv, "--python", "3.12"], write: true, inherit: true, timeoutMs: 10 * 60_000 });
+    const b = a.code === 0 ? await this.exec({ cmd: uv, args: ["pip", "install", "--python", python, "ema-lightning"], write: true, inherit: true, timeoutMs: 30 * 60_000 }) : a;
+    if (b.code === 0) {
+      this.ok("Turkish voice installed (EMA Lightning; its weights download on the first Turkish reply).");
+      this.report.add("configured", "Turkish voice: EMA Lightning");
+    } else {
+      this.warn("Could not install the Turkish voice; Turkish replies use the browser voice.");
+      this.report.add("needs", `Turkish voice: ${EMA_INSTALL_HINT}`);
     }
   }
 

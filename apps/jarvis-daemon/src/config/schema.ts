@@ -17,6 +17,12 @@ export const WorkspaceConfigSchema = z.object({
   id: IdSchema,
   name: z.string().min(1).max(120),
   path: z.string().min(1),
+  /** Icon picked in the app; absent = folder. */
+  icon: z.string().max(32).optional(),
+  /** SSH destination: the project lives on that server and `path` is a path there. */
+  host: z.string().optional(),
+  /** GitHub "owner/name" it was cloned from (in the app). */
+  repo: z.string().optional(),
 });
 export type WorkspaceConfig = z.infer<typeof WorkspaceConfigSchema>;
 
@@ -52,6 +58,32 @@ export const ConfigSchema = z.object({
   /** Base URL the phone uses, e.g. https://mybox.tail1234.ts.net (from `tailscale serve`). */
   publicUrl: z.string().url().nullable().default(null),
   workspaces: z.array(WorkspaceConfigSchema).default([]),
+  /** Where the HUD's and Home's weather is for (Open-Meteo; only these coordinates are sent). */
+  weather: z
+    .object({
+      place: z.string().min(1).max(64).default("Istanbul"),
+      latitude: z.number().min(-90).max(90).default(41.01),
+      longitude: z.number().min(-180).max(180).default(28.98),
+    })
+    .default({}),
+  /** Older single Gmail account (its app password was in email.secret); moved into emailAccounts on start. */
+  email: z.object({ address: z.string().min(3), fromName: z.string().nullable().default(null) }).nullable().default(null),
+  /** Sending accounts. Passwords are in email.secrets.json (owner-only), keyed by account id. */
+  emailAccounts: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        address: z.string().min(3),
+        fromName: z.string().nullable().default(null),
+        provider: z.enum(["gmail", "outlook", "icloud", "yandex", "zoho", "custom"]).default("gmail"),
+        host: z.string().min(1),
+        port: z.number().int(),
+        security: z.enum(["tls", "starttls"]).default("tls"),
+        username: z.string().min(1),
+        isDefault: z.boolean().default(false),
+      }),
+    )
+    .default([]),
   actions: z.array(ActionConfigSchema).default([]),
   defaultAgent: AgentIdSchema.default(CLAUDE_CODE_AGENT_ID),
   /** Auto-approve medium-risk tool calls in build mode (edits inside the workspace, test/build/lint). */
@@ -127,6 +159,16 @@ export const ConfigSchema = z.object({
           python: z.string().min(1).nullable().default(null),
           /** Stop the warm mlx-audio server after this many idle minutes. */
           idleMinutes: z.number().min(0.1).max(24 * 60).default(SPEECH_IDLE_MINUTES_DEFAULT),
+          /** Turkish replies: EMA Lightning in its own venv (python/ema_server.py). */
+          turkish: z
+            .object({
+              enabled: z.boolean().default(true),
+              /** Python of the venv with ema-lightning; null = ~/.jarvis/tts-tr/bin/python. */
+              python: z.string().min(1).nullable().default(null),
+              /** Semitones; 0 keeps EMA's own voice (shifting it sounds processed). */
+              pitch: z.number().min(-12).max(12).default(0),
+            })
+            .default({}),
         })
         .default({}),
     })
@@ -139,7 +181,13 @@ export const ConfigSchema = z.object({
       path: z.string().min(1).nullable().default(null),
     })
     .default({}),
-  agents: z.object({ gemini: z.object({ sandbox: z.boolean().default(false) }).default({}) }).default({}),
+  agents: z
+    .object({
+      gemini: z.object({ sandbox: z.boolean().default(false) }).default({}),
+      // Claude Code with `--chrome`: the Claude in Chrome extension, in the user's own browser.
+      claude: z.object({ chrome: z.boolean().default(true) }).default({}),
+    })
+    .default({}),
   /** Override where the built PWA lives (default: ../jarvis-app/dist next to the daemon). */
   appDir: z.string().nullable().default(null),
 });

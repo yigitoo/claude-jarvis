@@ -1,4 +1,4 @@
-import { BookOpen, FolderClosed, Hand, MessageCircle, Settings, Shapes, Zap, type LucideIcon } from "lucide-react";
+import { BookOpen, CalendarClock, Code2, FolderClosed, Mail, MessageCircle, Settings, Shapes, Zap, type LucideIcon } from "lucide-react";
 
 export interface NavItem {
   href: string;
@@ -11,15 +11,26 @@ export const navItems: readonly NavItem[] = [
   { href: "/", label: "Chat", icon: MessageCircle },
   { href: "/projects", label: "Projects", icon: FolderClosed },
   { href: "/artifacts", label: "Artifacts", icon: Shapes },
-  { href: "/brain", label: "Memory", icon: BookOpen },
+  { href: "/settings/memory", label: "Memory", icon: BookOpen },
 ];
 
 /** Reached from the drawer, the sidebar footer and the command palette. */
 export const secondaryNavItems: readonly NavItem[] = [
+  { href: "/code", label: "Code", icon: Code2 },
+  { href: "/scheduled", label: "Scheduled", icon: CalendarClock },
+  { href: "/email", label: "Email", icon: Mail },
   { href: "/actions", label: "Actions", icon: Zap },
-  { href: "/gestures", label: "Gestures", icon: Hand },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
+
+/** The sidebar's places, under New chat and Search (Settings sits at the bottom). */
+export const sidebarItems: readonly NavItem[] = [...navItems.slice(1), ...secondaryNavItems.filter((n) => n.href !== "/settings")];
+
+/** The sidebar split into the pinned places and the ones under "More", both in sidebar order. */
+export function splitSidebar(pinned: readonly string[]): { pinned: NavItem[]; more: NavItem[] } {
+  const keep = new Set(pinned);
+  return { pinned: sidebarItems.filter((n) => keep.has(n.href)), more: sidebarItems.filter((n) => !keep.has(n.href)) };
+}
 
 export const isTopLevel = (location: string) => navItems.some((n) => n.href === location);
 

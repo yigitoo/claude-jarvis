@@ -1,0 +1,18 @@
+/* Code screen tokens: a deeper graphite ground for the editor than the app's own surfaces. */
+.code-screen {
+  --code-bg: light-dark(oklch(0.985 0.001 70), oklch(0.165 0 0));
+  --code-chrome: light-dark(oklch(0.965 0.002 70), oklch(0.19 0 0));
+  --code-string: light-dark(oklch(0.42 0.02 75), oklch(0.82 0.03 80));
+  --code-prop: light-dark(oklch(0.33 0 0), oklch(0.88 0.008 75));
+  --code-fs: 13px;
+  /* The header spans the whole pane, like an editor's title bar, not the reading column. */
+  --page-w: 100%;
+}
+@media (pointer: coarse) {
+  .code-screen {
+    --code-fs: 14px;
+  }
+}
+.code-screen .cm-editor {
+  height: 100%;
+}

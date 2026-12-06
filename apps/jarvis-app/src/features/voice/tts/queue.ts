@@ -12,6 +12,8 @@ export interface QueueDeps {
   speakFallback(text: string, signal: AbortSignal): Promise<void>;
   /** The fetch error means the computer can't speak at all now: skip it for the rest. */
   isDaemonDown(e: unknown): boolean;
+  /** Sentence i starts being heard now (captions follow it). */
+  onSentence?(i: number): void;
 }
 
 export async function playSentences(sentences: readonly string[], deps: QueueDeps, signal: AbortSignal, useDaemon: boolean): Promise<void> {
@@ -38,6 +40,7 @@ export async function playSentences(sentences: readonly string[], deps: QueueDep
     // Prefetch: one sentence ahead, requested as soon as this one is in hand.
     next = daemon && i + 1 < sentences.length ? request(i + 1) : null;
     if (signal.aborted) return;
+    deps.onSentence?.(i);
     if (audio) {
       try {
         await deps.playAudio(audio, signal);

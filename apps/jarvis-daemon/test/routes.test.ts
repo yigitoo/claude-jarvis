@@ -48,9 +48,19 @@ async function expectProblem(res: Response, status: number, code?: string) {
 }
 
 describe("public routes", () => {
-  it("GET /v1/health needs no auth and matches the schema", async () => {
+  it("GET /v1/health needs no auth but tells a stranger nothing about the machine", async () => {
     const { req } = setup();
     const res = await req("/v1/health");
+    expect(res.status).toBe(200);
+    const anon = HealthSchema.parse(await res.json());
+    expect(anon.agents).toBeUndefined();
+    expect(anon.brain).toBeUndefined();
+    expect(anon.claude.detail).toBeUndefined();
+  });
+
+  it("GET /v1/health with a device token gives agents and memory, matching the schema", async () => {
+    const { req, auth } = setup();
+    const res = await req("/v1/health", { headers: auth });
     expect(res.status).toBe(200);
     const h = HealthSchema.parse(await res.json());
     expect(h.claude.available).toBe(true);
@@ -96,10 +106,12 @@ describe("public routes", () => {
 
 describe("auth", () => {
   it("401 problem without or with a bad token, then 429 after repeated failures", async () => {
-    const { req } = setup();
+    const { req, auth } = setup();
     await expectProblem(await req("/v1/workspaces"), 401, "unauthorized");
     for (let i = 0; i < 9; i++) await req("/v1/workspaces", { headers: { Authorization: `Bearer ${"x".repeat(43)}` } });
     await expectProblem(await req("/v1/workspaces", { headers: { Authorization: `Bearer ${"x".repeat(43)}` } }), 429, "rate_limited");
+    // A paired device on the same address still gets in: only failures are blocked.
+    expect((await req("/v1/workspaces", { headers: auth })).status).toBe(200);
   });
 
   it("lists devices with `current` and revocation kills the token", async () => {
@@ -115,7 +127,7 @@ describe("workspaces + tasks", () => {
   it("lists workspaces read-only; there is no API to add one", async () => {
     const { req, auth, json, ws } = setup();
     const list = WorkspaceSchema.array().parse(await (await req("/v1/workspaces", { headers: auth })).json());
-    expect(list).toEqual([{ id: ws.id, name: "Proj", path: ws.path, hasSuperskill: true }]);
+    expect(list).toEqual([{ id: ws.id, name: "Proj", path: ws.path, contextFiles: [], hasSuperskill: true }]);
     await expectProblem(await json("POST", "/v1/workspaces", { path: "/" }), 404);
   });
 
@@ -171,6 +183,8 @@ describe("brain, artifacts, gestures, approvals", () => {
     const page = await body(req("/v1/brain/pages/projects/acme/decisions/auth", { headers: auth }), BrainPageDetailSchema);
     expect(page.markdown).toContain("Passkeys");
     await expectProblem(await req("/v1/brain/pages/nope", { headers: auth }), 404);
+    // A bare "%" (already decoded once by the router) is a missing page, not a crash.
+    expect((await req("/v1/brain/pages/%25", { headers: auth })).status).toBeLessThan(500);
     await expectProblem(await req("/v1/brain/search", { headers: auth }), 422);
   });
 

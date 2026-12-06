@@ -10,14 +10,15 @@ import { LoopbackSidecar } from "../sidecar.js";
 import { parseWav } from "../wav.js";
 import { KOKORO_INSTALL_HINT, kokoroDownloadHint, ttsFailed, ttsLanguageUnsupported, ttsUnavailable } from "./errors.js";
 import { chooseKokoroVoice, DEFAULT_KOKORO_VOICE, KOKORO_LANGUAGES, KOKORO_VOICES } from "./kokoro-voices.js";
+import { respellForEnglish } from "./respell.js";
 import type { SpeechSynth, SynthesizeOptions, SynthStatus } from "./types.js";
 
 /** OpenAI-compatible endpoint of `mlx_audio.server` (mlx_audio/server.py, SpeechRequest). */
 const SPEECH_PATH = "/v1/audio/speech";
 /** mlx_audio.server answers GET / with a welcome JSON once uvicorn is up. */
 const HEALTH_PATH = "/";
-/** Modules the server and Kokoro import: the `server` extra (fastapi, uvicorn, webrtcvad) and misaki. */
-const REQUIRED_MODULES = ["mlx_audio", "fastapi", "uvicorn", "webrtcvad", "misaki"] as const;
+/** Modules the server and Kokoro import: the `server` extra (fastapi, uvicorn, webrtcvad) and misaki with its `en` extra (num2words: a bare misaki imports, then fails on the first sentence). */
+const REQUIRED_MODULES = ["mlx_audio", "fastapi", "uvicorn", "webrtcvad", "misaki", "num2words", "en_core_web_sm"] as const;
 /**
  * mlx-audio's CORS default is "*"; MLX_AUDIO_ALLOWED_ORIGINS (read at import in server.py)
  * narrows it to an origin no browser page has, so web pages cannot call the loopback server.
@@ -185,7 +186,7 @@ export class KokoroMlxSynth implements SpeechSynth {
     if (why) throw ttsUnavailable(why.hint ? `${why.detail}. ${why.hint}` : why.detail);
     const choice = chooseKokoroVoice(options.voice, options.lang);
     if (!choice) throw ttsLanguageUnsupported(options.lang ?? options.voice, KOKORO_LANGUAGE_TAGS);
-    const body = JSON.stringify(speechRequestBody(this.o.model(), text, choice.voice, options.speed, choice.langCode));
+    const body = JSON.stringify(speechRequestBody(this.o.model(), choice.langCode === "a" || choice.langCode === "b" ? respellForEnglish(text) : text, choice.voice, options.speed, choice.langCode));
     try {
       return await this.sidecar.use(async (base) => {
         const signals = [AbortSignal.timeout(this.o.requestTimeoutMs ?? TTS_REQUEST_TIMEOUT_MS), ...(options.signal ? [options.signal] : [])];

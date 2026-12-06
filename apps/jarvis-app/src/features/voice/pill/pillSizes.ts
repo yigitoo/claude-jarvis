@@ -20,6 +20,3 @@ export const PILL_LAYOUTS: Record<PillSize, PillLayout> = {
   large: { scale: 2, tuning: { width: 110, processingWidth: 76, height: 26, spacing: SPACING, columns: columnsIn(110, SPACING), rows: 9 } },
   compact: { scale: 1, tuning: { width: 136, processingWidth: 92, height: 32, spacing: SPACING, columns: columnsIn(136, SPACING), rows: 11 } },
 };
-
-/** The largest plate a layout reaches, CSS px (what a host must leave room for). */
-export const pillBox = ({ scale, tuning }: PillLayout) => ({ width: tuning.width * scale, height: tuning.height * scale });

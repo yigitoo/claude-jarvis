@@ -1,3 +1,5 @@
+import { Button } from "../../../shared/ui/Button";
+import { FolderOpen, SearchX } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import type { Workspace } from "@superskill/protocol";
@@ -6,13 +8,13 @@ import { EmptyState } from "../../../shared/ui/EmptyState";
 import { SectionHeader } from "../../../shared/ui/SectionHeader";
 import { Notice } from "../../../shared/ui/Notice";
 import { ScreenHeader } from "../../../shared/ui/ScreenHeader";
-import { SearchField } from "../../../shared/ui/SearchField";
 import { Skeleton } from "../../../shared/ui/Skeleton";
 import { useWorkspaces } from "../../computer/hooks/useComputer";
 import { updateSettings, useSettings } from "../../settings/store";
 import { useAllRecentTasks } from "../../tasks/hooks/useTasks";
 import { lastActivityByWorkspace } from "../lastActivity";
 import { ProjectRow } from "./ProjectRow";
+import { ProjectSheet } from "./ProjectSheet";
 
 const TICK_MS = 60_000;
 
@@ -22,6 +24,8 @@ export function ProjectsScreen() {
   const tasks = useAllRecentTasks();
   const { workspaceId } = useSettings();
   const [q, setQ] = useState("");
+  const [editing, setEditing] = useState<{ id: string; section: "icon" | "files" } | null>(null);
+  const editingWs = (workspaces.data ?? []).find((w) => w.id === editing?.id) ?? null;
   const [, navigate] = useLocation();
   const now = useNow(TICK_MS);
   const last = useMemo(() => lastActivityByWorkspace(tasks.data?.items ?? []), [tasks.data]);
@@ -34,14 +38,14 @@ export function ProjectsScreen() {
     updateSettings({ workspaceId: w.id });
     navigate("/");
   };
-  const group = (title: string, items: Workspace[]) =>
+  const group = (title: string, items: Workspace[], counted = true) =>
     items.length ? (
       <section aria-label={title}>
-        <SectionHeader className="px-3" count={items.length}>{title}</SectionHeader>
+        <SectionHeader className="px-3" count={counted ? items.length : undefined}>{title}</SectionHeader>
         <ul>
           {items.map((w) => (
             <li key={w.id}>
-              <ProjectRow workspace={w} current={w.id === workspaceId} lastAt={last.get(w.id)} now={now} onOpen={() => open(w)} />
+              <ProjectRow workspace={w} current={w.id === workspaceId} lastAt={last.get(w.id)} now={now} onOpen={() => open(w)} onCustomize={(section) => setEditing({ id: w.id, section })} />
             </li>
           ))}
         </ul>
@@ -50,21 +54,22 @@ export function ProjectsScreen() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <ScreenHeader title="Projects" backHref={null} />
+      <ScreenHeader title="Projects" backHref={null} find={{ label: "Search projects", placeholder: "Search projects", value: q, onChange: setQ }} />
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-3 pt-2 pb-6 wide:px-6">
-          <SearchField label="Search projects" placeholder="Search projects" value={q} onChange={setQ} />
-          {workspaces.isError ? <Notice tone="danger" title="Couldn't load projects">{workspaces.error.message}</Notice> : null}
+        <div className="page-x flex w-full flex-col gap-6 pt-4 pb-8">
+          {workspaces.isError ? <Notice tone="danger" title="Couldn't load projects" action={<Button size="sm" onClick={() => void workspaces.refetch()}>Try again</Button>}>{workspaces.error.message}</Notice> : null}
           {workspaces.isPending ? <Skeleton className="h-32" /> : null}
-          {group("Current", current)}
-          {group("All", others)}
+          {/* There is only ever one current project: no count. The rest are "Other" when it shows. */}
+          {group("Current", current, false)}
+          {group(current.length ? "Other projects" : "All projects", others)}
           {workspaces.isSuccess && list.length === 0 ? (
-            <EmptyState title={needle ? `No project matches “${q}”` : "No projects yet"}>
-              Projects are folders you allow on the computer: <code className="font-mono text-xs">jarvis workspace add ~/code/my-app</code>.
+            <EmptyState icon={needle ? SearchX : FolderOpen} title={needle ? `No project matches “${q}”` : "No projects yet"} compact={!!needle}>
+              {needle ? "Try another name." : "Projects are the folders Jarvis may work in. Allow one when you set Jarvis up on the computer and it shows up here."}
             </EmptyState>
           ) : null}
         </div>
       </div>
+      <ProjectSheet workspace={editingWs} section={editing?.section ?? "icon"} onClose={() => setEditing(null)} />
     </div>
   );
 }

@@ -17,11 +17,13 @@ export function requireDevice(devices: DeviceStore, failures: RateLimiter): Midd
   return async (c, next) => {
     const ip = clientIp(c);
     c.set("ip", ip);
-    if (failures.blocked(ip)) {
-      return problem(c, 429, ProblemCode.rateLimited, "Too many failed attempts", undefined, { "Retry-After": String(failures.retryAfterSeconds(ip)) });
-    }
     const token = bearerToken(c.req.header("authorization"));
     const device = token ? devices.authenticate(token) : null;
+    // A valid device always gets in: someone else's bad guesses from the same address (a shared
+    // NAT, the tailnet relay) must not lock it out. Only failures are rate limited.
+    if (!device && failures.blocked(ip)) {
+      return problem(c, 429, ProblemCode.rateLimited, "Too many failed attempts", undefined, { "Retry-After": String(failures.retryAfterSeconds(ip)) });
+    }
     if (!device) {
       failures.hit(ip);
       return problem(c, 401, ProblemCode.unauthorized, "Unauthorized", "Missing, invalid or revoked device token", { "WWW-Authenticate": 'Bearer realm="jarvis"' });

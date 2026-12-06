@@ -11,11 +11,12 @@ for (let r = 0; r < 5; r++)
     pillDots.push({ x: 6 + c * 5, y: 5 + r * 5, on });
   }
 ---
-<section id="how" class="how" aria-labelledby="how-title">
+<section id="how" class="how section" aria-labelledby="how-title">
   <div class="wrap">
-    <div class="head">
-      <h2 id="how-title" class="text-title font-[650]" data-reveal>{t("home.how.headline")}</h2>
-      <p class="sub" data-reveal>{t("home.how.body")}</p>
+    <div class="section-head">
+      <p class="eyebrow" data-reveal><span class="n">02</span>{t("home.nav.how")}</p>
+      <h2 id="how-title" class="section-title text-title" data-reveal>{t("home.how.headline")}</h2>
+      <p class="section-sub" data-reveal>{t("home.how.body")}</p>
     </div>
 
     <ol class="strip">
@@ -60,12 +61,9 @@ for (let r = 0; r < 5; r++)
 </section>
 
 <style>
-  .how { padding-block: clamp(72px, 10vw, 140px); }
-  .head { display: grid; gap: 14px; max-width: 40rem; }
-  .sub { color: var(--fg-muted); }
   .strip {
     list-style: none;
-    margin: clamp(40px, 6vw, 72px) 0 0;
+    margin: var(--head-gap) 0 0;
     padding: 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr);

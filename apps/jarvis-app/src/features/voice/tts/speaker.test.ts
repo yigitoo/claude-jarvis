@@ -100,4 +100,15 @@ describe("speaker", () => {
     await Promise.all([first, second]);
     expect(t.events).toEqual(["speak-start", "speak-end", "speak-start", "speak-end"]);
   });
+
+  it("tells the echo guard what it is saying, and when it stops (finished or cancelled)", async () => {
+    const t = setup({ speakReplies: "browser" });
+    const playback: Array<string | null> = [];
+    const speaker = createSpeaker({ ...t.deps, onPlayback: (text) => playback.push(text) });
+    await speaker.speak("Tamam. Bitti.", "tr-TR");
+    expect(playback).toEqual(["Tamam. Bitti.", null]);
+    void speaker.speak("Bir daha.", "tr-TR");
+    speaker.cancel();
+    expect(playback).toEqual(["Tamam. Bitti.", null, "Bir daha.", null]);
+  });
 });

@@ -20,6 +20,8 @@ export const ProblemCode = {
   ttsUnavailable: "tts_unavailable",
   ttsLanguageUnsupported: "tts_language_unsupported",
   ttsFailed: "tts_failed",
+  configInvalid: "config_invalid",
+  weatherUnavailable: "weather_unavailable",
   internal: "internal_error",
 } as const;
 export type ProblemCodeValue = (typeof ProblemCode)[keyof typeof ProblemCode];

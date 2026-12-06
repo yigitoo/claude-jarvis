@@ -12,7 +12,7 @@ use crate::{
     talk::{self, TalkKey, TalkMode},
     tray,
     voice::VoiceState,
-    windows::{hud, main_window, voice_pill, BRIDGE_WINDOWS},
+    windows::{hud, main_window, orb, voice_pill, BRIDGE_WINDOWS},
 };
 
 /// Longer spoken text than this is not a command anyone said into a push-to-talk key.
@@ -180,4 +180,20 @@ pub fn desktop_set_talk_hotkey<R: Runtime>(
             config.mode = mode;
         }
     })
+}
+
+/// Shows the corner orb (bottom right, over every app) after the page opened another app.
+#[tauri::command]
+pub fn desktop_show_orb<R: Runtime>(app: AppHandle<R>) {
+    hud::hide(&app);
+    orb::show(&app);
+}
+
+/// Hides the corner orb; with `back`, brings the main window forward at the full-screen HUD.
+#[tauri::command]
+pub fn desktop_hide_orb<R: Runtime>(app: AppHandle<R>, back: Option<bool>) {
+    orb::hide(&app);
+    if back.unwrap_or(false) {
+        main_window::show(&app);
+    }
 }

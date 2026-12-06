@@ -57,3 +57,29 @@ export function readResults(e: RecognitionEvent): { finals: string[]; interim: s
   }
   return { finals, interim };
 }
+
+/**
+ * Like readResults, but each final result is returned once. Chrome on Android (and some desktop
+ * builds after a network hiccup) re-sends results it already finalized, with a resultIndex that
+ * points back at them; without this the same phrase was handled twice.
+ */
+export function createResultReader(): (e: RecognitionEvent) => { finals: string[]; interim: string } {
+  const seen = new Map<number, string>();
+  return (e) => {
+    const finals: string[] = [];
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const res = e.results[i];
+      const text = res?.[0]?.transcript ?? "";
+      if (!res?.isFinal) {
+        interim += text;
+        continue;
+      }
+      const final = text.trim();
+      if (seen.get(i) === final) continue;
+      seen.set(i, final);
+      finals.push(final);
+    }
+    return { finals, interim };
+  };
+}

@@ -2,12 +2,16 @@ import { ProblemCode, ServiceError } from "../../errors.js";
 
 /**
  * Install hint for Kokoro through mlx-audio. The server entry point needs the `server` extra
- * (fastapi, uvicorn, webrtcvad) and Kokoro needs misaki for text processing; Spanish, French,
+ * (fastapi, uvicorn, webrtcvad) and Kokoro needs misaki with its English extra (num2words, spacy) for text processing; Spanish, French,
  * Hindi, Italian and Portuguese also use espeak-ng (README and pyproject.toml of Blaizzy/mlx-audio,
  * VOICES.md of hexgrad/Kokoro-82M).
  */
+/** misaki's English G2P loads this spaCy model on the first sentence; without it Kokoro never speaks. */
+export const SPACY_EN_MODEL =
+  "en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl";
+
 export const KOKORO_INSTALL_HINT =
-  'Install mlx-audio with its server extra and misaki: `uv tool install --prerelease=allow "mlx-audio[server]" --with misaki` (or `pip install "mlx-audio[server]" misaki`); for es/fr/hi/it/pt also `brew install espeak-ng`. Then set speech.tts.binaryPath (the mlx_audio.server executable) or speech.tts.python if it is not on PATH.';
+  `Install mlx-audio with its server extra, misaki and spaCy's English model: \`uv tool install --prerelease=allow "mlx-audio[server]==0.6.9" --with "misaki[en]" --with "spacy>=3.8,<4" --with "${SPACY_EN_MODEL}"\` (or pip install the same); for es/fr/hi/it/pt also \`brew install espeak-ng\`. Then set speech.tts.binaryPath (the mlx_audio.server executable) or speech.tts.python if it is not on PATH.`;
 
 /** Pre-downloads the weights and a voice with mlx-audio's own CLI (flags from mlx_audio/tts/generate.py). */
 export const kokoroDownloadHint = (model: string, voice: string): string =>

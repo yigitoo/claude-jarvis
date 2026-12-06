@@ -33,3 +33,29 @@ describe("jarvis config set (nested keys)", () => {
     await expect(configCommand(["set", "user.email", "a@b"], ctx)).rejects.toThrow(UsageError);
   });
 });
+
+describe("jarvis config set weather", () => {
+  it("geocodes a city name and saves the place with its coordinates", async () => {
+    const { ctx, config, out } = setup();
+    const geocode = async (name: string) => (name === "Ankara" ? { name: "Ankara", latitude: 39.92, longitude: 32.85 } : null);
+    expect(await configCommand(["set", "weather", "Ankara"], ctx, geocode)).toBe(0);
+    expect(config.get().weather).toEqual({ place: "Ankara", latitude: 39.92, longitude: 32.85 });
+    expect(out.at(-1)).toBe("weather = Ankara (39.92, 32.85)");
+  });
+
+  it("takes coordinates and a name without a lookup", async () => {
+    const { ctx, config } = setup();
+    const geocode = async () => {
+      throw new Error("should not be called");
+    };
+    await configCommand(["set", "weather", "38.42,27.14", "İzmir"], ctx, geocode);
+    expect(config.get().weather).toEqual({ place: "İzmir", latitude: 38.42, longitude: 27.14 });
+  });
+
+  it("says so when no place matches, and keeps the old one", async () => {
+    const { ctx, config } = setup();
+    const before = config.get().weather;
+    await expect(configCommand(["set", "weather", "Nowhereville"], ctx, async () => null)).rejects.toThrow(UsageError);
+    expect(config.get().weather).toEqual(before);
+  });
+});

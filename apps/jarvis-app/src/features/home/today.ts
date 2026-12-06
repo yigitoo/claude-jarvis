@@ -1,10 +1,12 @@
 import { isTerminalTaskStatus, type Task } from "@superskill/protocol";
+import { chatHeads } from "../tasks/threads";
 
 /** Who has to act next: you, Jarvis, or nobody (finished today). */
 export interface Today {
   /** Waiting on you but its request has not reached this device's cache yet. */
   needsYou: Task[];
   working: Task[];
+  /** One row per chat whose newest turn finished today: that turn, under the chat's name. */
   doneToday: Task[];
   /** Pending requests in the approvals cache plus needsYou tasks. */
   needsCount: number;
@@ -20,7 +22,8 @@ const sameDay = (iso: string, now: number) => new Date(iso).toDateString() === n
 export function groupToday(tasks: Task[], approvalCount: number, approvalTaskIds: ReadonlySet<string>, now: number): Today {
   const needsYou = tasks.filter((t) => t.status === "waiting_approval" && !approvalTaskIds.has(t.id));
   const working = tasks.filter((t) => t.status === "queued" || t.status === "running");
-  const doneToday = tasks.filter((t) => isTerminalTaskStatus(t.status) && sameDay(t.updatedAt, now));
+  // A chat of three turns is one thing done, as in the sidebar, not three rows.
+  const doneToday = chatHeads(tasks).filter((t) => isTerminalTaskStatus(t.status) && sameDay(t.updatedAt, now));
   return { needsYou, working, doneToday, needsCount: approvalCount + needsYou.length };
 }
 

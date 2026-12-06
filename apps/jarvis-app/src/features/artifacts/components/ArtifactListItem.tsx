@@ -3,6 +3,7 @@ import type { Artifact } from "@superskill/protocol";
 import { cx } from "../../../shared/lib/cx";
 import { shortAgo } from "../../../shared/lib/format";
 import { artifactRegistry } from "../registry";
+import { ArtifactPreview } from "./ArtifactPreview";
 
 /** An artifact as a folder card: a small tab on top, the kind, the title, a fine readout. */
 export function ArtifactListItem({ artifact, selected, onOpen, now }: { artifact: Artifact; selected: boolean; onOpen: () => void; now: number }) {
@@ -18,11 +19,12 @@ export function ArtifactListItem({ artifact, selected, onOpen, now }: { artifact
         selected && "outline-2 outline-signal",
       )}
     >
-      <span className="flex items-center justify-between">
-        <Icon className="size-5 text-fg" strokeWidth={1.5} aria-hidden="true" />
-        {artifact.pinned ? <Pin className="size-3.5 text-muted" aria-label="Pinned" /> : null}
+      {artifact.kind === "html" ? <ArtifactPreview artifact={artifact} /> : null}
+      <span className="flex items-start gap-2">
+        <Icon className="mt-0.5 size-4.5 shrink-0 text-fg" strokeWidth={1.5} aria-hidden="true" />
+        <span className="line-clamp-2 flex-1 text-[15px] leading-snug font-medium">{artifact.title}</span>
+        {artifact.pinned ? <Pin className="mt-1 size-3.5 shrink-0 text-muted" aria-label="Pinned" /> : null}
       </span>
-      <span className="line-clamp-2 flex-1 text-base font-medium">{artifact.title}</span>
       <span className="micro-label flex items-center gap-1.5">
         <span>{label}</span>
         <span aria-hidden="true">·</span>

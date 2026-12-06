@@ -1,16 +1,17 @@
 import { relative, resolve } from "node:path";
 import type { Attachment } from "@superskill/protocol";
 import type { AgentAdapter, AgentEvent, AgentRunInput, CanUseTool, Usage } from "../agents/types.js";
-import { TOOL_RESULT_SUMMARY_MAX_CHARS } from "../constants.js";
+import { TOOL_OUTPUT_MAX_CHARS, TOOL_RESULT_SUMMARY_MAX_CHARS } from "../constants.js";
 import { errorMessage } from "../errors.js";
 import type { EventPublisher } from "../events/bus.js";
 import type { JarvisTool } from "../mcp/tool-def.js";
 import { redactString } from "../security/redact.js";
 import { isInside } from "../security/risk/index.js";
-import { summarizeTool } from "../security/risk/summary.js";
+import { describeTool, summarizeTool } from "../security/risk/summary.js";
 import { FILE_WRITE_TOOLS } from "../security/risk/tools.js";
 import { oneLine } from "../util/text.js";
 import type { TaskRecord } from "./task-store.js";
+import { expandSlashCommand, listSkills, NATIVE_SLASH } from "../agents/skills.js";
 
 export interface RunOutcome {
   ok: boolean;
@@ -23,12 +24,15 @@ export interface RunContext {
   record: TaskRecord;
   adapter: AgentAdapter;
   workspacePath: string;
+  /** SSH destination of a server project; null = this computer. */
+  host?: string | null;
   resumeSessionId: string | null;
   systemAppend: string;
   attachments: readonly Attachment[];
   tools: readonly JarvisTool[];
   model: string | null;
   maxTurns: number;
+  browser?: boolean;
   signal: AbortSignal;
   canUseTool: CanUseTool;
 }
@@ -56,11 +60,14 @@ class TaskEventSink {
         return;
       case "tool":
         this.trackFile(ev.tool, ev.input);
-        this.bus.publish({ type: "task.tool", taskId: this.taskId, toolUseId: ev.toolUseId, tool: ev.tool, summary: summarizeTool(ev.tool, ev.input, this.ctx.workspacePath) });
+        this.bus.publish({ type: "task.tool", taskId: this.taskId, toolUseId: ev.toolUseId, tool: ev.tool, summary: summarizeTool(ev.tool, ev.input, this.ctx.workspacePath), ...describeTool(ev.tool, ev.input, this.ctx.workspacePath) });
         return;
-      case "tool_result":
-        this.bus.publish({ type: "task.tool_result", taskId: this.taskId, toolUseId: ev.toolUseId, ok: ev.ok, summary: oneLine(redactString(ev.summary), TOOL_RESULT_SUMMARY_MAX_CHARS) });
+      case "tool_result": {
+        const full = redactString(ev.summary).trim();
+        const output = full.length > TOOL_OUTPUT_MAX_CHARS ? `${full.slice(0, TOOL_OUTPUT_MAX_CHARS)}\n…` : full;
+        this.bus.publish({ type: "task.tool_result", taskId: this.taskId, toolUseId: ev.toolUseId, ok: ev.ok, summary: oneLine(redactString(ev.summary), TOOL_RESULT_SUMMARY_MAX_CHARS), ...(output ? { output } : {}) });
         return;
+      }
       case "result":
         this.outcome = { ok: ev.ok, result: ev.text ? redactString(ev.text) : null, error: ev.ok ? null : redactString(ev.error ?? "Failed"), usage: ev.usage ?? null };
         return;
@@ -80,19 +87,31 @@ class TaskEventSink {
   }
 }
 
+/**
+ * "/name args": Claude Code runs it itself; the other CLIs run headless and don't, so Jarvis
+ * expands it from the agent's own skill and command folders. On a server the files aren't here.
+ */
+function agentPrompt(ctx: RunContext): string {
+  const prompt = ctx.record.task.prompt;
+  if (NATIVE_SLASH.has(ctx.adapter.id) || ctx.host || !prompt.trimStart().startsWith("/")) return prompt;
+  return expandSlashCommand(prompt, listSkills(ctx.adapter.id, ctx.workspacePath));
+}
+
 function runInput(ctx: RunContext): AgentRunInput {
   const t = ctx.record.task;
   return {
     taskId: t.id,
-    prompt: t.prompt,
+    prompt: agentPrompt(ctx),
     mode: t.mode,
     cwd: ctx.workspacePath,
+    host: ctx.host ?? null,
     resumeSessionId: ctx.resumeSessionId,
     systemAppend: ctx.systemAppend,
     attachments: ctx.attachments,
     tools: { list: ctx.tools, ctx: { taskId: t.id, workspaceId: t.workspaceId } },
     model: ctx.model,
     maxTurns: ctx.maxTurns,
+    browser: ctx.browser ?? false,
     signal: ctx.signal,
     canUseTool: ctx.canUseTool,
   };

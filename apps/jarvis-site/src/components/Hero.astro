@@ -1,11 +1,11 @@
 ---
-import { t, rich, LINKS, INSTALL_SH } from "../copy";
+import { t, LINKS, INSTALL_SH } from "../copy";
 import CopyCommand from "./CopyCommand.astro";
 ---
 <section class="hero on-oxblood" aria-labelledby="hero-title">
   <div class="wrap hero-grid">
     <div class="intro">
-      <h1 id="hero-title" class="text-display font-[680]">{t("home.hero.headline")}</h1>
+      <h1 id="hero-title" class="text-display font-[640]">{t("home.hero.headline")}</h1>
       <p class="lede">{t("home.hero.subheadline")}</p>
     </div>
     <div class="actions">
@@ -14,7 +14,6 @@ import CopyCommand from "./CopyCommand.astro";
         <CopyCommand command={INSTALL_SH} />
       </div>
       <p class="hero-links"><a class="link" href={LINKS.repo}>{t("home.hero.cta_secondary")}</a></p>
-      <p class="fine" set:html={rich("home.hero.risk_reducer")} />
     </div>
 
     <figure class="stage" data-hero aria-labelledby="demo-desc">
@@ -77,13 +76,13 @@ import CopyCommand from "./CopyCommand.astro";
   .stage { display: flex; flex-direction: column; }
   @media (prefers-reduced-motion: reduce) { .motion-toggle { display: none; } }
   @media (scripting: none) { .motion-toggle { display: none; } }
-  .hero { background: var(--bg); color: var(--fg); overflow: clip; border-bottom: 1px solid var(--rule); }
+  .hero { background: var(--bg); color: var(--fg); overflow: clip; }
   .hero-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "intro" "stage" "actions";
     gap: 32px;
-    padding-block: clamp(36px, 6vw, 88px) clamp(56px, 8vw, 104px);
+    padding-block: clamp(40px, 7vw, 112px) clamp(72px, 9vw, 136px);
   }
   .hero-grid > * { min-width: 0; }
   .intro { grid-area: intro; }
@@ -99,12 +98,11 @@ import CopyCommand from "./CopyCommand.astro";
     }
   }
   h1 { max-width: 11ch; text-wrap: balance; }
-  .lede { margin-top: 24px; max-width: 34em; color: var(--pearl-muted); text-wrap: pretty; }
+  .lede { margin-top: 28px; max-width: 34em; color: var(--pearl-muted); text-wrap: pretty; }
   .install { max-width: 620px; }
   .install-label { font-size: var(--text-small); font-weight: 600; margin-bottom: 10px; }
   .hero-links { margin-top: 20px; font-weight: 560; }
   .hero-links a { display: inline-flex; min-height: 44px; align-items: center; }
-  .fine { margin-top: 4px; font-size: var(--text-small); color: var(--pearl-muted); max-width: 40em; }
 
   /* The demo stage: fixed height so nothing shifts while the loop plays. */
   .stage { position: relative; margin: 0; }

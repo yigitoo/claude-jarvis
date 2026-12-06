@@ -25,7 +25,7 @@ export default function TableArtifact({ content, artifact }: ArtifactRendererPro
           <tr>
             {columns.map((c, i) => (
               <th
-                key={c}
+                key={i}
                 scope="col"
                 aria-sort={sort?.column === i ? sort.dir : "none"}
                 className={cx("border-b border-line px-0 font-medium text-muted", numeric[i] ? "text-right" : "text-left")}
@@ -47,8 +47,8 @@ export default function TableArtifact({ content, artifact }: ArtifactRendererPro
         <tbody>
           {rows.map((row, r) => (
             <tr key={r} className="hover:bg-surface-2">
-              {columns.map((c, i) => (
-                <td key={c} className={cx("h-10 border-b border-line px-4 whitespace-nowrap", numeric[i] ? "text-right font-mono text-sm" : "text-left")}>
+              {columns.map((_c, i) => (
+                <td key={i} className={cx("h-10 border-b border-line px-4 whitespace-nowrap", numeric[i] ? "text-right font-mono text-sm" : "text-left")}>
                   {formatCell(row[i])}
                 </td>
               ))}

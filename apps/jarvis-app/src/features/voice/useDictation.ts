@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { beginVoiceTurn } from "./conversation/beginTurn";
-import type { SpeechSession } from "./engine";
+import type { SpeechSession, SpeechStartOptions } from "./engine";
 import type { SpeechError } from "./speechErrors";
 import { useListeningSignal } from "./useListeningSignal";
 import { useSpeechEngine } from "./useSpeechEngine";
-import { dispatchVoice, onVoiceStop } from "./voiceMode";
+import { dispatchVoice, onVoiceAbort, onVoiceStop } from "./voiceMode";
 
 export type MicState = "unsupported" | "idle" | "listening" | "transcribing" | "denied" | "error";
 
@@ -12,7 +12,7 @@ export interface Dictation {
   state: MicState;
   interim: string;
   error: string | null;
-  start: () => void;
+  start: (options?: SpeechStartOptions) => void;
   stop: () => void;
 }
 
@@ -33,6 +33,7 @@ export function useDictation(lang: string, onFinal: (text: string) => void): Dic
   useEffect(() => () => session.current?.abort(), []);
   // Tapping the voice pill finishes dictation like the mic button does.
   useEffect(() => onVoiceStop(() => session.current?.stop()), []);
+  useEffect(() => onVoiceAbort(() => session.current?.abort()), []);
   useListeningSignal(phase === "listening", phase === "transcribing");
 
   const fail = useCallback((e: SpeechError) => {
@@ -41,12 +42,14 @@ export function useDictation(lang: string, onFinal: (text: string) => void): Dic
     dispatchVoice({ type: "fail", message: e.message });
   }, []);
 
-  const start = useCallback(() => {
+  const start = useCallback((options?: SpeechStartOptions) => {
     if (!engine) return;
     // Barge-in, and unlock audio for the reply inside this press (iOS Safari).
     beginVoiceTurn();
     session.current?.abort();
     setError(null);
+    // A new turn starts clean: a past error must not make the HUD treat this turn as failed.
+    setPhase("idle");
     // A replaced session's late events must not touch the new one's state.
     const live: { session: SpeechSession | null; ended: boolean } = { session: null, ended: false };
     const current = () => live.session === null || session.current === live.session;
@@ -63,7 +66,7 @@ export function useDictation(lang: string, onFinal: (text: string) => void): Dic
         setInterim("");
         setPhase((p) => (p === "listening" || p === "transcribing" ? "idle" : p));
       },
-    });
+    }, options);
     // onEnd may already have run (no recognizer, mic refused synchronously).
     if (!live.ended) session.current = live.session;
   }, [engine, lang, fail]);

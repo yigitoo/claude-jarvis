@@ -37,6 +37,9 @@ export const DEFAULT_MAX_TURNS = 200;
 
 export const SUMMARY_MAX_CHARS = 200;
 export const TOOL_RESULT_SUMMARY_MAX_CHARS = 300;
+/** A step's full command and its output, as shown when you open it in the app. */
+export const TOOL_DETAIL_MAX_CHARS = 4000;
+export const TOOL_OUTPUT_MAX_CHARS = 6000;
 export const TITLE_MAX_CHARS = 60;
 
 /** JSON body limits. Task creation carries up to 4 base64 images. */

@@ -1,3 +1,4 @@
+import { Shapes } from "lucide-react";
 import type { Artifact } from "@superskill/protocol";
 import { useNow } from "../../../shared/hooks/useNow";
 import { EmptyState } from "../../../shared/ui/EmptyState";
@@ -13,8 +14,8 @@ export function ArtifactList({ artifacts, selectedId, onOpen }: { artifacts: Art
   const rest = artifacts.filter((a) => !a.pinned);
   if (artifacts.length === 0) {
     return (
-      <EmptyState title="No artifacts yet">
-        Ask for a report, a table or a chart ("make me a report of this week's commits") and it shows up here, live.
+      <EmptyState icon={Shapes} title="No artifacts yet">
+        Ask for a report, a table or a chart, like “make me a report of this week's commits”, and it appears here, live.
       </EmptyState>
     );
   }
@@ -22,7 +23,7 @@ export function ArtifactList({ artifacts, selectedId, onOpen }: { artifacts: Art
     list.length ? (
       <section aria-label={title}>
         <SectionHeader count={list.length}>{title}</SectionHeader>
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-3">
           {list.map((a) => (
             <li key={a.id}>
               <ArtifactListItem artifact={a} now={now} selected={a.id === selectedId} onOpen={() => onOpen(a.id)} />

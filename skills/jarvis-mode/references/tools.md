@@ -97,6 +97,17 @@ Show a live view on the user's phone and desktop.
 - `id`: pass the id from a previous call to publish a new version of the same artifact instead of a new one. The result returns `{ id, version, kind, title }`.
 - Never put secrets or personal data the user did not provide into an artifact.
 
+## set_timer, list_timers, cancel_timer
+
+In-process tasks only (not `jarvis mcp`). A timer or reminder that fires on its own later: the user's phone and computer say and show the label.
+
+```json
+{ "seconds": 600, "label": "Çayı ocaktan al" }
+```
+
+- Returns at once with the timer id: reply right away. Never `sleep`, `&` or a background shell command to wait; the reply is held until every command the agent started has ended.
+- 1 second to 24 hours. Timers live in the daemon's memory, so a restart drops them.
+
 ## jarvis CLI (when MCP is not wired)
 
 ```

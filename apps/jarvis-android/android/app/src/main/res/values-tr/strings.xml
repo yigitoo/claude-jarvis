@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_title">Bilgisayarına bağlan</string>
+    <string name="setup_body">İki adımda Jarvis telefonunda.</string>
+    <string name="setup_step_ts">Bu telefonda Tailscale</string>
+    <string name="setup_step_ts_body">Telefonun bilgisayarına kendi özel tailnet ağın üzerinden ulaşır.</string>
+    <string name="setup_step_pair">Bilgisayarında çalıştır</string>
+    <string name="setup_step_pair_body">Gösterdiği QR kodunu kamerayla tara ya da bağlantıyı aşağıya yapıştır.</string>
+    <string name="setup_step_link">Eşleştirme bağlantısı</string>
+    <string name="ts_on">Bağlı</string>
+    <string name="ts_off">Yüklü, bağlı değil</string>
+    <string name="ts_missing">Yüklü değil</string>
+    <string name="ts_open">Aç</string>
+    <string name="ts_install">Yükle</string>
+    <string name="setup_hint">Eşleştirme bağlantısı ya da bilgisayar adresi</string>
+    <string name="setup_paste">Yapıştır</string>
+    <string name="setup_connect">Bağlan</string>
+    <string name="setup_invalid">Bu bir Jarvis adresi değil. https://…ts.net kullan (http yalnızca localhost ya da 10.0.2.2 için).</string>
+
+    <string name="error_title">Bilgisayarına ulaşılamıyor</string>
+    <string name="error_body">Bu telefonda Tailscale\'in açık olduğunu ve bilgisayarında Jarvis servisinin çalıştığını kontrol et.\n\n%1$s</string>
+    <string name="error_retry">Tekrar dene</string>
+    <string name="error_change">Bilgisayarı değiştir</string>
+
+    <string name="switch_title">Bilgisayar değişsin mi?</string>
+    <string name="switch_body">Bu bağlantı %1$s adresine gidiyor. Jarvis şu an %2$s adresine bağlı. Geçip yeniden eşleştirilsin mi?</string>
+    <string name="switch_yes">Değiştir</string>
+    <string name="cancel">Vazgeç</string>
+
+    <string name="battery_title">Bildirimler zamanında gelsin</string>
+    <string name="battery_body">Android pil tasarrufu için Jarvis\'i durdurabilir; onay istekleri geç gelir. Jarvis arka planda çalışabilsin mi?</string>
+    <string name="battery_yes">İzin ver</string>
+    <string name="battery_no">Şimdi değil</string>
+
+    <string name="channel_approvals">Onay istekleri</string>
+    <string name="channel_approvals_desc">Kodlama ajanın bir adımı onaylamanı ya da reddetmeni bekliyor.</string>
+    <string name="channel_tasks">Biten görevler</string>
+    <string name="channel_tasks_desc">Bir görev bitti, başarısız oldu ya da iptal edildi.</string>
+    <string name="channel_connection">Bağlantı</string>
+    <string name="channel_connection_desc">Jarvis bilgisayarınla bağlantıyı açık tutarken görünür.</string>
+    <string name="channel_account">Eşleştirme</string>
+
+    <string name="conn_connecting">%1$s bağlanıyor…</string>
+    <string name="conn_live">%1$s bağlı</string>
+    <string name="conn_retrying">%1$s yeniden bağlanıyor…</string>
+    <string name="conn_text">Onay istekleri ve biten görevler buraya gelir.</string>
+
+    <string name="approval_title">Onay gerekiyor · %1$s</string>
+    <string name="risk_low">Düşük risk</string>
+    <string name="risk_medium">Orta risk</string>
+    <string name="risk_high">Yüksek risk</string>
+    <string name="approval_high_hint">Yüksek risk: izin vermek için Jarvis\'i aç.</string>
+    <string name="action_allow">İzin ver</string>
+    <string name="action_deny">Reddet</string>
+    <string name="approval_sending">Gönderiliyor…</string>
+    <string name="approval_failed">Cevabın gönderilemedi: %1$s</string>
+
+    <string name="task_succeeded">Bitti: %1$s</string>
+    <string name="task_failed">Başarısız: %1$s</string>
+    <string name="task_cancelled">İptal edildi: %1$s</string>
+
+    <string name="paired_lost_title">Jarvis eşleştirmesi kaldırıldı</string>
+    <string name="paired_lost_body">Bu telefonun erişimi iptal edildi. Jarvis\'i açıp yeniden eşleştir.</string>
+
+    <string name="shortcut_change">Bilgisayarı değiştir</string>
+    <string name="shortcut_approvals">Onaylar</string>
+</resources>

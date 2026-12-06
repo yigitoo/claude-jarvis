@@ -24,4 +24,6 @@ pub const BRIDGE_COMMANDS: &[&str] = &[
     "desktop_set_voice_state",
     "desktop_submit_voice_command",
     "desktop_set_talk_hotkey",
+    "desktop_show_orb",
+    "desktop_hide_orb",
 ];

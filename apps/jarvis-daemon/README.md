@@ -55,13 +55,19 @@ Both run as you, never as root, and both bind loopback only.
 | `jarvis start [--port N] [--lan]` | Runs the daemon in the foreground. On Ctrl-C, running tasks are marked failed with a clear message. |
 | `jarvis pair` | Asks the running daemon for a one-time pairing code and prints the QR, URL and `jarvis://pair/<CODE>`. |
 | `jarvis devices [revoke <id>]` | Lists paired devices with their last-seen time, or revokes one. Revocation applies to the next request. |
+| `jarvis run "<task>" [--project P] [--mode M] [-c ID\|last] [--on HOST]` | Runs a task from the terminal and asks approvals there; `-c` continues a chat (same project and agent, `last` = the newest finished one); `--on` runs it on a server's Jarvis over SSH. |
+| `jarvis tasks [list] \| show <id> \| cancel <id>` | Lists recent chats, one row each with its project (`--status`, `-p PROJECT`, `--limit`), prints one task's prompt, reply and time, or cancels a queued or running one. |
+| `jarvis artifacts [list] \| show <id>` | Lists what agents made (reports, tables, charts, pages); prints a report or table in the terminal, points pages and charts at the app. |
+| `jarvis approvals [list] \| allow <id> [--remember] \| deny <id> [-m "why"]` | Lists the steps waiting for approval with their risk and time left, and answers one from the terminal. |
+| `jarvis schedule list\|run\|pause\|resume` | Lists the app's schedules with their next run, starts one now, or pauses and resumes it. |
 | `jarvis workspace add <path> [--name] \| list \| remove <id>` | Manages the folders agents may work in. |
 | `jarvis action add\|list\|remove` | Manages computer actions: open-app, open-url, open-path, media, and stored tasks. |
 | `jarvis brain search\|get\|add\|backlinks` | Works with the Markdown memory in `~/.jarvis/brain`. |
 | `jarvis mcp` | Runs a stdio MCP server exposing `brain_search`, `brain_get`, `brain_put`, `brain_backlinks` and `show_artifact`. |
 | `jarvis speech status \| download [model] \| test <file.wav> \| say "text"` | Local speech: shows engine and model state (speech-to-text and speech out), downloads pinned models (whisper, VAD, Parakeet), transcribes a WAV file, or speaks text with Kokoro (`--voice`, `--speed`, `--lang`, `--out file.wav`). See [Local voice](#local-voice). |
-| `jarvis config get\|set <key> <value>` | Reads or sets `name`, `port`, `publicUrl`, `defaultAgent`, `autoApproveMedium`, `model`, `maxTurns` or `approvalTimeoutMs`. |
+| `jarvis config get\|set <key> <value>` | Reads or sets `name`, `port`, `publicUrl`, `defaultAgent`, `autoApproveMedium`, `model`, `maxTurns`, `approvalTimeoutMs`, `user.name`, `speech.language` or `weather` (a city, looked up on Open-Meteo). |
 | `jarvis status` / `jarvis doctor` | Shows daemon state, or a health check that also lists the agent adapters. |
+| `jarvis logs [-n N] [-f]` | Prints the background service's recent output, or follows it: `~/Library/Logs/jarvis.log` on macOS, the user journal on Linux. |
 
 The config directory is resolved in this order:
 
@@ -148,6 +154,7 @@ jarvis speech test clip.wav --language tr
 - **Provider:** `speech.provider` picks the engine tried first: `whisper` (default), `parakeet` or `hex`. Whatever you pick, a request it cannot take goes to whisper-server.
 - **Hex (opt-in):** with `speech.provider: "hex"` (or the older `speech.hex.enabled`), a running [Hex](https://github.com/anomalyco/hex) app is tried first through its local API (`local-api.json` in Hex's data folder). If Hex is busy, has no model loaded or holds another model, the request falls back to whisper-server.
 - **Config:** edit the `speech` object in `config.json`: `enabled`, `provider`, `model`, `vadModel`, `language` (`auto`, `tr`, `en`, ...), `binaryPath`, `idleMinutes`, `vocabulary`, `parakeet.{model,binaryPath}`, `hex.{enabled,model,discoveryPath}`.
+- **Pinned language:** when `speech.language` is set (not `auto`), whisper-server is also started with `-l <lang>`, and a request that asks for `auto` uses it. This stops short or quiet clips from being decoded in a wrong language.
 
 ### Parakeet (opt-in, English only)
 
@@ -188,7 +195,8 @@ By default (`speech.tts.provider: "browser"`) the app speaks with the browser's 
 **Kokoro has no Turkish.** Its voices cover American and British English, Spanish, French, Hindi, Italian, Brazilian Portuguese, Japanese and Mandarin ([VOICES.md](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md)). A request in any other language answers `422 tts_language_unsupported`, and `GET /v1/speech/tts/status` lists the languages, so the app speaks Turkish with `speechSynthesis`.
 
 ```sh
-uv tool install --prerelease=allow "mlx-audio[server]" --with misaki    # or: pip install "mlx-audio[server]" misaki
+uv tool install --prerelease=allow "mlx-audio[server]" --with "misaki[en]" --with "spacy<4"    # or: pip install "mlx-audio[server]" "misaki[en]" "spacy<4"
+# spacy<4: --prerelease=allow would otherwise pick a spacy 4 dev build that breaks with numpy 2
 brew install espeak-ng      # only for es/fr/hi/it/pt
 mlx_audio.tts.generate --model mlx-community/Kokoro-82M-bf16 --text "Hello" --voice bm_george --lang_code b   # downloads ~330 MB once
 ```
@@ -227,6 +235,12 @@ There is no separate chat subsystem: the app drives a spoken turn with the exist
 
 Use the transcription's `language` (or the app's language) as `lang`, so Turkish questions get Turkish answers from the persona and the browser voice.
 
+**Quick answers.** The app answers a few short spoken questions itself, without a task: the time ("saat kaç"), the date ("bugün ayın kaçı"), the weather ("hava nasıl", from `GET /v1/system/weather`), what is left of the Claude plan ("ne kadar kullanım kaldı", from the latest run's usage), what is running ("durum ne") how the last task went ("son görev ne oldu"), reads the newest reply again ("son cevabı oku", "ne dedin"), and gives a short brief of all of it when greeted on its own ("günaydın", "brief me"). "Görevi durdur" (or "stop the task") cancels the newest running task and says which one; a bare "dur" still only stops Jarvis talking. The weather city is set with `jarvis config set weather <city>`.
+
+## Weather
+
+`GET /v1/system/weather` returns the current weather from Open-Meteo (no key; only the coordinates are sent), cached for 10 minutes. The HUD and the app's Home show it. The place is the `weather` object in `config.json`: `place` (the name shown), `latitude`, `longitude`; it defaults to Istanbul. When Open-Meteo can't be reached the route answers 503 `weather_unavailable`.
+
 ## Security model
 
 - **Network:**
@@ -246,7 +260,7 @@ Use the transcription's `language` (or the app's language) as `lang`, so Turkish
   - CORS is same-origin only: no CORS headers are sent, and cross-origin requests that change state are rejected.
 - **Workspaces:**
   - Workspaces can only be added from the CLI.
-  - `open-path` actions are confined to workspaces.
+  - `open-path` actions are confined to workspaces and only open things to look at: apps, scripts and files with an execute bit are refused, since an action can be added from a paired phone.
   - Actions run with `execFile` (no shell), and URLs must be `http(s)`.
 - **Local admin API (`/_admin/*`):** used by `jarvis pair`, `status`, `devices` and `mcp`. A request is accepted only if all of these hold:
   - the TCP peer is loopback;

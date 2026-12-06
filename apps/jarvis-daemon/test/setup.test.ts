@@ -8,6 +8,7 @@ import { UsageError } from "../src/cli/io.js";
 import { formatChoices, parseAnswer, PromptInterrupted, type Choice, type Prompter } from "../src/cli/prompt.js";
 import { box, columns, formatElapsed, startSpinner, stepHeader, stripAnsi, visibleWidth, wrap } from "../src/cli/ui.js";
 import { ConfigStore } from "../src/config/config.js";
+import { KOKORO_INSTALL_HINT, SPACY_EN_MODEL } from "../src/speech/tts/errors.js";
 import { assertAllowed, ForbiddenCommandError, formatCommand, processRunner, type RunResult, type RunSpec, type Runner } from "../src/setup/runner.js";
 import { launchAgentPath, renderLaunchAgent, renderSystemdUnit, systemdUnitPath } from "../src/setup/service.js";
 import { brewInstallArgs, DESKTOP_BUNDLE_ID, nextCommands, SetupReport, SetupWizard, type SetupDeps, type SetupOptions, type SpeechModelInfo } from "../src/setup/wizard.js";
@@ -127,7 +128,7 @@ function world(o: { prompt?: Prompter; platform?: NodeJS.Platform; arch?: string
       { id: "silero-v5.1.2", kind: "vad", bytes: 1024 * 1024, verified: false },
       { id: "parakeet-unified-en-q8_0", kind: "parakeet", bytes: 731 * 1024 * 1024, verified: false },
     ],
-    kokoro: { ready: false, detail: "mlx-audio not found", hint: 'Install mlx-audio: `uv tool install --prerelease=allow "mlx-audio[server]" --with misaki` (or pip).', enabled: [] },
+    kokoro: { ready: false, detail: "mlx-audio not found", hint: 'Install mlx-audio: `uv tool install --prerelease=allow "mlx-audio[server]" --with "misaki[en]" --with "spacy<4"` (or pip).', enabled: [] },
     deps: undefined as unknown as SetupDeps,
   };
   const files = new Map<string, string>();
@@ -390,11 +391,21 @@ describe("jarvis setup: voice", () => {
   });
 
   it("Parakeet downloads its model and reports the missing transcribe-cli", async () => {
-    const w = world({ prompt: new ScriptedPrompter(["parakeet", true, ""]) });
+    const w = world({ prompt: new ScriptedPrompter(["parakeet", true, false, ""]), bins: { git: "/usr/bin/git" } });
     await run(w, { step: "voice" });
     expect(w.config.get().speech.provider).toBe("parakeet");
     expect(w.downloads[0]).toContain("parakeet-unified-en-q8_0");
     expect(w.io.text()).toContain("transcribe-cli");
+    expect(w.runner.writes()).toEqual([]);
+  });
+
+  it("Parakeet: builds transcribe.cpp after a yes and points the config at it", async () => {
+    const w = world({ prompt: new ScriptedPrompter(["parakeet", true, true, ""]), bins: { git: "/usr/bin/git", cmake: "/opt/homebrew/bin/cmake" } });
+    await run(w, { step: "voice" });
+    const writes = w.runner.writes();
+    expect(writes[0]).toMatch(/^git clone --depth 1 https:\/\/github.com\/anomalyco\/transcribe.cpp .*\.jarvis\/tools\/transcribe.cpp$/);
+    expect(writes.slice(1).every((c) => c.startsWith("cmake "))).toBe(true);
+    expect(w.config.get().speech.parakeet.binaryPath).toMatch(/transcribe.cpp\/build\/bin\/transcribe-cli$/);
   });
 });
 
@@ -403,7 +414,7 @@ describe("jarvis setup: speech out", () => {
     for (const m of w.models) m.verified = true;
   };
 
-  it("offers Kokoro only on Apple Silicon, with browser voice as the default", async () => {
+  it("offers Kokoro only on Apple Silicon, where it is the default", async () => {
     const seen: string[][] = [];
     const prompt: Prompter = {
       text: async () => "",
@@ -418,14 +429,14 @@ describe("jarvis setup: speech out", () => {
     await run(world({ prompt, platform: "darwin", arch: "x64" }), { step: "voice" });
     await run(world({ prompt, platform: "linux", arch: "arm64" }), { step: "voice" });
     expect(seen).toEqual([
-      ["browser", "kokoro-mlx", "off", "default=browser"],
+      ["browser", "kokoro-mlx", "off", "default=kokoro-mlx"],
       ["browser", "off", "default=browser"],
       ["browser", "off", "default=browser"],
     ]);
   });
 
   it("Kokoro not ready: shows the install command and runs it only after a yes", async () => {
-    const w = world({ platform: "darwin", arch: "arm64", bins: { uv: "/opt/homebrew/bin/uv" }, prompt: new ScriptedPrompter(["", "kokoro-mlx", true]) });
+    const w = world({ platform: "darwin", arch: "arm64", bins: { uv: "/opt/homebrew/bin/uv" }, prompt: new ScriptedPrompter(["", "kokoro-mlx", true, false]) });
     sttReady(w);
     const orig = w.deps.runner.run.bind(w.deps.runner);
     w.deps.runner.run = async (spec) => {
@@ -433,10 +444,10 @@ describe("jarvis setup: speech out", () => {
       return orig(spec);
     };
     await run(w, { step: "voice" });
-    expect(w.runner.writes()).toEqual(["uv tool install --prerelease=allow mlx-audio[server] --with misaki"]);
+    expect(w.runner.writes()).toEqual(["uv tool install --prerelease=allow mlx-audio[server] --with misaki[en] --with spacy<4"]);
     expect(w.kokoro.enabled).toEqual([{ voice: "bm_george" }]);
     expect(w.io.text()).toContain("Kokoro is ready (voice bm_george).");
-    expect(w.io.text()).toContain("no Turkish voice");
+    expect(w.io.text()).toContain("Turkish replies use the browser voice.");
   });
 
   it("Kokoro install declined: nothing runs and the hint is printed", async () => {
@@ -448,11 +459,37 @@ describe("jarvis setup: speech out", () => {
     expect(w.io.text()).toMatch(/Needs you: +│\n│ {3}! Kokoro/);
   });
 
-  it("--yes keeps the browser voice and never installs anything", async () => {
+  it("--yes picks Kokoro but installs nothing without --install-deps", async () => {
     const w = world({ platform: "darwin", arch: "arm64", bins: { uv: "/opt/homebrew/bin/uv" } });
     await run(w, { yes: true, step: "voice" });
-    expect(w.config.get().speech.tts.provider).toBe("browser");
+    expect(w.kokoro.enabled).toEqual([{ voice: "bm_george" }]);
     expect(w.runner.writes()).toEqual([]);
+  });
+
+  it("downloads Kokoro's weights when only the model is missing", async () => {
+    const w = world({ platform: "darwin", arch: "arm64", bins: { "mlx_audio.tts.generate": "/Users/x/.local/bin/mlx_audio.tts.generate" }, prompt: new ScriptedPrompter(["", "kokoro-mlx", true, false]) });
+    sttReady(w);
+    w.kokoro.hint = 'Download the model once: `mlx_audio.tts.generate --model mlx-community/Kokoro-82M-bf16 --text "Hello" --voice bm_george --lang_code b` (about 330 MB).';
+    const orig = w.deps.runner.run.bind(w.deps.runner);
+    w.deps.runner.run = async (spec) => {
+      if (spec.cmd.endsWith("mlx_audio.tts.generate")) w.kokoro.ready = true;
+      return orig(spec);
+    };
+    await run(w, { step: "voice" });
+    expect(w.runner.writes()).toEqual(["mlx_audio.tts.generate --model mlx-community/Kokoro-82M-bf16 --text Hello --voice bm_george --lang_code b"]);
+    expect(w.io.text()).toContain("Kokoro is ready (voice bm_george).");
+  });
+
+  it("--yes --install-deps installs Kokoro", async () => {
+    const w = world({ platform: "darwin", arch: "arm64", bins: { uv: "/opt/homebrew/bin/uv" } });
+    await run(w, { yes: true, installDeps: true, step: "voice" });
+    expect(w.runner.writes().some((c) => c.startsWith("uv tool install"))).toBe(true);
+  });
+
+  it("the real Kokoro hint installs spaCy's English model too (or Kokoro never speaks)", () => {
+    expect(SetupWizard.commandFromHint(KOKORO_INSTALL_HINT)).toEqual([
+      "uv", "tool", "install", "--prerelease=allow", "mlx-audio[server]==0.6.9", "--with", "misaki[en]", "--with", "spacy>=3.8,<4", "--with", SPACY_EN_MODEL,
+    ]);
   });
 
   it("only offers package-manager commands from a hint", () => {

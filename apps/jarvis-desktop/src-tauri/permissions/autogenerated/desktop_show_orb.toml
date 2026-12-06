@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-desktop-show-orb"
+description = "Enables the desktop_show_orb command without any pre-configured scope."
+commands.allow = ["desktop_show_orb"]
+
+[[permission]]
+identifier = "deny-desktop-show-orb"
+description = "Denies the desktop_show_orb command without any pre-configured scope."
+commands.deny = ["desktop_show_orb"]

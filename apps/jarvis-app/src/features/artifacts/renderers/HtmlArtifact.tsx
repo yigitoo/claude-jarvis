@@ -17,7 +17,8 @@ export default function HtmlArtifact({ artifact }: ArtifactRendererProps) {
       sandbox="allow-scripts"
       referrerPolicy="no-referrer"
       srcDoc={withCsp(html.data)}
-      className="block h-full min-h-[60dvh] w-full border-0 bg-white"
+      // Light inside, matching the white canvas: a dark parent (the HUD) would otherwise make the report pick light text for a white page.
+      className="block h-full min-h-[60dvh] w-full border-0 bg-white [color-scheme:light]"
     />
   );
 }

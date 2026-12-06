@@ -15,7 +15,7 @@ export interface SheetProps {
   wide?: boolean;
 }
 
-/** Modal sheet on native <dialog>: bottom sheet on phones, right-side panel on desktop. */
+/** Modal sheet on native <dialog>: bottom sheet on phones, a centred panel on desktop. */
 export function Sheet({ open, onClose, title, bare, description, children, wide }: SheetProps) {
   const { ref, onCancel } = useModalDialog(open, onClose);
   const titleId = useId();
@@ -32,12 +32,12 @@ export function Sheet({ open, onClose, title, bare, description, children, wide 
       onClick={(e) => e.target === e.currentTarget && onClose()}
       className="jv-sheet"
     >
-      <div className="pointer-events-none flex h-full items-end justify-center wide:items-stretch wide:justify-end">
+      <div className="pointer-events-none flex h-full items-end justify-center wide:items-center wide:p-6">
         <section
           ref={panelRef}
           className={cx(
             "jv-sheet-panel pointer-events-auto flex outline-none max-h-[88dvh] w-full flex-col rounded-t-xl bg-surface shadow-float",
-            "wide:max-h-none wide:rounded-none wide:rounded-l-xl",
+            "wide:max-h-[min(88dvh,820px)] wide:rounded-xl wide:ring-1 wide:ring-line-strong/60",
             wide ? "wide:w-[560px]" : "wide:w-[440px]",
           )}
         >

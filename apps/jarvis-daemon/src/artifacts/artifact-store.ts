@@ -2,8 +2,9 @@ import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { ArtifactSchema, IdSchema, type Artifact } from "@superskill/protocol";
 import { ARTIFACT_MAX_BYTES } from "../constants.js";
+import { ProblemCode, ServiceError } from "../errors.js";
 import { isoAt, systemClock, type Clock } from "../util/clock.js";
-import { readJson, writeFileAtomic, writeJson } from "../util/fs.js";
+import { readJson, withFileLock, writeFileAtomic, writeJson } from "../util/fs.js";
 import { newId as defaultNewId, type IdGenerator } from "../util/id.js";
 import { ARTIFACT_KINDS, type ArtifactKind } from "./kinds.js";
 
@@ -37,13 +38,21 @@ export class ArtifactStore {
     return join(this.dir, id, META_FILE);
   }
 
-  private versionPath(a: Artifact): string {
+  /** The file holding the current version, for `jarvis artifacts show`. */
+  versionPath(a: Artifact): string {
     return join(this.dir, a.id, `v${a.version}.${ARTIFACT_KINDS[a.kind].ext}`);
   }
 
   meta(id: string): Artifact | null {
     const p = this.metaPath(id);
-    const parsed = ArtifactSchema.safeParse(readJson<unknown>(p, null));
+    // One broken meta.json must not take the whole list down with it.
+    let raw: unknown = null;
+    try {
+      raw = readJson<unknown>(p, null);
+    } catch {
+      return null;
+    }
+    const parsed = ArtifactSchema.safeParse(raw);
     return parsed.success ? parsed.data : null;
   }
 
@@ -57,7 +66,17 @@ export class ArtifactStore {
   }
 
   content(a: Artifact): unknown {
-    return ARTIFACT_KINDS[a.kind].decode(readFileSync(this.versionPath(a), "utf8"));
+    let text: string;
+    try {
+      text = readFileSync(this.versionPath(a), "utf8");
+    } catch {
+      throw new ServiceError(410, ProblemCode.notFound, "Artifact content is gone", `Version ${a.version} of this artifact is missing on the computer.`);
+    }
+    try {
+      return ARTIFACT_KINDS[a.kind].decode(text);
+    } catch {
+      throw new ServiceError(422, ProblemCode.validation, "Artifact content is broken", `Version ${a.version} of this artifact can't be read.`);
+    }
   }
 
   upsert(input: UpsertArtifactInput): Artifact {
@@ -66,6 +85,12 @@ export class ArtifactStore {
     if (!parsed.ok) throw new ArtifactError(parsed.error);
     const encoded = handler.encode(parsed.value);
     if (Buffer.byteLength(encoded) > ARTIFACT_MAX_BYTES) throw new ArtifactError(`Artifact too large (max ${ARTIFACT_MAX_BYTES} bytes)`);
+    // A new artifact's id is fresh, so only an update needs the lock against the other process.
+    if (input.id && !this.meta(input.id)) throw new ArtifactError(`No such artifact: ${input.id}`);
+    return input.id ? withFileLock(this.metaPath(input.id), () => this.write(input, encoded)) : this.write(input, encoded);
+  }
+
+  private write(input: UpsertArtifactInput, encoded: string | Buffer): Artifact {
     const now = isoAt(this.clock.now());
     const prev = input.id ? this.meta(input.id) : null;
     if (input.id && !prev) throw new ArtifactError(`No such artifact: ${input.id}`);
@@ -87,11 +112,14 @@ export class ArtifactStore {
   }
 
   setPinned(id: string, pinned: boolean): Artifact | null {
-    const a = this.meta(id);
-    if (!a) return null;
-    const next = { ...a, pinned, updatedAt: isoAt(this.clock.now()) };
-    writeJson(this.metaPath(id), next);
-    return next;
+    if (!this.meta(id)) return null;
+    return withFileLock(this.metaPath(id), () => {
+      const a = this.meta(id);
+      if (!a) return null;
+      const next = { ...a, pinned, updatedAt: isoAt(this.clock.now()) };
+      writeJson(this.metaPath(id), next);
+      return next;
+    });
   }
 
   delete(id: string): boolean {

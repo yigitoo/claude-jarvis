@@ -50,7 +50,28 @@ const NOT_READY = (): Response => new Response("Jarvis is starting", { status: 5
  * Binding first means a second `jarvis start` fails with EADDRINUSE before it can recover or
  * start tasks, or rotate the secret, under a daemon that is still running.
  */
+let guarded = false;
+/**
+ * A stray rejection or throw in a timer (a full disk, a bad file) is logged instead of killing the
+ * daemon: the phone and the HUD depend on it staying up, and launchd restarts are slow and lose
+ * running tasks.
+ */
+function guardProcess(): void {
+  if (guarded) return;
+  guarded = true;
+  process.on("unhandledRejection", (reason) => {
+    console.error(`jarvis: unhandled rejection: ${reason instanceof Error ? (reason.stack ?? reason.message) : String(reason)}`);
+  });
+  process.on("uncaughtException", (err) => {
+    console.error(`jarvis: uncaught exception: ${err.stack ?? err.message}`);
+    // Without its port the daemon is useless: exit so launchd tries again.
+    const code = (err as NodeJS.ErrnoException).code;
+    if (code === "EADDRINUSE" || code === "EACCES") process.exit(1);
+  });
+}
+
 export async function startDaemon(o: StartOptions): Promise<RunningDaemon> {
+  guardProcess();
   const log = o.log ?? ((l: string) => console.log(l));
   const host = o.lan ? LAN_HOST : LOOPBACK_HOST;
   // The real app is swapped in once the container exists; forward every argument (Hono's node

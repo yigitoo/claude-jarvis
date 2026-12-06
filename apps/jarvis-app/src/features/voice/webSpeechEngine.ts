@@ -1,6 +1,6 @@
 import { once, type SpeechEngine } from "./engine";
 import { micOwner } from "./micLock";
-import { createRecognition, readResults } from "./recognition";
+import { createRecognition, createResultReader } from "./recognition";
 import { speechError } from "./speechErrors";
 
 /** The browser's Web Speech recognizer as a SpeechEngine (continuous, with interim results). */
@@ -19,8 +19,10 @@ export const webSpeechEngine: SpeechEngine = {
     }
     micOwner.set("dictation");
     r.onstart = () => h.onListening();
+    const read = createResultReader();
     r.onresult = (e) => {
-      const { finals, interim } = readResults(e);
+      // Each final once: a re-sent result must not be typed into the composer twice.
+      const { finals, interim } = read(e);
       finals.filter(Boolean).forEach((t) => h.onFinal(t));
       h.onPartial(interim);
     };

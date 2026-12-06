@@ -7,13 +7,15 @@
 # What it does, in order:
 #   1. installs what is missing: Node.js 20+ (a private copy in ~/.jarvis/node, from
 #      nodejs.org, checksum verified), git, and the Claude Code CLI
-#   2. clones or updates Jarvis into ~/.jarvis/app (git, at a ref you choose)
+#   2. clones or updates Jarvis into ~/.jarvis/app (git, at a ref you choose); run from a
+#      clone (./setup.sh), it builds that clone in place instead, uncommitted work included
+#   3b. on macOS, builds and installs the Jarvis desktop app (needs Rust; installed if missing)
 #   3. installs dependencies and builds the daemon and the phone app
 #   4. writes a `jarvis` launcher into ~/.local/bin and puts that on your PATH
 #   5. runs `jarvis setup`, which installs Tailscale and the rest and configures it
 #
-# It never runs as root. The only sudo is for git on Linux, when git is missing (your
-# package manager asks for the password). Re-running it upgrades in place. Remove with --uninstall.
+# It never runs sudo: a missing system package (git on Linux) is installed when run as root,
+# otherwise it prints the command to run. Re-running it upgrades in place. Remove with --uninstall.
 #
 # Options (or environment variables):
 #   -y, --yes        take defaults, ask nothing          JARVIS_YES=1
@@ -30,6 +32,26 @@
 set -eu
 
 main() {
+  # Run from a clone (./site/install.sh or ./setup.sh): install what is committed there, not
+  # GitHub's main, so unpushed work is what you get. JARVIS_REPO / JARVIS_REF still win.
+  LOCAL_CLONE=""
+  if [ -f "$0" ]; then
+    here="$(cd "$(dirname "$0")" && pwd)"
+    for cand in "$here" "$(dirname "$here")"; do
+      if [ -f "$cand/apps/jarvis-daemon/package.json" ] && git -C "$cand" rev-parse -q --verify HEAD >/dev/null 2>&1; then
+        LOCAL_CLONE="$cand"
+        break
+      fi
+    done
+  fi
+  # Set when JARVIS_DIR / --dir names a place: then a clone is copied there, not used in place.
+  DIR_SET=0
+  if [ -n "${JARVIS_DIR:-}" ]; then DIR_SET=1; fi
+  if [ -n "$LOCAL_CLONE" ]; then
+    JARVIS_REPO="${JARVIS_REPO:-file://$LOCAL_CLONE}"
+    JARVIS_REF="${JARVIS_REF:-$(git -C "$LOCAL_CLONE" rev-parse --abbrev-ref HEAD)}"
+  fi
+  DESKTOP="${JARVIS_DESKTOP:-1}"
   JARVIS_REPO="${JARVIS_REPO:-https://github.com/yigitoo/claude-jarvis.git}"
   JARVIS_REF="${JARVIS_REF:-main}"
   JARVIS_DIR="${JARVIS_DIR:-$HOME/.jarvis/app}"
@@ -53,14 +75,21 @@ main() {
       --uninstall) UNINSTALL=1 ;;
       --ref) [ $# -ge 2 ] || die "--ref needs a branch, tag or commit"; JARVIS_REF="$2"; shift ;;
       --ref=*) JARVIS_REF="${1#--ref=}" ;;
-      --dir) [ $# -ge 2 ] || die "--dir needs a path"; JARVIS_DIR="$2"; shift ;;
-      --dir=*) JARVIS_DIR="${1#--dir=}" ;;
+      --dir) [ $# -ge 2 ] || die "--dir needs a path"; JARVIS_DIR="$2"; DIR_SET=1; shift ;;
+      --dir=*) JARVIS_DIR="${1#--dir=}"; DIR_SET=1 ;;
+      --no-desktop) DESKTOP=0 ;;
       -h|--help) usage; return 0 ;;
       *) die "unknown option: $1 (try --help)" ;;
     esac
     shift
   done
   case "$YES" in 1|true|yes) YES=1 ;; *) YES=0 ;; esac
+  # From a clone with no --dir: that clone is the install (one copy, your edits included).
+  IN_PLACE=0
+  if [ -n "$LOCAL_CLONE" ] && [ "$DIR_SET" = 0 ]; then
+    IN_PLACE=1
+    JARVIS_DIR="$LOCAL_CLONE"
+  fi
   case "$JARVIS_DIR" in "~"/*) JARVIS_DIR="$HOME/${JARVIS_DIR#"~/"}" ;; esac
   case "$JARVIS_DIR" in /*) ;; *) JARVIS_DIR="$(pwd)/$JARVIS_DIR" ;; esac
 
@@ -88,13 +117,15 @@ main() {
   build
   write_shim
   path_hint
+  install_desktop
   success_panel
 
   if [ "$ONBOARD" = 0 ]; then
     return 0
   fi
   setup_args=""
-  if [ "$INSTALL_DEPS" = 1 ]; then setup_args="--install-deps"; fi
+  # Older checkouts (an older --ref) don't know the flag: setup would stop at "Unknown option".
+  if [ "$INSTALL_DEPS" = 1 ] && grep -rqs -- "install-deps" "$JARVIS_DIR/apps/jarvis-daemon/dist"; then setup_args="--install-deps"; fi
   export JARVIS_LAUNCHER="$SHIM"
   trap - EXIT
   if [ "$YES" = 1 ] || [ "$INTERACTIVE" = 0 ]; then
@@ -112,6 +143,7 @@ Jarvis installer for macOS and Linux
   curl -fsSL https://jarvis.yigito.com/install.sh | sh -s -- [options]
 
   -y, --yes        take defaults, ask nothing (JARVIS_YES=1)
+  --no-desktop     skip building the macOS desktop app
   --no-install-deps  do not install missing tools (Node.js, git, Claude Code, Tailscale);
                    by default the installer installs them itself
   --no-onboard     install only; skip `jarvis setup`
@@ -157,7 +189,9 @@ dim() { printf '%s%s%s' "$DIM" "$*" "$RESET"; }
 
 header() {
   say "${BOLD}Jarvis installer${RESET} $(dim "$M_DOT $OS_LABEL $ARCH")"
-  if [ -d "$JARVIS_DIR/.git" ]; then
+  if [ "$IN_PLACE" = 1 ]; then
+    say "Builds Jarvis from this checkout ($(tilde "$JARVIS_DIR")), your uncommitted changes included."
+  elif [ -d "$JARVIS_DIR/.git" ]; then
     say "Updates Jarvis in $(tilde "$JARVIS_DIR") to $JARVIS_REF. Usually under a minute."
   else
     say "Installs Jarvis into $(tilde "$JARVIS_DIR") and the jarvis command into $(tilde "$JARVIS_BIN_DIR")."
@@ -264,6 +298,7 @@ success_panel() {
     "$(dim "Command ") $(tilde "$SHIM")" \
     "$(dim "Config  ") $(tilde "$JARVIS_CONFIG_DIR")" \
     "$(dim "Log     ") $(tilde "$LOG")" \
+    ${DESKTOP_APP:+"$(dim "App     ") $(tilde "$DESKTOP_APP")"} \
     "" \
     "$next"
   say ""
@@ -446,8 +481,8 @@ install_private_node() {
   rm -rf "$work"
 }
 
-# Runs a system package install. sudo only when not root, and only when it can work:
-# with a terminal for the password, or with passwordless sudo.
+# Runs a system package install with Homebrew, or as root. Otherwise it fails and the caller
+# prints the command to run (this script never runs sudo itself).
 pm_install() { # package
   case "$PM" in
     brew) set -- brew install "$1" ;;
@@ -459,13 +494,7 @@ pm_install() { # package
     *) return 1 ;;
   esac
   if [ "$1" = brew ] || [ "$(id -u)" = 0 ]; then "$@"; return; fi
-  command -v sudo >/dev/null 2>&1 || return 1
-  if ! sudo -n true 2>/dev/null; then
-    (: </dev/tty) 2>/dev/null || return 1
-    note "Installing $(printf '%s' "$*" | awk '{print $NF}') needs your password (sudo):"
-  fi
-  if [ "$PM" = apt-get ]; then sudo apt-get update -qq </dev/tty >/dev/null 2>&1 || true; fi
-  sudo "$@" </dev/tty
+  return 1
 }
 
 git_ok() { command -v git >/dev/null 2>&1 && git --version >/dev/null 2>&1; }
@@ -554,6 +583,15 @@ check_prereqs() {
 fetch_code() {
   # The config dir holds secrets; create it private (the daemon checks for go-rwx).
   if [ ! -d "$JARVIS_CONFIG_DIR" ]; then (umask 077 && mkdir -p "$JARVIS_CONFIG_DIR"); fi
+  if [ "$IN_PLACE" = 1 ]; then
+    LOG="$JARVIS_CONFIG_DIR/install.log"
+    : >"$LOG"
+    REV="$(git -C "$JARVIS_DIR" rev-parse --short HEAD)"
+    dirty=""
+    if [ -n "$(git -C "$JARVIS_DIR" status --porcelain --untracked-files=no 2>/dev/null)" ]; then dirty=" $(dim "+ uncommitted changes")"; fi
+    ok "Using this checkout $(tilde "$JARVIS_DIR") ($REV)$dirty"
+    return
+  fi
   mkdir -p "$(dirname "$JARVIS_DIR")"
   if [ -d "$JARVIS_DIR/.git" ]; then
     if [ -n "$(git -C "$JARVIS_DIR" status --porcelain --untracked-files=no 2>/dev/null)" ]; then
@@ -572,7 +610,7 @@ fetch_code() {
   LOG="$JARVIS_DIR/.jarvis-install.log"
   : >"$LOG"
   before="$(git -C "$JARVIS_DIR" rev-parse -q --verify HEAD 2>/dev/null || true)"
-  run_logged "Fetching $JARVIS_REF from $(printf '%s' "$JARVIS_REPO" | sed 's#^https://github.com/##; s#\.git$##')" "" git -C "$JARVIS_DIR" fetch -q --depth 1 origin "$JARVIS_REF"
+  run_logged "Fetching $JARVIS_REF from $(printf '%s' "$JARVIS_REPO" | sed "s#^https://github.com/##; s#\.git\$##; s#^$HOME#~#")" "" git -C "$JARVIS_DIR" fetch -q --depth 1 origin "$JARVIS_REF"
   git -C "$JARVIS_DIR" -c advice.detachedHead=false checkout -q --force --detach FETCH_HEAD
   : >"$JARVIS_DIR/.jarvis-installed"
   REV="$(git -C "$JARVIS_DIR" rev-parse --short HEAD)"
@@ -584,7 +622,7 @@ fetch_code() {
 install_deps() {
   stamp_file="$JARVIS_DIR/node_modules/.jarvis-deps"
   if [ -f "$JARVIS_DIR/package-lock.json" ]; then
-    stamp="$(git -C "$JARVIS_DIR" rev-parse HEAD:package-lock.json) node$(node -p 'process.versions.node.split(".")[0]')"
+    stamp="$(git -C "$JARVIS_DIR" hash-object package-lock.json) node$(node -p 'process.versions.node.split(".")[0]')"
     mode=ci
   else
     stamp="nolock $(git -C "$JARVIS_DIR" rev-parse HEAD) node$(node -p 'process.versions.node.split(".")[0]')"
@@ -605,6 +643,8 @@ install_deps() {
 build() {
   stamp_file="$JARVIS_DIR/apps/jarvis-daemon/dist/.jarvis-build"
   head="$(git -C "$JARVIS_DIR" rev-parse HEAD)"
+  # In place the working tree may differ from HEAD: always build.
+  if [ "$IN_PLACE" = 1 ]; then head="in-place $(now)"; fi
   if [ -f "$stamp_file" ] && [ "$(cat "$stamp_file")" = "$head" ] && [ -f "$JARVIS_DIR/apps/jarvis-app/dist/index.html" ]; then
     ok "Build up to date"
     return
@@ -625,6 +665,11 @@ write_shim() {
   SHIM="$JARVIS_BIN_DIR/jarvis"
   entry="$JARVIS_DIR/apps/jarvis-daemon/bin/jarvis.mjs"
   mkdir -p "$JARVIS_BIN_DIR"
+  # An old `npm link` of Jarvis (a symlink to some jarvis.mjs) is ours to replace.
+  if [ -L "$SHIM" ] && case "$(readlink "$SHIM")" in *jarvis-daemon/bin/jarvis.mjs) true ;; *) false ;; esac; then
+    rm -f "$SHIM"
+    note "Replaced the old npm link at $(tilde "$SHIM")"
+  fi
   if [ -e "$SHIM" ] && ! grep -q "$SHIM_MARK" "$SHIM" 2>/dev/null; then
     warn "$(tilde "$SHIM") exists and was not written by this installer; leaving it alone."
     note "Remove it (it may be an old \`npm link\`) and run this again to use the new launcher."
@@ -643,6 +688,8 @@ write_shim() {
   } >"$tmp"
   chmod 755 "$tmp"
   mv -f "$tmp" "$SHIM"
+  # A fallback launcher from an earlier run is a second copy of the command: drop it.
+  if [ "$SHIM" = "$JARVIS_BIN_DIR/jarvis" ]; then rm -f "$JARVIS_BIN_DIR/.jarvis-launcher" "$JARVIS_BIN_DIR/.jarvis-launcher.installed.bak"; fi
   VERSION="$("$SHIM" --version)"
   ok "Launcher $(tilde "$SHIM") $(dim "v$VERSION")"
 }
@@ -680,11 +727,48 @@ path_hint() {
   ok "Added $(tilde "$JARVIS_BIN_DIR") to PATH in$added $(dim "(new terminals pick it up)")"
 }
 
+# ---------- desktop app (macOS) ----------
+
+DESKTOP_APP=""
+install_desktop() {
+  [ "$OS" = macos ] || return 0
+  [ "$DESKTOP" = 1 ] || { step "Desktop app $(dim "skipped (--no-desktop)")"; return 0; }
+  [ -f "$JARVIS_DIR/apps/jarvis-desktop/scripts/install-mac.sh" ] || return 0
+  section "Desktop app"
+  if ! ask_yn "Build and install the Jarvis desktop app (menu bar, talk key, voice pill; a few minutes the first time)?" y; then
+    step "Desktop app $(dim "skipped; later: npm run install:mac -w apps/jarvis-desktop")"
+    return 0
+  fi
+  if ! command -v cargo >/dev/null 2>&1; then
+    if [ "$INSTALL_DEPS" = 1 ] && command -v brew >/dev/null 2>&1; then
+      run_logged "Installing Rust (brew install rust)" "Installed Rust" brew install rust
+    else
+      warn "The desktop app needs Rust (cargo). Install it (brew install rust or https://rustup.rs), then run this again."
+      return 0
+    fi
+  fi
+  cd "$JARVIS_DIR"
+  run_logged "Installing the desktop app's dependencies" "Desktop dependencies ready" npm install --no-audit --no-fund --include=dev -w apps/jarvis-desktop
+  if run_try "Building and installing Jarvis.app (release build)" sh apps/jarvis-desktop/scripts/install-mac.sh --no-open; then
+    for d in /Applications "$HOME/Applications"; do
+      if [ -d "$d/Jarvis.app" ]; then DESKTOP_APP="$d/Jarvis.app"; break; fi
+    done
+    ok "Installed $(tilde "${DESKTOP_APP:-Jarvis.app}")"
+    note "macOS asks for the microphone the first time you talk to it: allow it."
+  else
+    warn "The desktop app did not build; see $(tilde "$LOG"). Jarvis works without it (phone and browser)."
+  fi
+}
+
 # ---------- uninstall ----------
 
 uninstall() {
   say "${BOLD}Jarvis uninstall${RESET}"
   shim="$JARVIS_BIN_DIR/jarvis"
+  if [ "$IN_PLACE" = 1 ]; then
+    note "Run from your checkout: $(tilde "$JARVIS_DIR") itself is kept; ~/.jarvis/app is removed if it exists."
+    JARVIS_DIR="$HOME/.jarvis/app"
+  fi
   if [ -d "$JARVIS_DIR" ] && [ ! -f "$JARVIS_DIR/.jarvis-installed" ]; then
     die "$(tilde "$JARVIS_DIR") was not created by this installer; not removing it."
   fi
@@ -716,15 +800,33 @@ uninstall() {
     fi
   fi
 
-  for f in "$shim" "$JARVIS_BIN_DIR/.jarvis-launcher"; do
+  for f in "$shim" "$JARVIS_BIN_DIR/.jarvis-launcher" "$JARVIS_BIN_DIR/.jarvis-launcher.installed.bak"; do
     if [ -f "$f" ] && grep -q "$SHIM_MARK" "$f" 2>/dev/null; then rm -f "$f" && ok "Removed $(tilde "$f")"; fi
   done
+  if [ -L "$shim" ] && case "$(readlink "$shim")" in *jarvis-daemon/bin/jarvis.mjs) true ;; *) false ;; esac; then
+    rm -f "$shim" && ok "Removed the npm link $(tilde "$shim")"
+  fi
+
+  if [ "$OS" = macos ]; then
+    for app in /Applications/Jarvis.app "$HOME/Applications/Jarvis.app"; do
+      if [ -d "$app" ] && grep -qs "io.github.yigitoo.jarvis" "$app/Contents/Info.plist"; then
+        osascript -e 'tell application id "io.github.yigitoo.jarvis" to quit' >/dev/null 2>&1 || true
+        sleep 1
+        rm -rf "$app" && ok "Removed $(tilde "$app")"
+      fi
+    done
+  fi
   if [ -d "$JARVIS_DIR" ]; then rm -rf "$JARVIS_DIR" && ok "Removed $(tilde "$JARVIS_DIR")"; fi
 
   if [ -d "$JARVIS_CONFIG_DIR" ]; then
     note "Your config, paired devices, brain notes and speech models are in $(tilde "$JARVIS_CONFIG_DIR")."
     if ask_yn "Remove $(tilde "$JARVIS_CONFIG_DIR") too? This cannot be undone." n; then
       rm -rf "$JARVIS_CONFIG_DIR" && ok "Removed $(tilde "$JARVIS_CONFIG_DIR")"
+      if [ "$OS" = macos ]; then
+        for d in "$HOME/Library/Application Support/io.github.yigitoo.jarvis" "$HOME/Library/WebKit/io.github.yigitoo.jarvis" "$HOME/Library/Caches/io.github.yigitoo.jarvis"; do
+          if [ -d "$d" ]; then rm -rf "$d" && ok "Removed $(tilde "$d")"; fi
+        done
+      fi
     else
       ok "Kept $(tilde "$JARVIS_CONFIG_DIR")"
     fi

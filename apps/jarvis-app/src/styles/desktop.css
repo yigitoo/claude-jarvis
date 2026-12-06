@@ -27,3 +27,36 @@
   -webkit-app-region: no-drag;
   app-region: no-drag;
 }
+
+/*
+ * Desktop window: the native vibrancy (macOS sidebar material, Windows Mica) sits behind the
+ * webview. The page itself stays clear so it shows through the sidebar; the content pane paints
+ * the usual opaque background, so only the sidebar is translucent.
+ */
+:root[data-shell="desktop"],
+:root[data-shell="desktop"] body {
+  background: transparent;
+}
+:root[data-shell="desktop"] .jv-pane {
+  background: linear-gradient(to bottom, var(--bg), var(--bg-deep));
+}
+:root[data-shell="desktop"] .jv-sidebar {
+  background: color-mix(in oklab, var(--color-surface) 22%, transparent);
+}
+
+/*
+ * The native material follows the system appearance, not the app's theme. When the two differ
+ * (Light chosen on a dark Mac, or the reverse) the glass shows through in the wrong shade and
+ * the sidebar turns a muddy grey with low-contrast text: paint it nearly opaque in the app's
+ * own colour instead. With "System" (no data-theme) they always agree and the glass stays.
+ */
+@media (prefers-color-scheme: dark) {
+  :root[data-shell="desktop"][data-theme="light"] .jv-sidebar {
+    background: color-mix(in oklab, var(--fg) 4%, var(--bg-deep));
+  }
+}
+@media (prefers-color-scheme: light) {
+  :root[data-shell="desktop"][data-theme="dark"] .jv-sidebar {
+    background: color-mix(in oklab, var(--fg) 4%, var(--bg-deep));
+  }
+}

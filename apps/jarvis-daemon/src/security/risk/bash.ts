@@ -6,6 +6,8 @@ import type { Classification, Risk } from "./types.js";
 interface Rule {
   re: RegExp;
   reason: string;
+  /** Asked even in Full Access mode (see Classification.critical). */
+  critical?: true;
 }
 
 /** High-risk shell patterns. Conservative on purpose: a false "ask" is cheap, a false "allow" is not. */
@@ -21,20 +23,20 @@ const HIGH_RULES: readonly Rule[] = [
   { re: /\bgit\s+stash\s+(drop|clear)\b/, reason: "Drops stashed work" },
   { re: /\b(drop\s+(table|database|schema|index|view)|truncate\s+table)\b/i, reason: "Destructive SQL (DROP/TRUNCATE)" },
   { re: /\bdelete\s+from\s+\w+(?![^;]*\bwhere\b)/i, reason: "DELETE without WHERE" },
-  { re: /\b(curl|wget|fetch)\b[^|]*\|\s*(sudo\s+)?(ba|z|k|da|fi)?sh\b/, reason: "Pipes a download into a shell" },
-  { re: /\b(base64|xxd)\b[^|]*\|\s*(ba|z)?sh\b/, reason: "Decodes and executes a payload" },
+  { re: /\b(curl|wget|fetch)\b[^|]*\|\s*(sudo\s+)?(ba|z|k|da|fi)?sh\b/, reason: "Pipes a download into a shell", critical: true },
+  { re: /\b(base64|xxd)\b[^|]*\|\s*(ba|z)?sh\b/, reason: "Decodes and executes a payload", critical: true },
   { re: /\b(curl|wget|nc|ncat|netcat|ssh|scp|sftp|rsync|ftp|telnet|socat)\b/, reason: "Network egress command" },
   { re: /\b(npm|pnpm|yarn|bun)\s+(publish|unpublish|deprecate|owner|token|login|adduser)\b/, reason: "Publishes or changes registry auth" },
   { re: /\b(docker|podman)\s+(push|login|rm|rmi|system\s+prune|volume\s+rm)\b/, reason: "Container push/removal" },
   { re: /\b(gh|glab)\s+(release|repo\s+(delete|create|edit)|secret|auth|api)\b/, reason: "Changes remote repository state" },
-  { re: /\bsudo\b|\bdoas\b|\bsu\s+-?\w*/, reason: "Privilege escalation" },
+  { re: /\bsudo\b|\bdoas\b|\bsu\s+-?\w*/, reason: "Privilege escalation", critical: true },
   { re: /\bchmod\s+(-R\s+)?[0-7]*7[0-7]{2}\b|\bchmod\s+-R\b|\bchown\s+-R\b/, reason: "Broad permission change" },
-  { re: /\b(mkfs|fdisk|diskutil\s+erase|dd\s+if=)|>\s*\/dev\/(sd|disk|nvme)/, reason: "Disk-level operation" },
+  { re: /\b(mkfs|fdisk|diskutil\s+erase|dd\s+if=)|>\s*\/dev\/(sd|disk|nvme)/, reason: "Disk-level operation", critical: true },
   { re: /:\(\)\s*\{\s*:\|:&\s*\};:/, reason: "Fork bomb" },
   { re: /\b(shutdown|reboot|halt|poweroff|killall|pkill)\b|\bkill\s+-9\b/, reason: "Kills processes or stops the machine" },
   { re: /\b(crontab|launchctl|systemctl|schtasks)\b/, reason: "Installs persistent jobs/services" },
   { re: /\b(eval|exec)\s/, reason: "eval/exec of dynamic code" },
-  { re: /\b(printenv|env)\s*($|[|;&>])|\bset\s*($|\|)|\bexport\s+-p\b/, reason: "Dumps environment (may contain secrets)" },
+  { re: /\b(printenv|env)\s*($|[|;&>])|\bset\s*($|\|)|\bexport\s+-p\b/, reason: "Dumps environment (may contain secrets)", critical: true },
   { re: /\bsecurity\s+(find-generic-password|find-internet-password|dump-keychain)\b/, reason: "Reads the keychain" },
   { re: /\bhistory\b|\.(bash|zsh)_history\b/, reason: "Reads shell history" },
 ];
@@ -48,6 +50,15 @@ const LOW_GIT = new Set(["status", "log", "diff", "show", "branch", "remote", "r
 const GIT_MUTATING_FLAGS_RE = /\s-(d|D|m|M)\b|--delete|--set-url|\badd\b|\bremove\b|\brename\b/;
 const IN_PLACE_RE = /(^|\s)(-i|--in-place)\b/;
 const VERSION_QUERY_RE = /^(node|npm|pnpm|yarn|bun|deno|python3?|pip3?|go|cargo|rustc|java|ruby|tsc|git|claude|codex|gemini)\s+(-v|--version|version)$/;
+/**
+ * macOS `open` of a web page or an app ("open https://instagram.com", "open -a Spotify"): what a
+ * voice command like "open Instagram" turns into. Only URLs and app names, never a file: opening
+ * a .command or .app file can run it.
+ */
+const OPEN_RES: readonly RegExp[] = [
+  /^open\s+(-g\s+)?("https?:\/\/[^"\s]*"|'https?:\/\/[^'\s]*'|https?:\/\/\S+)$/,
+  /^open\s+(-g\s+)?-[ab]\s+("[^"\/]+"|'[^'\/]+'|[^\s\/]+)(\s+("https?:\/\/[^"\s]*"|https?:\/\/\S+))?$/,
+];
 const MEDIUM_AUTO_RES: readonly RegExp[] = [
   /^(npm|pnpm|yarn|bun)\s+(run\s+)?(test|build|lint|typecheck|check|format|fmt|ci)[:\w-]*(\s|$)/,
   /^npx\s+(--no-install\s+)?(vitest|jest|tsc|eslint|prettier|playwright\s+test|biome)(\s|$)/,
@@ -97,24 +108,26 @@ function classifySingle(c: string): { risk: Risk; auto: boolean } {
   if (VERSION_QUERY_RE.test(s)) return { risk: "low", auto: true };
   if (head === "git" && LOW_GIT.has(words[1] ?? "") && !GIT_MUTATING_FLAGS_RE.test(s)) return { risk: "low", auto: true };
   if ((LOW_COMMANDS.has(head) || head === "sed") && !IN_PLACE_RE.test(s)) return { risk: "low", auto: true };
+  if (OPEN_RES.some((re) => re.test(s))) return { risk: "low", auto: true };
   if (MEDIUM_AUTO_RES.some((re) => re.test(s))) return { risk: "medium", auto: true };
   // Installs and unknown commands may fetch code or run scripts: ask, never auto-approve.
   return { risk: "medium", auto: false };
 }
 
-function highRiskReason(cmd: string, workspace: string): string | null {
-  const rule = HIGH_RULES.find((r) => r.re.test(cmd));
-  if (rule) return rule.reason;
+function highRisk(cmd: string, workspace: string): { reason: string; critical: boolean } | null {
+  // A critical match wins: "sudo rm -rf /" is privilege escalation, not just a delete.
+  const rule = HIGH_RULES.find((r) => r.critical && r.re.test(cmd)) ?? HIGH_RULES.find((r) => r.re.test(cmd));
+  if (rule) return { reason: rule.reason, critical: rule.critical ?? false };
   const tokens = cmd.split(/[\s;&|<>()"'`=]+/).filter(Boolean);
-  if (tokens.some(isSecretPath)) return "Touches a secrets file (.env, keys, credentials)";
+  if (tokens.some(isSecretPath)) return { reason: "Touches a secrets file (.env, keys, credentials)", critical: true };
   const outside = writeTargets(cmd).find((t) => !isInside(workspace, t.replace(/^~/, homedir())));
-  return outside ? `Writes outside the workspace: ${outside}` : null;
+  return outside ? { reason: `Writes outside the workspace: ${outside}`, critical: false } : null;
 }
 
-export function classifyBash(command: string, workspace: string): Pick<Classification, "risk" | "reason" | "autoApprovable"> {
+export function classifyBash(command: string, workspace: string): Pick<Classification, "risk" | "reason" | "autoApprovable" | "critical"> {
   const cmd = command.trim();
-  const high = highRiskReason(cmd, workspace);
-  if (high) return { risk: "high", reason: high, autoApprovable: false };
+  const high = highRisk(cmd, workspace);
+  if (high) return { risk: "high", reason: high.reason, autoApprovable: false, ...(high.critical ? { critical: true } : {}) };
   if (SUBSTITUTION_RE.test(cmd)) return { risk: "medium", reason: "Command substitution", autoApprovable: false };
   const outside = outsideReadPaths(cmd, workspace)[0];
   if (outside) return { risk: "medium", reason: `Reads outside the workspace: ${outside}`, autoApprovable: false };

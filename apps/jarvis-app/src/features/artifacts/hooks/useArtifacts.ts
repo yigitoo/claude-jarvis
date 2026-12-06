@@ -1,3 +1,4 @@
+import { toast } from "../../../shared/toast/toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Artifact } from "@superskill/protocol";
 import { api } from "../../../shared/api";
@@ -16,6 +17,7 @@ export function usePinArtifact() {
   return useMutation({
     mutationFn: (a: Artifact) => api.patchArtifact(a.id, { pinned: !a.pinned }),
     onSuccess: (a) => upsertArtifact(qc, a),
+    onError: (e) => toast("Couldn't change the artifact", "danger", { description: e instanceof Error ? e.message : undefined }),
   });
 }
 
@@ -27,5 +29,6 @@ export function useDeleteArtifact() {
       removeArtifactFromCache(qc, id);
       if (openArtifactId.get() === id) closeArtifact();
     },
+    onError: (e) => toast("Couldn't delete the artifact", "danger", { description: e instanceof Error ? e.message : undefined }),
   });
 }

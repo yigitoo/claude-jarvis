@@ -7,11 +7,14 @@ import { selectEngine, type SpeechEngine } from "./engine";
 import { acquireCapture, isCaptureSupported, releaseCapture } from "./pcmCapture";
 import { isRecognitionSupported } from "./recognition";
 import { webSpeechEngine } from "./webSpeechEngine";
+import { getSettings } from "../settings/store";
 
 const STATUS_STALE_MS = 30_000;
 
 const daemonEngine = createDaemonEngine({ acquire: acquireCapture, release: releaseCapture, transcribe: (wav, q, signal) =>
-    api.transcribe(wav, q, signal).then((r) => {
+    // "Device" language is a guess (a Mac set to English, spoken to in Turkish): let the computer
+    // detect it, so an English-only model never mangles another language. A language you pick is sent as is.
+    api.transcribe(wav, getSettings().voiceLang === "auto" ? { ...q, language: "auto" } : q, signal).then((r) => {
       // The reply is spoken in the language the question was heard in.
       noteHeardLanguage(r.language);
       return r;

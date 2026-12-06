@@ -27,6 +27,8 @@
       return invoke("desktop_set_pending_approvals", { count: Math.max(0, Math.floor(Number(count) || 0)) });
     },
     hideHud: function () { return invoke("desktop_hide_hud"); },
+    showOrb: function () { return invoke("desktop_show_orb"); },
+    hideOrb: function (back) { return invoke("desktop_hide_orb", { back: back === true }); },
     showOnboarding: function () { return invoke("desktop_show_onboarding"); },
     showMain: function (path) { return invoke("desktop_show_main", { path: path == null ? null : String(path) }); },
     getState: function () { return invoke("desktop_state"); },

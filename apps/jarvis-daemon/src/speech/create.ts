@@ -11,6 +11,7 @@ import { hexSelected, SpeechService } from "./speech-service.js";
 import type { VocabularySources } from "./vocabulary.js";
 import { KokoroMlxSynth } from "./tts/kokoro-mlx.js";
 import { TtsService } from "./tts/tts-service.js";
+import { defaultEmaPython, EmaSynth } from "./tts/ema.js";
 import { WhisperServerEngine } from "./whisper-server-engine.js";
 
 const MINUTE_MS = 60_000;
@@ -48,6 +49,7 @@ export function createSpeechService(config: ConfigStore, vocabulary: () => Vocab
     binary: () => findWhisperServer({ configured: cfg().binaryPath, env: o.lookupEnv, extraDirs: o.binaryDirs ?? HOMEBREW_BIN_DIRS }),
     model: () => ({ id: cfg().model, path: verified(cfg().model) }),
     vadModel: () => verified(cfg().vadModel),
+    language: () => cfg().language,
     idleMs: () => cfg().idleMinutes * MINUTE_MS,
   });
   const hex = new HexEngine({
@@ -86,5 +88,11 @@ export function createKokoroSynth(config: ConfigStore, enabled: () => boolean, o
 /** Speech out: Kokoro-82M through mlx-audio (opt-in), behind the provider switch in speech.tts. */
 export function createTtsService(config: ConfigStore, o: SpeechOverrides = {}): TtsService {
   const cfg = () => config.get().speech.tts;
-  return new TtsService(cfg, createKokoroSynth(config, () => cfg().provider === "kokoro-mlx", o));
+  const turkish = new EmaSynth({
+    enabled: () => cfg().provider === "kokoro-mlx" && cfg().turkish.enabled,
+    python: () => cfg().turkish.python ?? defaultEmaPython(),
+    pitch: () => cfg().turkish.pitch,
+    idleMs: () => cfg().idleMinutes * MINUTE_MS,
+  });
+  return new TtsService(cfg, createKokoroSynth(config, () => cfg().provider === "kokoro-mlx", o), o.tts ? undefined : turkish);
 }

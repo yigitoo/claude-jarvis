@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { TtsStatus } from "@superskill/protocol";
 import { ApiError } from "../../../shared/api/errors";
-import { chooseReplyRoute, isDaemonDown, replyLanguage } from "./route";
+import { chooseReplyRoute, isDaemonDown, replyLanguage, textLanguage } from "./route";
 
 const kokoro: TtsStatus = { provider: "kokoro-mlx", ready: true, engine: "kokoro-mlx", state: "ready", voice: "bm_george", speed: 1, languages: ["en", "en-GB", "es"], voices: ["bm_george"] };
 const browserProvider: TtsStatus = { ...kokoro, provider: "browser", ready: false, engine: null, state: "disabled", languages: [], voices: [] };
@@ -46,5 +46,26 @@ describe("replyLanguage", () => {
     expect(replyLanguage("en", "tr-TR")).toBe("en-US");
     expect(replyLanguage(null, "tr-TR")).toBe("tr-TR");
     expect(replyLanguage("auto", "en-GB")).toBe("en-GB");
+  });
+});
+
+describe("textLanguage", () => {
+  it("hears a Turkish reply as Turkish even when the app speaks English", () => {
+    expect(textLanguage("Takvimi aynı artefaktın içinde yeniden yaptım, Yiğit, şimdi sürüm 2 açık.", "en-GB")).toBe("tr-TR");
+    expect(textLanguage("Bunu tam anlayamadım; ses tanıma galiba sözlerini bozdu.", "en-US")).toBe("tr-TR");
+  });
+  it("hears an English reply as English when the app speaks Turkish", () => {
+    expect(textLanguage("I rebuilt the calendar in the same artifact, and it is open now. You can check it.", "tr-TR")).toBe("en-US");
+  });
+  it("keeps the asked language (and its region) when the text agrees or is unclear", () => {
+    expect(textLanguage("Şimdi bu çok daha iyi oldu.", "tr-TR")).toBe("tr-TR");
+    expect(textLanguage("The build is green and you can ship it.", "en-GB")).toBe("en-GB");
+    expect(textLanguage("OK", "en-GB")).toBe("en-GB");
+  });
+});
+
+describe("textLanguage with names", () => {
+  it("doesn't switch an English reply to Turkish for the name Yiğit", () => {
+    expect(textLanguage("Sure Yiğit, the build is green and you can ship it now.", "en-GB")).toBe("en-GB");
   });
 });

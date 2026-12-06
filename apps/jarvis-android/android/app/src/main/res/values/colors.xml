@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mirrors the web app's theme-color (index.html). -->
+    <color name="jarvis_bg">#FFFFFF</color>
+    <color name="jarvis_fg">#17181B</color>
+    <color name="jarvis_muted">#6B6E76</color>
+    <color name="jarvis_accent">#FD9503</color>
+    <color name="jarvis_card">#F5F5F6</color>
+    <color name="jarvis_border">#E3E4E7</color>
+    <color name="jarvis_ok">#1F9D55</color>
+    <color name="jarvis_danger">#D93A2B</color>
+    <color name="jarvis_icon_bg">#161618</color>
+    <bool name="jarvis_light_bars">true</bool>
+</resources>

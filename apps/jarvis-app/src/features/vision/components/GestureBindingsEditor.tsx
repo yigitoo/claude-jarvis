@@ -1,6 +1,7 @@
-import { GestureSchema, type Action, type Gesture, type GestureBinding } from "@superskill/protocol";
+import { APP_ACTION_IDS, GestureSchema, type Action, type Gesture, type GestureBinding } from "@superskill/protocol";
 import { SelectPill } from "../../../shared/ui/SelectPill";
 import { gestureLabel } from "../gestureLabels";
+import { appActions } from "../appActions";
 
 const UNBOUND = "";
 const HOLD_OPTIONS = [
@@ -10,9 +11,13 @@ const HOLD_OPTIONS = [
 ];
 const DEFAULT_HOLD_MS = 600;
 
-/** gesture -> action, for the actions defined on the computer. Saves on change. */
+/** gesture -> action: a built-in Jarvis command or an action defined on the computer. Saves on change. */
 export function GestureBindingsEditor({ bindings, actions, onChange }: { bindings: GestureBinding[]; actions: Action[]; onChange: (b: GestureBinding[]) => void }) {
-  const actionOptions = [{ value: UNBOUND, label: "Nothing" }, ...actions.map((a) => ({ value: a.id, label: a.name }))];
+  const actionOptions = [
+    { value: UNBOUND, label: "Nothing" },
+    ...APP_ACTION_IDS.map((id) => ({ value: id, label: appActions[id].label, group: "In Jarvis" })),
+    ...actions.map((a) => ({ value: a.id, label: a.name, group: "On the computer" })),
+  ];
 
   const update = (gesture: Gesture, patch: Partial<GestureBinding> | null) => {
     const others = bindings.filter((b) => b.gesture !== gesture);

@@ -1,3 +1,5 @@
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { CliAgentAdapter, cliReadOnly, num, obj, str, type CliCommand, type CliRunState } from "./cli-adapter.js";
 import type { AgentEvent, AgentRunInput } from "./types.js";
 
@@ -16,6 +18,11 @@ export class OpencodeAdapter extends CliAgentAdapter {
   readonly name = "opencode";
   readonly binary = "opencode";
   override readonly experimental = true;
+
+  /** The opencode installer puts it in ~/.opencode/bin, which the service's PATH doesn't have. */
+  protected override installDirs(): string[] {
+    return [join(homedir(), ".opencode", "bin"), ...super.installDirs()];
+  }
 
   command(input: AgentRunInput, bin: string, prompt: string): CliCommand {
     const args = ["run", "--format", "json", "--dir", input.cwd];

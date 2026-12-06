@@ -1,3 +1,5 @@
+import { isStopCommand } from "../../voice/stopWords";
+import { stopSpeaking } from "../../voice/speech";
 import { useEffect, useRef } from "react";
 import { newIdempotencyKey } from "../../../shared/api";
 import { ApiError } from "../../../shared/api/errors";
@@ -24,10 +26,15 @@ export function useVoiceCommandBridge() {
     () =>
       desktopBridge()?.on("voice-command", ({ text }) => {
         const { routeVoice: route, create: mutation } = latest.current;
+        // The talk key while Jarvis is talking: "sus" / "stop" just silences it.
+        if (isStopCommand(text)) {
+          stopSpeaking();
+          return dispatchVoice({ type: "listen-end" });
+        }
         dispatchVoice({ type: "transcribe-start" });
         if (route(text)) return dispatchVoice({ type: "listen-end" });
         const settings = getSettings();
-        if (!settings.workspaceId) return dispatchVoice({ type: "fail", message: "Pick a workspace first" });
+        if (!settings.workspaceId) return dispatchVoice({ type: "fail", message: "Pick a project first" });
         const req = { workspaceId: settings.workspaceId, prompt: text, mode: settings.mode, source: "voice" as const, agent: settings.agent ?? undefined };
         mutation.mutate(
           { req, idempotencyKey: newIdempotencyKey() },

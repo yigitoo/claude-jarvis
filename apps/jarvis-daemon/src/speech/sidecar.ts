@@ -61,6 +61,8 @@ export class LoopbackSidecar {
   private child: ChildProcess | null = null;
   private baseUrl: string | null = null;
   private starting: Promise<string> | null = null;
+  /** Bumped by stop(): a start() that was waiting (backoff, port) must not launch after it. */
+  private generation = 0;
   private _state: SidecarState = "stopped";
   private _lastError: string | undefined;
   private failures = 0;
@@ -102,6 +104,7 @@ export class LoopbackSidecar {
   }
 
   async stop(): Promise<void> {
+    this.generation++;
     this.clearIdle();
     const child = this.child;
     this._state = "stopped";
@@ -127,10 +130,12 @@ export class LoopbackSidecar {
   }
 
   private async start(): Promise<string> {
+    const gen = this.generation;
     const wait = this.lastFailureAt + this.backoffMs() - Date.now();
     if (wait > 0) await sleep(wait);
     const launch = this.o.launch();
     const port = await freePort();
+    if (gen !== this.generation) throw this.o.startError(`${this.o.name} was stopped while starting`);
     const base = loopbackUrl(port);
     this._state = "starting";
     this.tail = [];

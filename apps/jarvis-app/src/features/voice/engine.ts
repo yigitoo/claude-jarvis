@@ -32,9 +32,17 @@ export interface SpeechSession {
   abort(): void;
 }
 
+export interface SpeechStartOptions {
+  /**
+   * May a pause end the turn by itself? Asked on every check, so hold-to-talk can say no while
+   * the button is held. Default: yes. (The browser's recognizer always ends on silence.)
+   */
+  autoEnd?: () => boolean;
+}
+
 export interface SpeechEngine {
   readonly id: SpeechEngineId;
-  start(lang: string, handlers: SpeechHandlers): SpeechSession;
+  start(lang: string, handlers: SpeechHandlers, options?: SpeechStartOptions): SpeechSession;
 }
 
 export interface EngineAvailability {

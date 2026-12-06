@@ -7,7 +7,8 @@
     "packages/*",
     "apps/jarvis-app",
     "apps/jarvis-daemon",
-    "apps/jarvis-desktop"
+    "apps/jarvis-desktop",
+    "apps/jarvis-android"
   ],
   "engines": {
     "node": ">=20"
@@ -23,6 +24,7 @@
     "eval:guard-replay": "node evals/guard-replay/run.mjs",
     "eval:inventory": "node scripts/skill-inventory.mjs",
     "eval:selftest": "node tests/skill-triggering/run.mjs --self-test && node evals/review-planted/score.mjs --self-test && node evals/guard-replay/run.mjs --self-test && node scripts/skill-inventory.mjs --check",
-    "desktop:install": "npm run install:mac -w apps/jarvis-desktop"
+    "desktop:install": "npm run install:mac -w apps/jarvis-desktop",
+    "android:apk": "npm run apk -w apps/jarvis-android"
   }
 }

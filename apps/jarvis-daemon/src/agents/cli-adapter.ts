@@ -5,6 +5,9 @@ import { CHILD_KILL_GRACE_MS, ERROR_TAIL_LINES, STDERR_TAIL_LINES } from "../con
 import { pushBounded } from "../util/array.js";
 import { tailLines } from "../util/text.js";
 import { findOnPath } from "../util/which.js";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { remoteAgentBinary, remoteCommand, sshArgs } from "../remote/ssh.js";
 import type { TaskMode } from "@superskill/protocol";
 import { materializeAttachments } from "./attachments.js";
 import { CANCELLED_ERROR, type AgentAdapter, type AgentDetection, type AgentEvent, type AgentRunInput, type Usage } from "./types.js";
@@ -51,8 +54,14 @@ export abstract class CliAgentAdapter implements AgentAdapter {
     return null;
   }
 
+  /** Where installers put CLIs outside the service's PATH; an adapter adds its own folder. */
+  protected installDirs(): string[] {
+    const h = homedir();
+    return [join(h, ".local", "bin"), join(h, ".npm-global", "bin"), join(h, ".bun", "bin"), join(h, ".volta", "bin"), "/opt/homebrew/bin", "/usr/local/bin"];
+  }
+
   resolveBinary(): string | null {
-    return findOnPath(this.binary);
+    return findOnPath(this.binary, process.env, this.installDirs());
   }
 
   async detect(): Promise<AgentDetection> {
@@ -73,6 +82,12 @@ export abstract class CliAgentAdapter implements AgentAdapter {
   }
 
   async *run(input: AgentRunInput): AsyncIterable<AgentEvent> {
+    if (input.host) {
+      // On a server: its own CLI, over SSH. Images can't be written into a folder over there.
+      const note = input.attachments.length ? `(${input.attachments.length} image(s) were attached but can't be sent to the server.)\n\n` : "";
+      yield* this.spawnAndStream(this.command({ ...input, cwd: "." }, remoteAgentBinary(this.id), this.composePrompt(input, note)), input);
+      return;
+    }
     const bin = this.resolveBinary();
     if (!bin) {
       yield { kind: "result", ok: false, text: "", error: `${this.name} CLI (\`${this.binary}\`) is not installed or not on PATH.` };
@@ -105,7 +120,9 @@ export abstract class CliAgentAdapter implements AgentAdapter {
 
   private async *spawnAndStream(cmd: CliCommand, input: AgentRunInput): AsyncIterable<AgentEvent> {
     const started = Date.now();
-    const child = spawn(cmd.bin, cmd.args, { cwd: input.cwd, env: process.env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
+    const child = input.host
+      ? spawn("ssh", sshArgs(input.host, remoteCommand(input.cwd, [cmd.bin, ...cmd.args])), { cwd: homedir(), env: process.env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true })
+      : spawn(cmd.bin, cmd.args, { cwd: input.cwd, env: process.env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
     const stderr: string[] = [];
     child.stderr.setEncoding("utf8");
     child.stderr.on("data", (d: string) => pushBounded(stderr, d, STDERR_TAIL_LINES));
@@ -147,9 +164,10 @@ export abstract class CliAgentAdapter implements AgentAdapter {
 /**
  * CLI agents get no per-tool approvals, so Jarvis cannot enforce plan mode's
  * "writes only under docs/superskill/**" boundary for them. They run ask AND plan
- * fully read-only in their own sandbox; only build may write.
+ * fully read-only in their own sandbox; only build (and Full Access, which for them is the same
+ * workspace-write sandbox: they never ask per step anyway) may write.
  */
-export const cliReadOnly = (mode: TaskMode): boolean => mode !== "build";
+export const cliReadOnly = (mode: TaskMode): boolean => mode !== "build" && mode !== "full";
 
 const READ_ONLY_PLAN_NOTE =
   "You are running read-only. Do not try to write files: return the plan, PRD or design in your reply and Jarvis will show it to the user.\n\n";

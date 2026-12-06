@@ -36,4 +36,14 @@ describe("micStream", () => {
     expect(mic.getUserMedia).toHaveBeenCalledTimes(2);
     releaseMic();
   });
+
+  it("asks for one voice-processed channel: echo cancellation, noise suppression, gain control", async () => {
+    const mic = fakeMic();
+    await acquireMic();
+    expect(mic.getUserMedia).toHaveBeenCalledWith({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
+      video: false,
+    });
+    releaseMic();
+  });
 });

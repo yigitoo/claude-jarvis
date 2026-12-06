@@ -7,6 +7,8 @@ import { actionsEventHandler } from "../features/actions/actionsEventHandler";
 import { speakResultsHandler } from "../features/voice/speakResultsHandler";
 import { voiceModeEventHandler } from "../features/voice/voiceMode";
 import { desktopNotifyHandler } from "../features/desktop/notifyHandler";
+import { orbHandler } from "../features/orb/orbHandler";
+import { timerEventHandler } from "../features/timers/timerEventHandler";
 import { queryKeys } from "../shared/api/queryKeys";
 
 /** Every feature's reaction to live events. Adding a feature = one line here. */
@@ -20,6 +22,8 @@ export const eventHandlers: readonly EventHandler[] = [
   // After speakResultsHandler: a spoken result moves the pill to "replying" before the task ends it.
   voiceModeEventHandler,
   desktopNotifyHandler,
+  timerEventHandler,
+  orbHandler,
 ];
 
 export const resyncHandlers: readonly ResyncHandler[] = [

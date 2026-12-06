@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { Check } from "lucide-react";
+import { Check, type LucideIcon } from "lucide-react";
 import { cx } from "../lib/cx";
 
 export interface Choice<T extends string> {
@@ -8,6 +8,10 @@ export interface Choice<T extends string> {
   /** A second line: what this choice does, or why it is unavailable. */
   hint?: string;
   disabled?: boolean;
+  /** Extra classes for the label (e.g. a colour). */
+  labelClassName?: string;
+  /** A leading icon, drawn in the label's colour. */
+  icon?: LucideIcon;
 }
 
 /** A radio group as plain rows with a check: the sheet-friendly picker. */
@@ -26,8 +30,9 @@ export function ChoiceList<T extends string>({ label, value, choices, onChange }
             )}
           >
             <input type="radio" name={name} value={c.value} checked={checked} disabled={c.disabled} onChange={() => onChange(c.value)} className="sr-only" />
+            {c.icon ? <c.icon className={cx("size-5 shrink-0", c.labelClassName)} strokeWidth={1.75} aria-hidden="true" /> : null}
             <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate text-base">{c.label}</span>
+              <span className={cx("truncate text-base", c.labelClassName)}>{c.label}</span>
               {c.hint ? <span className="text-xs text-muted">{c.hint}</span> : null}
             </span>
             <Check className={cx("size-4.5 shrink-0", checked ? "text-fg" : "invisible")} strokeWidth={2} aria-hidden="true" />

@@ -70,6 +70,8 @@ pub fn run() {
             commands::bridge::desktop_set_voice_state,
             commands::bridge::desktop_submit_voice_command,
             commands::bridge::desktop_set_talk_hotkey,
+            commands::bridge::desktop_show_orb,
+            commands::bridge::desktop_hide_orb,
         ])
         .setup(|app| setup::run(app.handle()).map_err(Into::into))
         .build(tauri::generate_context!());

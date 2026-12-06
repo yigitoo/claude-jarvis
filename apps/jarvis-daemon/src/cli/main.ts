@@ -8,9 +8,16 @@ import { actionCommand } from "./commands/action.js";
 import { brainCommand } from "./commands/brain.js";
 import { configCommand } from "./commands/config.js";
 import { devicesCommand } from "./commands/devices.js";
+import { scheduleCommand } from "./commands/schedule.js";
+import { artifactsCommand } from "./commands/artifacts.js";
+import { tasksCommand } from "./commands/tasks.js";
+import { approvalsCommand } from "./commands/approvals.js";
+import { logsCommand } from "./commands/logs.js";
 import { doctorCommand } from "./commands/doctor.js";
 import { mcpCommand } from "./commands/mcp.js";
 import { pairCommand } from "./commands/pair.js";
+import { runCommand } from "./commands/run.js";
+import { connectCommand } from "./commands/connect.js";
 import { setupCommand } from "./commands/setup.js";
 import { speechCommand } from "./commands/speech.js";
 import { startCommand } from "./commands/start.js";
@@ -24,10 +31,17 @@ const COMMANDS: Record<string, CommandHandler> = {
   setup: setupCommand,
   start: startCommand,
   pair: pairCommand,
+  run: runCommand,
+  tasks: tasksCommand,
+  artifacts: artifactsCommand,
+  approvals: approvalsCommand,
+  connect: connectCommand,
   devices: devicesCommand,
+  schedule: scheduleCommand,
   workspace: workspaceCommand,
   action: actionCommand,
   status: statusCommand,
+  logs: logsCommand,
   doctor: doctorCommand,
   brain: brainCommand,
   mcp: mcpCommand,

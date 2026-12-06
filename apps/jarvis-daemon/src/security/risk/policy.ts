@@ -34,6 +34,7 @@ const RULES: Record<TaskMode, ModeRule> = {
   ask: askRule,
   plan: planRule,
   build: () => CLASSIFY,
+  full: () => CLASSIFY,
 };
 
 /** Mode policy, applied before risk classification. */

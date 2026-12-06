@@ -23,7 +23,9 @@ export function isProxied(c: Context<AppEnv>): boolean {
  */
 export function clientIp(c: Context<AppEnv>): string {
   const sock = socketAddress(c);
-  const fwd = c.req.header("x-forwarded-for")?.split(",")[0]?.trim();
+  // The last entry is the one the trusted local proxy added; earlier ones are whatever the
+  // client sent, so taking the first would let each request pick its own rate-limit bucket.
+  const fwd = c.req.header("x-forwarded-for")?.split(",").at(-1)?.trim();
   if (isLoopback(sock) && fwd) return fwd;
   return sock ?? UNKNOWN_IP;
 }

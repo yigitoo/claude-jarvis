@@ -6,6 +6,8 @@ export interface SelectOption {
   value: string;
   label: string;
   disabled?: boolean;
+  /** Shown under this heading (an <optgroup>). */
+  group?: string;
 }
 
 /** Native <select> (best picker on phones, fully accessible) dressed as a compact pill. */
@@ -45,12 +47,35 @@ export function SelectPill({
         onChange={(e) => onChange(e.target.value)}
         className="absolute inset-0 size-full cursor-pointer appearance-none opacity-0"
       >
-        {options.map((o) => (
-          <option key={o.value} value={o.value} disabled={o.disabled}>
-            {o.label}
-          </option>
-        ))}
+        {groups(options).map(([group, list]) =>
+          group ? (
+            <optgroup key={group} label={group}>
+              {list.map((o) => (
+                <option key={o.value} value={o.value} disabled={o.disabled}>
+                  {o.label}
+                </option>
+              ))}
+            </optgroup>
+          ) : (
+            list.map((o) => (
+              <option key={o.value} value={o.value} disabled={o.disabled}>
+                {o.label}
+              </option>
+            ))
+          ),
+        )}
       </select>
     </div>
   );
+}
+
+/** Options in order, gathered under their `group` (ungrouped ones stay loose). */
+function groups(options: SelectOption[]): [string | undefined, SelectOption[]][] {
+  const out: [string | undefined, SelectOption[]][] = [];
+  for (const o of options) {
+    const last = out[out.length - 1];
+    if (last && last[0] === o.group) last[1].push(o);
+    else out.push([o.group, [o]]);
+  }
+  return out;
 }

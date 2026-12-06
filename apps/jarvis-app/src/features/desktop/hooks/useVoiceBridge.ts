@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { bridgeCall, desktopBridge, hasNativeVoicePill, type VoiceState } from "../../../shared/lib/desktopShell";
 import { stopVoice, voiceMode, type VoicePhase } from "../../voice/voiceMode";
+import { micBusyElsewhere } from "../../voice/wakeStore";
 
 /**
  * Main window and HUD: mirror voice mode to the desktop app's pill window (state changes only,
@@ -20,6 +21,8 @@ export function useVoiceBridge() {
   useEffect(
     () =>
       desktopBridge()?.on("voice-state", ({ state }) => {
+        // The pill window is recording for the talk key (this window's voice mode is idle).
+        micBusyElsewhere.set((state === "listening" || state === "transcribing") && voiceMode.get().phase === "off");
         if (state !== "off" || voiceMode.get().phase === "off") return;
         sent.current = "off";
         stopVoice();

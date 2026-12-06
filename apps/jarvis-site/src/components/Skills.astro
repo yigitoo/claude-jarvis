@@ -5,12 +5,13 @@ const total = SKILL_GROUPS.reduce((n, g) => n + g.skills.length, 0);
 const claimed = Number.parseInt(t("home.skills.headline"), 10);
 if (total !== claimed) throw new Error(`skill index lists ${total} skills, the headline says ${claimed}`);
 ---
-<section id="skills" class="skills" aria-labelledby="skills-title">
+<section id="skills" class="skills section" aria-labelledby="skills-title">
   <div class="wrap grid-k">
-    <div class="head">
-      <h2 id="skills-title" class="text-title font-[650]" data-reveal>{t("home.skills.headline")}</h2>
-      <p>{t("home.skills.body")}</p>
-      <p>{t("home.skills.gates")}</p>
+    <div class="section-head">
+      <p class="eyebrow" data-reveal><span class="n">05</span>{t("home.nav.skills")}</p>
+      <h2 id="skills-title" class="section-title text-title" data-reveal>{t("home.skills.headline")}</h2>
+      <p class="section-sub">{t("home.skills.body")}</p>
+      <p class="gates">{t("home.skills.gates")}</p>
       <div class="only">
         <p class="label">{t("home.skills.install_label")}</p>
         <CopyCommand command="npx skills add yigitoo/claude-jarvis" />
@@ -29,13 +30,12 @@ if (total !== claimed) throw new Error(`skill index lists ${total} skills, the h
 </section>
 
 <style>
-  .skills { background: var(--bg); color: var(--fg); padding-block: clamp(72px, 10vw, 140px); border-top: 1px solid var(--rule); }
+  .skills { background: var(--bg); color: var(--fg); }
   .grid-k > * { min-width: 0; }
   .grid-k { display: grid; gap: 48px; grid-template-columns: minmax(0, 1fr); }
   @media (min-width: 1024px) { .grid-k { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 56px; } }
-  .head { display: grid; gap: 16px; align-content: start; }
-  .head > * { min-width: 0; }
-  .head > p { max-width: 36ch; }
+  .section-head > * { min-width: 0; }
+  .gates { max-width: 34em; padding-left: 14px; border-left: 1px solid var(--ember); }
   .only { margin-top: 12px; }
   .label { font-size: var(--text-small); font-weight: 600; margin-bottom: 10px; }
   .more { margin-top: 6px; font-weight: 560; }
@@ -44,7 +44,7 @@ if (total !== claimed) throw new Error(`skill index lists ${total} skills, the h
   @media (min-width: 600px) { .index { columns: 2; } }
   @media (min-width: 1200px) { .index { columns: 3; } }
   .group { break-inside: avoid; margin-bottom: 28px; }
-  h3 { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 8px; border-bottom: 2px solid var(--ink); font-weight: 680; }
+  h3 { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 8px; border-bottom: 1px solid var(--fg); font-weight: 600; }
   .n { font-family: var(--font-mono); font-size: var(--text-small); font-weight: 500; }
   ul { list-style: none; margin: 0; padding: 0; }
   li { display: flex; align-items: center; min-height: 32px; border-bottom: 1px solid var(--rule); font-family: var(--font-mono); font-size: var(--text-small); }

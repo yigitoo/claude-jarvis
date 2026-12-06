@@ -1,14 +1,9 @@
-import { useIsWide } from "../../../shared/hooks/useMediaQuery";
-import { ResizableSplit } from "../../../shared/ui/ResizableSplit";
+import { Button } from "../../../shared/ui/Button";
 import { Notice } from "../../../shared/ui/Notice";
 import { Skeleton } from "../../../shared/ui/Skeleton";
 import { ScreenHeader } from "../../../shared/ui/ScreenHeader";
-import { closeArtifact, openArtifactId } from "../../artifacts/uiStore";
-import { OpenArtifact } from "../../artifacts/components/OpenArtifact";
 import { useTask } from "../hooks/useTasks";
 import { TaskStream } from "./TaskStream";
-
-const SPLIT_KEY = "jarvis.split.task";
 
 function TaskLoading() {
   return (
@@ -24,24 +19,20 @@ function TaskLoading() {
   );
 }
 
-/** Task stream; on desktop the open artifact sits beside it in a resizable split. */
+/** Task stream; the open artifact shows over it in ArtifactSheet. */
 export function TaskDetailScreen({ id }: { id: string }) {
   const task = useTask(id);
-  const artifactId = openArtifactId.use();
-  const desktop = useIsWide();
 
   if (task.isError) {
     return (
       <div className="flex flex-col">
-        <ScreenHeader title="Task" />
+        <ScreenHeader title="Chat" />
         <div className="p-4 wide:p-6">
-          <Notice tone="danger" title="Couldn't open this task">{task.error.message}</Notice>
+          <Notice tone="danger" title="Couldn't open this chat" action={<Button size="sm" onClick={() => void task.refetch()}>Try again</Button>}>{task.error.message}</Notice>
         </div>
       </div>
     );
   }
   if (!task.data) return <TaskLoading />;
-  const stream = <TaskStream detail={task.data} />;
-  if (!desktop || !artifactId) return stream;
-  return <ResizableSplit label="Resize task and artifact" storageKey={SPLIT_KEY} start={stream} end={<OpenArtifact id={artifactId} onClose={closeArtifact} />} />;
+  return <TaskStream detail={task.data} />;
 }

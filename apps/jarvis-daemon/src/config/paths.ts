@@ -22,6 +22,7 @@ export interface Paths {
   config: string;
   devices: string;
   gestures: string;
+  schedules: string;
   tasksDir: string;
   idempotency: string;
   audit: string;
@@ -31,6 +32,14 @@ export interface Paths {
   artifactsDir: string;
   /** Speech models (whisper.cpp ggml files), see src/speech/model-store.ts. */
   modelsDir: string;
+  /** Per-project context files: projects/<workspaceId>/context/<file>. */
+  projectsDir: string;
+  /** Mail app password (owner-only file; never in config.json). */
+  emailSecret: string;
+  /** {accountId: password}, owner-only. */
+  emailSecrets: string;
+  /** Outbox (scheduled and sent mail) and saved templates. */
+  emailStore: string;
 }
 
 export function pathsFor(home: string): Paths {
@@ -39,6 +48,7 @@ export function pathsFor(home: string): Paths {
     config: join(home, "config.json"),
     devices: join(home, "devices.json"),
     gestures: join(home, "gestures.json"),
+    schedules: join(home, "schedules.json"),
     tasksDir: join(home, "tasks"),
     idempotency: join(home, "idempotency.json"),
     audit: join(home, "audit.jsonl"),
@@ -47,5 +57,9 @@ export function pathsFor(home: string): Paths {
     brainDir: join(home, "brain"),
     artifactsDir: join(home, "artifacts"),
     modelsDir: join(home, "models"),
+    projectsDir: join(home, "projects"),
+    emailSecret: join(home, "email.secret"),
+    emailSecrets: join(home, "email.secrets.json"),
+    emailStore: join(home, "email.json"),
   };
 }

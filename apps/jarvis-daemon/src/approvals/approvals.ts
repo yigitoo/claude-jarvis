@@ -82,7 +82,9 @@ export class ApprovalManager {
       this.pending.set(approval.id, { approval, rememberKey: c.rememberKey, settle, timer });
       this.deps.bus.publish({ type: "approval.requested", approval });
       this.deps.onChange?.(req.taskId);
-      req.signal?.addEventListener("abort", () => this.finish(approval.id, "denied", { allowed: false, message: CANCELLED }, false), { once: true });
+      // Already cancelled (the task stopped before asking): answer now rather than at the timeout.
+      if (req.signal?.aborted) this.finish(approval.id, "denied", { allowed: false, message: CANCELLED }, false);
+      else req.signal?.addEventListener("abort", () => this.finish(approval.id, "denied", { allowed: false, message: CANCELLED }, false), { once: true });
     });
   }
 

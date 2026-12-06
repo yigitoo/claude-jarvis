@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="approvals"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_approvals">
+        <intent
+            android:action="com.superskill.jarvis.OPEN_APPROVALS"
+            android:targetPackage="com.superskill.jarvis"
+            android:targetClass="com.superskill.jarvis.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="change_computer"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_change">
+        <intent
+            android:action="com.superskill.jarvis.SETUP"
+            android:targetPackage="com.superskill.jarvis"
+            android:targetClass="com.superskill.jarvis.MainActivity" />
+    </shortcut>
+</shortcuts>

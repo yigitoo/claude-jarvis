@@ -69,7 +69,7 @@ export async function tailscaleCheck(): Promise<Check> {
 export function workspaceCheck(config: ConfigStore): Check {
   const ws = config.get().workspaces;
   return ws.length
-    ? { level: "ok", label: "Workspaces", detail: ws.map((w) => `${w.id}${existsSync(w.path) ? "" : " (MISSING)"}`).join(", ") }
+    ? { level: "ok", label: "Workspaces", detail: ws.map((w) => `${w.id}${w.host ? ` (on ${w.host})` : existsSync(w.path) ? "" : " (MISSING)"}`).join(", ") }
     : { level: "warn", label: "Workspaces", detail: "none - jarvis workspace add <path>" };
 }
 

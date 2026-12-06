@@ -114,7 +114,7 @@
 @media (min-width: 1024px) {
   @starting-style {
     .jv-sheet[open] .jv-sheet-panel {
-      transform: translateX(24px);
+      transform: translateY(8px) scale(0.97);
       opacity: 0;
     }
   }
@@ -135,21 +135,57 @@
 }
 
 
-/* Toast: purpose feedback. Rises 12px from its edge. */
+/* Toast (Sonner-style stack): enters from below, stack moves on hover (purpose: feedback). */
 .jv-toast {
   transition:
-    transform 240ms var(--ease-out),
-    opacity 200ms var(--ease-out);
+    transform 400ms var(--ease-drawer),
+    opacity 300ms var(--ease-out);
+}
+.jv-toast > div > * {
+  transition: opacity 200ms var(--ease-out);
+}
+.jv-toaster {
+  transition: height 400ms var(--ease-drawer);
 }
 @starting-style {
   .jv-toast {
-    transform: translateY(12px);
+    transform: translateY(100%) !important;
+    opacity: 0 !important;
+  }
+}
+.jv-toast[data-leaving] {
+  transition-duration: 200ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jv-toast,
+  .jv-toaster {
+    transition: opacity 150ms linear;
+  }
+  @starting-style {
+    .jv-toast {
+      transform: none !important;
+    }
+  }
+}
+.jv-wheel {
+  mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent);
+}
+
+/* Anchored popover and floating menus: grow from the trigger's edge (frequent: 150ms, no bounce). */
+.jv-popover {
+  transition:
+    transform 150ms var(--ease-out),
+    opacity 150ms var(--ease-out);
+}
+@starting-style {
+  .jv-popover {
+    transform: scale(0.96);
     opacity: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   @starting-style {
-    .jv-toast {
+    .jv-popover {
       transform: none;
     }
   }
@@ -216,3 +252,272 @@
   }
 }
 
+
+/* Command menu (Cmd+K): centred near the top, fades and settles in (frequent: 150ms, no bounce). */
+.jv-cmdk {
+  margin: 0;
+  padding: 0;
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  border: 0;
+}
+.jv-cmdk[open] {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: max(10dvh, 3rem) 1rem 1rem;
+}
+.jv-cmdk::backdrop {
+  background: rgb(0 0 0 / 0.32);
+  transition: opacity 150ms var(--ease-out);
+}
+@starting-style {
+  .jv-cmdk[open]::backdrop {
+    opacity: 0;
+  }
+}
+.jv-cmdk-panel {
+  width: min(46rem, 100%);
+  transition:
+    transform 150ms var(--ease-out),
+    opacity 150ms var(--ease-out);
+}
+@starting-style {
+  .jv-cmdk[open] .jv-cmdk-panel {
+    transform: scale(0.98) translateY(-4px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  @starting-style {
+    .jv-cmdk[open] .jv-cmdk-panel {
+      transform: none;
+    }
+  }
+}
+.jv-cmdk-group {
+  margin-top: 0.5rem;
+}
+.jv-cmdk-group [cmdk-group-heading] {
+  padding: 0.5rem 0.75rem 0.375rem;
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+/* The input carries focus; the panel itself never shows a ring. */
+.jv-cmdk:focus,
+.jv-cmdk:focus-visible,
+.jv-cmdk-panel:focus,
+.jv-cmdk-panel:focus-visible,
+.jv-cmdk [cmdk-input]:focus-visible {
+  outline: none;
+}
+
+/* Confirm dialog: centred, settles in from 96% (occasional: 180ms in, 120ms out feel via no exit). */
+.jv-confirm {
+  margin: 0;
+  padding: 0;
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+.jv-confirm[open] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+.jv-confirm::backdrop {
+  background: rgb(0 0 0 / 0.45);
+  transition: opacity 180ms var(--ease-out);
+}
+@starting-style {
+  .jv-confirm[open]::backdrop {
+    opacity: 0;
+  }
+}
+.jv-confirm-panel {
+  width: min(26rem, 100%);
+  transition:
+    transform 180ms var(--ease-out),
+    opacity 180ms var(--ease-out);
+}
+@starting-style {
+  .jv-confirm[open] .jv-confirm-panel {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  @starting-style {
+    .jv-confirm[open] .jv-confirm-panel {
+      transform: none;
+    }
+  }
+}
+
+/* In-place disclosure (time picker): rows open from 0fr (purpose: spatial). */
+.jv-reveal {
+  transition:
+    grid-template-rows 240ms var(--ease-out),
+    opacity 180ms var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .jv-reveal {
+    transition: opacity 120ms linear;
+  }
+}
+
+/* Empty states settle in once (rare: a little personality is fine). */
+.jv-empty {
+  animation: jv-empty-in 420ms var(--ease-out) both;
+}
+@keyframes jv-empty-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jv-empty {
+    animation: none;
+  }
+}
+
+/* A control that appears in place (rename's Save): a quick pop from 0.8 (frequent: 150ms). */
+.jv-pop {
+  transition: transform 150ms var(--ease-out), opacity 150ms var(--ease-out);
+}
+@starting-style {
+  .jv-pop {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+}
+
+/* Full-screen HUD (features/hud/components/FullHud.tsx): the bezel turns slowly, the thinking
+   arc sweeps; both hold still with reduced motion (the core draws one frame per mode). */
+@keyframes jv-hud-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.jv-hud-spin {
+  animation: jv-hud-turn 140s linear infinite;
+}
+.jv-hud-sweep {
+  animation: jv-hud-turn 2.2s linear infinite;
+}
+.jv-hud-grid {
+  background-image:
+    radial-gradient(ellipse at center, transparent 35%, oklch(0.1 0 0 / 0.85) 100%),
+    linear-gradient(to right, oklch(1 0 0 / 0.028) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(1 0 0 / 0.028) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    56px 56px,
+    56px 56px;
+  background-position: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jv-hud-spin,
+  .jv-hud-sweep {
+    animation: none;
+  }
+}
+
+/* HUD stage (features/hud/stage.ts): the core shrinks into its corner and artifact panels grow,
+   swap and leave inside a view transition. Elements carry their name in --vt; it applies only
+   while morphing. */
+[data-morphing] .jv-vt {
+  view-transition-name: var(--vt);
+}
+::view-transition-group(*) {
+  animation-duration: 520ms;
+  animation-timing-function: cubic-bezier(0.2, 0.85, 0.25, 1);
+}
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 320ms;
+}
+/* A panel that is new to the stage rises out of the dark; one that leaves sinks into it. */
+::view-transition-new(*):only-child {
+  animation: jv-stage-in 520ms cubic-bezier(0.2, 0.85, 0.25, 1) both;
+}
+::view-transition-old(*):only-child {
+  animation: jv-stage-out 260ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+@keyframes jv-stage-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9) translateY(18px);
+    filter: blur(10px) brightness(1.6);
+  }
+}
+@keyframes jv-stage-out {
+  to {
+    opacity: 0;
+    transform: scale(0.94);
+    filter: blur(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* Entering the full-screen HUD: the core powers on (grows from a spark, glow first) and the
+   bottom rises in. Nothing starts invisible: a webview that doesn't run animations (a hidden
+   window) still shows the HUD. */
+.jv-core-enter {
+  animation: jv-core-on 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.jv-hud-rise {
+  animation: jv-hud-rise 560ms cubic-bezier(0.2, 0.85, 0.25, 1);
+}
+@keyframes jv-core-on {
+  from {
+    transform: scale(0.55) rotate(-25deg);
+    filter: blur(14px) brightness(1.8);
+  }
+}
+@keyframes jv-hud-rise {
+  from {
+    transform: translateY(24px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jv-core-enter,
+  .jv-hud-rise {
+    animation: none;
+  }
+}
+
+/* A header's search field opening out of its search button (purpose: spatial). */
+.jv-search-in {
+  transition:
+    transform 220ms var(--ease-out),
+    opacity 160ms var(--ease-out);
+}
+@starting-style {
+  .jv-search-in {
+    transform: scaleX(0.4);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  @starting-style {
+    .jv-search-in {
+      transform: none;
+    }
+  }
+}

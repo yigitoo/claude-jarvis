@@ -15,7 +15,7 @@ export function toPublicAction(a: ActionConfig): Action {
   return { id: a.id, name: a.name, kind: a.kind, target: a.kind === "task" ? (a.task?.prompt ?? a.target) : a.target, phrases: a.phrases, confirm: a.confirm };
 }
 
-/** Computer-defined actions: the phone can list and trigger, never define. */
+/** Actions from config.json (the CLI) or a paired device (POST /v1/actions); runners re-check every target when run. */
 export class ActionService {
   constructor(
     private readonly config: ConfigStore,

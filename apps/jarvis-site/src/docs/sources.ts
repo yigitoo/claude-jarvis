@@ -34,6 +34,7 @@ export const DOC_GROUPS: readonly DocGroup[] = [
     pages: [
       { slug: "getting-started", title: "Getting started", file: "docs/jarvis/getting-started.md", summary: "Install, set up, pair a phone and give Jarvis its first task." },
       { slug: "local-test", title: "First run checklist", file: "docs/jarvis/LOCAL-TEST.md", summary: "Step by step through a first real run on a Mac, with what to expect." },
+      { slug: "server", title: "Jarvis on your own server", file: "docs/jarvis/server.md", summary: "Run Jarvis on a VPS and reach it over SSH only: connect, run, approvals." },
       { slug: "faq", title: "FAQ", file: "docs/FAQ.md", summary: "Short answers to the questions people ask first." },
     ],
   },

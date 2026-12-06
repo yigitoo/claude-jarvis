@@ -38,6 +38,10 @@
 
   --wrap: 1240px;
   --gutter: clamp(20px, 4vw, 48px);
+  /* One vertical rhythm for every section, one reading measure for every intro. */
+  --section-y: clamp(80px, 11vw, 168px);
+  --head-gap: clamp(48px, 6vw, 80px);
+  --measure: 36rem;
 }
 
 @theme {
@@ -73,7 +77,7 @@
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     scroll-behavior: smooth;
-    scroll-padding-top: 72px;
+    scroll-padding-top: 88px;
   }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
@@ -114,6 +118,23 @@
     border-radius: 6px;
   }
   .skip:focus { top: 12px; }
+
+  /* Sections: same padding, a hairline between them, and one header shape. */
+  .section { padding-block: var(--section-y); border-top: 1px solid var(--rule); }
+  .section-head { display: grid; gap: 20px; max-width: var(--measure); align-content: start; }
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: var(--text-small);
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    color: var(--fg-muted);
+  }
+  .eyebrow .n { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0; color: var(--ember-text); }
+  .eyebrow .n::after { content: ""; display: inline-block; width: 20px; height: 1px; margin-left: 12px; vertical-align: middle; background: var(--rule); }
+  .section-title { font-weight: 600; text-wrap: balance; }
+  .section-sub { color: var(--fg-muted); max-width: 34em; text-wrap: pretty; }
 
   /* Links inside running text. */
   .link {

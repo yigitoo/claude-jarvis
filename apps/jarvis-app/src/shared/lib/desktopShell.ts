@@ -14,9 +14,6 @@ export const isDesktopShell = (): boolean => desktopBridge() !== undefined;
 /** True only in the desktop app's floating HUD window. */
 export const isHudWindow = (): boolean => desktopBridge()?.window === "hud";
 
-/** True only in the desktop app's voice pill window (route /voice). */
-export const isVoicePillWindow = (): boolean => desktopBridge()?.window === "voice";
-
 /** The desktop app draws the voice pill in its own window (newer apps; feature-detected). */
 export const hasNativeVoicePill = (): boolean => typeof desktopBridge()?.setVoiceState === "function";
 

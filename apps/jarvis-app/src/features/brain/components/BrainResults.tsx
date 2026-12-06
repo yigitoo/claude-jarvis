@@ -23,7 +23,7 @@ export function BrainResults({ query, results, title = "Results", emptyTitle }: 
           {results.error.message}
         </Notice>
       ) : null}
-      {results.data?.length === 0 ? <EmptyState title={emptyTitle ?? `Nothing matches "${query}"`}>Try a project, a person, or a word from a decision.</EmptyState> : null}
+      {results.data?.length === 0 ? <EmptyState title={emptyTitle ?? `Nothing matches “${query}”`}>Try a project, a person, or a word from a decision.</EmptyState> : null}
       <ul className="flex flex-col">
         {results.data?.map((p) => (
           <li key={p.slug}>

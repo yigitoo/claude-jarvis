@@ -7,6 +7,7 @@ import { useNow } from "../../../shared/hooks/useNow";
 import { useResolveApproval } from "../hooks/useResolveApproval";
 import { ApprovalDecisions } from "./ApprovalDecisions";
 import { ApprovalInput } from "./ApprovalInput";
+import { EmailPreview } from "./EmailPreview";
 import { RiskTag } from "./RiskTag";
 
 const URGENT_MS = 60_000;
@@ -24,8 +25,8 @@ export function ApprovalCard({ approval, taskTitle, onNavigate }: { approval: Ap
         <span className="font-mono text-xs text-subtle">{approval.tool}</span>
         <span
           className={cx("ml-auto font-mono text-xs tabular-nums", left < URGENT_MS ? "text-danger-text" : "text-subtle")}
-          aria-label={`Expires in ${countdown(left)}`}
         >
+          <span className="sr-only">Expires in </span>
           {countdown(left)}
         </span>
       </div>
@@ -39,7 +40,7 @@ export function ApprovalCard({ approval, taskTitle, onNavigate }: { approval: Ap
         </Link>
       ) : null}
 
-      <ApprovalInput input={approval.input} />
+      {approval.tool === "mcp__jarvis__send_email" ? <EmailPreview input={approval.input} /> : <ApprovalInput input={approval.input} />}
 
       {resolve.isError ? (
         <p role="alert" className="mt-3 text-sm text-danger-text">

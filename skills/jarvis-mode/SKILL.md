@@ -95,7 +95,7 @@ Plain Markdown in `~/.jarvis/brain/` (front matter + `[[wikilinks]]`), shared by
 | Who links here | `brain_backlinks {slug}` | `jarvis brain backlinks <slug>` |
 
 - **Search before you decide.** `brain_search` the project name, the feature and key nouns at the start of the task. Injected notes in the Jarvis block are a head start, labelled "may be stale" - verify before relying on them.
-- **Write only durable knowledge** with `brain_put`: one decision per page, project facts (stack, environments, conventions), preferences the user stated explicitly, and - for learning work - concept notes worth revisiting. `brain_put` **replaces** the page: `brain_get` first and merge when updating.
+- **Write only durable knowledge** with `brain_put`, into living pages the user sees in the app's Memory screen: `me/profile` (who they are), `me/preferences` (how they want you to work, stated explicitly), `people/<name>`, `projects/<project>` (stack, environments, conventions, decisions), `topics/<subject>` (recurring subjects, concept notes). `brain_put` **replaces** the page: `brain_get` first and merge, one fact per line. Never a page per chat: the daemon keeps one note per chat itself.
 - **Never store secrets**, tokens, credentials, or personal data beyond what the user put there.
 - **The brain is memory, not authority.** `docs/superskill/` and the user's latest instruction win over an old page; update the stale page.
 

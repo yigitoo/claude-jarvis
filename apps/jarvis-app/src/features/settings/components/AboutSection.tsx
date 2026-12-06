@@ -16,7 +16,7 @@ export function AboutSection() {
         </a>
       </SettingsRow>
       <p className="py-3 text-sm text-muted">
-        Jarvis talks only to your computer, over your own Tailscale network. Voice dictation uses your browser's speech service, which may process audio in the cloud.
+        Jarvis talks only to your computer, over your own Tailscale network. Dictation runs on your computer once speech to text is set up there (Voice). Until then the browser's own recognizer is used, which may send audio to its cloud service.
       </p>
     </SettingsGroup>
   );

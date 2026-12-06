@@ -30,8 +30,10 @@ export interface AgentRunInput {
   taskId: string;
   prompt: string;
   mode: TaskMode;
-  /** Absolute workspace path; the agent's cwd. */
+  /** Absolute workspace path; the agent's cwd (a path on `host` when set). */
   cwd: string;
+  /** SSH destination when the project lives on a server: the agent runs there. Null = this computer. */
+  host?: string | null;
   /** Session id of the task being continued (follow-up), if any. */
   resumeSessionId: string | null;
   /** Jarvis instructions + brain notes for the system prompt. */
@@ -41,6 +43,8 @@ export interface AgentRunInput {
   tools: { list: readonly JarvisTool[]; ctx: ToolContext };
   model: string | null;
   maxTurns: number;
+  /** Let the agent drive the user's browser through the Claude in Chrome extension (Claude Code only). */
+  browser?: boolean;
   signal: AbortSignal;
   /** Mode policy + risk classifier + phone approval. Only adapters with supportsApprovals call it. */
   canUseTool: CanUseTool;

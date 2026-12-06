@@ -90,7 +90,7 @@ fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<WebviewWindow<R>> {
 }
 
 /// The screen with the pointer, else the main window's, else the primary one.
-fn active_monitor<R: Runtime>(app: &AppHandle<R>) -> Option<Monitor> {
+pub(crate) fn active_monitor<R: Runtime>(app: &AppHandle<R>) -> Option<Monitor> {
     let under_pointer = app
         .cursor_position()
         .ok()

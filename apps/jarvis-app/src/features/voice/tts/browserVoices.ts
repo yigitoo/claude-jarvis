@@ -20,8 +20,10 @@ export const voiceSpeaks = (v: Pick<VoiceInfo, "lang">, lang: string): boolean =
  */
 export function scoreVoice(v: VoiceInfo, lang: string): number {
   let score = norm(v.lang) === norm(lang) ? 3 : 1;
-  if (/premium/i.test(v.name)) score += 6;
-  else if (/enhanced|siri/i.test(v.name)) score += 5;
+  // Apple marks the quality in the URI too ("com.apple.voice.premium.en-US.Samantha"); the name is often bare.
+  const tag = `${v.name} ${v.voiceURI}`;
+  if (/premium/i.test(tag)) score += 6;
+  else if (/enhanced|siri/i.test(tag)) score += 5;
   else if (/natural|neural/i.test(v.name)) score += 4;
   if (v.localService) score += 2;
   if (/^google\b/i.test(v.name)) score += 1;
@@ -40,10 +42,35 @@ export function rankVoices<V extends VoiceInfo>(voices: readonly V[], lang: stri
     .map(({ v }) => v);
 }
 
+/**
+ * The voices worth offering per language. Everything else that macOS ships for English sounds
+ * dated next to these two; a language without an entry offers all its (deduplicated) voices.
+ */
+const CURATED: Record<string, readonly string[]> = { en: ["Samantha", "Daniel"], tr: ["Yelda"] };
+
+/**
+ * The picker's list: ranked, one entry per voice name (the best quality of it; macOS lists the
+ * compact and enhanced copies under the same name), novelty and legacy voices gone, and for
+ * languages with a curated list only those.
+ */
+export function offeredVoices<V extends VoiceInfo>(voices: readonly V[], lang: string): V[] {
+  const seen = new Set<string>();
+  const ranked = rankVoices(voices, lang).filter((v) => {
+    const name = voiceLabel(v).replace(/\s*\(.*\)\s*$/, "").toLowerCase();
+    if (NOVELTY.test(v.name) || LEGACY.test(v.name) || seen.has(name)) return false;
+    seen.add(name);
+    return true;
+  });
+  const curated = CURATED[base(lang)];
+  if (!curated) return ranked;
+  const kept = ranked.filter((v) => curated.some((c) => voiceLabel(v).toLowerCase().startsWith(c.toLowerCase())));
+  return kept.length ? kept : ranked;
+}
+
 /** The user's chosen voice when it still exists and speaks `lang`, else the best one; null = the browser's default. */
 export function pickVoice<V extends VoiceInfo>(voices: readonly V[], lang: string, preferredUri?: string | null): V | null {
   const chosen = preferredUri ? voices.find((v) => v.voiceURI === preferredUri && voiceSpeaks(v, lang)) : undefined;
-  return chosen ?? rankVoices(voices, lang)[0] ?? null;
+  return chosen ?? offeredVoices(voices, lang)[0] ?? null;
 }
 
 /** A shorter label for pickers: "Yelda (Enhanced)" rather than "Yelda (Enhanced) (tr-TR)". */

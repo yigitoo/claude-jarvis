@@ -1,4 +1,9 @@
-import type { MouseEvent } from "react";
+import { useState, type MouseEvent } from "react";
+import { Archive, Ellipsis, Pencil, Pin, PinOff, Trash2 } from "lucide-react";
+import { InlineRename } from "../../../shared/ui/InlineRename";
+import { Menu, type MenuItem } from "../../../shared/ui/Menu";
+import { askDeleteTask } from "../deleteStore";
+import { useManageTask } from "../hooks/useManageTask";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useRoute } from "wouter";
 import type { Task } from "@superskill/protocol";
@@ -27,6 +32,15 @@ export function TaskRow({ task, now, onNavigate, variant = "list" }: { task: Tas
   const [, navigate] = useLocation();
   const qc = useQueryClient();
   const href = `/t/${task.id}`;
+  const manage = useManageTask();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const items: MenuItem[] = [
+    { label: task.pinned ? "Unpin" : "Pin", icon: task.pinned ? PinOff : Pin, onSelect: () => manage.togglePin(task) },
+    { label: "Rename", icon: Pencil, onSelect: () => setRenaming(true) },
+    { label: "Archive", icon: Archive, onSelect: () => manage.archive(task) },
+    { label: "Delete", icon: Trash2, tone: "danger", disabled: live, onSelect: () => askDeleteTask(task) },
+  ];
   // Start loading the task as the finger goes down, so its screen is ready when the title lands.
   const prefetch = () =>
     void qc.prefetchQuery({
@@ -40,7 +54,14 @@ export function TaskRow({ task, now, onNavigate, variant = "list" }: { task: Tas
     e.preventDefault();
     openTask(() => navigate(href), task.id);
   };
-  return (
+  if (feed && renaming)
+    return (
+      <div className="flex min-h-15 items-center gap-3.5 rounded-md bg-surface-2 px-3 py-2">
+        <StatusGlyph status={task.status} />
+        <InlineRename value={task.title} label="Chat name" className="w-full text-base" onSave={(t) => manage.rename(task, t)} onDone={() => setRenaming(false)} />
+      </div>
+    );
+  const link = (
     <Link
       href={href}
       onClick={onClick}
@@ -64,9 +85,26 @@ export function TaskRow({ task, now, onNavigate, variant = "list" }: { task: Tas
           {state ? <span className={cx(task.status === "waiting_approval" && "text-signal-text", task.status === "failed" && "text-danger-text")}>{state}</span> : null}
         </span>
       </span>
-      <time dateTime={live ? task.createdAt : task.updatedAt} title={live ? "Running for" : "Finished"} className="shrink-0 self-start pt-0.5 text-right font-mono text-xs text-subtle tabular-nums">
+      <time dateTime={live ? task.createdAt : task.updatedAt} title={live ? "Running for" : "Finished"} className={cx("shrink-0 self-start pt-0.5 text-right font-mono text-xs text-subtle tabular-nums", feed && "invisible pointer-fine:visible pointer-fine:group-hover:invisible pointer-fine:group-focus-within:invisible")}>
         {shortAgo(live ? task.createdAt : task.updatedAt, now)}
       </time>
     </Link>
+  );
+  if (!feed) return link;
+  // Home rows: the time gives way to a "..." menu on hover (always there on touch screens).
+  return (
+    <div className="group relative">
+      {link}
+      <span className={cx("absolute top-1.5 right-1.5 transition-opacity duration-100", menuOpen ? "opacity-100" : "opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100")}>
+        <Menu
+          label={`More for ${task.title}`}
+          placement="down"
+          onOpenChange={setMenuOpen}
+          items={items}
+          trigger={<Ellipsis className="size-4" strokeWidth={2} aria-hidden="true" />}
+          triggerClassName="pressable inline-flex size-11 items-center justify-center rounded-md bg-surface-2 text-muted hover:bg-surface-3 hover:text-fg pointer-fine:size-8"
+        />
+      </span>
+    </div>
   );
 }

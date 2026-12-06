@@ -28,6 +28,19 @@ describe("groupToday", () => {
     expect(stateLine(t)).toBe("1 done today");
   });
 
+  it("shows a chat once, as its newest turn under the chat's name, and leaves out a chat still working", () => {
+    const tasks = [
+      task({ id: "r", title: "Open apps", status: "succeeded", createdAt: iso(3), updatedAt: iso(3) }),
+      task({ id: "f1", title: "takvim", status: "succeeded", continueTaskId: "r", createdAt: iso(2), updatedAt: iso(2) }),
+      task({ id: "f2", title: "geri aç", status: "failed", continueTaskId: "f1", createdAt: iso(1), updatedAt: iso(1) }),
+      task({ id: "x", title: "Busy chat", status: "succeeded", createdAt: iso(3), updatedAt: iso(3) }),
+      task({ id: "x2", status: "running", continueTaskId: "x", createdAt: iso(1), updatedAt: iso(1) }),
+    ];
+    const t = groupToday(tasks, 0, new Set(), NOW);
+    expect(t.doneToday.map((x) => [x.id, x.title, x.status])).toEqual([["f2", "Open apps", "failed"]]);
+    expect(stateLine(t)).toBe("1 running · 1 done today");
+  });
+
   it("says plainly when nothing is going on", () => {
     expect(stateLine(groupToday([], 0, new Set(), NOW))).toMatch(/^Nothing running/);
   });

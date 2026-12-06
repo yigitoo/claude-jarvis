@@ -11,11 +11,12 @@ const SCREENS: Screen[] = [
 ];
 const k = (id: string, part: string) => `home.app.${id}_${part}` as CopyKey;
 ---
-<section id="app" class="app" aria-labelledby="app-title">
+<section id="app" class="app section" aria-labelledby="app-title">
   <div class="wrap">
-    <div class="head">
-      <h2 id="app-title" class="text-title font-[650]" data-reveal>{t("home.app.headline")}</h2>
-      <p class="sub" data-reveal>{t("home.app.body")}</p>
+    <div class="section-head">
+      <p class="eyebrow" data-reveal><span class="n">03</span>{t("home.nav.app")}</p>
+      <h2 id="app-title" class="section-title text-title" data-reveal>{t("home.app.headline")}</h2>
+      <p class="section-sub" data-reveal>{t("home.app.body")}</p>
     </div>
 
     <div class="tabs" role="tablist" aria-label={t("home.app.headline")} data-tabs>
@@ -48,13 +49,11 @@ const k = (id: string, part: string) => `home.app.${id}_${part}` as CopyKey;
 
 <style>
   /* The app viewer sits on the well; screenshots follow the page scheme. */
-  .app { background: var(--inv-bg); color: var(--inv-fg); padding-block: clamp(72px, 10vw, 140px); --rule: var(--inv-rule); }
-  .head { display: grid; gap: 14px; max-width: 40rem; }
-  .sub { color: var(--inv-muted); }
+  .app { background: var(--inv-bg); color: var(--inv-fg); --rule: var(--inv-rule); }
   .tabs {
     display: flex;
     gap: clamp(18px, 3vw, 36px);
-    margin-top: clamp(32px, 5vw, 56px);
+    margin-top: var(--head-gap);
     border-bottom: 1px solid var(--inv-rule);
     overflow-x: auto;
     scrollbar-width: none;

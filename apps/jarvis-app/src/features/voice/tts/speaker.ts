@@ -1,12 +1,14 @@
+import { createStore } from "../../../shared/lib/createStore";
 import { splitSpeechSentences, type TtsRequest, type TtsStatus } from "@superskill/protocol";
 import { api } from "../../../shared/api";
 import { getSettings, type Settings } from "../../settings/store";
+import { echoGuard } from "../echoGuard";
 import { dispatchVoice, onVoiceStop, type VoiceEvent } from "../voiceMode";
 import { playWav } from "./audioOut";
 import { cancelBrowserSpeech, speakSentence, type BrowserSpeechOptions } from "./browserSpeech";
 import { setOutputMeter } from "./outputMeter";
 import { playSentences } from "./queue";
-import { chooseReplyRoute, isDaemonDown, type ReplyRoute } from "./route";
+import { chooseReplyRoute, isDaemonDown, textLanguage, type ReplyRoute } from "./route";
 
 export interface SpeakerDeps {
   settings(): Pick<Settings, "speakReplies" | "browserVoices" | "kokoroVoice" | "speechRate">;
@@ -16,6 +18,8 @@ export interface SpeakerDeps {
   speakSentence(text: string, options: BrowserSpeechOptions, signal: AbortSignal): Promise<void>;
   cancelBrowserSpeech(): void;
   dispatch(e: VoiceEvent): void;
+  /** Jarvis starts saying `text` (null: it stopped), for the echo guard (../echoGuard.ts). */
+  onPlayback?(text: string | null): void;
 }
 
 export interface Speaker {
@@ -35,6 +39,9 @@ export interface Speaker {
  * queue (queue.ts) and keeps the pill on "replying" while it talks. A new reply or the user
  * talking again cancels the one playing.
  */
+/** What is being said right now, sentence by sentence: the HUD's captions follow it. */
+export const spokenNow = createStore<{ sentences: readonly string[]; index: number } | null>(null);
+
 export function createSpeaker(deps: SpeakerDeps): Speaker {
   let active: AbortController | null = null;
 
@@ -45,11 +52,16 @@ export function createSpeaker(deps: SpeakerDeps): Speaker {
     ctrl.abort();
     deps.cancelBrowserSpeech();
     setOutputMeter(null);
+    // The finally below skips its cleanup once active moved on: clear the caption here.
+    spokenNow.set(null);
+    deps.onPlayback?.(null);
     deps.dispatch({ type: "speak-end" });
   };
 
-  async function speak(text: string, lang: string, options: { explicit?: boolean } = {}): Promise<ReplyRoute> {
+  async function speak(text: string, asked: string, options: { explicit?: boolean } = {}): Promise<ReplyRoute> {
     cancel();
+    // Speak the language the reply is written in (a Turkish answer gets the Turkish voice).
+    const lang = textLanguage(text, asked);
     const settings = deps.settings();
     const s = settings.speakReplies === "off" && options.explicit ? { ...settings, speakReplies: "browser" as const } : settings;
     const sentences = splitSpeechSentences(text);
@@ -58,6 +70,8 @@ export function createSpeaker(deps: SpeakerDeps): Speaker {
     active = ctrl;
     // Synchronously, before any await: the pill goes from thinking to replying, not to done.
     deps.dispatch({ type: "speak-start" });
+    // Before any audio: listeners must treat what follows on the mic as Jarvis's own voice.
+    deps.onPlayback?.(text);
     const browser: BrowserSpeechOptions = { lang, voiceUri: s.browserVoices[lang.split("-")[0]!.toLowerCase()] ?? null, rate: s.speechRate };
     let route: ReplyRoute = "browser";
     try {
@@ -71,6 +85,7 @@ export function createSpeaker(deps: SpeakerDeps): Speaker {
           playAudio: deps.playWav,
           speakFallback: (sentence, signal) => deps.speakSentence(sentence, browser, signal),
           isDaemonDown,
+          onSentence: (index) => spokenNow.set({ sentences, index }),
         },
         ctrl.signal,
         route === "kokoro",
@@ -79,6 +94,8 @@ export function createSpeaker(deps: SpeakerDeps): Speaker {
       if (active === ctrl) {
         active = null;
         setOutputMeter(null);
+        spokenNow.set(null);
+        deps.onPlayback?.(null);
         deps.dispatch({ type: "speak-end" });
       }
     }
@@ -115,6 +132,7 @@ export const speaker = createSpeaker({
   speakSentence,
   cancelBrowserSpeech,
   dispatch: dispatchVoice,
+  onPlayback: (text) => (text === null ? echoGuard.playbackEnded() : echoGuard.playbackStarted(text)),
 });
 
 // Tapping the pill while Jarvis talks silences it.

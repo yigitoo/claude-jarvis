@@ -41,3 +41,24 @@ export function replyLanguage(heard: string | null | undefined, appLang: string)
   if (!heard || heard === "auto" || base(heard) === base(appLang)) return appLang;
   return heard.includes("-") ? heard : (REGION[base(heard)] ?? heard);
 }
+
+const TR_LETTERS = /[ğĞışŞİçÇöÖüÜ]/g;
+const TR_WORDS = /(?:^|[\s,.;:!?"'(])(ve|bir|bu|şu|için|ile|değil|ama|çok|daha|gibi|var|yok|mı|mi|mu|mü|ben|sen|evet|hayır|şimdi|sonra|olarak|olan)(?=[\s,.;:!?"')]|$)/giu;
+const EN_WORDS = /(?:^|[\s,.;:!?"'(])(the|and|is|are|you|your|to|of|it|that|this|with|for|have|what|i'm|i|can|will|not)(?=[\s,.;:!?"')]|$)/gi;
+
+/**
+ * The language a reply is written in, from its own text: Turkish if it reads Turkish (its
+ * letters and small words), English if it reads English, otherwise `fallback`. So a Turkish
+ * answer goes to the Turkish voice even when the app or the transcription said English, and
+ * the reverse.
+ */
+export function textLanguage(text: string, fallback: string): string {
+  const base = fallback.split("-")[0]!.toLowerCase();
+  const sample = text.slice(0, 2000);
+  const tr = (sample.match(TR_LETTERS)?.length ?? 0) + 2 * (sample.match(TR_WORDS)?.length ?? 0);
+  const en = 2 * (sample.match(EN_WORDS)?.length ?? 0);
+  // 3: a name like "Yiğit" (2 letters) in an English reply is not enough to switch.
+  if (tr >= 3 && tr > en) return base === "tr" ? fallback : "tr-TR";
+  if (en >= 6 && tr < 2) return base === "en" ? fallback : "en-US";
+  return fallback;
+}

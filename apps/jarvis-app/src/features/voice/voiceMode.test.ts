@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { JarvisEvent } from "@superskill/protocol";
-import { dispatchVoice, DONE_HOLD_MS, FAILED_HOLD_MS, onVoiceStop, reduceVoiceMode, stopVoice, VOICE_OFF, voiceMode, voiceModeEventHandler, type VoiceEvent, type VoiceMode } from "./voiceMode";
+import { dispatchVoice, DONE_HOLD_MS, FAILED_HOLD_MS, onVoiceAbort, onVoiceStop, reduceVoiceMode, stopVoice, VOICE_OFF, voiceMode, voiceModeEventHandler, type VoiceEvent, type VoiceMode } from "./voiceMode";
 
 const run = (events: VoiceEvent[], from: VoiceMode = VOICE_OFF) => events.reduce(reduceVoiceMode, from);
 
@@ -107,5 +107,21 @@ describe("voice mode store", () => {
     expect(voiceMode.get().phase).toBe("thinking");
     voiceModeEventHandler(update("succeeded"), ctx);
     expect(voiceMode.get().phase).toBe("done");
+  });
+});
+
+describe("speaking over an open recording", () => {
+  it("drops the recording when Jarvis starts talking while listening, not otherwise", () => {
+    const aborted = vi.fn();
+    const off = onVoiceAbort(aborted);
+    dispatchVoice({ type: "stop" });
+    dispatchVoice({ type: "listen-start" });
+    dispatchVoice({ type: "speak-start" });
+    expect(aborted).toHaveBeenCalledTimes(1);
+    dispatchVoice({ type: "speak-end" });
+    dispatchVoice({ type: "speak-start" });
+    expect(aborted).toHaveBeenCalledTimes(1);
+    off();
+    dispatchVoice({ type: "stop" });
   });
 });

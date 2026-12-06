@@ -16,11 +16,12 @@ const FLAGS = [
   ["--uninstall", "flag_uninstall"],
 ] as const;
 ---
-<section id="install" class="install" aria-labelledby="install-title">
+<section id="install" class="install section" aria-labelledby="install-title">
   <div class="wrap">
-    <div class="head">
-      <h2 id="install-title" class="text-title font-[650]" data-reveal>{t("home.install.headline")}</h2>
-      <p class="sub">{t("home.install.body")}</p>
+    <div class="section-head">
+      <p class="eyebrow" data-reveal><span class="n">06</span>{t("home.nav.install")}</p>
+      <h2 id="install-title" class="section-title text-title" data-reveal>{t("home.install.headline")}</h2>
+      <p class="section-sub">{t("home.install.body")}</p>
     </div>
 
     <div class="tabs" role="tablist" aria-label="Operating system" data-tabs data-os-tabs>
@@ -38,6 +39,8 @@ const FLAGS = [
           {o.id === "windows" && <p class="note">{t("home.install.windows_note")}</p>}
           <CopyCommand command={o.cmd} prompt={o.prompt} />
           <p class="read"><a class="link" href={o.script}>{t(k(o.read.split(".").pop()!))}</a></p>
+          <details class="opts">
+          <summary>{t("home.install.options_summary")}</summary>
           <p class="setup" set:html={rich("home.install.setup")} />
           {o.id !== "windows" ? (
             <div class="flags">
@@ -48,6 +51,7 @@ const FLAGS = [
             <p class="setup" set:html={rich("home.install.flags_windows")} />
           )}
           <p class="setup" set:html={rich("home.install.after")} />
+          </details>
         </div>
         <div class="does">
           <h3>{t("home.install.steps_title")}</h3>
@@ -73,10 +77,7 @@ const FLAGS = [
 <noscript><style is:inline>#install [role="tabpanel"][hidden] { display: grid !important; } #install [role="tablist"] { display: none; }</style></noscript>
 
 <style>
-  .install { padding-block: clamp(72px, 10vw, 140px); border-top: 1px solid var(--rule); }
-  .head { display: grid; gap: 14px; max-width: 40rem; }
-  .sub { color: var(--fg-muted); }
-  .tabs { display: flex; gap: clamp(18px, 3vw, 36px); margin-top: clamp(32px, 5vw, 48px); border-bottom: 1px solid var(--rule); overflow-x: auto; scrollbar-width: none; }
+  .tabs { display: flex; gap: clamp(18px, 3vw, 36px); margin-top: var(--head-gap); border-bottom: 1px solid var(--rule); overflow-x: auto; scrollbar-width: none; }
   .badge { font-weight: 450; }
   .panel { display: grid; gap: 40px; grid-template-columns: minmax(0, 1fr); margin-top: 36px; }
   .panel[hidden] { display: none; }
@@ -97,6 +98,9 @@ const FLAGS = [
   .does li::before { content: counter(s); position: absolute; left: 0; top: 14px; font-family: var(--font-mono); font-size: var(--text-small); color: var(--ember-text); }
   .lower { display: grid; gap: 32px; margin-top: 56px; grid-template-columns: minmax(0, 1fr); }
   @media (min-width: 1024px) { .lower { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 56px; } }
+  .opts { margin-top: 20px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding-bottom: 4px; }
+  .opts[open] { padding-bottom: 20px; }
+  .opts .setup:first-of-type { margin-top: 0; }
   .manual { border-top: 1px solid var(--rule); }
   summary { display: flex; align-items: center; min-height: 52px; font-weight: 600; cursor: pointer; list-style: none; }
   summary::-webkit-details-marker { display: none; }

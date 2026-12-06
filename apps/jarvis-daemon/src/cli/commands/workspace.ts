@@ -17,7 +17,7 @@ export const workspaceCommand: CommandHandler = async (args, { io, config }) => 
     case undefined: {
       const list = config.get().workspaces;
       if (list.length === 0) io.out("No workspaces. Add one: jarvis workspace add <path>");
-      else table([["ID", "NAME", "PATH"], ...list.map((w) => [w.id, w.name, w.path])]).forEach((l) => io.out(l));
+      else table([["ID", "NAME", "PATH"], ...list.map((w) => [w.id, w.name, w.host ? `${w.host}:${w.path}` : w.path])]).forEach((l) => io.out(l));
       return 0;
     }
     case "remove": {

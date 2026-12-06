@@ -8,7 +8,10 @@ import { statusLabel } from "../../tasks/labels";
 export function LastResult({ workspaceId }: { workspaceId: string | null }) {
   const tasks = useTaskList(workspaceId);
   const last = tasks.data?.items[0];
-  if (!last) return <p className="px-1 text-sm text-muted">Nothing yet. Ask something.</p>;
+  if (!last) {
+    const text = tasks.isPending ? "Loading…" : tasks.isError ? "Couldn't load the last result." : "Nothing yet. Ask something.";
+    return <p className="px-1 text-sm text-muted">{text}</p>;
+  }
   return (
     <MainLink route={`/t/${last.id}`} className="flex min-h-0 flex-1 flex-col gap-1.5 rounded-md px-1 py-1 hover:bg-surface-2/60">
       <span className="flex items-center gap-2 text-xs text-muted">

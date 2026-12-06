@@ -1,3 +1,4 @@
+import { CorruptFileError } from "../util/fs.js";
 import { existsSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, resolve } from "node:path";
@@ -22,7 +23,7 @@ function uniqueId(base: string, taken: (id: string) => boolean): string {
 /**
  * config.json store. Re-reads the file when its mtime changes so CLI edits
  * (`jarvis workspace add`, `jarvis action add`) reach a running daemon.
- * Workspaces and actions can only be changed here, never through the HTTP API.
+ * Local folders are only added here; servers, repositories and actions can also be added over the API.
  */
 export class ConfigStore {
   readonly paths: Paths;
@@ -42,7 +43,15 @@ export class ConfigStore {
   get(): Config {
     const m = existsSync(this.paths.config) ? statSync(this.paths.config).mtimeMs : MISSING_MTIME;
     if (this.cached && m === this.mtime) return this.cached;
-    const parsed = ConfigSchema.safeParse(readJson<unknown>(this.paths.config, {}));
+    let raw: unknown;
+    try {
+      raw = readJson<unknown>(this.paths.config, {});
+    } catch (err) {
+      // Not JSON at all (a half-saved edit): a clear 503 config_invalid, not an opaque 500.
+      if (err instanceof CorruptFileError) throw new ConfigError(`Invalid ${this.paths.config}: ${err.message}`);
+      throw err;
+    }
+    const parsed = ConfigSchema.safeParse(raw);
     if (!parsed.success) {
       const issues = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
       throw new ConfigError(`Invalid ${this.paths.config}: ${issues}`);
@@ -69,7 +78,7 @@ export class ConfigStore {
     return this.get().workspaces.find((w) => w.id === id);
   }
 
-  addWorkspace(path: string, name?: string): WorkspaceConfig {
+  addWorkspace(path: string, name?: string, extra: { repo?: string } = {}): WorkspaceConfig {
     const abs = resolve(path);
     if (!existsSync(abs) || !statSync(abs).isDirectory()) throw new ConfigError(`Not a directory: ${abs}`);
     if (abs === resolve(homedir()) || abs === resolve("/")) throw new ConfigError("Refusing to add your home directory or / as a workspace; pick a project folder.");
@@ -77,7 +86,22 @@ export class ConfigStore {
     this.update((cfg) => {
       if (cfg.workspaces.some((w) => resolve(w.path) === abs)) throw new ConfigError(`Already a workspace: ${abs}`);
       const id = uniqueId(slugify(name ?? basename(abs), 40), (x) => cfg.workspaces.some((w) => w.id === x));
-      added = { id, name: name ?? basename(abs), path: abs };
+      added = { id, name: name ?? basename(abs), path: abs, ...(extra.repo ? { repo: extra.repo } : {}) };
+      cfg.workspaces.push(added);
+    });
+    return added!;
+  }
+
+  /** A project on a server: `path` is a path there, reached over SSH as `host`. */
+  addRemoteWorkspace(host: string, path: string, name?: string): WorkspaceConfig {
+    const clean = path.length > 1 ? path.replace(/\/+$/, "") : path;
+    if (clean === "/" || clean === "~") throw new ConfigError("Pick a project folder on the server, not / or your home directory.");
+    let added: WorkspaceConfig | undefined;
+    this.update((cfg) => {
+      if (cfg.workspaces.some((w) => w.host === host && w.path === clean)) throw new ConfigError(`Already a project: ${host}:${clean}`);
+      const label = name ?? (basename(clean) || host);
+      const id = uniqueId(slugify(`${label}`, 40), (x) => cfg.workspaces.some((w) => w.id === x));
+      added = { id, name: label, path: clean, host };
       cfg.workspaces.push(added);
     });
     return added!;

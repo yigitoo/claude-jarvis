@@ -1,6 +1,6 @@
 import { ChevronLeft } from "lucide-react";
 import { bridgeCall, desktopBridge } from "../../../shared/lib/desktopShell";
-import { DotMark } from "../../../shared/ui/DotMark";
+import { JarvisMark } from "../../../shared/ui/JarvisMark";
 import { Notice } from "../../../shared/ui/Notice";
 import { Button } from "../../../shared/ui/Button";
 import { usePairing } from "../hooks/usePairing";
@@ -32,7 +32,7 @@ export function PairScreen({ initialCode, alreadyPairedWith, onPaired, onCancel 
           </button>
         ) : null}
         <div>
-          <DotMark live className="size-11" />
+          <JarvisMark live className="size-11" />
           <h1 className="mt-8 font-display text-display font-semibold">Pair this device</h1>
           <p className="mt-2 text-base text-pretty text-muted">
             On your computer, run <code className="rounded-sm bg-surface-2 px-1.5 py-0.5 font-mono text-sm text-fg">jarvis pair</code> and scan the QR code, or type the code it shows.

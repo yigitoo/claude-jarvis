@@ -3,6 +3,7 @@ import { api } from "../../../shared/api";
 import { credentials } from "../../../shared/auth/credentials";
 import { queryKeys } from "../../../shared/api/queryKeys";
 import type { Device } from "@superskill/protocol";
+import { toast } from "../../../shared/toast/toast";
 
 /** Revoke another device, or this one (= sign out: the token dies on the computer too). */
 export function useRevokeDevice() {
@@ -17,5 +18,6 @@ export function useRevokeDevice() {
       }
       qc.setQueryData<Device[]>(queryKeys.devices, (list) => list?.filter((d) => d.id !== device.id));
     },
+    onError: (e) => toast("Couldn't revoke it", "danger", { description: e instanceof Error ? e.message : undefined }),
   });
 }

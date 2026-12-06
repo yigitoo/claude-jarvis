@@ -1,8 +1,10 @@
+import { useHudSession } from "../hooks/useHudSession";
+import { usePageVisible } from "../../../shared/hooks/usePageVisible";
 import { useLocation } from "wouter";
 import { X } from "lucide-react";
 import { bridgeCall, isHudWindow } from "../../../shared/lib/desktopShell";
 import { IconButton } from "../../../shared/ui/IconButton";
-import { DotMark } from "../../../shared/ui/DotMark";
+import { JarvisMark } from "../../../shared/ui/JarvisMark";
 import { newIdempotencyKey } from "../../../shared/api";
 import { Composer } from "../../composer/components/Composer";
 import { usePendingApprovals, useApprovalExpiry } from "../../approvals/cache";
@@ -20,6 +22,8 @@ const HUD_DRAFT_KEY = "jarvis.draft.hud";
 export function HudScreen() {
   useTransparentPage();
   useHudBridge();
+  // The desktop HUD window is hidden, not closed: one chat per time it is shown.
+  useHudSession(usePageVisible());
   useApprovalExpiry();
   const settings = useSettings();
   const approvals = usePendingApprovals();
@@ -30,7 +34,7 @@ export function HudScreen() {
   return (
     <div className="flex h-dvh flex-col gap-2 p-3">
       <header data-tauri-drag-region className="flex h-8 items-center gap-2">
-        <DotMark live className="size-5" />
+        <JarvisMark live bold className="size-5" />
         <span className="text-sm font-semibold">Jarvis</span>
         {approvals.length > 0 ? (
           <MainLink route="/" className="ml-auto inline-flex h-7 items-center gap-1.5 rounded-md bg-surface-2 px-2.5 text-xs font-medium">
@@ -50,7 +54,7 @@ export function HudScreen() {
         placeholder="Ask Jarvis…"
         draftKey={HUD_DRAFT_KEY}
         disabled={!workspaceId}
-        disabledReason="Open Jarvis and pick a workspace first"
+        disabledReason="Open Jarvis and pick a project first"
         onSubmit={async ({ prompt, source }) => {
           if (!workspaceId) return;
           const req = { workspaceId, prompt, mode: settings.mode, source, agent: settings.agent ?? undefined };

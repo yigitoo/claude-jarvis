@@ -3,6 +3,22 @@ import { AdminDeviceListSchema, adminPath, adminRoutes } from "../../admin/contr
 import { DeviceStore } from "../../security/devices.js";
 import { requireArg, table, type CommandHandler } from "../io.js";
 
+/** "2026-12-06 04:09" in this computer's time zone. */
+export function localStamp(iso: string): string {
+  const d = new Date(iso);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/** Active pairings of a name that paired again and was seen more recently: likely unused. */
+export function olderPairingIds(list: readonly { id: string; name: string; createdAt: string; lastSeenAt: string | null; revokedAt: string | null }[]): Set<string> {
+  const seen = (d: (typeof list)[number]) => d.lastSeenAt ?? d.createdAt;
+  const active = list.filter((d) => !d.revokedAt);
+  const newest = new Map<string, (typeof list)[number]>();
+  for (const d of active) if (!newest.has(d.name) || seen(d) > seen(newest.get(d.name)!)) newest.set(d.name, d);
+  return new Set(active.filter((d) => newest.get(d.name) !== d).map((d) => d.id));
+}
+
 /** `jarvis devices [revoke <id>]`: via the daemon when running (so live streams are cut), else on disk. */
 export const devicesCommand: CommandHandler = async (args, { io, config }) => {
   const admin = new AdminClient(config.paths);
@@ -19,7 +35,9 @@ export const devicesCommand: CommandHandler = async (args, { io, config }) => {
     io.out("No paired devices. Run `jarvis pair`.");
     return 0;
   }
-  const rows = list.map((d) => [d.id, d.name, d.createdAt.slice(0, 16), d.lastSeenAt?.slice(0, 16) ?? "never", d.revokedAt ? "revoked" : "active"]);
+  const older = olderPairingIds(list);
+  const rows = list.map((d) => [d.id, d.name, localStamp(d.createdAt), d.lastSeenAt ? localStamp(d.lastSeenAt) : "never", d.revokedAt ? "revoked" : older.has(d.id) ? "active (older pairing)" : "active"]);
   table([["ID", "NAME", "PAIRED", "LAST SEEN", "STATE"], ...rows]).forEach((l) => io.out(l));
+  if (older.size) io.out(`\n${older.size} older pairing${older.size === 1 ? "" : "s"}: the same device paired again later. Sign one out: jarvis devices revoke <id>`);
   return 0;
 };

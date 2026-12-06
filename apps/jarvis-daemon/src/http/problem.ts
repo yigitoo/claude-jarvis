@@ -2,6 +2,7 @@ import type { Context } from "hono";
 import type { Problem } from "@superskill/protocol";
 import type { ZodError } from "zod";
 import { ProblemCode, ServiceError, type ProblemCodeValue } from "../errors.js";
+import { ConfigError } from "../config/config.js";
 
 export const PROBLEM_CONTENT_TYPE = "application/problem+json";
 
@@ -19,6 +20,8 @@ export function zodProblem(c: Context, err: ZodError): Response {
 /** Global error mapper: domain errors -> their problem, everything else -> opaque 500. */
 export function errorToProblem(err: Error, c: Context): Response {
   if (err instanceof ServiceError) return problem(c, err.status, err.code, err.title, err.message === err.title ? undefined : err.message);
+  // A hand-edited config.json that no longer parses: say so instead of "Internal error" everywhere.
+  if (err instanceof ConfigError) return problem(c, 503, ProblemCode.configInvalid, "Jarvis's settings file is invalid", err.message);
   console.error(`[jarvis] unhandled error on ${c.req.method} ${c.req.path}:`, err);
   return problem(c, 500, ProblemCode.internal, "Internal error");
 }

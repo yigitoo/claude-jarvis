@@ -35,6 +35,7 @@ describe("Settings > Voice: speak replies", () => {
 
   it("offers Off / Browser voice / Kokoro, with Kokoro disabled and its reason when not ready", async () => {
     vi.mocked(api.ttsStatus).mockResolvedValue(browserOnly);
+    updateSettings({ speakReplies: "browser" });
     renderRows();
     const group = screen.getByRole("radiogroup", { name: "Speak replies" });
     expect(within(group).getByRole("radio", { name: /Browser voice/ })).toBeChecked();
@@ -82,9 +83,9 @@ describe("Settings > Voice: speak replies", () => {
     expect(kokoroSummary(ready, false, "tr-TR").hint).toMatch(/This language uses the browser voice/);
   });
 
-  it("lists Turkish browser voices best first, after an automatic choice", () => {
+  it("offers only the good Turkish voice, after an automatic choice", () => {
     const v = (name: string, lang: string, localService = true) => ({ voiceURI: name, name, lang, localService, default: false });
     const options = browserVoiceOptions([v("Google Türkçe", "tr-TR", false), v("Yelda (Enhanced)", "tr-TR"), v("Samantha", "en-US")], "tr-TR");
-    expect(options.map((o) => o.label)).toEqual(["Best available · Yelda (Enhanced)", "Yelda (Enhanced)", "Google Türkçe · online"]);
+    expect(options.map((o) => o.label)).toEqual(["Automatic · Yelda (Enhanced)", "Yelda (Enhanced)"]);
   });
 });

@@ -58,13 +58,17 @@ export interface JarvisDesktopBridge {
   readonly version: 1;
   readonly platform: "macos" | "windows" | "linux" | string;
   /** Which desktop window this page is in. */
-  readonly window: "main" | "hud" | "voice";
+  readonly window: "main" | "hud" | "voice" | "orb";
   readonly appVersion: string;
   /** Native notification; skipped while a Jarvis window has focus. Call it for approval.requested and finished tasks. */
   notify(n: { title: string; body?: string }): Promise<void>;
   /** Updates the tray item and the Dock badge. Call whenever the pending approval count changes. */
   setPendingApprovals(count: number): Promise<void>;
   hideHud(): Promise<void>;
+  /** Shows the corner orb (bottom right, over every app) after the page opened another app. Optional (newer apps). */
+  showOrb?(): Promise<void>;
+  /** Hides the corner orb; `back` brings the main window forward too. Optional (newer apps). */
+  hideOrb?(back?: boolean): Promise<void>;
   /** Shows the main window, optionally at a same-origin path such as "/tasks/abc". */
   showMain(path?: string): Promise<void>;
   /** Main window only: back to the bundled setup page (e.g. from the pair screen). Newer apps; feature-detect. */

@@ -9,11 +9,12 @@ const ROWS = [
 const SPEC = ["net", "devices", "folders"] as const;
 const k = (s: string) => `home.safety.${s}` as CopyKey;
 ---
-<section id="safety" class="safety" aria-labelledby="safety-title">
+<section id="safety" class="safety section" aria-labelledby="safety-title">
   <div class="wrap grid-s">
-    <div class="head">
-      <h2 id="safety-title" class="text-title font-[650]" data-reveal>{t("home.safety.headline")}</h2>
-      <p class="sub" data-reveal>{t("home.safety.body")}</p>
+    <div class="section-head">
+      <p class="eyebrow" data-reveal><span class="n">04</span>{t("home.nav.safety")}</p>
+      <h2 id="safety-title" class="section-title text-title" data-reveal>{t("home.safety.headline")}</h2>
+      <p class="section-sub" data-reveal>{t("home.safety.body")}</p>
       <p class="more"><a class="link" href={LINKS.daemonSecurity}>{t("home.safety.more")}</a></p>
     </div>
     <div class="spec">
@@ -48,12 +49,9 @@ const k = (s: string) => `home.safety.${s}` as CopyKey;
 </section>
 
 <style>
-  .safety { padding-block: clamp(72px, 10vw, 140px); }
   .grid-s > * { min-width: 0; }
   .grid-s { display: grid; gap: 40px; grid-template-columns: minmax(0, 1fr); }
   @media (min-width: 1024px) { .grid-s { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 56px; } }
-  .head { display: grid; gap: 14px; align-content: start; }
-  .sub { color: var(--fg-muted); max-width: 34ch; }
   .more { font-weight: 560; }
   .more a { display: inline-flex; min-height: 44px; align-items: center; }
   table { width: 100%; border-collapse: collapse; }

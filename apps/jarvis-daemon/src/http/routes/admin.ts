@@ -1,6 +1,7 @@
 import type { Hono, MiddlewareHandler } from "hono";
-import { IdSchema, PAIR_FRAGMENT_PREFIX } from "@superskill/protocol";
-import { ADMIN_HEADER, ADMIN_PREFIX, adminRoutes, type AdminStatus, type PairCodeResponse } from "../../admin/contract.js";
+import { z } from "zod";
+import { CreateTaskRequestSchema, IdSchema, PAIR_FRAGMENT_PREFIX, PatchScheduleRequestSchema, ResolveApprovalRequestSchema, TaskStatusSchema } from "@superskill/protocol";
+import { ADMIN_HEADER, ADMIN_PREFIX, adminRoutes, TERMINAL_CREATOR, type AdminStatus, type PairCodeResponse } from "../../admin/contract.js";
 import { ProblemCode, notFound } from "../../errors.js";
 import { ACTIVE_STATUSES } from "../../tasks/task-store.js";
 import { safeEqual } from "../../util/crypto.js";
@@ -8,7 +9,7 @@ import { isLoopback, isProxied, socketAddress } from "../client-ip.js";
 import type { HttpDeps } from "../deps.js";
 import { problem } from "../problem.js";
 import type { AppEnv } from "../types.js";
-import { param } from "../validate.js";
+import { jsonBody, param, query } from "../validate.js";
 import { speechBodyLimit, speechHandlers, ttsBodyLimit, ttsHandlers } from "./speech.js";
 
 export interface AdminInfo {
@@ -47,6 +48,7 @@ export function registerAdmin(app: Hono<AppEnv>, d: HttpDeps, info: AdminInfo): 
       pid: process.pid,
       port: info.port(),
       publicUrl: d.config.get().publicUrl,
+      reachableAt: info.publicUrl(),
       devices: d.devices.list().length,
       tasks: {
         running: all.filter((t) => ACTIVE_STATUSES.has(t.status)).length,
@@ -75,6 +77,29 @@ export function registerAdmin(app: Hono<AppEnv>, d: HttpDeps, info: AdminInfo): 
   const tts = ttsHandlers(d);
   app.get(adminRoutes.ttsStatus, tts.status);
   app.post(adminRoutes.ttsSynthesize, ttsBodyLimit, tts.synthesize);
+
+  // Terminal tasks run through the same queue, mode policy and approval gate as phone tasks; the
+  // person at the terminal (or on SSH to it) holds the admin secret, so they may answer approvals.
+  // `jarvis tasks`: the newest chats' turns, archived ones left out.
+  const AdminTaskListSchema = z.object({ status: TaskStatusSchema.optional(), workspaceId: IdSchema.optional(), limit: z.coerce.number().int().min(1).max(50).default(15) });
+  app.get(adminRoutes.createTask, (c) => {
+    const q = query(c, AdminTaskListSchema);
+    return c.json(d.tasks.list({ status: q.status, workspaceId: q.workspaceId, limit: q.limit }));
+  });
+  app.post(adminRoutes.createTask, async (c) => c.json(d.tasks.create(await jsonBody(c, CreateTaskRequestSchema), TERMINAL_CREATOR), 201));
+  app.get(adminRoutes.task, (c) => c.json(d.tasks.get(param(c, "id", IdSchema))));
+  app.post(adminRoutes.cancelTask, (c) => c.json(d.tasks.cancel(param(c, "id", IdSchema))));
+  app.get(adminRoutes.approvals, (c) => c.json(d.approvals.list("pending")));
+  app.post(adminRoutes.resolveApproval, async (c) => {
+    const r = d.approvals.resolve(param(c, "id", IdSchema), await jsonBody(c, ResolveApprovalRequestSchema));
+    if (r.kind === "not_found") throw notFound("Approval");
+    return c.json(r.approval);
+  });
+
+  // The same schedule service the app uses: changes show on the phone at once.
+  app.get(adminRoutes.schedules, (c) => c.json(d.schedules.list()));
+  app.patch(adminRoutes.schedule, async (c) => c.json(d.schedules.patch(param(c, "id", IdSchema), await jsonBody(c, PatchScheduleRequestSchema))));
+  app.post(adminRoutes.runSchedule, (c) => c.json(d.schedules.run(param(c, "id", IdSchema)), 201));
 
   app.post(adminRoutes.artifactChanged, (c) => {
     const id = param(c, "id", IdSchema);

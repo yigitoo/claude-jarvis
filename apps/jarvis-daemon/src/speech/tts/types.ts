@@ -23,7 +23,7 @@ export interface SynthStatus {
 
 /** One text-to-speech backend, parallel to SpeechEngine. Owns its resources until dispose(). */
 export interface SpeechSynth {
-  readonly id: "kokoro-mlx";
+  readonly id: "kokoro-mlx" | "ema";
   status(): Promise<SynthStatus>;
   /** WAV bytes for `text`. Throws a ServiceError (tts_language_unsupported, tts_unavailable, tts_failed). */
   synthesize(text: string, options: SynthesizeOptions): Promise<Uint8Array<ArrayBuffer>>;

@@ -1,4 +1,4 @@
-import { isTerminalTaskStatus, type Attachment, type CreateTaskRequest, type JarvisEvent, type Task, type TaskDetail, type TaskPage, type TaskStatus } from "@superskill/protocol";
+import { isTerminalTaskStatus, type Attachment, type CreateTaskRequest, type JarvisEvent, type PatchTaskRequest, type Task, type TaskDetail, type TaskPage, type TaskStatus } from "@superskill/protocol";
 import type { AgentRegistry } from "../agents/registry.js";
 import { CANCELLED_ERROR, CLAUDE_CODE_AGENT_ID } from "../agents/types.js";
 import type { ApprovalManager } from "../approvals/approvals.js";
@@ -40,8 +40,12 @@ export interface ListQuery {
   status?: TaskStatus;
   cursor?: string;
   limit: number;
+  /** true: only archived; default: leave archived out. */
+  archived?: boolean;
 }
 
+/** How long shutdown waits for aborted runs to finish writing. */
+const SHUTDOWN_WAIT_MS = 3000;
 const RESTART_ERROR = "The Jarvis daemon restarted while this task was running. Send a follow-up to continue.";
 const STOPPED_ERROR = "The Jarvis daemon was stopped while this task was running. Send a follow-up to continue.";
 const ATTACHMENTS_LOST = "The Jarvis daemon restarted before this task started; its attached images were not kept. Please resend.";
@@ -50,8 +54,11 @@ const ATTACHMENTS_LOST = "The Jarvis daemon restarted before this task started; 
 export class TaskService {
   private queues = new Map<string, string[]>();
   private running = new Map<string, AbortController>();
+  /** In-flight execute() calls, so shutdown can let them write their last events. */
+  private executing = new Set<Promise<void>>();
   private pendingAttachments = new Map<string, readonly Attachment[]>();
   private finishedListeners: FinishedListener[] = [];
+  private readonly removedListeners: Array<(taskId: string) => void> = [];
   private stopping = false;
   private readonly clock: Clock;
   private readonly newId: IdGenerator;
@@ -63,6 +70,11 @@ export class TaskService {
 
   onFinished(l: FinishedListener): void {
     this.finishedListeners.push(l);
+  }
+
+  /** Called after a task is deleted for good (memory cleanup). */
+  onRemoved(l: (taskId: string) => void): void {
+    this.removedListeners.push(l);
   }
 
   /** Load persisted tasks, fail interrupted ones, re-queue queued ones, and start logging events per task. */
@@ -127,7 +139,8 @@ export class TaskService {
       prompt: req.prompt,
       mode: req.mode,
       status: "queued",
-      title: titleFromPrompt(req.prompt),
+      // A follow-up keeps its thread's name ("yes, do it" is not a title).
+      title: (req.continueTaskId ? this.deps.store.get(req.continueTaskId)?.task.title : undefined) ?? titleFromPrompt(req.prompt),
       createdAt: now,
       updatedAt: now,
       createdBy,
@@ -141,6 +154,8 @@ export class TaskService {
     this.deps.store.put({ task, sessionId: null, events: [], filesTouched: [], attachmentCount: attachments.length, source: req.source });
     if (attachments.length) this.pendingAttachments.set(task.id, attachments);
     this.deps.bus.publish({ type: "task.updated", task });
+    // Continuing an archived chat brings it back, so the new turn isn't a stray row of its own.
+    if (req.continueTaskId && this.deps.store.get(req.continueTaskId)?.task.archivedAt) this.update(req.continueTaskId, { archived: false });
     this.enqueue(task);
     return task;
   }
@@ -155,12 +170,106 @@ export class TaskService {
     return this.deps.store.get(id) !== undefined;
   }
 
+  /** True while a task in this workspace is queued, running or waiting for an approval. */
+  hasActive(workspaceId: string): boolean {
+    return this.deps.store.all().some((r) => r.task.workspaceId === workspaceId && !isTerminalTaskStatus(r.task.status));
+  }
+
   list(q: ListQuery): TaskPage {
     const after = q.cursor ? decodeCursor(q.cursor) : undefined;
     if (q.cursor && !after) throw new ServiceError(400, ProblemCode.validation, "Invalid cursor");
-    const { items, hasMore } = this.deps.store.query({ workspaceId: q.workspaceId, status: q.status, after: after ?? undefined, limit: q.limit });
+    const { items, hasMore } = this.deps.store.query({ workspaceId: q.workspaceId, status: q.status, archived: q.archived ?? false, after: after ?? undefined, limit: q.limit });
     const last = items[items.length - 1];
     return { items, nextCursor: hasMore && last ? encodeCursor(last) : null };
+  }
+
+  /**
+   * The task and every follow-up continuing it (its chat from this turn on). `update` starts it
+   * at the chat's first turn so the whole chat changes; `remove` at the turn given, so deleting a
+   * later turn keeps the turns before it.
+   */
+  private threadFrom(id: string): TaskRecord[] {
+    const all = this.deps.store.all();
+    const children = new Map<string, TaskRecord[]>();
+    for (const r of all) {
+      const parent = r.task.continueTaskId;
+      if (parent) children.set(parent, [...(children.get(parent) ?? []), r]);
+    }
+    const out: TaskRecord[] = [];
+    const seen = new Set<string>();
+    const walk = (rec: TaskRecord) => {
+      if (seen.has(rec.task.id)) return;
+      seen.add(rec.task.id);
+      out.push(rec);
+      for (const c of children.get(rec.task.id) ?? []) walk(c);
+    };
+    const root = this.deps.store.get(id);
+    if (root) walk(root);
+    return out;
+  }
+
+  /** Rename, pin or archive a whole chat, asked on any of its turns. Does not touch updatedAt: the history keeps its order. */
+  update(id: string, patch: PatchTaskRequest): Task {
+    // From the chat's first turn, whichever turn was asked: the chat is renamed or archived whole.
+    if (!this.deps.store.get(id)) throw notFound(`Task ${id}`);
+    const thread = this.threadFrom(this.rootId(id));
+    const archivedAt = patch.archived !== undefined ? (patch.archived ? isoAt(this.clock.now()) : null) : undefined;
+    if (patch.title !== undefined || archivedAt !== undefined) {
+      for (const rec of thread) {
+        const next: Task = { ...rec.task };
+        if (patch.title !== undefined) next.title = patch.title;
+        if (archivedAt !== undefined) next.archivedAt = archivedAt;
+        rec.task = next;
+        this.deps.store.put(rec);
+        this.deps.bus.publish({ type: "task.updated", task: next });
+      }
+    }
+    // Pinning marks the chat's row, which is its first turn, whichever turn it was asked on.
+    if (patch.pinned !== undefined) {
+      const root = this.deps.store.get(this.rootId(id));
+      if (root) {
+        root.task = { ...root.task, pinned: patch.pinned };
+        this.deps.store.put(root);
+        this.deps.bus.publish({ type: "task.updated", task: root.task });
+      }
+    }
+    return this.deps.store.get(id)!.task;
+  }
+
+  /** The first turn of the chat a turn belongs to. */
+  chatRoot(id: string): string {
+    return this.rootId(id);
+  }
+
+  private rootId(id: string): string {
+    let rec = this.deps.store.get(id);
+    const seen = new Set<string>();
+    while (rec?.task.continueTaskId && !seen.has(rec.task.id)) {
+      seen.add(rec.task.id);
+      const parent = this.deps.store.get(rec.task.continueTaskId);
+      if (!parent) break;
+      rec = parent;
+    }
+    return rec?.task.id ?? id;
+  }
+
+  /** Deletes a finished task, the follow-ups continuing it, and their logs for good. */
+  remove(id: string): void {
+    const thread = this.threadFrom(id);
+    if (thread.length === 0) throw notFound(`Task ${id}`);
+    if (thread.some((r) => !isTerminalTaskStatus(r.task.status))) throw conflict("A turn of this chat is still running; cancel it first.");
+    for (const rec of [...thread].reverse()) {
+      const taskId = rec.task.id;
+      this.deps.store.delete(taskId);
+      this.deps.bus.publish({ type: "task.deleted", taskId });
+      for (const l of this.removedListeners) {
+        try {
+          l(taskId);
+        } catch (err) {
+          console.error(`jarvis: cleanup after deleting task ${taskId} failed: ${err instanceof Error ? err.message : String(err)}`);
+        }
+      }
+    }
   }
 
   cancel(id: string): Task {
@@ -209,7 +318,8 @@ export class TaskService {
     if (!next) return;
     const rec = this.deps.store.get(next);
     if (!rec || rec.task.status !== "queued") return this.pump(workspaceId);
-    void this.execute(rec);
+    const run = this.execute(rec).finally(() => this.executing.delete(run));
+    this.executing.add(run);
   }
 
   private async execute(rec: TaskRecord): Promise<void> {
@@ -240,12 +350,14 @@ export class TaskService {
           record: rec,
           adapter,
           workspacePath: ws.path,
+          host: ws.host ?? null,
           resumeSessionId: prev?.sessionId ?? null,
-          systemAppend: jarvisInstructions(rec.task.mode, cfg.name, this.deps.context(rec.task.prompt, ws), this.deps.persona?.(rec.source === "voice") ?? ""),
+          systemAppend: jarvisInstructions(rec.task.mode, cfg.name, this.deps.context(rec.task.prompt, ws), this.deps.persona?.(rec.source === "voice") ?? "", cfg.agents.claude.chrome && !ws.host && (rec.task.agent ?? cfg.defaultAgent) === CLAUDE_CODE_AGENT_ID),
           attachments,
           tools: this.deps.tools,
           model: cfg.model,
           maxTurns: cfg.maxTurns,
+          browser: cfg.agents.claude.chrome && !ws.host,
           signal,
           canUseTool: this.deps.gate.forTask({ taskId: rec.task.id, mode: rec.task.mode, workspacePath: ws.path }),
         },
@@ -282,6 +394,8 @@ export class TaskService {
       const rec = this.deps.store.get(id);
       if (rec && ACTIVE_STATUSES.has(rec.task.status)) this.setStatus(rec, { status: "failed", error: STOPPED_ERROR });
     }
+    // Give aborted runs a moment to record how they ended, but never hold the exit for long.
+    await Promise.race([Promise.allSettled([...this.executing]), new Promise((r) => setTimeout(r, SHUTDOWN_WAIT_MS).unref?.())]);
     this.deps.store.flushAll();
   }
 }

@@ -37,16 +37,17 @@
   --fg-muted: light-dark(oklch(0.45 0 0), oklch(0.745 0.006 75));
   --fg-subtle: light-dark(oklch(0.52 0 0), oklch(0.6 0.005 75));
 
-  /* Signal (live: listening, running, approvals count, focus, the pill's lit dots): ember.
-     --signal for dots, rings, fills and icons; --signal-text where it is small text (AA 4.5:1). */
-  --signal: light-dark(#b85f00, var(--ember-400));
-  --signal-text: light-dark(#a35300, var(--ember-400));
-  --signal-fg: oklch(0.17 0 0);
-  --signal-soft: color-mix(in oklab, var(--signal) 14%, transparent);
+  /* Signal (--signal, --signal-text, ...): the accent blocks below. */
   /* Danger (high risk, recording, stop): signal red. Dots, icons and fills; text uses --danger-text. */
   --danger: var(--ember-600);
   --danger-text: light-dark(#c40002, #ff5a4f);
   --danger-soft: color-mix(in oklab, var(--ember-600) 12%, transparent);
+  /* Task modes: Ask is a calm blue (read-only), Plan a violet (writes docs), Build the ember (edits code). */
+  --mode-ask: light-dark(oklch(0.5 0.13 250), oklch(0.78 0.11 245));
+  --mode-plan: light-dark(oklch(0.5 0.15 300), oklch(0.78 0.12 300));
+  --mode-build: var(--signal-text);
+  /* Full Access runs without asking: the danger colour, so it never looks like a quiet default. */
+  --mode-full: var(--danger-text);
   /* Medium risk: a desaturated ochre, never the signal. */
   --ochre: light-dark(oklch(0.55 0.06 75), oklch(0.74 0.05 80));
   /* Primary action (talk/send, Allow, Deny on high risk): ink on paper, ivory on near-black. */
@@ -64,11 +65,11 @@
   --folder: light-dark(oklch(1 0 0), oklch(0.27 0 0));
 
   /* The one glow in the product: a faint ember halo behind the voice pill in voice mode. */
-  --voice-glow: radial-gradient(closest-side, color-mix(in oklab, var(--ember-400) 22%, transparent), color-mix(in oklab, var(--ember-900) 10%, transparent) 55%, transparent);
+  --voice-glow: radial-gradient(closest-side, color-mix(in oklab, var(--signal-glow) 22%, transparent), color-mix(in oklab, var(--signal-deep) 10%, transparent) 55%, transparent);
 
   /* Charts get their own scoped data palette, led by the brand stops. */
   --chart-1: light-dark(oklch(0.3 0.01 50), oklch(0.88 0.006 75));
-  --chart-2: light-dark(#b85f00, var(--ember-400));
+  --chart-2: var(--signal);
   --chart-3: light-dark(#8a0a0d, #ff6a5c);
   --chart-4: light-dark(oklch(0.6 0.01 50), oklch(0.6 0.005 75));
   --chart-5: light-dark(oklch(0.55 0.05 230), oklch(0.72 0.05 230));
@@ -102,7 +103,73 @@
   color-scheme: dark;
 }
 
+/*
+ * Accent themes (settings/store.ts applyAccent). Ember is the default and needs no attribute on
+ * <html>. Each one swaps only the signal family; neutrals, danger and the mode colours stay put.
+ * The selectors are not tied to :root so a theme preview card can wear one too.
+ */
+:root,
+[data-accent="ember"] {
+  /* Signal (live: listening, running, approvals count, focus, the pill's lit dots): ember.
+     --signal for dots, rings, fills and icons; --signal-text where it is small text (AA 4.5:1).
+     The other accents redefine these; components never pick a hue.
+     Contrast (AA), checked per theme in light and dark: --signal-text >= 4.5 on paper, surface,
+     surface-2 and on a --signal-soft chip over those; --signal >= 3 (non-text); --signal-fg on a
+     --signal fill >= 4.5. */
+  --signal: light-dark(#c26500, var(--ember-400));
+  --signal-text: light-dark(#9a4e00, var(--ember-400));
+  --signal-fg: oklch(0.17 0 0);
+  /* The halo behind the voice pill: a bright and a deep stop of the accent. */
+  --signal-glow: var(--ember-400);
+  --signal-deep: var(--ember-900);
+}
+/* Recomputed wherever an accent is set, so it follows that element's own --signal. */
+:root,
+[data-accent] {
+  --signal-soft: color-mix(in oklab, var(--signal) 14%, transparent);
+}
+[data-accent="arc"] {
+  --signal: light-dark(#0e7490, #22d3ee);
+  --signal-text: light-dark(#0b6680, #22d3ee);
+  --signal-fg: light-dark(#fff, oklch(0.17 0 0));
+  --signal-glow: #22d3ee;
+  --signal-deep: #083344;
+}
+[data-accent="violet"] {
+  --signal: light-dark(#7c3aed, #a78bfa);
+  --signal-text: light-dark(#6d28d9, #b8a1fc);
+  --signal-fg: light-dark(#fff, oklch(0.17 0 0));
+  --signal-glow: #a78bfa;
+  --signal-deep: #2e1065;
+}
+[data-accent="emerald"] {
+  --signal: light-dark(#047857, #34d399);
+  --signal-text: light-dark(#036649, #34d399);
+  --signal-fg: light-dark(#fff, oklch(0.17 0 0));
+  --signal-glow: #34d399;
+  --signal-deep: #022c22;
+}
+[data-accent="crimson"] {
+  --signal: light-dark(#be123c, #fb7185);
+  --signal-text: light-dark(#a50e34, #fb7185);
+  --signal-fg: light-dark(#fff, oklch(0.17 0 0));
+  --signal-glow: #fb7185;
+  --signal-deep: #4c0519;
+}
+/* Mono: no hue at all. The signal is the ink, so live state reads by shape and motion alone. */
+[data-accent="mono"] {
+  --signal: var(--fg);
+  --signal-text: var(--fg);
+  --signal-fg: var(--bg);
+  --signal-soft: color-mix(in oklab, var(--fg) 10%, transparent);
+  --signal-glow: light-dark(oklch(0.2 0 0), oklch(0.958 0.006 75));
+  --signal-deep: oklch(0.2 0 0);
+}
+
 @theme inline {
+  /* The full-screen HUD: near-black stage and the warm white of what was said. */
+  --color-hud-bg: #070708;
+  --color-hud-said: #f6f2ec;
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Inter, system-ui, Roboto, sans-serif;
   /* Display grotesk for the one big moment (the greeting): SF Pro Display, Inter Display. */
   --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Display", Inter, system-ui, sans-serif;
@@ -142,6 +209,10 @@
   --color-signal-fg: var(--signal-fg);
   --color-signal-soft: var(--signal-soft);
   --color-ochre: var(--ochre);
+  --color-mode-ask: var(--mode-ask);
+  --color-mode-plan: var(--mode-plan);
+  --color-mode-build: var(--mode-build);
+  --color-mode-full: var(--mode-full);
   --color-danger: var(--danger);
   --color-danger-text: var(--danger-text);
   --color-folder: var(--folder);
@@ -213,6 +284,14 @@
 }
 
 /* Fine instrument label: 11px mono, wide tracking, low contrast. Never a big header. */
+/* One page column for every list screen: the header title and the content share this left edge. */
+@utility page-x {
+  padding-inline: 1.25rem;
+  @variant wide {
+    padding-inline: max(2rem, calc((100% - var(--page-w, 46rem)) / 2 + 2rem));
+  }
+}
+
 @utility micro-label {
   font-family: var(--font-mono);
   font-size: var(--text-micro);
@@ -308,4 +387,54 @@ html[data-vt-direction="back"]::view-transition-new(main-pane) {
 }
 @keyframes vt-fall-in {
   from { opacity: 0; transform: translateY(-10px); }
+}
+
+/* Desktop sidebar: a quiet tint of the surface, so the main pane reads as the focus. */
+.jv-sidebar {
+  background: color-mix(in oklab, var(--color-surface) 45%, transparent);
+  /* Occasional (a toggle): 240ms, ease-out; the panel fades a little faster than it folds. */
+  transition:
+    width 240ms var(--ease-out),
+    border-color 240ms var(--ease-out);
+}
+.jv-sidebar[data-collapsed] {
+  width: 0;
+  border-right-color: transparent;
+}
+.jv-sidebar-inner {
+  transition:
+    opacity 180ms var(--ease-out),
+    transform 240ms var(--ease-out);
+}
+.jv-sidebar[data-collapsed] .jv-sidebar-inner {
+  opacity: 0;
+  transform: translateX(-24px);
+}
+/* "Show sidebar" fades in once the panel has mostly gone. */
+.jv-sidebar-show {
+  animation: jv-fade-in 160ms var(--ease-out) 120ms both;
+}
+@keyframes jv-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jv-sidebar,
+  .jv-sidebar-inner {
+    transition: opacity 120ms linear;
+  }
+  .jv-sidebar[data-collapsed] .jv-sidebar-inner {
+    transform: none;
+  }
+  .jv-sidebar-show {
+    animation-delay: 0ms;
+  }
+}
+
+/* Set for one frame while the theme changes (settings/store.ts applyTheme). */
+:root[data-theme-switching] *,
+:root[data-theme-switching] *::before,
+:root[data-theme-switching] *::after {
+  transition: none !important;
 }

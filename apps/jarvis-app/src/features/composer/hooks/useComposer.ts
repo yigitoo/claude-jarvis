@@ -13,7 +13,7 @@ export type ComposerSubmit = (payload: ComposerPayload, idempotencyKey: string) 
 function submitErrorText(err: unknown): string {
   if (!(err instanceof ApiError)) return "Couldn't send. Try again.";
   if (err.isNetwork) return "Couldn't reach your computer. Your text is kept; send again when you're back online.";
-  if (err.code === "workspace_not_allowed") return "That workspace isn't allowed on the computer anymore.";
+  if (err.code === "workspace_not_allowed") return "That project isn't allowed on the computer anymore.";
   if (err.status === HTTP_TOO_MANY) return "Too many requests right now. Try again in a moment.";
   return err.message;
 }
@@ -66,8 +66,9 @@ export function useComposer({ submit, draftKey, routeVoice }: { submit: Composer
   );
 
   const send = useCallback(
-    async (attachments?: Attachment[]) => {
-      const prompt = textRef.current.trim();
+    async (attachments?: Attachment[], decorate?: (prompt: string) => string) => {
+      const typed = textRef.current.trim();
+      const prompt = typed && decorate ? decorate(typed) : typed;
       if (!prompt || pending) return false;
       setPending(true);
       setError(null);

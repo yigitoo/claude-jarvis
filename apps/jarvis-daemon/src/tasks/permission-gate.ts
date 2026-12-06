@@ -27,9 +27,13 @@ export class PermissionGate {
     private readonly settings: () => GateSettings,
   ) {}
 
-  /** Low: always auto. Medium: only in build mode with autoApproveMedium. High: never. */
+  /**
+   * Low: always auto. Medium: only in build mode with autoApproveMedium. High: never.
+   * Full Access: everything, except the critical few (root, disks, running downloads, secrets, mail).
+   */
   autoAllowed(c: Classification, mode: TaskMode): boolean {
     if (c.risk === "low") return true;
+    if (mode === "full") return !c.critical;
     return c.risk === "medium" && c.autoApprovable && mode === "build" && this.settings().autoApproveMedium;
   }
 

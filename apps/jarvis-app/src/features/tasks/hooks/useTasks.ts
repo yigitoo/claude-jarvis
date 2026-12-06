@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { CreateTaskRequest } from "@superskill/protocol";
+import { isTerminalTaskStatus, type CreateTaskRequest } from "@superskill/protocol";
 import { api } from "../../../shared/api";
 import { queryKeys } from "../../../shared/api/queryKeys";
-import { upsertTask } from "../cache";
+import { toast } from "../../../shared/toast/toast";
+import { cachedFinished, upsertTask } from "../cache";
 import { dispatchVoice } from "../../voice/voiceMode";
-import { rememberVoiceTurn, voiceTurnRequest } from "../../voice/conversation/thread";
+import { noteCreatedTurn, rememberVoiceTurn, voiceTurnRequest } from "../../voice/conversation/thread";
 
 const TASK_PAGE_SIZE = 30;
 const TASK_STALE_MS = 5_000;
@@ -29,11 +30,16 @@ export function useCreateTask() {
     // A spoken request is a conversation turn: "ask" unless it asks for work, continuing the thread.
     mutationFn: ({ req, idempotencyKey }: { req: NewTask; idempotencyKey: string }) => api.createTask(voiceTurnRequest(req), idempotencyKey),
     onSuccess: (task, { req }) => {
+      const finishedFirst = cachedFinished(qc, task.id);
       upsertTask(qc, task);
+      noteCreatedTurn(task);
       // A spoken request: the voice pill shows "thinking" until this task finishes.
       if (req.source === "voice") {
         rememberVoiceTurn(task);
         dispatchVoice({ type: "submitted", taskId: task.id });
+        // It may have finished before this answer came back (an instant failure): its terminal
+        // event was then ignored, and the pill would think forever.
+        if (isTerminalTaskStatus(task.status) || finishedFirst) dispatchVoice({ type: "task-done", taskId: task.id });
       }
     },
   });
@@ -41,5 +47,9 @@ export function useCreateTask() {
 
 export function useCancelTask(id: string) {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: () => api.cancelTask(id), onSuccess: (task) => upsertTask(qc, task) });
+  return useMutation({
+    mutationFn: () => api.cancelTask(id),
+    onSuccess: (task) => upsertTask(qc, task),
+    onError: (e) => toast("Couldn't stop the task", "danger", { description: e instanceof Error ? e.message : undefined }),
+  });
 }

@@ -14,7 +14,10 @@ export function oneLine(s: string, max: number): string {
 
 export function titleFromPrompt(prompt: string): string {
   const first = prompt.split(/\r?\n/).find((l) => l.trim().length > 0) ?? prompt;
-  return oneLine(first, TITLE_MAX_CHARS) || "Untitled task";
+  // "Jarvis, open YouTube" is titled "Open YouTube": the wake word says nothing about the task.
+  const bare = first.replace(/^\s*(hey\s+)?jarvis\b[\s,.:!-]*/i, "");
+  const t = bare !== first && bare.trim() ? bare.trim().charAt(0).toLocaleUpperCase() + bare.trim().slice(1) : first;
+  return oneLine(t, TITLE_MAX_CHARS) || "Untitled task";
 }
 
 const SLUG_DEFAULT_MAX = 48;

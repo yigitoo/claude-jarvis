@@ -72,6 +72,9 @@ export const voiceMode = createStore<VoiceMode>(VOICE_OFF);
 let settleTimer: ReturnType<typeof setTimeout> | undefined;
 
 export function dispatchVoice(e: VoiceEvent): void {
+  // Jarvis starts talking while a recording is open (a late reply, a slow quick answer): close
+  // the mic first, or its own voice is transcribed and sent back as a request.
+  if (e.type === "speak-start" && voiceMode.get().phase === "listening") [...abortListeners].forEach((l) => l());
   const next = reduceVoiceMode(voiceMode.get(), e);
   if (next === voiceMode.get()) return;
   voiceMode.set(next);
@@ -81,6 +84,15 @@ export function dispatchVoice(e: VoiceEvent): void {
 }
 
 const stopListeners = new Set<() => void>();
+const abortListeners = new Set<() => void>();
+
+/** Run `listener` when an open recording must be dropped unsent (Jarvis began speaking). */
+export function onVoiceAbort(listener: () => void): () => void {
+  abortListeners.add(listener);
+  return () => {
+    abortListeners.delete(listener);
+  };
+}
 
 /** Run `listener` when the user stops voice mode (taps the pill). Returns an unsubscribe. */
 export function onVoiceStop(listener: () => void): () => void {

@@ -25,7 +25,10 @@ export function PairForm({ initialCode, pending, error, onSubmit }: { initialCod
   const errId = useId();
   const codeRef = useRef<HTMLInputElement>(null);
   const canSubmit = code.length === CODE_LENGTH && name.trim().length > 0 && !pending;
-  const err = error ? pairErrorCopy(error) : null;
+  // A new code is a new try: the last attempt's error stops showing as soon as you change it.
+  const [edited, setEdited] = useState(false);
+  useEffect(() => setEdited(false), [error]);
+  const err = error && !edited ? pairErrorCopy(error) : null;
 
   useEffect(() => {
     if (!initialCode) codeRef.current?.focus();
@@ -44,7 +47,10 @@ export function PairForm({ initialCode, pending, error, onSubmit }: { initialCod
           ref={codeRef}
           id={codeId}
           value={grouped(code)}
-          onChange={(e) => setCode(normalizeCode(e.target.value))}
+          onChange={(e) => {
+            setCode(normalizeCode(e.target.value));
+            setEdited(true);
+          }}
           autoComplete="one-time-code"
           autoCapitalize="characters"
           autoCorrect="off"

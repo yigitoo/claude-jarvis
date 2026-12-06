@@ -8,9 +8,14 @@ export const DESKTOP_PAIR_SCHEME = "jarvis://pair/";
 export const desktopPairLink = (code: string): string => `${DESKTOP_PAIR_SCHEME}${encodeURIComponent(code)}`;
 
 /** Asks the running daemon for a one-time code and prints it as a terminal QR. */
-export const pairCommand: CommandHandler = async (_args, { io, config }) => {
+export const pairCommand: CommandHandler = async (args, { io, config }) => {
   const admin = new AdminClient(config.paths);
   const res = await admin.request("POST", adminRoutes.pairCode, PairCodeResponseSchema);
+  if (args.includes("--json")) {
+    // For `jarvis connect` on another computer: it pairs through its own SSH tunnel.
+    io.out(JSON.stringify({ ...res, port: admin.info()?.port ?? null }));
+    return 0;
+  }
   const qr = await new Promise<string>((resolve) => qrcode.generate(res.url, { small: true }, resolve));
   io.out(qr);
   io.out(`Scan with your phone, or open: ${res.url}`);

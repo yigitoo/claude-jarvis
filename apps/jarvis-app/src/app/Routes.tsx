@@ -1,9 +1,10 @@
 import { lazy, Suspense, type ComponentType } from "react";
-import { Route, Switch, useLocation } from "wouter";
+import { Redirect, Route, Switch, useLocation } from "wouter";
 import { ScreenErrorBoundary } from "./ScreenErrorBoundary";
 import { TaskDetailScreen } from "../features/tasks/components/TaskDetailScreen";
 import { safeDecode } from "../shared/lib/safeDecode";
 import { HomeScreen } from "../features/home/components/HomeScreen";
+import { OpenApprovalsRoute } from "../features/approvals/components/OpenApprovalsRoute";
 
 // Secondary screens are code-split; the home + task path stays in the main chunk.
 const named = <K extends string>(load: () => Promise<Record<K, ComponentType>>, key: K) => lazy(() => load().then((m) => ({ default: m[key] })));
@@ -11,7 +12,9 @@ const ProjectsScreen = named(() => import("../features/projects/components/Proje
 const ArtifactsScreen = named(() => import("../features/artifacts/components/ArtifactsScreen"), "ArtifactsScreen");
 const ActionsScreen = named(() => import("../features/actions/components/ActionsScreen"), "ActionsScreen");
 const GestureScreen = named(() => import("../features/vision/components/GestureScreen"), "GestureScreen");
-const BrainScreen = named(() => import("../features/brain/components/BrainScreen"), "BrainScreen");
+const SchedulesScreen = named(() => import("../features/schedules/components/SchedulesScreen"), "SchedulesScreen");
+const EmailScreen = named(() => import("../features/email/components/EmailScreen"), "EmailScreen");
+const CodeScreen = lazy(() => import("../features/code/components/CodeScreen").then((m) => ({ default: m.CodeScreen })));
 const SettingsScreen = named(() => import("../features/settings/components/SettingsScreen"), "SettingsScreen");
 const BrainPageScreen = lazy(() =>
   import("../features/brain/components/BrainPageScreen").then((m) => ({
@@ -29,11 +32,19 @@ export function Routes() {
           <Route path="/t/:id">{(p) => <TaskDetailScreen key={p.id} id={p.id} />}</Route>
           <Route path="/projects" component={ProjectsScreen} />
           <Route path="/artifacts" component={ArtifactsScreen} />
+          <Route path="/scheduled" component={SchedulesScreen} />
+          <Route path="/email" component={EmailScreen} />
           <Route path="/actions" component={ActionsScreen} />
           <Route path="/gestures" component={GestureScreen} />
-          <Route path="/brain" component={BrainScreen} />
+          <Route path="/brain"><Redirect to="/settings/memory" replace /></Route>
           <Route path="/brain/:slug">{(p) => <BrainPageScreen key={p.slug} slug={safeDecode(p.slug)} />}</Route>
-          <Route path="/settings" component={SettingsScreen} />
+          <Route path="/code">{() => <CodeScreen />}</Route>
+          <Route path="/code/:id">{(p) => <CodeScreen id={safeDecode(p.id)} />}</Route>
+          <Route path="/settings/:section?">
+            <HomeScreen />
+            <SettingsScreen />
+          </Route>
+          <Route path="/approvals" component={OpenApprovalsRoute} />
           <Route component={HomeScreen} />
         </Switch>
       </Suspense>

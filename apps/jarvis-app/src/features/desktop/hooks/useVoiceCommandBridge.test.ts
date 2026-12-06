@@ -49,6 +49,6 @@ describe("useVoiceCommandBridge (main window, desktop talk key)", () => {
     renderHook(() => useVoiceCommandBridge());
     act(() => say("anything"));
     expect(mutate).not.toHaveBeenCalled();
-    expect(voiceMode.get()).toMatchObject({ phase: "failed", message: "Pick a workspace first" });
+    expect(voiceMode.get()).toMatchObject({ phase: "failed", message: "Pick a project first" });
   });
 });

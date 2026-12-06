@@ -17,6 +17,22 @@ export class DaemonNotRunningError extends Error {
 
 export class AdminRequestError extends Error {
   override name = "AdminRequestError";
+  constructor(message: string, readonly status?: number) {
+    super(message);
+  }
+}
+
+/** A failed reply in words: the problem's detail or title ("Approval not found"), else the raw text. */
+export async function adminFailure(method: string, path: string, res: Response): Promise<AdminRequestError> {
+  const text = await res.text();
+  let said = "";
+  try {
+    const p = JSON.parse(text) as { title?: unknown; detail?: unknown };
+    said = typeof p.detail === "string" && p.detail ? p.detail : typeof p.title === "string" ? p.title : "";
+  } catch {
+    // not a problem+json body
+  }
+  return new AdminRequestError(said || `${method} ${path} -> ${res.status} ${text.slice(0, 300)}`, res.status);
 }
 
 const HEALTH_PATH = routeOf("health").path;
@@ -53,7 +69,7 @@ export class AdminClient {
       if (err instanceof Error && err.name === "TimeoutError") throw new AdminRequestError(`${method} ${path} timed out`);
       throw new DaemonNotRunningError();
     }
-    if (!res.ok) throw new AdminRequestError(`${method} ${path} -> ${res.status} ${await res.text()}`);
+    if (!res.ok) throw await adminFailure(method, path, res);
     if (schema === null) return null as S extends ZodTypeAny ? z.infer<S> : null;
     return schema.parse(await res.json()) as S extends ZodTypeAny ? z.infer<S> : null;
   }
@@ -68,7 +84,7 @@ export class AdminClient {
       if (err instanceof Error && err.name === "TimeoutError") throw new AdminRequestError(`${method} ${path} timed out`);
       throw new DaemonNotRunningError();
     }
-    if (!res.ok) throw new AdminRequestError(`${method} ${path} -> ${res.status} ${await res.text()}`);
+    if (!res.ok) throw await adminFailure(method, path, res);
     return new Uint8Array(await res.arrayBuffer());
   }
 

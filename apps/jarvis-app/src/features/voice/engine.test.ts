@@ -91,12 +91,13 @@ describe("daemon engine", () => {
     expect(calls).toEqual(["listening", "end"]);
   });
 
-  it("reports empty text as no speech and a daemon error with its message", async () => {
+  it("ends an empty turn quietly and reports a daemon error with its message", async () => {
     const empty = setup(1, async (): Promise<TranscriptionResult> => ({ text: "  ", language: null, durationMs: 1000, engine: "whisper-server" }));
     await flush();
     empty.session.stop();
     await flush();
-    expect(empty.calls).toContain("error:no-speech");
+    expect(empty.calls.some((c) => c.startsWith("error:"))).toBe(false);
+    expect(empty.calls.at(-1)).toBe("end");
 
     const broken = setup(1, async () => {
       throw new ApiError("http", "whisper-server is not running", 503);

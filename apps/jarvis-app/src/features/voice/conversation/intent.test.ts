@@ -31,3 +31,13 @@ describe("wantsWork", () => {
     expect(wantsWork("Yes", false)).toBe(false);
   });
 });
+
+describe("wantsWork: Turkish requests with an after-thought", () => {
+  it("a polite request mid-sentence is work", () => {
+    expect(wantsWork("uygulamayı geri açar mısın? Ay kanamda.")).toBe(true);
+    expect(wantsWork("YouTube'u açar mısın")).toBe(true);
+  });
+  it("a question stays a question", () => {
+    expect(wantsWork("projelerim ne durumda?")).toBe(false);
+  });
+});

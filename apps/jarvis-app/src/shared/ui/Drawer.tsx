@@ -7,7 +7,7 @@ export function Drawer({ open, onClose, label, children }: { open: boolean; onCl
   return (
     <dialog ref={ref} aria-label={label} onClose={onClose} onCancel={onCancel} onClick={(e) => e.target === e.currentTarget && onClose()} className="jv-sheet">
       <div className="pointer-events-none flex h-full">
-        <div data-edge="left" className="jv-sheet-panel safe-top safe-bottom pointer-events-auto flex h-full w-[86vw] max-w-[340px] flex-col rounded-r-xl bg-surface shadow-float">
+        <div data-edge="left" className="jv-sheet-panel safe-top safe-bottom pointer-events-auto flex h-full w-[86vw] max-w-[340px] flex-col rounded-r-lg bg-surface shadow-float">
           {children}
         </div>
       </div>

@@ -2,12 +2,16 @@ import type { SpeechDownloadProgress, SpeechModel, SpeechStatus, TranscriptionQu
 import type { Config } from "../config/schema.js";
 import { errorMessage } from "../errors.js";
 import { INSTALL_HINT, speechDisabled, speechFailed } from "./errors.js";
+import { isLikelyHallucination } from "./hallucination.js";
 import type { ModelStore } from "./model-store.js";
 import { EngineUnavailableError, type SpeechEngine } from "./types.js";
 import { buildVocabularyPrompt, composePrompt, type VocabularySources } from "./vocabulary.js";
 import { parseWav } from "./wav.js";
 
 export type SpeechConfig = Config["speech"];
+
+/** What this computer's people speak; an auto-detected language outside it is a misdetection. */
+export const SPOKEN_LANGUAGES: readonly string[] = ["en", "tr"];
 
 /** Hex is tried when chosen as the provider or through the older speech.hex.enabled switch. */
 export const hexSelected = (cfg: SpeechConfig): boolean => cfg.provider === "hex" || cfg.hex.enabled;
@@ -39,13 +43,21 @@ export class SpeechService {
     const cfg = this.d.config();
     if (!cfg.enabled) throw speechDisabled();
     const { durationMs } = parseWav(wav);
-    const language = query.language ?? cfg.language;
+    // A client asking for "auto" defers to this computer's setting: speech.language "tr" pins Turkish.
+    const language = !query.language || query.language === "auto" ? cfg.language : query.language;
     const prompt = composePrompt(buildVocabularyPrompt(this.d.vocabulary()), query.prompt);
     const skipped: string[] = [];
     for (const engine of this.engines()) {
       try {
-        const r = await engine.transcribe(wav, { language, prompt, signal });
-        return { text: r.text, language: r.language, durationMs, engine: engine.id };
+        let r = await engine.transcribe(wav, { language, prompt, signal });
+        // Auto-detect hears Turkish as Icelandic, Azerbaijani... : outside the languages spoken here, decode again as the first non-English one.
+        const fallback = SPOKEN_LANGUAGES.find((l) => l !== "en");
+        if ((!language || language === "auto") && fallback && r.text.trim() && r.language && r.language !== "auto" && !SPOKEN_LANGUAGES.includes(r.language)) {
+          r = await engine.transcribe(wav, { language: fallback, prompt, signal });
+        }
+        // Noise or silence decoded as a stock phrase is no speech: an empty text, never a request.
+        const text = isLikelyHallucination(r.text, prompt) ? "" : r.text;
+        return { text, language: r.language, durationMs, engine: engine.id };
       } catch (err) {
         if (!(err instanceof EngineUnavailableError)) throw err;
         skipped.push(errorMessage(err));
@@ -66,6 +78,7 @@ export class SpeechService {
       engine: serving?.id ?? null,
       engines,
       models: this.models(),
+      provider: cfg.provider,
       ...(hint ? { hint } : {}),
     };
   }

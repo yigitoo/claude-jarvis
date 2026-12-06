@@ -55,6 +55,17 @@ export const GROUPS: readonly Group[] = [
       },
       { name: "status", args: "", summary: "service, devices, tasks, approvals", examples: ["jarvis status"] },
       { name: "doctor", args: "", summary: "check everything Jarvis needs", examples: ["jarvis doctor"] },
+      {
+        name: "logs",
+        args: "[-n N] [-f]",
+        summary: "the service's recent output",
+        options: [
+          ["-n, --lines <N>", "how many lines (default 50)"],
+          ["-f, --follow", "keep printing new lines until Ctrl-C"],
+        ],
+        notes: ["macOS: ~/Library/Logs/jarvis.log. Linux: the user journal (journalctl --user -u jarvis)."],
+        examples: ["jarvis logs", "jarvis logs -f"],
+      },
     ],
   },
   {
@@ -84,6 +95,75 @@ export const GROUPS: readonly Group[] = [
     ],
   },
   {
+    title: "Run and reach it remotely",
+    commands: [
+      {
+        name: "run",
+        args: '"<task>" [--project P] [--mode M] [--on HOST]',
+        summary: "run a task from the terminal; approvals asked here",
+        options: [
+          ["-p, --project <id|name>", "project to work in (default: the first one)"],
+          ["-m, --mode <ask|plan|build>", "how far it may go (default ask)"],
+          ["--agent <id>", "claude-code, codex, gemini or opencode"],
+          ["-c, --continue <id|last>", "continue that chat, same project and agent (last: the newest finished one)"],
+          ["--on <ssh-host>", "run it with the Jarvis on that server, over SSH"],
+          ["--no-wait", "start it and return; follow it in the app"],
+        ],
+        notes: [
+          "Risky steps stop and ask y/n in this terminal; without a terminal they wait for your phone.",
+          "Ctrl-C cancels the task.",
+        ],
+        examples: ['jarvis run "why do the tests fail?"', 'jarvis run --mode build -p api "fix the failing test"', 'jarvis run -c last "now add a test for it"', 'jarvis run --on my-vps "update the deps and restart the app"'],
+      },
+      {
+        name: "tasks",
+        args: "[list] | show <id> | cancel <id>",
+        summary: "recent chats; read one, stop one",
+        subs: [
+          ["list", "[--status S] [-p P] [--limit N]", "one row per chat, newest first, archived left out (default); -p: one project"],
+          ["show", "<id>", "what was asked, the reply or error, how long it took"],
+          ["cancel", "<id>", "stop a task that is queued or running"],
+        ],
+        examples: ["jarvis tasks", "jarvis tasks --status failed", "jarvis tasks show tsk_9c1e"],
+        notes: ["Needs the service running. Status is one of queued, running, waiting_approval, succeeded, failed, cancelled."],
+      },
+      {
+        name: "artifacts",
+        args: "[list] | show <id>",
+        summary: "reports, tables and charts agents made",
+        subs: [
+          ["list", "[--limit N]", "newest first (default)"],
+          ["show", "<id>", "a report as text, a table as a table; pages and charts open in the app"],
+        ],
+        examples: ["jarvis artifacts", "jarvis artifacts show art_3f1a"],
+        notes: ["Reads this computer's artifacts folder; the service need not be running."],
+      },
+      {
+        name: "approvals",
+        args: "[list] | allow <id> | deny <id>",
+        summary: "answer the steps waiting for you",
+        subs: [
+          ["list", "", "what waits, its risk and time left (default)"],
+          ["allow", "<id> [--remember]", "let it run; --remember allows the same step for the rest of the task"],
+          ["deny", '<id> [-m "why"]', "refuse it; the message tells the agent why"],
+        ],
+        examples: ["jarvis approvals", "jarvis approvals allow apr_7d2c", 'jarvis approvals deny apr_7d2c -m "use the staging database"'],
+        notes: ["High-risk steps are never remembered. Unanswered steps are denied when they expire."],
+      },
+      {
+        name: "connect",
+        args: "<ssh-host> [--local-port N] [--no-open]",
+        summary: "open your server's Jarvis here through an SSH tunnel",
+        notes: [
+          "On the server Jarvis listens on 127.0.0.1 only; SSH (your key) is the only way in.",
+          "Pairs this browser with a one-time code from the server, then keeps the tunnel open until Ctrl-C.",
+          "Set the server up once: ssh <host>, install Jarvis, run jarvis setup (it adds a systemd service).",
+        ],
+        examples: ["jarvis connect my-vps", "jarvis connect deploy@203.0.113.10 --local-port 17780"],
+      },
+    ],
+  },
+  {
     title: "Projects and automation",
     commands: [
       {
@@ -96,6 +176,19 @@ export const GROUPS: readonly Group[] = [
           ["remove", "<id|path>", "stop allowing a folder"],
         ],
         examples: ["jarvis workspace add ~/code/api --name api", "jarvis workspace list"],
+      },
+      {
+        name: "schedule",
+        args: "list|run|pause|resume",
+        summary: "tasks that start themselves on a timer",
+        subs: [
+          ["list", "", "schedules and their next run (default)"],
+          ["run", "<id>", "start one now; its timer is unchanged"],
+          ["pause", "<id>", "stop it from running"],
+          ["resume", "<id>", "turn it back on"],
+        ],
+        examples: ["jarvis schedule", "jarvis schedule run sch_3f2a"],
+        notes: ["Create and edit schedules in the app (Scheduled). Changes need the service running."],
       },
       {
         name: "action",
@@ -158,7 +251,11 @@ export const GROUPS: readonly Group[] = [
           ["get", "[key]", "print one setting or all"],
           ["set", "<key> <value>", "change a setting"],
         ],
-        examples: ["jarvis config get", "jarvis config set name Studio"],
+        examples: ["jarvis config get", "jarvis config set name Studio", 'jarvis config set user.name "Ada"', "jarvis config set speech.language tr", 'jarvis config set weather "Ankara"'],
+        notes: [
+          "Keys: name, port, publicUrl, defaultAgent, autoApproveMedium, model, maxTurns, approvalTimeoutMs, user.name, speech.language, weather.",
+          'weather takes a city (looked up on Open-Meteo) or "<lat>,<lon> <name>".',
+        ],
       },
       { name: "completion", args: "zsh|bash", summary: "Tab completion for your shell", examples: ['eval "$(jarvis completion zsh)"   # add to ~/.zshrc'] },
     ],

@@ -17,13 +17,19 @@ pub enum Navigation {
 }
 
 pub fn decide(url: &Url, daemon: &DaemonOrigin) -> Navigation {
-    if is_bundled(url) || daemon.same_origin(url) {
+    if is_bundled(url) || daemon.same_origin(url) || is_inline_frame(url) {
         return Navigation::Allow;
     }
     match url.scheme() {
         "http" | "https" | "mailto" => Navigation::OpenExternally,
         _ => Navigation::Block,
     }
+}
+
+/// The page's own inline frames: HTML artifacts render in a sandboxed `srcdoc` iframe
+/// (`about:srcdoc`); blocking it left every report blank in the desktop app.
+fn is_inline_frame(url: &Url) -> bool {
+    url.scheme() == "about" && matches!(url.path(), "srcdoc" | "blank")
 }
 
 fn is_bundled(url: &Url) -> bool {
@@ -59,6 +65,13 @@ mod tests {
         );
         assert_eq!(decide_str("http://127.0.0.1:7777/hud"), Navigation::Allow);
         assert_eq!(decide_str("http://127.0.0.1:7777/voice"), Navigation::Allow);
+    }
+
+    #[test]
+    fn allows_inline_frames() {
+        assert_eq!(decide_str("about:srcdoc"), Navigation::Allow);
+        assert_eq!(decide_str("about:blank"), Navigation::Allow);
+        assert_eq!(decide_str("about:config"), Navigation::Block);
     }
 
     #[test]

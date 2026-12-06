@@ -23,6 +23,7 @@ export interface SpeechError {
 const COMMON: Record<string, string> = {
   "no-speech": "Didn't catch that. Try again a little closer.",
   "audio-capture": "No microphone found.",
+  "mic-silent": "The microphone sent only silence. Check that it isn't muted or used by another app, then try again.",
   network: "Speech recognition needs a network connection on this device.",
   "language-not-supported": "This language isn't supported for dictation here.",
   "transcription-failed": "Your computer couldn't transcribe that. Try again, or type instead.",

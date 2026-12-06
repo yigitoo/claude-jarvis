@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { Task } from "@superskill/protocol";
 import { BrainStore } from "../src/brain/brain-store.js";
 import { brainContext } from "../src/brain/context.js";
-import { extractDigestSection, writeTaskDigest } from "../src/brain/digest.js";
+import { consolidateChatNotes, extractDigestSection, forgetChatLines, writeTaskDigest } from "../src/brain/digest.js";
 import { extractLinks, parsePage, serializePage } from "../src/brain/markdown.js";
 import { InvalidSlugError, normalizeSlug } from "../src/brain/slug.js";
 import { FakeClock, tmpDir } from "./helpers.js";
@@ -80,18 +80,67 @@ describe("task digests", () => {
     expect(extractDigestSection("no digest here")).toBeNull();
   });
 
-  it("writes tasks/<date>-<slug> linked to projects/<workspace>", () => {
+  it("puts a chat's line under its project's Recent work, newest first", () => {
     const { store, cleanup } = brain();
-    const slug = writeTaskDigest(store, task, { id: "acme", name: "Acme", path: "/x/acme" }, ["src/login.tsx"]);
-    expect(slug).toBe("tasks/2026-12-04-add-a-login-page");
-    const page = store.get(slug);
-    expect(page?.markdown).toContain("## Digest");
-    expect(page?.markdown).toContain("Follow-up: add rate limit");
-    expect(page?.markdown).not.toContain("ignored");
-    expect(page?.markdown).toContain("`src/login.tsx`");
-    expect(store.get("projects/acme")?.backlinks).toContain(slug);
-    expect(writeTaskDigest(store, { ...task, result: "plain summary" }, { id: "acme", name: "Acme", path: "/x" }, [])).toBe(`${slug}-2`);
-    expect(store.get(`${slug}-2`)?.markdown).toContain("## Outcome");
+    const slug = writeTaskDigest(store, task, { id: "acme", name: "Acme", path: "/x/acme" }, ["src/login.tsx"])!;
+    expect(slug).toBe("projects/acme");
+    const md = store.get(slug)!.markdown;
+    expect(md).toContain("## Recent work");
+    expect(md).toContain("- 2026-12-04 · Add a login page: passkeys");
+    expect(writeTaskDigest(store, { ...task, id: "t_vague", result: "?\n\n## Digest\n- **Kararlar:** Mesaj belirsizdi, işlem yapılmadı." }, { id: "acme", name: "Acme", path: "/x" }, [])).toBeNull();
+    expect(md).not.toContain("ignored");
+    expect(store.list().filter((p) => p.slug.startsWith("tasks/"))).toEqual([]);
+    // No digest and no files: nothing written.
+    expect(writeTaskDigest(store, { ...task, id: "t_other", result: "plain summary" }, { id: "acme", name: "Acme", path: "/x" }, [])).toBeNull();
+    cleanup();
+  });
+
+  it("keeps one line per chat, and none when nothing happened", () => {
+    const { store, cleanup } = brain();
+    const ws = { id: "acme", name: "Acme", path: "/x" };
+    const empty = { ...task, id: "t_open", title: "WhatsApp'ı aç", result: "Açtım.\n\n## Digest\n\n- **Kararlar:** Yok.\n- **Dokunulan dosyalar:** Yok.\n- **Takip:** Yok." };
+    expect(writeTaskDigest(store, empty, ws, [])).toBeNull();
+    writeTaskDigest(store, task, ws, [], "t_root");
+    writeTaskDigest(store, { ...task, id: "t_turn2", title: "and the rate limit" }, ws, ["src/a.ts"], "t_root");
+    const md = store.get("projects/acme")!.markdown;
+    expect(md.match(/chat:t_root/g)).toHaveLength(1);
+    expect(md).toContain("and the rate limit");
+    forgetChatLines(store, "t_root");
+    expect(store.get("projects/acme")!.markdown).not.toContain("chat:t_root");
+    cleanup();
+  });
+
+  it("folds old per-chat notes into their project and archives them", () => {
+    const { store, cleanup } = brain();
+    store.put("projects/acme", { title: "Acme", type: "project", body: "# Acme\n\nTask digests and decisions link here (see backlinks).", meta: { workspace: "acme" } });
+    store.put("tasks/2026-12-01-cv", { title: "CV", type: "task-digest", body: "# CV\n\n## Digest\n\n- **Kararlar:**\n  - CV in English\n\n## Files touched\n\n- `cv.pdf`", meta: { task: "t_a", workspace: "acme" } });
+    store.put("tasks/2026-12-02-open", { title: "Open", type: "task-digest", body: "# Open\n\n## Digest\n\n- Yok.", meta: { task: "t_b", workspace: "acme" } });
+    store.put("tasks/2026-12-03-kept", { title: "Kept", type: "task-digest", body: "# Kept", meta: { task: "t_c", workspace: "acme" } });
+    store.setPinned("tasks/2026-12-03-kept", true);
+    expect(consolidateChatNotes(store)).toBe(2);
+    expect(store.list().map((p) => p.slug).sort()).toEqual(["projects/acme", "tasks/2026-12-03-kept"]);
+    const md = store.get("projects/acme")!.markdown;
+    expect(md).toContain("- 2026-12-01 · CV: CV in English");
+    expect(md).not.toContain("Open");
+    expect(md).not.toContain("see backlinks");
+    cleanup();
+  });
+});
+
+describe("managing memory", () => {
+  it("forgets a deleted conversation's digest but keeps pinned pages", () => {
+    const { store, cleanup } = brain();
+    store.put("tasks/a", { title: "A", type: "task-digest", body: "# A", meta: { task: "t_1" } });
+    store.put("tasks/b", { title: "B", type: "task-digest", body: "# B", meta: { task: "t_1" } });
+    store.put("notes/keep", { title: "Keep", body: "# Keep", meta: { task: "t_1" } });
+    expect(store.setPinned("notes/keep", true)?.pinned).toBe(true);
+    expect(store.get("tasks/a")?.page.taskId).toBe("t_1");
+    expect(store.forgetTask("t_1").sort()).toEqual(["tasks/a", "tasks/b"]);
+    expect(store.exists("notes/keep")).toBe(true);
+    expect(store.pinned().map((p) => p.slug)).toEqual(["notes/keep"]);
+    expect(store.setPinned("notes/keep", false)?.pinned).toBeUndefined();
+    expect(store.remove("notes/keep")).toBe(true);
+    expect(store.remove("notes/keep")).toBe(false);
     cleanup();
   });
 });

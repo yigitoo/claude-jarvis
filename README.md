@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="apps/jarvis-desktop/assets/icon-1024.png" alt="Jarvis icon: a dot-matrix j with one ember dot" width="88" height="88">
+
 # Jarvis
 
 ### A real-life JARVIS for builders.
@@ -9,7 +11,7 @@ it plans, designs against a taste checklist, builds backends to OWASP/ASVS check
 and asks you only for the decisions that matter.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-black.svg?style=flat-square)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/yigitoo/claude-jarvis?style=flat-square&color=black)](https://github.com/yigitoo/claude-jarvis/releases/latest)
+[![Status: pre-release](https://img.shields.io/badge/status-pre--release-black?style=flat-square)](CHANGELOG.md)
 [![Agent Skill](https://img.shields.io/badge/agent%20skill-superskill-black?style=flat-square)](skills/superskill/SKILL.md)
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-black?style=flat-square)](.claude-plugin/plugin.json)
 [![Agents](https://img.shields.io/badge/agents-Claude%20Code%20%7C%20Codex%20%7C%20Gemini%20CLI%20%7C%20OpenCode-black?style=flat-square)](#architecture)
@@ -73,6 +75,7 @@ It is one monorepo with five parts:
 | **[`apps/jarvis-daemon`](apps/jarvis-daemon/README.md)** - the hands | A local service on your computer. Runs Claude Code, Codex, Gemini CLI or OpenCode headless through adapters, queues tasks per workspace, classifies risk, asks for approvals, keeps a Markdown **brain** shared with every assistant over MCP. |
 | **[`apps/jarvis-app`](apps/jarvis-app/README.md)** - the voice and eyes | An installable PWA for phone and desktop: voice or text commands with a wake word, live task stream, approval cards, brain search, camera with on-device hand-gesture bindings ("thumbs up -> open Spotify"), and a live artifact panel where reports, tables, charts and pages the agent makes appear instantly. |
 | **[`apps/jarvis-desktop`](apps/jarvis-desktop/README.md)** - the Mac face | A Tauri v2 shell for macOS (and Linux): native window, menu-bar HUD, global shortcut, notifications, launch at login. |
+| **[`apps/jarvis-android`](apps/jarvis-android/README.md)** - the Android app | An installable APK around the same app with real notifications over your tailnet (no cloud push): approval requests with Allow / Deny on the notification, finished and failed tasks. |
 | **`packages/protocol`** - the contract | The frozen wire contract (zod schemas + routes) between app and daemon. |
 
 **Assistant-agnostic:** the daemon treats agents as swappable workers, and the brain is reachable from any MCP client. **Local-first:** your code, tasks and brain stay on your machine; the phone reaches it over your own tailnet.
@@ -82,38 +85,46 @@ It is one monorepo with five parts:
 An illustrative, condensed transcript, written by hand to show the flow: it is not a recorded run, and every number in it is an example, not a measurement. The full artifacts it produces are in [examples/saas-waitlist](examples/saas-waitlist/). A second worked example (shift swapping for hourly teams) is in [examples/shiftly](examples/shiftly/), and a prompt cookbook in [examples/prompts.md](examples/prompts.md).
 
 ```text
-You: Jarvis, in a new workspace: I want a hosted waitlist for indie makers. People sign up,
-     share a referral link, and move up the list.
+You: Jarvis, in a new workspace: I want a hosted waitlist for indie makers.
+     People sign up, share a referral link, and move up the list.
 
 PM:  Using superskill: Full pipeline (size L) - intake first.
      Greenfield. One question at a time:
-     1. Who is the first customer - a maker launching a side project, or a startup with a team?
+     1. Who is the first customer: a maker launching a side project,
+        or a startup with a team?
 You: Solo makers, pre-launch.
 PM:  2. What has to be true in 30 days for this to be worth it?
 You: 50 makers using it, and their waitlists actually convert.
-PM:  3. Challenge: "waitlist builder" is crowded. The sharper product is "the waitlist that tells you
-        who will actually buy" - confirmed emails + referral depth as an intent signal. Take it?
+PM:  3. Challenge: "waitlist builder" is crowded. The sharper product is
+        "the waitlist that tells you who will actually buy": confirmed
+        emails + referral depth as an intent signal. Take it?
 You: Yes.
-PM:  Approaches: (A) hosted page + embeddable form [recommended], (B) API-only, (C) no-code plugin.
-     PRD: goals 50 active waitlists / >= 60% signup->confirmed / p95 signup < 300 ms.
-     -- GATE A: approve the PRD? --                                         [phone card: Approve]
+PM:  Approaches: (A) hosted page + embeddable form [recommended],
+     (B) API-only, (C) no-code plugin.
+     PRD goals: 50 active waitlists, >= 60% signup->confirmed,
+     p95 signup < 300 ms.
+     -- GATE A: approve the PRD? --                   [phone card: Approve]
 
-PM:  Backend drafted the OpenAPI 3.1 contract (RFC 9457 errors, idempotent, enumeration-safe signup)
-     and ADR-0001 (modular monolith + Postgres + outbox). Plan review, four lenses: 1 scope cut
-     (CSV export), 2 edge cases added (duplicate email, self-referral).
-     -- GATE B: freeze the contract and plan? --                            [phone card: Approve]
+PM:  Backend drafted the OpenAPI 3.1 contract (RFC 9457 errors, idempotent,
+     enumeration-safe signup) and ADR-0001 (modular monolith + Postgres +
+     outbox). Plan review, four lenses: 1 scope cut (CSV export),
+     2 edge cases added (duplicate email, self-referral).
+     -- GATE B: freeze the contract and plan? --      [phone card: Approve]
 
-PM:  5 work orders. Dispatching WO-0001 (backend), WO-0003 (frontend, mocks from contract),
-     WO-0004 (marketing) in parallel...
+PM:  5 work orders. Dispatching in parallel: WO-0001 (backend),
+     WO-0003 (frontend, mocks from contract), WO-0004 (marketing)...
 BE:  WO-0001 DONE - 14 tests red->green, contract tests pass.
 FE:  WO-0003 DONE_WITH_CONCERNS - copy keys pending WO-0004.
-PM:  Ruling: FE swaps placeholders for copy-deck keys - cost if wrong: one string PR.
-Rev: WO-0001: email normalized after the uniqueness check in one path. Fix loop 1/5... fixed + regression test.
-QA:  WO-0005: e2e green, axe 0 violations (WCAG 2.2 AA), OWASP Top 10:2025 pass,
-     LCP 1.4 s / INP 90 ms / CLS 0.01.
-PM:  -- GATE C: ship v0.1.0? --                                              [phone card: Approve]
-PM:  Release notes + tag v0.1.0. Launch plan ready for you to post. Watching: activation,
-     signup->confirmed, referral K-factor. Retro in 14 days. Decisions saved to the brain.
+PM:  Ruling: FE swaps placeholders for copy-deck keys.
+     Cost if wrong: one string PR.
+Rev: WO-0001: email normalized after the uniqueness check in one path.
+     Fix loop 1/5... fixed, with a regression test.
+QA:  WO-0005: e2e green, axe 0 violations (WCAG 2.2 AA),
+     OWASP Top 10:2025 pass, LCP 1.4 s / INP 90 ms / CLS 0.01.
+PM:  -- GATE C: ship v0.1.0? --                       [phone card: Approve]
+PM:  Release notes + tag v0.1.0. Launch plan ready for you to post.
+     Watching: activation, signup->confirmed, referral K-factor.
+     Retro in 14 days. Decisions saved to the brain.
 ```
 
 ## Architecture
@@ -389,6 +400,7 @@ Jarvis runs agents that can change your code, so security is the design, not a f
 | Secret leakage | Redaction in events, approvals and audit log; writing `.env`-like files is high risk |
 | Hostile web content in the phone browser | Same-origin app, strict CSP, token never in URLs |
 | Runaway cost or loops | Turn limits, one task per workspace, cancel from the phone |
+| The agent acting in your signed-in browser (Claude in Chrome, `agents.claude.chrome`, on by default; set it to `false` in `~/.jarvis/config.json` to turn it off) | Reading a page is low risk; opening pages is asked once per task; clicks and typing are asked; running script in a page or uploading a file is high risk. Never on server projects or in Ask mode |
 
 ## Roadmap
 

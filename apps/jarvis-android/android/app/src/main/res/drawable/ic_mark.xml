@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Jarvis mark (scripts/brand.mjs ring({bold:true})): an open ring with an ember signal. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="40dp" android:height="40dp"
+    android:viewportWidth="100" android:viewportHeight="100">
+    <path android:pathData="M81.01 38.71A33 33 0 1 1 59.1 18.28" android:strokeColor="@color/jarvis_fg" android:strokeWidth="12.5" android:strokeLineCap="round" />
+    <path android:fillColor="#FFFD9503" android:pathData="M64.51,25.87a8,8 0,1 1,16,0a8,8 0,1 1,-16,0z" />
+</vector>

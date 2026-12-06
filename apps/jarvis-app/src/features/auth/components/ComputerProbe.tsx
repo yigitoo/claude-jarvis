@@ -16,7 +16,7 @@ export function ComputerProbe({ health }: { health: UseQueryResult<Health> }) {
       )}
       {health.isError ? (
         <button type="button" onClick={() => void health.refetch()} className="ml-auto h-11 px-1 text-sm font-medium text-signal-text">
-          Retry
+          Try again
         </button>
       ) : null}
     </div>

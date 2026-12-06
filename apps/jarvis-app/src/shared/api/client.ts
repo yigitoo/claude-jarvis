@@ -4,6 +4,37 @@
  */
 import { z } from "zod";
 import {
+  AgentSkillsResponseSchema,
+  WorkspaceDirSchema,
+  WorkspacePathsSchema,
+  WorkspaceFileContentSchema,
+  WriteWorkspaceFileRequestSchema,
+  type WriteWorkspaceFileRequest,
+  SystemStatsSchema,
+  WeatherSchema,
+  type AgentId,
+  ConfigureEmailRequestSchema,
+  type ConfigureEmailRequest,
+  EmailDraftSchema,
+  type EmailDraft,
+  EmailStatusSchema,
+  EmailTemplateSchema,
+  OutboxItemSchema,
+  SaveEmailTemplateRequestSchema,
+  type SaveEmailTemplateRequest,
+  AddServerRequestSchema,
+  type AddServerRequest,
+  CheckServerResponseSchema,
+  CloneGithubRepoRequestSchema,
+  GithubReposResponseSchema,
+  ServerTargetSchema,
+  type ServerTarget,
+  SshHostsResponseSchema,
+  AddWorkspaceFileRequestSchema,
+  CreateActionRequestSchema,
+  type CreateActionRequest,
+  PatchWorkspaceRequestSchema,
+  type PatchWorkspaceRequest,
   ActionSchema,
   ApprovalSchema,
   ArtifactContentSchema,
@@ -36,6 +67,15 @@ import {
   TtsRequestSchema,
   TtsStatusSchema,
   type TtsRequest,
+  PatchTaskRequestSchema,
+  RenameComputerRequestSchema,
+  type PatchTaskRequest,
+  ScheduleSchema,
+  SchedulesSchema,
+  CreateScheduleRequestSchema,
+  PatchScheduleRequestSchema,
+  type CreateScheduleRequest,
+  type PatchScheduleRequest,
 } from "@superskill/protocol";
 import { createHttp, type HttpOptions } from "./http";
 
@@ -44,6 +84,8 @@ export interface ListTasksParams {
   status?: TaskStatus;
   cursor?: string;
   limit?: number;
+  /** true: only archived tasks (the history leaves them out). */
+  archived?: boolean;
 }
 
 export function createApiClient(opts: HttpOptions = {}) {
@@ -56,7 +98,15 @@ export function createApiClient(opts: HttpOptions = {}) {
 
     devices: () => http.json(z.array(DeviceSchema), "devices"),
     revokeDevice: (deviceId: string) => http.empty("revokeDevice", id(deviceId)),
+    renameComputer: (name: string) => http.json(HealthSchema, "renameComputer", { body: RenameComputerRequestSchema.parse({ name }) }),
     workspaces: () => http.json(z.array(WorkspaceSchema), "workspaces"),
+    patchWorkspace: (workspaceId: string, body: PatchWorkspaceRequest) => http.json(WorkspaceSchema, "patchWorkspace", { ...id(workspaceId), body: PatchWorkspaceRequestSchema.parse(body) }),
+    addWorkspaceFile: (workspaceId: string, name: string, data: string) => http.json(WorkspaceSchema, "addWorkspaceFile", { ...id(workspaceId), body: AddWorkspaceFileRequestSchema.parse({ name, data }) }),
+    deleteWorkspaceFile: (workspaceId: string, name: string) => http.json(WorkspaceSchema, "deleteWorkspaceFile", { params: { id: workspaceId, name } }),
+    listWorkspaceDir: (workspaceId: string, path: string, signal?: AbortSignal) => http.json(WorkspaceDirSchema, "listWorkspaceDir", { ...id(workspaceId), query: { path }, signal }),
+    listWorkspacePaths: (workspaceId: string, signal?: AbortSignal) => http.json(WorkspacePathsSchema, "listWorkspacePaths", { ...id(workspaceId), signal }),
+    readWorkspaceFile: (workspaceId: string, path: string, signal?: AbortSignal) => http.json(WorkspaceFileContentSchema, "readWorkspaceFile", { ...id(workspaceId), query: { path }, signal }),
+    writeWorkspaceFile: (workspaceId: string, body: WriteWorkspaceFileRequest) => http.json(WorkspaceFileContentSchema, "writeWorkspaceFile", { ...id(workspaceId), body: WriteWorkspaceFileRequestSchema.parse(body) }),
 
     listTasks: (p: ListTasksParams = {}) => http.json(TaskPageSchema, "listTasks", { query: { ...p } }),
     getTask: (taskId: string) => http.json(TaskDetailSchema, "getTask", id(taskId)),
@@ -64,6 +114,10 @@ export function createApiClient(opts: HttpOptions = {}) {
     createTask: (req: z.input<typeof CreateTaskRequestSchema>, idempotencyKey: string) =>
       http.json(TaskSchema, "createTask", { body: CreateTaskRequestSchema.parse(req), headers: { [IDEMPOTENCY_KEY_HEADER]: idempotencyKey } }),
     cancelTask: (taskId: string) => http.json(TaskSchema, "cancelTask", id(taskId)),
+    /** Rename, pin or archive a task. */
+    patchTask: (taskId: string, patch: PatchTaskRequest) => http.json(TaskSchema, "patchTask", { ...id(taskId), body: PatchTaskRequestSchema.parse(patch) }),
+    /** Delete a finished task for good. */
+    deleteTask: (taskId: string) => http.empty("deleteTask", id(taskId)),
 
     listApprovals: (status: Approval["status"] = "pending") => http.json(z.array(ApprovalSchema), "listApprovals", { query: { status } }),
     resolveApproval: (approvalId: string, req: z.input<typeof ResolveApprovalRequestSchema>) =>
@@ -71,8 +125,14 @@ export function createApiClient(opts: HttpOptions = {}) {
 
     brainSearch: (q: string, limit = 30) => http.json(z.array(BrainPageSchema), "brainSearch", { query: { q, limit } }),
     brainPage: (slug: string) => http.json(BrainPageDetailSchema, "brainPage", { params: { slug } }),
+    brainPages: () => http.json(z.array(BrainPageSchema), "brainPages"),
+    brainPinned: () => http.json(z.array(BrainPageSchema), "brainPinned"),
+    pinBrainPage: (slug: string, pinned: boolean) => http.json(BrainPageSchema, "patchBrainPage", { params: { slug }, body: { pinned } }),
+    deleteBrainPage: (slug: string) => http.json(z.object({ ok: z.literal(true) }), "deleteBrainPage", { params: { slug } }),
 
     listActions: () => http.json(z.array(ActionSchema), "listActions"),
+    createAction: (body: CreateActionRequest) => http.json(ActionSchema, "createAction", { body: CreateActionRequestSchema.parse(body) }),
+    deleteAction: (actionId: string) => http.json(z.object({ ok: z.literal(true) }), "deleteAction", id(actionId)),
     runAction: (actionId: string, req: z.input<typeof RunActionRequestSchema>) =>
       http.json(RunActionResponseSchema, "runAction", { ...id(actionId), body: RunActionRequestSchema.parse(req) }),
     getGestures: () => http.json(GestureBindingsSchema, "getGestures"),
@@ -85,13 +145,46 @@ export function createApiClient(opts: HttpOptions = {}) {
       http.json(ArtifactSchema, "patchArtifact", { ...id(artifactId), body: PatchArtifactRequestSchema.parse(patch) }),
     deleteArtifact: (artifactId: string) => http.empty("deleteArtifact", id(artifactId)),
 
+    listSchedules: () => http.json(SchedulesSchema, "listSchedules"),
+    createSchedule: (req: CreateScheduleRequest) => http.json(ScheduleSchema, "createSchedule", { body: CreateScheduleRequestSchema.parse(req) }),
+    patchSchedule: (scheduleId: string, patch: PatchScheduleRequest) => http.json(ScheduleSchema, "patchSchedule", { ...id(scheduleId), body: PatchScheduleRequestSchema.parse(patch) }),
+    deleteSchedule: (scheduleId: string) => http.empty("deleteSchedule", id(scheduleId)),
+
+    githubRepos: () => http.json(GithubReposResponseSchema, "githubRepos"),
+    cloneGithubRepo: (repo: string) => http.json(WorkspaceSchema, "cloneGithubRepo", { body: CloneGithubRepoRequestSchema.parse({ repo }) }),
+    sshHosts: () => http.json(SshHostsResponseSchema, "sshHosts"),
+    checkServer: (target: ServerTarget) => http.json(CheckServerResponseSchema, "checkServer", { body: ServerTargetSchema.parse(target) }),
+    addServer: (body: AddServerRequest) => http.json(WorkspaceSchema, "addServer", { body: AddServerRequestSchema.parse(body) }),
+    removeWorkspace: (workspaceId: string) => http.empty("removeWorkspace", id(workspaceId)),
+
+    emailStatus: () => http.json(EmailStatusSchema, "emailStatus"),
+    listSkills: (q: { agent?: AgentId; workspaceId?: string } = {}, signal?: AbortSignal) => http.json(AgentSkillsResponseSchema, "listSkills", { query: { ...q }, signal }),
+    configureEmail: (body: ConfigureEmailRequest) => http.json(EmailStatusSchema, "configureEmail", { body: ConfigureEmailRequestSchema.parse(body) }),
+    removeEmail: () => http.empty("removeEmail"),
+    removeEmailAccount: (accountId: string) => http.json(EmailStatusSchema, "removeEmailAccount", id(accountId)),
+    setDefaultEmailAccount: (accountId: string) => http.json(EmailStatusSchema, "setDefaultEmailAccount", id(accountId)),
+    sendEmail: (draft: EmailDraft) => http.json(OutboxItemSchema, "sendEmail", { body: EmailDraftSchema.parse(draft) }),
+    emailOutbox: () => http.json(z.array(OutboxItemSchema), "emailOutbox"),
+    cancelEmail: (mailId: string) => http.json(OutboxItemSchema, "cancelEmail", id(mailId)),
+    retryEmail: (mailId: string) => http.json(OutboxItemSchema, "retryEmail", id(mailId)),
+    emailTemplates: () => http.json(z.array(EmailTemplateSchema), "emailTemplates"),
+    createEmailTemplate: (body: SaveEmailTemplateRequest) => http.json(EmailTemplateSchema, "createEmailTemplate", { body: SaveEmailTemplateRequestSchema.parse(body) }),
+    updateEmailTemplate: (templateId: string, body: SaveEmailTemplateRequest) =>
+      http.json(EmailTemplateSchema, "updateEmailTemplate", { ...id(templateId), body: SaveEmailTemplateRequestSchema.parse(body) }),
+    deleteEmailTemplate: (templateId: string) => http.empty("deleteEmailTemplate", id(templateId)),
+    runSchedule: (scheduleId: string) => http.json(TaskSchema, "runSchedule", id(scheduleId)),
+
     speechStatus: (signal?: AbortSignal) => http.json(SpeechStatusSchema, "speechStatus", { signal }),
+    setSpeechProvider: (provider: "whisper" | "parakeet" | "hex") => http.json(SpeechStatusSchema, "patchSpeechSettings", { body: { provider } }),
     /** Local speech-to-text on the computer: a 16 kHz mono WAV in, text out. */
     transcribe: (wav: Uint8Array<ArrayBuffer>, q: TranscriptionQuery = {}, signal?: AbortSignal) =>
       http.json(TranscriptionResultSchema, "transcribe", { query: { ...q }, raw: { data: wav, type: "audio/wav" }, signal }),
 
     /** Text-to-speech on the computer (Kokoro), or which provider the app should use instead. */
     ttsStatus: (signal?: AbortSignal) => http.json(TtsStatusSchema, "ttsStatus", { signal }),
+    /** CPU, memory, disk and battery of the computer (the full-screen HUD). 404 on an older daemon. */
+    systemStats: (signal?: AbortSignal) => http.json(SystemStatsSchema, "systemStats", { signal }),
+    weather: (signal?: AbortSignal) => http.json(WeatherSchema, "weather", { signal }),
     /** One sentence (or a few) in, audio/wav out. Errors: 503 tts_unavailable, 422 tts_language_unsupported, 502 tts_failed. */
     synthesize: (req: TtsRequest, signal?: AbortSignal) => http.bytes("synthesize", { body: TtsRequestSchema.parse(req), signal, headers: { Accept: "audio/wav, application/problem+json" } }),
 

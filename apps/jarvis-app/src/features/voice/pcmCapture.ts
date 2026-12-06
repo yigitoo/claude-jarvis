@@ -29,6 +29,7 @@ interface Graph {
 }
 
 let graph: Promise<Graph> | null = null;
+
 let users = 0;
 
 function concat(chunks: Int16Array[]): Int16Array {

@@ -1,3 +1,4 @@
+import { EVENT_RING_CAPACITY } from "../../constants.js";
 import type { Hono } from "hono";
 import { streamSSE, type SSEStreamingApi } from "hono/streaming";
 import { LAST_EVENT_ID_HEADER, type JarvisEvent } from "@superskill/protocol";
@@ -32,6 +33,9 @@ export function registerEvents(app: Hono<AppEnv>, d: HttpDeps): void {
       };
       const unsubscribe = d.bus.subscribe((e) => {
         queue.push(e);
+        // A dead or stalled link: drop it rather than queue forever; the app reconnects and
+        // catches up from Last-Event-ID (the bus keeps that many events).
+        if (queue.length > EVENT_RING_CAPACITY) return void stream.abort();
         notify();
       });
       const untrack = d.streams.add(deviceId, () => stream.abort());
@@ -45,8 +49,11 @@ export function registerEvents(app: Hono<AppEnv>, d: HttpDeps): void {
         untrack();
         notify();
       });
-      let sent = lastId ?? d.bus.lastSeq;
-      const backlog = lastId === null ? [d.bus.heartbeat()] : d.bus.since(lastId).events;
+      // An id from before a restart can be ahead of this run's counter; honouring it would skip
+      // every new event until the counter caught up. Treat that client as a fresh one.
+      const resume = lastId !== null && lastId <= d.bus.lastSeq ? lastId : null;
+      let sent = resume ?? d.bus.lastSeq;
+      const backlog = resume === null ? [d.bus.heartbeat()] : d.bus.since(resume).events;
       for (const e of backlog) {
         await stream.writeSSE(frame(e));
         if (e.type !== "heartbeat") sent = e.seq;

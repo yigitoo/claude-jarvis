@@ -15,6 +15,10 @@ export function usePushToTalk(lang: string, onPhrase: (t: string) => void) {
   const pointerUpAt = useRef(-Infinity);
   /** A pointer is down on the button: letting go is what sends. */
   const [holding, setHolding] = useState(false);
+  // Read by the recorder on every check: while the button is held, a pause doesn't end the turn.
+  const heldRef = useRef(false);
+  heldRef.current = holding;
+  const startOptions = { autoEnd: () => !heldRef.current };
   const listening = dictation.state === "listening";
   /** Listening, or waiting for the computer to transcribe what was said. */
   const busy = listening || dictation.state === "transcribing";
@@ -25,14 +29,14 @@ export function usePushToTalk(lang: string, onPhrase: (t: string) => void) {
     setNote(null);
     pressedAt.current = performance.now();
     if (listening) dictation.stop();
-    else dictation.start();
+    else dictation.start(startOptions);
   };
 
   /** Start listening (no toggle): the composer's "talk to Jarvis" button. */
   const begin = () => {
     if (dictation.state === "unsupported") return setNote(unsupportedNote());
     setNote(null);
-    if (!busy) dictation.start();
+    if (!busy) dictation.start(startOptions);
   };
 
   const release = () => {

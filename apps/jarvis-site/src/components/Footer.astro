@@ -1,6 +1,6 @@
 ---
 import { t, LINKS } from "../copy";
-import DotMark from "./DotMark.astro";
+import JarvisMark from "./JarvisMark.astro";
 const docs = [
   [LINKS.readme, "home.footer.readme"],
   [LINKS.daemon, "home.footer.daemon"],
@@ -12,7 +12,7 @@ const docs = [
 <footer class="foot on-oxblood">
   <div class="wrap row">
     <div class="who">
-      <a class="brand" href="/" aria-label="Jarvis, home"><DotMark size={22} /><span>Jarvis</span></a>
+      <a class="brand" href="/" aria-label="Jarvis, home"><JarvisMark size={22} /><span>Jarvis</span></a>
       <p>{t("home.footer.license")} {t("home.footer.copyright")}</p>
       <p class="credit">{t("home.footer.credit")} <a class="link" href={LINKS.notice}>NOTICE.md</a></p>
     </div>

@@ -4,7 +4,9 @@ import { API_PREFIX } from "@superskill/protocol";
 /** CSP for the PWA shell (everything same-origin; inline styles allowed for UI libraries). */
 export const APP_CSP = [
   "default-src 'self'",
-  "script-src 'self'",
+  // 'wasm-unsafe-eval' lets the page compile WebAssembly (the on-device gesture model) and nothing
+  // else: string eval stays blocked.
+  "script-src 'self' 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",

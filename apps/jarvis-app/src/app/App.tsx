@@ -8,6 +8,8 @@ import { pendingPairCode } from "../features/auth/pairHash";
 import { PairScreen } from "../features/auth/components/PairScreen";
 import { HudScreen } from "../features/hud/components/HudScreen";
 import { isVoicePillRoute, VoicePillScreen } from "../features/voice/pill/VoicePillScreen";
+import { OrbScreen } from "../features/orb/OrbScreen";
+import { isOrbRoute } from "../features/orb/orbMode";
 import { eventHandlers, resyncHandlers } from "./eventHandlers";
 import { makeQueryClient } from "./queryClient";
 import { Shell } from "./Shell";
@@ -17,6 +19,7 @@ export function App() {
   const cred = credentials.use();
   const [repair, setRepair] = useState(() => pendingPairCode() !== null);
   const [pillOnly] = useState(isVoicePillRoute);
+  const [orbOnly] = useState(isOrbRoute);
 
   // The desktop pill window: no pairing screen, no event stream, just the pill (the query client
   // serves the speech engine's status for the talk key). It is created before the computer is
@@ -27,6 +30,9 @@ export function App() {
         <VoicePillScreen key={cred?.deviceId ?? "unpaired"} />
       </QueryClientProvider>
     );
+
+  // The desktop corner orb window: the live core alone, fed over the bridge.
+  if (orbOnly) return <OrbScreen />;
 
   if (!cred || repair) {
     return (

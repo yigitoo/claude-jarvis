@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Jarvis</string>
+
+    <string name="setup_title">Connect to your computer</string>
+    <string name="setup_body">Two steps and Jarvis is on your phone.</string>
+    <string name="setup_step_ts">Tailscale on this phone</string>
+    <string name="setup_step_ts_body">Your phone reaches your computer over your private tailnet.</string>
+    <string name="setup_step_pair">Run on your computer</string>
+    <string name="setup_step_pair_body">Scan the QR code it shows with the camera, or paste the link below.</string>
+    <string name="setup_step_link">Pairing link</string>
+    <string name="ts_on">Connected</string>
+    <string name="ts_off">Installed, not connected</string>
+    <string name="ts_missing">Not installed</string>
+    <string name="ts_open">Open</string>
+    <string name="ts_install">Install</string>
+    <string name="setup_hint">Pairing link or computer address</string>
+    <string name="setup_paste">Paste</string>
+    <string name="setup_connect">Connect</string>
+    <string name="setup_invalid">That is not a Jarvis address. Use https://…ts.net (or http only for localhost or 10.0.2.2).</string>
+
+    <string name="error_title">Can\'t reach your computer</string>
+    <string name="error_body">Check that Tailscale is on for this phone and that the Jarvis daemon is running on your computer.\n\n%1$s</string>
+    <string name="error_retry">Retry</string>
+    <string name="error_change">Change computer</string>
+
+    <string name="switch_title">Switch computer?</string>
+    <string name="switch_body">This link points to %1$s. Jarvis is connected to %2$s. Switch and pair again?</string>
+    <string name="switch_yes">Switch</string>
+    <string name="cancel">Cancel</string>
+
+    <string name="battery_title">Keep notifications on time</string>
+    <string name="battery_body">Android may pause Jarvis to save battery and approval requests would arrive late. Allow Jarvis to run in the background?</string>
+    <string name="battery_yes">Allow</string>
+    <string name="battery_no">Not now</string>
+
+    <string name="channel_approvals">Approval requests</string>
+    <string name="channel_approvals_desc">Your coding agent is waiting for you to allow or deny a step.</string>
+    <string name="channel_tasks">Finished tasks</string>
+    <string name="channel_tasks_desc">A task finished, failed or was cancelled.</string>
+    <string name="channel_connection">Connection</string>
+    <string name="channel_connection_desc">Shown while Jarvis keeps the connection to your computer open.</string>
+    <string name="channel_account">Pairing</string>
+
+    <string name="conn_connecting">Connecting to %1$s…</string>
+    <string name="conn_live">Connected to %1$s</string>
+    <string name="conn_retrying">Reconnecting to %1$s…</string>
+    <string name="conn_text">Approvals and finished tasks arrive here.</string>
+
+    <string name="approval_title">Approval needed · %1$s</string>
+    <string name="risk_low">Low risk</string>
+    <string name="risk_medium">Medium risk</string>
+    <string name="risk_high">High risk</string>
+    <string name="approval_high_hint">High risk: open Jarvis to allow.</string>
+    <string name="action_allow">Allow</string>
+    <string name="action_deny">Deny</string>
+    <string name="approval_sending">Sending…</string>
+    <string name="approval_failed">Couldn\'t send your answer: %1$s</string>
+
+    <string name="task_succeeded">Done: %1$s</string>
+    <string name="task_failed">Failed: %1$s</string>
+    <string name="task_cancelled">Cancelled: %1$s</string>
+
+    <string name="paired_lost_title">Jarvis was unpaired</string>
+    <string name="paired_lost_body">This phone\'s access was revoked. Open Jarvis and pair again.</string>
+
+    <string name="shortcut_change">Change computer</string>
+    <string name="shortcut_approvals">Approvals</string>
+</resources>

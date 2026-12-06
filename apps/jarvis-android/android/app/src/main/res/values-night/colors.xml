@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="jarvis_bg">#0F1012</color>
+    <color name="jarvis_fg">#F4F4F5</color>
+    <color name="jarvis_muted">#9A9CA3</color>
+    <color name="jarvis_card">#18191C</color>
+    <color name="jarvis_border">#2A2B30</color>
+    <color name="jarvis_ok">#3DDC84</color>
+    <color name="jarvis_danger">#FF6B5E</color>
+    <bool name="jarvis_light_bars">false</bool>
+</resources>

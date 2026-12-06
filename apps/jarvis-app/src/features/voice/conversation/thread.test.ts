@@ -15,6 +15,13 @@ describe("voice conversation thread", () => {
     expect(voiceTurnRequest(req, T)).toBe(req);
   });
 
+  it("sends every voice turn in Full when the user chose Full, even a misheard request", () => {
+    updateSettings({ mode: "full" });
+    expect(voiceTurnRequest({ workspaceId: "ws_1", prompt: "OpenYouTube on the PC", mode: "full", source: "voice" }, T).mode).toBe("full");
+    expect(voiceTurnRequest({ workspaceId: "ws_1", prompt: "Naber?", mode: "ask", source: "voice" }, T).mode).toBe("full");
+    updateSettings({ mode: "build" });
+  });
+
   it("asks (read-only) unless the words ask for work, then uses the chosen mode", () => {
     expect(voiceTurnRequest({ workspaceId: "ws_1", prompt: "What changed yesterday?", mode: "build", source: "voice" }, T).mode).toBe("ask");
     expect(voiceTurnRequest({ workspaceId: "ws_1", prompt: "Fix the flaky test", mode: "build", source: "voice" }, T).mode).toBe("build");
@@ -49,5 +56,23 @@ describe("voice conversation thread", () => {
     expect(finishVoiceTurn("t_tr")).toBe("tr-TR");
     expect(finishVoiceTurn("t_en")).toBe("en-US");
     expect(finishVoiceTurn("t_en")).toBeNull();
+  });
+});
+
+describe("HUD session", () => {
+  it("keeps typed and spoken requests in one chat until the HUD closes, however long the pause", async () => {
+    const { openHudSession, noteCreatedTurn, voiceTurnRequest: turn, resetConversation: reset } = await import("./thread");
+    reset();
+    const close = openHudSession();
+    const first = turn({ workspaceId: "w", prompt: "whatsapp ı aç", source: "text" as const });
+    expect(first.continueTaskId).toBeUndefined();
+    noteCreatedTurn({ id: "t_1", workspaceId: "w" });
+    expect(turn({ workspaceId: "w", prompt: "w", source: "text" as const }).continueTaskId).toBe("t_1");
+    noteCreatedTurn({ id: "t_2", workspaceId: "w" });
+    expect(turn({ workspaceId: "w", prompt: "saat kaç", source: "voice" as const }, Date.now() + 60 * 60_000).continueTaskId).toBe("t_2");
+    // Another chat opened on purpose stays that chat.
+    expect(turn({ workspaceId: "w", prompt: "x", source: "text" as const, continueTaskId: "t_9" }).continueTaskId).toBe("t_9");
+    close();
+    expect(turn({ workspaceId: "w", prompt: "yeni", source: "text" as const }).continueTaskId).toBeUndefined();
   });
 });

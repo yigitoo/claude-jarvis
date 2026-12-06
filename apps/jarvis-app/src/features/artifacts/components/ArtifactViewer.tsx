@@ -1,7 +1,9 @@
+import { deleteAfterConfirm } from "../../../shared/ui/confirmDelete";
 import { Pin, PinOff, Trash2, X } from "lucide-react";
 import type { Artifact } from "@superskill/protocol";
 import { cx } from "../../../shared/lib/cx";
-import { shortAgo } from "../../../shared/lib/format";
+import { relative } from "../../../shared/lib/format";
+import { useNow } from "../../../shared/hooks/useNow";
 import { IconButton } from "../../../shared/ui/IconButton";
 import { useDeleteArtifact, usePinArtifact } from "../hooks/useArtifacts";
 import { useVersionTick } from "../hooks/useVersionTick";
@@ -13,20 +15,19 @@ export function ArtifactViewer({ artifact, onClose }: { artifact: Artifact; onCl
   const pin = usePinArtifact();
   const del = useDeleteArtifact();
   const ticking = useVersionTick(artifact.version);
+  const now = useNow(30_000);
   const { label, icon: Icon } = artifactRegistry[artifact.kind];
 
-  const confirmDelete = () => {
-    if (window.confirm(`Delete "${artifact.title}"? This removes it on the computer too.`)) del.mutate(artifact.id);
-  };
+  const confirmDelete = () => deleteAfterConfirm({ title: `Delete "${artifact.title}"?`, description: "It's removed on the computer too. This can't be undone." }, () => del.mutate(artifact.id));
 
   return (
     <section aria-label={artifact.title} className="flex h-full min-h-0 flex-col bg-bg">
-      <header data-tauri-drag-region className="flex min-h-14 shrink-0 items-center gap-2 border-b border-line pr-2 pl-4 wide:pl-5 shell:min-h-(--titlebar-h)">
-        <Icon className="size-4 shrink-0 text-muted" strokeWidth={1.75} aria-hidden="true" />
+      <header data-tauri-drag-region className="flex min-h-14 shrink-0 items-center gap-1 border-b border-line pr-1 pl-4 wide:gap-2 wide:pr-2 wide:pl-5 shell:min-h-(--titlebar-h)">
+        <Icon className="hidden size-4 shrink-0 text-muted wide:block" strokeWidth={1.75} aria-hidden="true" />
         <div className="min-w-0 flex-1 py-2">
-          <h2 className="truncate text-base font-semibold tracking-tight">{artifact.title}</h2>
-          <p className="micro-label flex items-center gap-1.5">
-            <span>{label}</span>
+          <h2 className="truncate text-[15px] leading-tight font-semibold tracking-tight wide:text-base">{artifact.title}</h2>
+          <p className="mt-0.5 flex items-center gap-1.5 overflow-hidden text-xs whitespace-nowrap text-muted">
+            <span className="truncate">{label}</span>
             <span aria-hidden="true">·</span>
             <span
               aria-live="polite"
@@ -35,7 +36,7 @@ export function ArtifactViewer({ artifact, onClose }: { artifact: Artifact; onCl
               v{artifact.version}
             </span>
             <span aria-hidden="true">·</span>
-            <time dateTime={artifact.updatedAt}>updated {shortAgo(artifact.updatedAt)}</time>
+            <time dateTime={artifact.updatedAt} className="shrink-0">{relative(artifact.updatedAt, now)}</time>
           </p>
         </div>
         <IconButton label={artifact.pinned ? "Unpin" : "Pin"} aria-pressed={artifact.pinned} onClick={() => pin.mutate(artifact)}>

@@ -1,5 +1,5 @@
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
+import { dirname, join, relative, sep } from "node:path";
 import type { BrainPage, BrainPageDetail } from "@superskill/protocol";
 import { BRAIN_EXCERPT_CHARS, BRAIN_SEARCH_DEFAULT_LIMIT } from "../constants.js";
 import { isoAt, systemClock, type Clock } from "../util/clock.js";
@@ -11,12 +11,23 @@ import { normalizeSlug } from "./slug.js";
 
 const PAGE_EXT = ".md";
 
+/** What a page says, for its one-line excerpt: no title, headings, chat marks or workspace path. */
+function excerptSource(body: string): string {
+  return body
+    .replace(/^#.*$/m, "")
+    .replace(/^Workspace: `[^`]*`\s*$/m, "")
+    .replace(/^##+\s.*$/gm, "")
+    .replace(/<!--.*?-->/g, "")
+    .replace(/^- \d{4}-\d{2}-\d{2} · /gm, "- ");
+}
+
 interface CachedPage {
   slug: string;
   mtimeMs: number;
   title: string;
   type?: string;
   updatedAt: string;
+  meta: Record<string, string>;
   body: string;
   links: string[];
   markdown: string;
@@ -70,6 +81,7 @@ export class BrainStore {
       title: meta.title ?? firstHeading(body) ?? slug.split("/").pop() ?? slug,
       type: meta.type,
       updatedAt: meta.updated && !Number.isNaN(Date.parse(meta.updated)) ? new Date(meta.updated).toISOString() : isoAt(mtimeMs),
+      meta,
       body,
       links: extractLinks(body),
       markdown,
@@ -85,7 +97,15 @@ export class BrainStore {
   }
 
   private toPublic(p: CachedPage): BrainPage {
-    return { slug: p.slug, title: p.title, type: p.type, updatedAt: p.updatedAt, excerpt: oneLine(p.body.replace(/^#.*$/m, ""), BRAIN_EXCERPT_CHARS) };
+    return {
+      slug: p.slug,
+      title: p.title,
+      type: p.type,
+      updatedAt: p.updatedAt,
+      excerpt: oneLine(excerptSource(p.body), BRAIN_EXCERPT_CHARS),
+      ...(p.meta.pinned === "true" ? { pinned: true } : {}),
+      ...(p.meta.task && /^[A-Za-z0-9_-]{1,64}$/.test(p.meta.task) ? { taskId: p.meta.task } : {}),
+    };
   }
 
   count(): number {
@@ -125,6 +145,83 @@ export class BrainStore {
     const loaded = this.load(this.fileFor(slug));
     if (!loaded) throw new Error(`Failed to write brain page ${slug}`);
     return this.toPublic(loaded);
+  }
+
+  /** Deletes one page. Returns false when there was none. */
+  remove(slugInput: string): boolean {
+    const slug = normalizeSlug(slugInput);
+    const file = this.fileFor(slug);
+    if (!existsSync(file)) return false;
+    rmSync(file);
+    this.cache.delete(slug);
+    return true;
+  }
+
+  /**
+   * Moves one page out of memory into `.archive/` beside it: no longer listed, searched or read
+   * by agents, but still on disk to bring back by hand. Returns false when there was none.
+   */
+  archive(slugInput: string): boolean {
+    const slug = normalizeSlug(slugInput);
+    const file = this.fileFor(slug);
+    if (!existsSync(file)) return false;
+    const to = join(this.dir, ".archive", ...slug.split("/")) + PAGE_EXT;
+    ensureDir(dirname(to));
+    renameSync(file, existsSync(to) ? to.replace(/\.md$/, `-${Date.now()}.md`) : to);
+    this.cache.delete(slug);
+    return true;
+  }
+
+  /** Keep a page for good (or let it go with its conversation again). Leaves `updated` alone. */
+  setPinned(slugInput: string, pinned: boolean): BrainPage | null {
+    const slug = normalizeSlug(slugInput);
+    const file = this.fileFor(slug);
+    if (!existsSync(file)) return null;
+    const page = this.load(file);
+    if (!page) return null;
+    const meta = { ...page.meta };
+    if (pinned) meta.pinned = "true";
+    else delete meta.pinned;
+    writeFileAtomic(file, serializePage(meta, page.body));
+    const loaded = this.load(file);
+    return loaded ? this.toPublic(loaded) : null;
+  }
+
+  /** The first page whose frontmatter `key` is `value` (e.g. the note a chat wrote). */
+  findByMeta(key: string, value: string): string | null {
+    return this.all().find((p) => p.meta[key] === value)?.slug ?? null;
+  }
+
+  /** Every page, newest first. */
+  list(): BrainPage[] {
+    return this.all()
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      .map((p) => this.toPublic(p));
+  }
+
+  /** What Jarvis knows, without the per-chat notes (type task-digest), newest first. */
+  overview(): BrainPage[] {
+    return this.all()
+      .filter((p) => p.type !== "task-digest")
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      .map((p) => this.toPublic(p));
+  }
+
+  /** Pages kept for good, newest first. */
+  pinned(): BrainPage[] {
+    return this.all()
+      .filter((p) => p.meta.pinned === "true")
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      .map((p) => this.toPublic(p));
+  }
+
+  /**
+   * Forget what one conversation wrote: its task digests, unless pinned. Returns the slugs removed.
+   */
+  forgetTask(taskId: string): string[] {
+    const gone = this.all().filter((p) => p.meta.task === taskId && p.meta.pinned !== "true");
+    for (const p of gone) this.remove(p.slug);
+    return gone.map((p) => p.slug);
   }
 
   backlinks(slugInput: string): string[] {

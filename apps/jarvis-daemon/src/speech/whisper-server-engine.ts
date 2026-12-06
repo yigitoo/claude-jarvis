@@ -12,6 +12,8 @@ export interface WhisperServerOptions {
   model: () => { id: string; path: string | null };
   /** Verified Silero VAD model path; null runs without --vad. */
   vadModel: () => string | null;
+  /** speech.language: a fixed one ("tr") is passed at startup, where whisper-server reliably applies it. */
+  language?: () => string | undefined;
   idleMs: () => number;
   env?: NodeJS.ProcessEnv;
   readyTimeoutMs?: number;
@@ -87,11 +89,12 @@ export function inferenceText(json: InferenceJson): string {
 }
 
 /** whisper-server arguments: loopback only, the model, and Silero VAD when available. */
-export function whisperServerArgs(port: number, modelPath: string, vadModelPath: string | null): string[] {
+export function whisperServerArgs(port: number, modelPath: string, vadModelPath: string | null, language?: string): string[] {
   const vad = vadModelPath
     ? ["--vad", "--vad-model", vadModelPath, "--vad-threshold", String(SPEECH_VAD_THRESHOLD), "--vad-min-speech-duration-ms", String(SPEECH_VAD_MIN_SPEECH_MS)]
     : [];
-  return ["--host", LOOPBACK_HOST, "--port", String(port), "-m", modelPath, ...vad];
+  const lang = whisperRequestLanguage(language);
+  return ["--host", LOOPBACK_HOST, "--port", String(port), "-m", modelPath, ...vad, ...(lang && lang !== "auto" ? ["-l", lang] : [])];
 }
 
 /**
@@ -118,7 +121,7 @@ export class WhisperServerEngine implements SpeechEngine {
         const model = o.model();
         if (!model.path) throw modelMissing(model.id);
         const modelPath = model.path;
-        return { bin: binary, args: (port) => whisperServerArgs(port, modelPath, o.vadModel()), env: o.env };
+        return { bin: binary, args: (port) => whisperServerArgs(port, modelPath, o.vadModel(), o.language?.()), env: o.env };
       },
     });
   }

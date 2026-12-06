@@ -10,7 +10,7 @@ export function NavDrawer() {
   if (wide) return null;
   return (
     <Drawer open={open} onClose={closeNavDrawer} label="Navigation">
-      <NavPanel onNavigate={closeNavDrawer} />
+      <NavPanel onNavigate={closeNavDrawer} drawer />
     </Drawer>
   );
 }

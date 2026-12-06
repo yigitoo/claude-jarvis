@@ -1,3 +1,4 @@
+import { isAppName } from "../src/actions/runners/open-app.js";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -108,5 +109,45 @@ describe("gesture bindings", () => {
     config.removeAction("spotify");
     expect(store.get()).toEqual([]);
     cleanup();
+  });
+
+  it("also binds the app's built-in commands, which need no computer action", () => {
+    const { svc, dir, cleanup } = setup();
+    const store = new GestureStore(join(dir, "gestures.json"), (id) => svc.exists(id));
+    expect(store.put([{ gesture: "Open_Palm", actionId: "app_stop", holdMs: 600 }])).toHaveLength(1);
+    expect(store.get()[0]?.actionId).toBe("app_stop");
+    expect(() => store.put([{ gesture: "Victory", actionId: "app_unknown", holdMs: 600 }])).toThrow(/No such action/);
+    cleanup();
+  });
+});
+
+import { chmodSync as chmodForRunnable, mkdtempSync as mkdtempForRunnable, writeFileSync as writeForRunnable } from "node:fs";
+import { tmpdir as tmpdirForRunnable } from "node:os";
+import { join as joinForRunnable } from "node:path";
+import { isRunnableTarget } from "../src/actions/runners/open-path.js";
+
+describe("open-app safety", () => {
+  it("takes app names, never paths or program files", () => {
+    expect(isAppName("Spotify")).toBe(true);
+    expect(isAppName("Visual Studio Code")).toBe(true);
+    expect(isAppName("/tmp/repo/Evil.app")).toBe(false);
+    expect(isAppName("C:\\x\\evil.exe")).toBe(false);
+    expect(isAppName("evil.exe")).toBe(false);
+  });
+});
+
+describe("open-path safety", () => {
+  it("refuses targets that opening would run", () => {
+    const dir = mkdtempForRunnable(joinForRunnable(tmpdirForRunnable(), "jv-open-"));
+    const doc = joinForRunnable(dir, "notes.md");
+    const script = joinForRunnable(dir, "run-me");
+    writeForRunnable(doc, "# hi");
+    writeForRunnable(script, "#!/bin/sh\necho hi");
+    chmodForRunnable(script, 0o755);
+    expect(isRunnableTarget(doc)).toBe(false);
+    expect(isRunnableTarget(dir)).toBe(false);
+    expect(isRunnableTarget(script)).toBe(true);
+    expect(isRunnableTarget("/Applications/Calculator.app")).toBe(true);
+    expect(isRunnableTarget(joinForRunnable(dir, "x.command"))).toBe(true);
   });
 });

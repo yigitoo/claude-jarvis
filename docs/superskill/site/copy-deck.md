@@ -85,11 +85,11 @@ Every string on the page. Text is the shipped text; Chars is checked against the
 | `home.nav.install` | Install | 7 |
 | `home.nav.skip` | Skip to content | 15 |
 | `home.hero.headline` | Say the task. Approve the push. | 31 |
-| `home.hero.subheadline` | Jarvis runs Claude Code, Codex, Gemini CLI or OpenCode on your own computer. You talk to it from your phone over your Tailscale network, and every risky step waits for your thumb. | 179 |
+| `home.hero.subheadline` | Your coding agent runs on your computer. You talk to it from your phone, and every risky step waits for your thumb. | 115 |
 | `home.hero.install_label` | Install on macOS or Linux | 25 |
 | `home.hero.cta_secondary` | Read the code on GitHub | 23 |
 | `home.hero.risk_reducer` | No release is tagged yet: the script builds from source, then `jarvis setup` asks a few questions. | 98 |
-| `home.hero.demo_note` | A scripted demo of the app's voice pill, not a recording. Move your pointer close to it to talk. | 96 |
+| `home.hero.demo_note` | A scripted demo. Move your pointer close to the pill to talk. | 61 |
 | `home.hero.demo_alt` | Animated demo of the Jarvis voice pill. The spoken request 'Jarvis, ship the docs fix' is heard, written down and worked on. A high-risk card asks to run git push origin docs-fix, the user holds Allow, and the task finishes. | 224 |
 | `home.hero.demo_transcript` | Jarvis, ship the docs fix | 25 |
 | `home.hero.demo_listening` | Listening | 9 |
@@ -112,6 +112,31 @@ Every string on the page. Text is the shipped text; Chars is checked against the
 | `home.copy.failed` | Select and copy | 15 |
 | `home.copy.announce` | Command copied to the clipboard. | 32 |
 | `home.copy.failed_announce` | Could not copy. The command is selected; press Ctrl+C or Cmd+C. | 63 |
+| `home.devices.eyebrow` | Phone and computer | 18 |
+| `home.devices.headline` | Say it on your phone. Watch it work on your computer. | 53 |
+| `home.devices.alt` | Animated demo of the phone app and the desktop app side by side. On the phone you say 'Ship the docs fix'. The desktop app shows the agent reading and editing files and running the tests. The phone gets a high-risk request to run git push, you hold Allow, and both screens show the task done. | 292 |
+| `home.devices.step_say` | Say it | 6 |
+| `home.devices.step_work` | It works on your computer | 25 |
+| `home.devices.step_approve` | Hold to approve | 15 |
+| `home.devices.task` | Ship the docs fix | 17 |
+| `home.devices.task_meta` | Claude Code · site | 18 |
+| `home.devices.running` | Running | 7 |
+| `home.devices.compose` | Ask Jarvis | 10 |
+| `home.devices.recent_1` | Fix the flaky login test | 24 |
+| `home.devices.recent_2` | Weekly dependency report | 24 |
+| `home.devices.line_read` | Read docs/install.md | 20 |
+| `home.devices.line_edit` | Edit README.md | 14 |
+| `home.devices.line_test` | Bash npm test | 13 |
+| `home.devices.line_passed` | 12 passed | 9 |
+| `home.devices.notify` | Needs approval | 14 |
+| `home.devices.allowed_from` | Allowed from iPhone | 19 |
+| `home.devices.result` | Pushed docs-fix. Two files changed, tests passed. | 49 |
+| `home.devices.today` | Today | 5 |
+| `home.devices.sidebar_new` | New chat | 8 |
+| `home.devices.sidebar_search` | Search | 6 |
+| `home.devices.sidebar_projects` | Projects | 8 |
+| `home.devices.sidebar_scheduled` | Scheduled | 9 |
+| `home.devices.sidebar_recents` | Recents | 7 |
 | `home.how.headline` | There is no Jarvis server. | 26 |
 | `home.how.body` | Three things you already own, joined by your own private network. | 65 |
 | `home.how.computer_title` | Your computer | 13 |
@@ -167,13 +192,14 @@ Every string on the page. Text is the shipped text; Chars is checked against the
 | `home.safety.folders_value` | Workspaces can only be added from the computer's own command line, never from the phone. | 88 |
 | `home.safety.more` | Threat model and residual risks | 31 |
 | `home.skills.headline` | 63 skills behind every task. | 28 |
-| `home.skills.body` | Jarvis tasks run with superskill, a skill pack that works like a small product team: it sizes the work, writes the brief and the plan, and builds against one contract. Nothing is called done without the output that proves it. | 225 |
+| `home.skills.body` | Tasks run with superskill, a skill pack that works like a small product team. It sizes the work, writes the brief and the plan, and calls nothing done without the output that proves it. | 185 |
 | `home.skills.gates` | You decide at three gates: approve the brief, freeze the plan, ship the release. | 80 |
 | `home.skills.install_label` | Only want the skills? Any agent that reads SKILL.md: | 52 |
 | `home.skills.more` | Every install option | 20 |
 | `home.skills.browse` | Browse the skills | 17 |
-| `home.install.headline` | Install | 7 |
-| `home.install.body` | Run it on the computer that has your code and your coding agent. Your phone only opens it. | 90 |
+| `home.install.headline` | One command on your computer. | 29 |
+| `home.install.body` | Run it where your code and your coding agent live. Your phone only opens it. | 76 |
+| `home.install.options_summary` | Setup and options | 17 |
 | `home.install.tab_macos` | macOS | 5 |
 | `home.install.tab_linux` | Linux | 5 |
 | `home.install.tab_windows` | Windows | 7 |

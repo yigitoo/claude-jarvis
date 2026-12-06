@@ -1,15 +1,13 @@
 import type { ReactNode } from "react";
 import type { TtsStatus } from "@superskill/protocol";
 import { Volume2 } from "lucide-react";
-import { Check } from "lucide-react";
-import { useId } from "react";
-import { cx } from "../../../shared/lib/cx";
+import { OptionCards } from "../../../shared/ui/OptionCards";
 import { IconButton } from "../../../shared/ui/IconButton";
 import { Segmented } from "../../../shared/ui/Segmented";
 import { SelectPill, type SelectOption } from "../../../shared/ui/SelectPill";
 import { Switch } from "../../../shared/ui/Switch";
 import { speak, stopSpeaking } from "../../voice/speech";
-import { pickVoice, rankVoices, useBrowserVoices, voiceLabel, type VoiceInfo } from "../../voice/tts/browserVoices";
+import { offeredVoices, pickVoice, useBrowserVoices, voiceLabel, type VoiceInfo } from "../../voice/tts/browserVoices";
 import { kokoroVoiceLabel, kokoroVoiceName, kokoroVoicesFor } from "../../voice/tts/kokoroVoices";
 import { useTtsStatus } from "../../voice/tts/useTtsStatus";
 import { speechLang, updateSettings, useSettings, type SpeakReplies } from "../store";
@@ -39,10 +37,10 @@ export function kokoroSummary(status: TtsStatus | undefined, pending: boolean, l
 }
 
 export function browserVoiceOptions(voices: readonly VoiceInfo[], lang: string): SelectOption[] {
-  const ranked = rankVoices(voices, lang);
+  const ranked = offeredVoices(voices, lang);
   const best = ranked[0];
   return [
-    { value: AUTO, label: best ? `Best available · ${voiceLabel(best)}` : "System default" },
+    { value: AUTO, label: best ? `Automatic · ${voiceLabel(best)}` : "System default" },
     ...ranked.map((v) => ({ value: v.voiceURI, label: v.localService ? voiceLabel(v) : `${voiceLabel(v)} · online` })),
   ];
 }
@@ -71,30 +69,11 @@ interface ProviderChoice {
   disabled?: boolean;
 }
 
-/** The three ways to talk back as radio rows in the settings card's own type scale. */
+/** The three ways to talk back, as cards that read as choices. */
 function ProviderList({ value, choices, onChange }: { value: SpeakReplies; choices: ProviderChoice[]; onChange: (v: SpeakReplies) => void }) {
-  const name = useId();
   return (
-    <div role="radiogroup" aria-label="Speak replies" className="mt-1 flex flex-col">
-      {choices.map((c) => {
-        const checked = c.value === value;
-        return (
-          <label
-            key={c.value}
-            className={cx(
-              "pressable -mx-2 flex min-h-12 cursor-pointer items-center gap-3 rounded-md px-2 py-2 hover:bg-surface-2 has-focus-visible:outline-2 has-focus-visible:outline-signal",
-              c.disabled && "cursor-not-allowed hover:bg-transparent",
-            )}
-          >
-            <input type="radio" name={name} value={c.value} checked={checked} disabled={c.disabled} onChange={() => onChange(c.value)} className="sr-only" />
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className={cx("text-sm", c.disabled && "text-muted")}>{c.label}</span>
-              <span className="text-xs text-muted">{c.hint}</span>
-            </span>
-            <Check className={cx("size-4 shrink-0", checked ? "text-fg" : "invisible")} strokeWidth={2} aria-hidden="true" />
-          </label>
-        );
-      })}
+    <div className="mt-3">
+      <OptionCards label="Speak replies" value={value} options={choices.map((c) => ({ value: c.value, label: c.label, hint: c.hint, disabled: c.disabled }))} onChange={onChange} />
     </div>
   );
 }
@@ -120,6 +99,11 @@ export function SpeakRepliesRows() {
   const chosenBrowser = pickVoice(voices, lang, s.browserVoices[base]);
   const browserVisible = chosenBrowser ? voiceLabel(chosenBrowser) : "System default";
   const hear = () => speak(SAMPLE[base] ?? SAMPLE.en!, lang);
+  // Türkçe is spoken on the computer by EMA Lightning when the daemon lists "tr".
+  const emaReady = usesKokoro && (status.data?.languages ?? []).some((l) => baseOf(l) === "tr");
+  const hearEma = () => speak(SAMPLE.tr!, "tr-TR");
+  // Kokoro has no Türkçe: the preview is always English, so it really comes from Kokoro.
+  const hearKokoro = () => speak(SAMPLE.en!, "en-US");
 
   return (
     <>
@@ -147,9 +131,26 @@ export function SpeakRepliesRows() {
                 options={[{ value: AUTO, label: `Default · ${kokoroVoiceLabel(defaultKokoro)}` }, ...kokoroVoices.map((v) => ({ value: v, label: kokoroVoiceLabel(v) }))]}
                 onChange={(v) => updateSettings({ kokoroVoice: v || null })}
               />
+              <IconButton label="Hear this Kokoro voice" onClick={hearKokoro}>
+                <Volume2 className="size-4" strokeWidth={1.75} aria-hidden="true" />
+              </IconButton>
             </Row>
           ) : null}
-          <Row label={usesKokoro ? "Browser voice" : "Voice"} description={usesKokoro ? "For languages Kokoro doesn't speak, like Türkçe." : undefined}>
+          {usesKokoro ? (
+            <Row label="Türkçe voice" description={emaReady ? "Replies in Turkish use EMA Lightning, made on your computer." : "EMA Lightning isn't set up on your computer, so Turkish uses the browser voice. Run jarvis setup to add it."}>
+              {emaReady ? (
+                <>
+                  <span className="text-sm text-muted">EMA Lightning</span>
+                  <IconButton label="Hear the Türkçe voice" onClick={hearEma}>
+                    <Volume2 className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                  </IconButton>
+                </>
+              ) : (
+                <span className="text-sm text-muted">Browser voice</span>
+              )}
+            </Row>
+          ) : null}
+          <Row label={usesKokoro ? "Browser voice" : "Voice"} description={usesKokoro ? (emaReady ? "Only for languages your computer can't speak." : "For languages Kokoro doesn't speak, like Türkçe.") : undefined}>
             <SelectPill
               label={usesKokoro ? "Browser voice" : "Voice"}
               className="max-w-48"
@@ -174,7 +175,7 @@ export function SpeakRepliesRows() {
               onChange={(v) => updateSettings({ speechRate: Number(v) })}
             />
           </Row>
-          <Switch checked={s.speakResults} onChange={(v) => updateSettings({ speakResults: v })} label="Read typed tasks aloud" description="Also speaks the summary when a task you typed finishes." />
+          <Switch checked={s.speakResults} onChange={(v) => updateSettings({ speakResults: v })} label="Read typed replies aloud" description="Also speaks the summary when a message you typed is answered." />
         </>
       ) : null}
     </>

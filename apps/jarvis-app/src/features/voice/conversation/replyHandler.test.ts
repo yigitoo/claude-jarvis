@@ -4,7 +4,7 @@ import type { JarvisEvent } from "@superskill/protocol";
 import { task } from "../../../test/fixtures";
 import { updateSettings } from "../../settings/store";
 import { speaker } from "../tts/speaker";
-import { replyHandler } from "./replyHandler";
+import { replyHandler, resetSpokenReplies } from "./replyHandler";
 import { noteHeardLanguage, rememberVoiceTurn, resetConversation } from "./thread";
 
 vi.mock("../tts/speaker", () => ({ speaker: { speak: vi.fn(async () => "browser"), cancel: vi.fn(), speaking: false } }));
@@ -28,6 +28,7 @@ describe("replyHandler", () => {
   beforeEach(() => {
     vi.mocked(speaker.speak).mockClear();
     resetConversation();
+    resetSpokenReplies();
     updateSettings({ speakResults: false, voiceLang: "en-US" });
   });
 
@@ -50,7 +51,7 @@ describe("replyHandler", () => {
     expect(speaker.speak).not.toHaveBeenCalled();
   });
 
-  it("reads typed tasks only with 'Read typed tasks aloud', and only this device's", () => {
+  it("reads typed replies only with 'Read typed replies aloud', and only this device's", () => {
     replyHandler(finished(), ctx);
     expect(speaker.speak).not.toHaveBeenCalled();
     updateSettings({ speakResults: true });
@@ -64,5 +65,15 @@ describe("replyHandler", () => {
     rememberVoiceTurn({ id: "t_1", workspaceId: "ws_1" });
     replyHandler({ ...finished(), at: "2020-01-01T00:00:00Z" }, ctx);
     expect(speaker.speak).not.toHaveBeenCalled();
+  });
+
+  it("reads a reply once, however often the finished task is published again", () => {
+    updateSettings({ speakResults: true });
+    rememberVoiceTurn({ id: "t_1", workspaceId: "ws_1" });
+    replyHandler(finished(), ctx);
+    // Renamed, pinned, archived, or replayed after a reconnect: still the same reply.
+    replyHandler(finished({ title: "Renamed" }), ctx);
+    replyHandler(finished({ pinned: true }), ctx);
+    expect(speaker.speak).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { speaker } from "../tts/speaker";
 import { micOwner } from "../micLock";
-import { wakeState } from "../wakeStore";
 import { beginVoiceTurn } from "./beginTurn";
 
 vi.mock("../tts/speaker", () => ({ speaker: { speak: vi.fn(), cancel: vi.fn(), speaking: true } }));
@@ -15,11 +14,10 @@ describe("barge-in", () => {
     expect(primeAudio).toHaveBeenCalledTimes(1);
   });
 
-  it("any engine taking the mic for dictation, or the wake word, cancels the reply", () => {
+  it("any engine taking the mic for dictation cancels the reply", () => {
     vi.mocked(speaker.cancel).mockClear();
     micOwner.set("dictation");
     micOwner.set(null);
-    wakeState.set("heard");
-    expect(speaker.cancel).toHaveBeenCalledTimes(2);
+    expect(speaker.cancel).toHaveBeenCalledTimes(1);
   });
 });

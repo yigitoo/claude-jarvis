@@ -160,6 +160,17 @@ describe("Parakeet language routing", () => {
     expect(whisper.calls.map((c) => c.language)).toEqual(["tr", "auto"]);
   });
 
+  it("decodes a misdetected language (Turkish heard as Icelandic) again as Turkish", async () => {
+    const { service, whisper } = setup();
+    whisper.transcribe = async (_wav, o) => {
+      whisper.calls.push(o);
+      return { text: o.language === "tr" ? "projelerim ne durumda" : "Oliver, Jólar", language: o.language === "tr" ? "tr" : "is" };
+    };
+    const r = await service.transcribe(silenceWav(), {});
+    expect(r).toMatchObject({ text: "projelerim ne durumda", language: "tr" });
+    expect(whisper.calls.map((c) => c.language)).toEqual(["auto", "tr"]);
+  });
+
   it("uses speech.language when the request names none", async () => {
     const { service } = setup({ language: "en" });
     expect((await service.transcribe(silenceWav(), {})).engine).toBe("parakeet");

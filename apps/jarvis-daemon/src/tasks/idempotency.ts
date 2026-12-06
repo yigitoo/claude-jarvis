@@ -1,7 +1,7 @@
 import { IDEMPOTENCY_KEY_RE, IDEMPOTENCY_TTL_MS } from "../constants.js";
 import { systemClock, type Clock } from "../util/clock.js";
 import { sha256Hex } from "../util/crypto.js";
-import { readJson, writeJson } from "../util/fs.js";
+import { readJson, writeJson, quarantineFile } from "../util/fs.js";
 
 interface Entry {
   taskId: string;
@@ -26,7 +26,13 @@ export class IdempotencyStore {
     private readonly file: string,
     private readonly clock: Clock = systemClock,
   ) {
-    this.entries = readJson<Record<string, Entry>>(file, {});
+    try {
+      this.entries = readJson<Record<string, Entry>>(file, {});
+    } catch {
+      // Only a replay cache: losing it is harmless, refusing to start is not.
+      quarantineFile(file);
+      this.entries = {};
+    }
   }
 
   static validate(key: string): void {

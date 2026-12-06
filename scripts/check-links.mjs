@@ -22,10 +22,14 @@ const asJson = args.includes("--json")
 const root = path.resolve(args.find((a) => !a.startsWith("--")) ?? ".")
 const SKIP_DIRS = new Set([".git", "node_modules", "dist", "build", ".next", "coverage", ".superskill"])
 
+// Agent worktrees are other checkouts of this repository, not part of it.
+const SKIP_PATHS = new Set([path.join(".claude", "worktrees")])
+
 function walk(dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (entry.isDirectory()) {
-      if (!SKIP_DIRS.has(entry.name)) walk(path.join(dir, entry.name), out)
+      const full = path.join(dir, entry.name)
+      if (!SKIP_DIRS.has(entry.name) && !SKIP_PATHS.has(path.relative(root, full))) walk(full, out)
     } else if (entry.isFile() && entry.name.toLowerCase().endsWith(".md")) {
       out.push(path.join(dir, entry.name))
     }
@@ -97,6 +101,11 @@ function extractLinks(text) {
 }
 
 const files = walk(root).sort()
+// Site routes: a guide links to another page as /docs/<slug>, which the site builds from
+// apps/jarvis-site/src/docs/sources.ts (some pages, like /docs/cli, have no markdown file).
+const siteSources = path.join(root, "apps", "jarvis-site", "src", "docs", "sources.ts")
+const siteSlugs = new Set(fs.existsSync(siteSources) ? [...fs.readFileSync(siteSources, "utf8").matchAll(/slug: "([^"]+)"/g)].map((m) => m[1]) : [])
+
 const broken = []
 let checked = 0
 
@@ -115,6 +124,8 @@ for (const file of files) {
       ? decodedPath.startsWith("/") ? path.join(root, decodedPath) : path.resolve(path.dirname(file), decodedPath)
       : file
     const rel = path.relative(root, file)
+    const route = decodedPath.match(/^\/docs\/?([a-z0-9-]*)\/?$/)
+    if (route && (route[1] === "" || siteSlugs.has(route[1]))) continue
     if (!fs.existsSync(resolved)) {
       broken.push({ file: rel, line, target, reason: "missing file" })
       continue

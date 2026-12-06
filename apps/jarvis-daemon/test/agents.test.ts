@@ -85,6 +85,16 @@ describe("claude SDK message mapping", () => {
     const denied = await opts.canUseTool?.("Bash", { command: "x" }, { signal: new AbortController().signal, toolUseID: "t" } as never);
     expect(denied).toMatchObject({ behavior: "allow" });
   });
+
+  it("turns on Claude in Chrome only for local, non read-only runs that ask for it", async () => {
+    const sdk = await import("@anthropic-ai/claude-agent-sdk");
+    const adapter = new ClaudeCodeAdapter(async () => sdk);
+    const on = (o: Parameters<typeof input>[0]) => adapter.buildOptions(sdk, input(o), new AbortController(), () => {}).extraArgs;
+    expect(on({ mode: "build", browser: true })).toEqual({ chrome: null });
+    expect(on({ mode: "build" })).toBeUndefined();
+    expect(on({ mode: "ask", browser: true })).toBeUndefined();
+    expect(on({ mode: "build", browser: true, host: "devbox" })).toBeUndefined();
+  });
 });
 
 describe("claude sign-in refused (api_retry recorded from a real run against a 401 API)", () => {

@@ -1,0 +1,272 @@
+---
+import { t } from "../copy";
+// A scripted tour: the phone and the desktop app play one task together (see scripts/devices.ts).
+const bars = Array.from({ length: 13 });
+---
+<section id="devices" class="devices section" aria-labelledby="devices-title">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow" data-reveal><span class="n">01</span>{t("home.devices.eyebrow")}</p>
+      <h2 id="devices-title" class="section-title text-title" data-reveal>{t("home.devices.headline")}</h2>
+    </div>
+
+    <figure class="stage" data-devices aria-labelledby="devices-desc">
+      <p id="devices-desc" class="sr-only">{t("home.devices.alt")}</p>
+      <div class="scene" aria-hidden="true">
+        <!-- Desktop app window -->
+        <div class="fit fit-mac" data-fit="820"><div class="mac">
+          <div class="mac-side">
+            <div class="mac-bar"><i class="tl r"></i><i class="tl y"></i><i class="tl g"></i><b>Jarvis</b><span class="live-dot"></span></div>
+            <p class="side-row"><span class="ic">+</span>{t("home.devices.sidebar_new")}</p>
+            <p class="side-row"><span class="ic">⌕</span>{t("home.devices.sidebar_search")}<kbd>⌘K</kbd></p>
+            <p class="side-row gap"><span class="ic">▢</span>{t("home.devices.sidebar_projects")}</p>
+            <p class="side-row"><span class="ic">◷</span>{t("home.devices.sidebar_scheduled")}</p>
+            <p class="side-head">{t("home.devices.sidebar_recents")}</p>
+            <div class="side-new"><p class="side-row task sel"><span class="pulse"></span>{t("home.devices.task")}</p></div>
+            <p class="side-row task">{t("home.devices.recent_1")}</p>
+            <p class="side-row task">{t("home.devices.recent_2")}</p>
+          </div>
+          <div class="mac-main">
+            <div class="mac-empty">
+              <span class="orb"></span>
+              <p>{t("home.devices.compose")}</p>
+            </div>
+            <div class="mac-chat">
+              <p class="bubble">{t("home.devices.task")}</p>
+              <ol class="log">
+                <li data-line="1"><span class="st"></span><code>{t("home.devices.line_read")}</code></li>
+                <li data-line="2"><span class="st"></span><code>{t("home.devices.line_edit")}</code><em class="diff">+14 −3</em></li>
+                <li data-line="3"><span class="st"></span><code>{t("home.devices.line_test")}</code><em class="pass">{t("home.devices.line_passed")}</em></li>
+              </ol>
+              <div class="mac-card">
+                <div class="mc-top"><span class="risk">● {t("home.hero.demo_card_risk")}</span><span class="tool">{t("home.hero.demo_card_tool")}</span><span class="wait">{t("home.hero.demo_waiting")}</span><span class="ok">✓ {t("home.devices.allowed_from")}</span></div>
+                <p class="mc-cmd">{t("home.hero.demo_card_command")}</p>
+              </div>
+              <p class="mac-result">{t("home.devices.result")}</p>
+            </div>
+            <div class="mac-compose"><span>{t("home.devices.compose")}</span><i></i></div>
+          </div>
+        </div></div>
+
+        <!-- Phone -->
+        <div class="fit fit-phone" data-fit="300"><div class="phone">
+          <div class="screen">
+            <div class="status"><b>9:41</b><span class="island"></span><span class="sys"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div>
+
+            <div class="notif"><span class="app-ic"></span><span class="n-text"><b>Jarvis</b><small>now</small><span>{t("home.devices.notify")}: git push origin docs-fix</span></span></div>
+
+            <div class="app">
+              <p class="p-head"><b>Jarvis</b><span class="live-dot"></span></p>
+              <p class="p-title">{t("home.devices.today")}</p>
+              <div class="p-new"><div class="p-row"><span class="glyph"><span class="pulse"></span><span class="tick">✓</span></span><span class="p-txt"><b>{t("home.devices.task")}</b><small><span class="m-run">{t("home.devices.running")}</span><span class="m-done">{t("home.devices.task_meta")}</span></small></span></div></div>
+              <div class="p-row"><span class="glyph"><span class="tick on">✓</span></span><span class="p-txt"><b>{t("home.devices.recent_1")}</b><small>{t("home.devices.task_meta")}</small></span></div>
+              <div class="p-row"><span class="glyph"><span class="tick on">✓</span></span><span class="p-txt"><b>{t("home.devices.recent_2")}</b><small>{t("home.devices.task_meta")}</small></span></div>
+            </div>
+
+            <div class="dock">
+              <div class="compose"><span class="ph">{t("home.devices.compose")}</span><span class="typed" data-typed></span><span class="mic"></span></div>
+              <div class="vpill">{bars.map((_, i) => <i style={`--i:${i}`}></i>)}</div>
+            </div>
+
+            <div class="sheet">
+              <span class="grab"></span>
+              <p class="s-top"><span class="risk">● {t("home.hero.demo_card_risk")}</span><span>{t("home.hero.demo_card_tool")}</span><span class="tmr">9:58</span></p>
+              <p class="s-cmd">{t("home.hero.demo_card_command")}</p>
+              <p class="s-why">{t("home.hero.demo_card_reason")}</p>
+              <div class="s-btns"><span class="deny">{t("home.hero.demo_card_deny")}</span><span class="hold"><span class="fill"></span><span class="lbl a">{t("home.hero.demo_card_allow")}</span><span class="lbl b">✓ {t("home.hero.demo_card_allowed")}</span></span></div>
+            </div>
+
+            <span class="toast">✓ {t("home.hero.demo_done")}</span>
+            <span class="finger" data-finger></span>
+            <span class="home-ind"></span>
+          </div>
+        </div></div>
+      </div>
+
+      <ol class="steps">
+        <li data-step="say"><span>1</span>{t("home.devices.step_say")}</li>
+        <li data-step="work"><span>2</span>{t("home.devices.step_work")}</li>
+        <li data-step="approve"><span>3</span>{t("home.devices.step_approve")}</li>
+      </ol>
+    </figure>
+  </div>
+</section>
+
+<script>
+  import { startDevices } from "../scripts/devices";
+  startDevices();
+</script>
+
+<style>
+  .devices { overflow: clip; }
+  h2 { max-width: 20ch; }
+  .stage { margin: var(--head-gap) 0 0; }
+  .scene { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); padding-bottom: 8px; }
+  /* Each device is drawn at a fixed size and scaled to fit (scripts/devices.ts sets --s). */
+  .fit { position: relative; width: 100%; }
+  .fit > * { transform: scale(var(--s, 1)); transform-origin: top left; position: absolute; top: 0; left: 0; }
+  .fit-mac { max-width: 820px; height: calc(520px * var(--s, 1)); }
+  .fit-phone { width: min(300px, 78%); height: calc(620px * var(--s, 1)); margin: -18% auto 0; z-index: 2; }
+  @media (min-width: 900px) {
+    /* The phone stands in front of the window's right edge. */
+    .scene { grid-template-columns: minmax(0, 1fr) 300px; align-items: end; max-width: 1060px; margin-inline: auto; }
+    .fit-mac { grid-column: 1 / 3; grid-row: 1; max-width: 860px; }
+    .fit-phone { grid-column: 2; grid-row: 1; margin: 0 0 -56px; width: 300px; }
+  }
+
+  /* ---------- shared bits ---------- */
+  .scene { --ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Schibsted Grotesk Variable", system-ui, sans-serif; --amber: #fd9503; --red: #ff5a4f; --green: #34c759; }
+  .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); display: inline-block; }
+  .pulse { position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--amber); display: inline-block; flex: none; }
+  .pulse::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; animation: ping 1.4s cubic-bezier(0, 0, 0.2, 1) infinite; }
+  @keyframes ping { 75%, 100% { transform: scale(2.4); opacity: 0; } }
+
+  /* ---------- desktop window ---------- */
+  .mac {
+    width: 820px; height: 520px; display: grid; grid-template-columns: 210px 1fr; overflow: hidden;
+    border-radius: 14px; background: #0e0e0f; color: #ececec; font-family: var(--ui); font-size: 13px;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 40px 80px -30px rgb(0 0 0 / 0.55), 0 12px 24px -12px rgb(0 0 0 / 0.4);
+  }
+  .mac-side { background: #171718; border-right: 1px solid rgb(255 255 255 / 0.07); padding: 12px 10px; display: flex; flex-direction: column; gap: 1px; }
+  .mac-bar { display: flex; align-items: center; gap: 7px; padding: 2px 6px 14px; }
+  .mac-bar b { margin-left: 10px; font-weight: 600; }
+  .tl { width: 11px; height: 11px; border-radius: 50%; } .r { background: #ff5f57; } .y { background: #febc2e; } .g { background: #28c840; }
+  .side-row { display: flex; align-items: center; gap: 9px; height: 28px; padding: 0 8px; border-radius: 7px; color: #cfcfcf; white-space: nowrap; overflow: hidden; }
+  .side-row kbd { margin-left: auto; font: inherit; font-size: 11px; color: #777; }
+  .side-row.gap { margin-top: 10px; }
+  .side-row.task { color: #bdbdbd; }
+  .side-row.sel { background: rgb(255 255 255 / 0.08); color: #fff; }
+  .ic { width: 14px; text-align: center; color: #8a8a8a; }
+  .side-head { margin: 14px 8px 4px; font-size: 11px; color: #7a7a7a; }
+  .side-new { max-height: 0; opacity: 0; overflow: hidden; transition: max-height 400ms cubic-bezier(0.23, 1, 0.32, 1), opacity 300ms; }
+  .mac-main { position: relative; display: flex; flex-direction: column; padding: 22px 150px 18px 34px; }
+  .mac-empty { position: absolute; inset: 0 0 70px; display: grid; place-content: center; justify-items: center; gap: 12px; color: #8a8a8a; transition: opacity 300ms; }
+  .orb { width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffd08a, var(--amber) 55%, #7a2d00); box-shadow: 0 0 30px rgb(253 149 3 / 0.35); }
+  .mac-chat { display: flex; flex-direction: column; gap: 14px; opacity: 0; transition: opacity 300ms; }
+  .bubble { align-self: flex-end; max-width: 70%; padding: 8px 13px; border-radius: 14px; background: #262628; }
+  .log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .log li { display: flex; align-items: center; gap: 10px; opacity: 0; transform: translateY(6px); transition: opacity 260ms, transform 260ms; }
+  .log code { font-family: var(--font-mono); font-size: 12px; color: #d8d8d8; }
+  .log em { font-style: normal; font-size: 11px; font-family: var(--font-mono); }
+  .diff { color: #7fd18b; } .pass { color: #7fd18b; opacity: 0; transition: opacity 200ms; }
+  .st { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid #5a5a5a; border-top-color: var(--amber); animation: spin 0.8s linear infinite; flex: none; }
+  .log li.ok .st { animation: none; border: 0; background: #2c3a2e; position: relative; }
+  .log li.ok .st::after { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 9px; color: #7fd18b; }
+  .log li.ok .pass { opacity: 1; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .mac-card { padding: 12px 14px; border-radius: 12px; background: #1b1918; box-shadow: inset 0 0 0 1px rgb(255 90 79 / 0.25); opacity: 0; transform: translateY(8px) scale(0.98); transition: opacity 300ms, transform 300ms, box-shadow 300ms; }
+  .mc-top { display: flex; gap: 12px; font-size: 12px; color: #9a9a9a; }
+  .mc-top .risk { color: var(--red); } .mc-top .wait, .mc-top .ok { margin-left: auto; font-family: var(--font-mono); font-size: 11px; }
+  .mc-top .ok { display: none; color: #7fd18b; }
+  .mc-cmd { margin-top: 6px; font-weight: 600; font-size: 14px; }
+  .mac-result { color: #dcdcdc; opacity: 0; transform: translateY(6px); transition: opacity 300ms, transform 300ms; }
+  .mac-compose { margin-top: auto; display: flex; align-items: center; height: 42px; padding: 0 8px 0 16px; border-radius: 14px; background: #1c1c1e; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08); color: #7a7a7a; }
+  .mac-compose i { margin-left: auto; width: 28px; height: 28px; border-radius: 50%; background: #f2f2f2; }
+
+  /* ---------- phone ---------- */
+  .phone {
+    width: 300px; height: 620px; padding: 10px; border-radius: 52px; background: #1d1d1f;
+    box-shadow: inset 0 0 0 1.5px #3a3a3c, inset 0 0 0 5px #0b0b0c, 0 40px 80px -24px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(0 0 0 / 0.5);
+  }
+  .screen { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 43px; background: #0b0b0c; color: #f2f2f2; font-family: var(--ui); }
+  .status { position: absolute; inset: 0 0 auto; height: 46px; display: flex; align-items: center; justify-content: space-between; padding: 0 26px 0 30px; font-size: 14px; z-index: 5; }
+  .island { position: absolute; left: 50%; top: 10px; width: 92px; height: 27px; transform: translateX(-50%); border-radius: 20px; background: #000; transition: width 400ms cubic-bezier(0.2, 0.9, 0.3, 1.15); }
+  .sys { display: flex; gap: 5px; align-items: center; }
+  .sig { width: 15px; height: 10px; background: linear-gradient(90deg, #fff 18%, transparent 18% 27%, #fff 27% 45%, transparent 45% 55%, #fff 55% 73%, transparent 73% 82%, #fff 82%); clip-path: polygon(0 100%, 100% 0, 100% 100%); }
+  .wifi { width: 14px; height: 10px; border-radius: 14px 14px 0 0; background: #fff; clip-path: polygon(50% 100%, 0 20%, 100% 20%); }
+  .bat { width: 22px; height: 11px; border-radius: 3px; border: 1px solid rgb(255 255 255 / 0.5); background: linear-gradient(90deg, #fff 75%, transparent 75%); background-clip: content-box; padding: 1px; }
+  .app { position: absolute; inset: 46px 0 0; padding: 14px 18px; }
+  .p-head { display: flex; align-items: center; gap: 6px; font-size: 15px; }
+  .p-title { margin: 16px 0 12px; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+  .p-row { display: flex; gap: 12px; padding: 9px 4px; align-items: flex-start; }
+  .p-txt { display: flex; flex-direction: column; min-width: 0; }
+  .p-txt b { font-weight: 500; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .p-txt small { font-size: 12px; color: #8e8e93; margin-top: 2px; }
+  .glyph { position: relative; width: 20px; height: 20px; display: grid; place-items: center; flex: none; margin-top: 1px; }
+  .tick { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #6c6c70; display: grid; place-items: center; font-size: 10px; color: #8e8e93; }
+  .p-new .tick { position: absolute; transform: scale(0); transition: transform 380ms cubic-bezier(0.2, 0.9, 0.3, 1.4); border-color: #7fd18b; color: #7fd18b; }
+  .p-new .m-done { display: none; } .p-new .m-run { color: var(--amber); }
+  .p-new { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 420ms cubic-bezier(0.23, 1, 0.32, 1), opacity 300ms; }
+  .p-new > * { overflow: hidden; min-height: 0; }
+
+  .dock { position: absolute; left: 12px; right: 12px; bottom: 26px; height: 52px; }
+  .compose { position: absolute; inset: 0; display: flex; align-items: center; gap: 6px; padding: 0 6px 0 18px; border-radius: 26px; background: #1c1c1e; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08); font-size: 15px; transition: opacity 220ms, transform 220ms; }
+  .ph { color: #6c6c70; } .typed { color: #f2f2f2; white-space: nowrap; }
+  .typed:not(:empty) ~ .mic { background: var(--amber); }
+  .compose:has(.typed:not(:empty)) .ph { display: none; }
+  .mic { margin-left: auto; width: 40px; height: 40px; border-radius: 50%; background: #f2f2f2; transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1), background 200ms; position: relative; }
+  .mic::before { content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 14px; margin: -9px 0 0 -4px; border-radius: 4px; background: #0b0b0c; }
+  .mic::after { content: ""; position: absolute; left: 50%; top: 50%; width: 14px; height: 8px; margin: 0 0 0 -7px; border: 1.5px solid #0b0b0c; border-top: 0; border-radius: 0 0 8px 8px; }
+  .vpill { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 4px; border-radius: 26px; background: #111114; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 0 30px rgb(253 149 3 / 0.18); opacity: 0; transform: scale(0.9); transition: opacity 220ms, transform 300ms cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+  .vpill i { width: 4px; height: 6px; border-radius: 2px; background: var(--amber); animation: wave 900ms ease-in-out calc(var(--i) * -70ms) infinite alternate; animation-play-state: paused; }
+  @keyframes wave { to { height: 26px; } }
+
+  .notif { position: absolute; left: 10px; right: 10px; top: 8px; z-index: 6; display: flex; gap: 10px; padding: 11px 12px; border-radius: 20px; background: rgb(44 44 46 / 0.86); backdrop-filter: blur(16px); box-shadow: 0 10px 30px rgb(0 0 0 / 0.4); transform: translateY(-120%) scale(0.92); opacity: 0; transition: transform 460ms cubic-bezier(0.2, 0.9, 0.3, 1.12), opacity 260ms; }
+  .app-ic { width: 34px; height: 34px; border-radius: 9px; flex: none; background: radial-gradient(circle at 50% 50%, var(--amber) 0 30%, #2a1200 31%); }
+  .n-text { display: grid; grid-template-columns: 1fr auto; font-size: 12.5px; line-height: 1.3; }
+  .n-text b { font-weight: 600; } .n-text small { color: #9a9a9e; font-size: 11px; }
+  .n-text span { grid-column: 1 / -1; color: #e5e5ea; }
+
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 7; padding: 10px 18px 34px; border-radius: 30px 30px 0 0; background: #1c1c1e; box-shadow: 0 -20px 40px rgb(0 0 0 / 0.5); transform: translateY(105%); transition: transform 440ms cubic-bezier(0.2, 0.9, 0.3, 1.04); }
+  .screen::after { content: ""; position: absolute; inset: 0; z-index: 6; background: rgb(0 0 0 / 0.45); opacity: 0; transition: opacity 300ms; pointer-events: none; }
+  .grab { display: block; width: 36px; height: 5px; margin: 0 auto 14px; border-radius: 3px; background: #48484a; }
+  .s-top { display: flex; gap: 10px; font-size: 12.5px; color: #9a9a9e; }
+  .s-top .risk { color: var(--red); } .tmr { margin-left: auto; font-family: var(--font-mono); font-size: 11.5px; }
+  .s-cmd { margin-top: 10px; font-size: 18px; font-weight: 650; letter-spacing: -0.01em; }
+  .s-why { margin-top: 3px; font-size: 13px; color: #aeaeb2; }
+  .s-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+  .s-btns > span { position: relative; overflow: hidden; display: grid; place-items: center; height: 46px; border-radius: 14px; font-weight: 600; font-size: 15px; }
+  .deny { background: #f2efe9; color: #1a1513; }
+  .hold { background: #3a1414; color: var(--red); transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background 200ms, color 200ms; }
+  .fill { position: absolute; inset: 0; background: rgb(254 1 2 / 0.35); transform: scaleX(0); transform-origin: left; }
+  .lbl { position: relative; grid-area: 1 / 1; transition: opacity 160ms; } .lbl.b { opacity: 0; }
+
+  .toast { position: absolute; left: 50%; top: 58px; z-index: 6; padding: 8px 14px; border-radius: 20px; background: #2c2c2e; font-size: 13px; color: #7fd18b; transform: translate(-50%, -10px); opacity: 0; transition: opacity 240ms, transform 340ms cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+  .finger { position: absolute; z-index: 9; left: 0; top: 0; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%; background: rgb(255 255 255 / 0.35); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.5); opacity: 0; transform: scale(1.4); transition: opacity 180ms, transform 180ms; pointer-events: none; }
+  .finger.down { opacity: 1; transform: scale(1); }
+  .home-ind { position: absolute; left: 50%; bottom: 8px; z-index: 8; width: 110px; height: 4px; margin-left: -55px; border-radius: 3px; background: rgb(255 255 255 / 0.7); }
+
+  /* ---------- the script's states (classes on [data-devices]) ---------- */
+  .s-press .mic { transform: scale(0.88); }
+  .s-listen .compose { opacity: 0; transform: scale(0.96); }
+  .s-listen .vpill { opacity: 1; transform: none; }
+  .s-listen .vpill i { animation-play-state: running; }
+  .s-listen .island { width: 122px; }
+  .s-task .p-new { grid-template-rows: 1fr; opacity: 1; }
+  .s-task .side-new { max-height: 28px; opacity: 1; }
+  .s-task .mac-empty { opacity: 0; }
+  .s-task .mac-chat { opacity: 1; }
+  .s-l1 .log [data-line="1"], .s-l2 .log [data-line="2"], .s-l3 .log [data-line="3"] { opacity: 1; transform: none; }
+  .s-card .mac-card { opacity: 1; transform: none; }
+  .s-notify .notif { transform: none; opacity: 1; }
+  .s-sheet .sheet { transform: none; }
+  .s-sheet .screen::after { opacity: 1; }
+  .s-sheet .notif { transform: translateY(-120%) scale(0.92); opacity: 0; }
+  .s-hold .hold { transform: scale(0.97); }
+  .s-hold .fill { transform: scaleX(1); transition: transform 1.3s linear; }
+  .s-allowed .hold { background: #1f3a24; color: #7fd18b; transform: none; }
+  .s-allowed .fill { opacity: 0; }
+  .s-allowed .lbl.a { opacity: 0; } .s-allowed .lbl.b { opacity: 1; }
+  .s-allowed .mac-card { box-shadow: inset 0 0 0 1px rgb(127 209 139 / 0.35); }
+  .s-allowed .mc-top .wait { display: none; } .s-allowed .mc-top .ok { display: inline; }
+  .s-closed .sheet { transform: translateY(105%); }
+  .s-closed .screen::after { opacity: 0; }
+  .s-done .mac-result { opacity: 1; transform: none; }
+  .s-done .p-new .pulse { display: none; }
+  .s-done .p-new .tick { transform: scale(1); }
+  .s-done .p-new .m-run { display: none; } .s-done .p-new .m-done { display: inline; }
+  .s-done .side-new .pulse { background: #6c6c70; } .s-done .side-new .pulse::after { display: none; }
+  .s-done .toast { opacity: 1; transform: translate(-50%, 0); }
+  .s-fade .toast { opacity: 0; }
+
+  /* Steps under the devices: the one playing is lit. */
+  .steps { list-style: none; margin: clamp(56px, 7vw, 88px) auto 0; max-width: 1060px; justify-content: center; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 28px; }
+  .steps li { display: flex; align-items: center; gap: 10px; font-weight: 560; color: var(--fg-muted); transition: color 240ms; }
+  .steps span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--rule); font-size: 13px; font-family: var(--font-mono); transition: background 240ms, color 240ms, border-color 240ms; }
+  .steps li.on { color: var(--fg); }
+  .steps li.on span { background: var(--ember); border-color: var(--ember); color: #1a0f00; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .scene *, .scene *::before, .scene *::after { transition: none !important; animation: none !important; }
+  }
+</style>

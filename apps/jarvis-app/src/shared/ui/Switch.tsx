@@ -21,25 +21,30 @@ export function Switch({
         </label>
         {description ? <p className="mt-0.5 text-sm text-muted">{description}</p> : null}
       </div>
-      <button
-        id={id}
-        role="switch"
-        type="button"
-        aria-checked={checked}
-        onClick={() => onChange(!checked)}
-        className={cx(
-          "pressable relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors",
-          checked ? "bg-primary" : "bg-surface-3",
-        )}
-      >
-        <span
-          aria-hidden="true"
-          className={cx(
-            "inline-block size-5 rounded-full shadow-card transition-transform duration-150 ease-(--ease-out) motion-reduce:transition-none",
-            checked ? "translate-x-6 bg-primary-fg" : "translate-x-1 bg-surface",
-          )}
-        />
-      </button>
+      <SwitchControl id={id} checked={checked} onChange={onChange} />
     </div>
+  );
+}
+
+/** The bare switch (no label row), for a row that already says what it controls; give it a label. */
+export function SwitchControl({ checked, onChange, id, label }: { checked: boolean; onChange: (v: boolean) => void; id?: string; label?: string }) {
+  return (
+    <button
+      id={id}
+      role="switch"
+      type="button"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={cx("pressable relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors", checked ? "bg-primary" : "bg-surface-3")}
+    >
+      <span
+        aria-hidden="true"
+        className={cx(
+          "inline-block size-5 rounded-full shadow-card transition-transform duration-150 ease-(--ease-out) motion-reduce:transition-none",
+          checked ? "translate-x-6 bg-primary-fg" : "translate-x-1 bg-surface",
+        )}
+      />
+    </button>
   );
 }

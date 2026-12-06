@@ -1,0 +1,14 @@
+{
+  "name": "@superskill/jarvis-android",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Jarvis for Android: the Jarvis app in a native shell with real notifications (approvals, finished tasks) over your tailnet, no cloud push.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "apk": "node scripts/build-apk.mjs",
+    "apk:install": "node scripts/build-apk.mjs --install",
+    "test": "node --test scripts/*.test.mjs",
+    "test:android": "node scripts/build-apk.mjs --unit-tests-only"
+  }
+}

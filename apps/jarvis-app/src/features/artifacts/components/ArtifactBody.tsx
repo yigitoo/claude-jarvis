@@ -21,7 +21,8 @@ export function ArtifactBody({ artifact }: { artifact: Artifact }) {
   if (!content.data) return <Loading />;
   return (
     <Suspense fallback={<Loading />}>
-      <Renderer artifact={content.data.artifact} content={content.data.content} />
+      {/* Keyed by version: a renderer that failed on v1 starts fresh when a fixed v2 arrives. */}
+      <Renderer key={content.data.artifact.version} artifact={content.data.artifact} content={content.data.content} />
     </Suspense>
   );
 }
