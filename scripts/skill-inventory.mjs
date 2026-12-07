@@ -4,6 +4,16 @@
 //   node scripts/skill-inventory.mjs            write docs/skill-evals/inventory.md
 //   node scripts/skill-inventory.mjs --stdout   print it instead
 //   node scripts/skill-inventory.mjs --check    validate docs/skill-evals/evidence.json, exit 1 on problems
+//   node scripts/skill-inventory.mjs --installed [--json] [--match "<task words>"]
+//                                               list every skill installed on this machine (for the router)
+//
+// --installed reads, in this order (the first source wins a name clash, later ones are "shadowed"):
+//   sibling    skills/*/SKILL.md in this repository
+//   project    <cwd>/.claude/skills/*/SKILL.md
+//   user       ~/.claude/skills/*/SKILL.md (symlinks followed)
+//   plugin     skills/*/SKILL.md under each installPath in ~/.claude/plugins/installed_plugins.json, as <plugin>:<skill>
+//   anthropic  Claude app skills (docx, pptx, xlsx, pdf, ...) under ~/Library/Application Support/Claude, as anthropic-skills:<skill>
+// --match scores each skill by how many task words appear in its name (x3) and description, best first.
 //
 // Per skill: always-on bytes (the frontmatter name + description, which the harness lists in every
 // session), SKILL.md bytes (loaded on every invocation), other files in the skill folder (read on
@@ -17,6 +27,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { execFileSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
+import os from "node:os"
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const SKILLS = path.join(ROOT, "skills")
@@ -136,8 +147,137 @@ function render({ rows }) {
   return L.join("\n")
 }
 
+// ---- installed skills (--installed) ----
+
+function readFm(file) {
+  let text
+  try { text = fs.readFileSync(file, "utf8") } catch { return null }
+  const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)
+  if (!m) return null
+  const fm = {}
+  const lines = m[1].split(/\r?\n/)
+  for (let i = 0; i < lines.length; i++) {
+    const kv = /^([A-Za-z_-]+):\s*(.*)$/.exec(lines[i])
+    if (!kv) continue
+    let v = kv[2].trim()
+    if (v === "" || v === ">" || v === "|" || v === ">-" || v === "|-") {
+      const more = []
+      while (i + 1 < lines.length && /^\s+\S/.test(lines[i + 1])) more.push(lines[++i].trim())
+      v = more.join(" ")
+    }
+    fm[kv[1]] = v.replace(/^["']|["']$/g, "")
+  }
+  return fm
+}
+
+function skillDirs(base) {
+  const out = []
+  let entries
+  try { entries = fs.readdirSync(base, { withFileTypes: true }) } catch { return out }
+  for (const e of entries) {
+    const file = path.join(base, e.name, "SKILL.md")
+    if ((e.isDirectory() || e.isSymbolicLink()) && fs.existsSync(file)) out.push({ dir: e.name, file })
+  }
+  return out.sort((a, b) => a.dir.localeCompare(b.dir))
+}
+
+function pluginRoots(home) {
+  const roots = []
+  try {
+    const data = JSON.parse(fs.readFileSync(path.join(home, ".claude", "plugins", "installed_plugins.json"), "utf8"))
+    for (const [key, installs] of Object.entries(data.plugins ?? {})) {
+      const plugin = key.split("@")[0]
+      for (const inst of installs ?? []) if (inst.installPath) roots.push({ plugin, base: path.join(inst.installPath, "skills") })
+    }
+  } catch { /* no plugins */ }
+  return roots
+}
+
+function anthropicRoots(home) {
+  // The Claude app keeps its built-in skills in per-session copies; take the newest copy of each skill.
+  const base = path.join(home, "Library", "Application Support", "Claude", "local-agent-mode-sessions", "skills-plugin")
+  const newest = new Map()
+  const walkTo = (dir, depth) => {
+    let entries
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }) } catch { return }
+    for (const e of entries) {
+      if (!e.isDirectory()) continue
+      const p = path.join(dir, e.name)
+      if (e.name === "skills") {
+        for (const s of skillDirs(p)) {
+          const t = fs.statSync(s.file).mtimeMs
+          if (!newest.has(s.dir) || newest.get(s.dir).t < t) newest.set(s.dir, { ...s, t })
+        }
+      } else if (depth < 3) walkTo(p, depth + 1)
+    }
+  }
+  walkTo(base, 0)
+  return [...newest.values()].sort((a, b) => a.dir.localeCompare(b.dir))
+}
+
+export function installed({ home = os.homedir(), cwd = process.cwd() } = {}) {
+  const found = []
+  const add = (source, name, file) => {
+    const fm = readFm(file)
+    if (!fm) return
+    found.push({ name, source, description: (fm.description ?? "").replace(/\s+/g, " ").trim(), path: file })
+  }
+  for (const s of skillDirs(SKILLS)) add("sibling", s.dir, s.file)
+  const projectSkills = path.join(cwd, ".claude", "skills")
+  if (path.resolve(projectSkills) !== path.resolve(SKILLS)) for (const s of skillDirs(projectSkills)) add("project", s.dir, s.file)
+  for (const s of skillDirs(path.join(home, ".claude", "skills"))) add("user", s.dir, s.file)
+  for (const { plugin, base } of pluginRoots(home)) for (const s of skillDirs(base)) add("plugin", `${plugin}:${s.dir}`, s.file)
+  for (const s of anthropicRoots(home)) add("anthropic", `anthropic-skills:${s.dir}`, s.file)
+  const seen = new Map()
+  for (const r of found) {
+    if (seen.has(r.name)) r.shadowedBy = seen.get(r.name).source
+    else seen.set(r.name, r)
+  }
+  return found
+}
+
+const STOP = new Set("the and for with this that from into your you are can use when what how make want need about have does not any all its our".split(" "))
+const words = (t) => (t.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter((w) => w.length > 2 && !STOP.has(w))
+
+export function match(rows, task) {
+  const q = [...new Set(words(task))]
+  return rows
+    .filter((r) => !r.shadowedBy)
+    .map((r) => {
+      const name = r.name.toLowerCase()
+      const desc = new Set(words(r.description))
+      const hits = q.filter((w) => name.includes(w) || desc.has(w))
+      return { ...r, score: q.reduce((a, w) => a + (name.includes(w) ? 3 : 0) + (desc.has(w) ? 1 : 0), 0), hits }
+    })
+    .filter((r) => r.score > 0)
+    .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
+}
+
+function renderInstalled(rows) {
+  const active = rows.filter((r) => !r.shadowedBy)
+  const L = [`# Installed skills (${active.length}; ${rows.length - active.length} shadowed by an earlier source)`, ""]
+  const bySource = {}
+  for (const r of active) bySource[r.source] = (bySource[r.source] ?? 0) + 1
+  L.push(Object.entries(bySource).map(([s, n]) => `${s}: ${n}`).join(", "), "")
+  L.push("| Skill | Source | Description |", "|---|---|---|")
+  for (const r of active) L.push(`| ${r.name} | ${r.source} | ${r.description.slice(0, 160).replace(/\|/g, "/")}${r.description.length > 160 ? "..." : ""} |`)
+  return L.join("\n") + "\n"
+}
+
 function main() {
   const argv = process.argv.slice(2)
+  if (argv.includes("--installed")) {
+    const rows = installed()
+    const mi = argv.indexOf("--match")
+    const task = mi >= 0 ? argv[mi + 1] ?? "" : null
+    if (task !== null) {
+      const ranked = match(rows, task).slice(0, 10)
+      if (argv.includes("--json")) console.log(JSON.stringify(ranked, null, 2))
+      else for (const r of ranked) console.log(`${String(r.score).padStart(3)}  ${r.name} (${r.source})  [${r.hits.join(", ")}]`)
+    } else if (argv.includes("--json")) console.log(JSON.stringify(rows, null, 2))
+    else process.stdout.write(renderInstalled(rows))
+    return
+  }
   const data = collect()
   const problems = check(data)
   if (argv.includes("--check")) {

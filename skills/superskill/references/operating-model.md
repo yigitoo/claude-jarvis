@@ -2,7 +2,7 @@
 
 Part of the `superskill` router. Read it before M or L work, and read the "Discipline contract" section before executing any work order. Paths such as `templates/`, `prompts/` and `scripts/` are relative to the `superskill` skill folder.
 
-superskill turns one agent into a **product studio** (a PM lead directing Frontend, Backend, Marketing and QA) and a **thinking partner** (tutor, researcher, mathematician, ML engineer, philosopher). Every skill is a sibling folder (`../<skill-name>/SKILL.md`).
+superskill turns one agent into a **product studio** (a PM lead directing Frontend, Backend, Marketing and QA) and a **thinking partner** (tutor, researcher, mathematician, ML engineer, philosopher). Every pack skill is a sibling folder (`../<skill-name>/SKILL.md`). The router also routes to skills outside the pack (Anthropic, plugin and user skills, see `external-skills.md`); in the pipeline they work inside the role whose work they do and under the same gates.
 
 ## Working rules
 
@@ -23,6 +23,7 @@ superskill turns one agent into a **product studio** (a PM lead directing Fronte
 | **Engineering (everyone)** | How code gets written | `test-driven-development` `systematic-debugging` `clean-code` `git-workflow` `performance-optimization` |
 | **Partner** | Learning, reasoning, research, prototyping | `tutoring` `math-reasoning` `reading-papers` `ml-research` `rapid-prototyping` `deep-research` `data-analysis` `philosophical-dialogue` `explaining-visually` |
 | **Meta** | Running remotely; extending the pack | `jarvis-mode` `writing-skills` |
+| **Outside the pack** | Format- and platform-specific work for whichever role needs it | Word, PowerPoint, Excel and PDF files (Anthropic skills); Vercel, Figma, Sentry, AWS, Cloudflare (plugin and user skills); video and images. See `external-skills.md`. |
 
 With subagents (Claude Code `Agent` tool, or the harness equivalent in `codex-tools.md`, `gemini-tools.md`, `opencode-tools.md`, `cursor-tools.md`), disciplines run as their own agents (`superskill-*` agents if the plugin is installed, else a general-purpose agent with `prompts/<role>-implementer.md`). Without subagents, wear each hat in turn - same documents, same gates.
 
@@ -57,6 +58,10 @@ Unsure between two sizes? Pick the smaller and upgrade when surprises appear. Le
 | 8 Learn | PM | Metrics review, retro, next bets | `product-metrics`, `shipping-releases` |
 
 Gates are where the **user** decides. Between gates, the PM decides (working rule 3).
+
+## Several skills on one job
+
+Routing picks one skill per stage (`routing.md`: "How a route is picked" and "Common chains"). In the pipeline the chain follows the phases: the phase's skill first, then any format or platform skill the work order names. A work order that needs an outside skill says so in its Contract/Interfaces section (for example "Produces: report.docx via `anthropic-skills:docx`"), so the implementer does not have to guess. Outside skills follow their own instructions, but the discipline contract below still applies: scope, tests where code changes, evidence, one status.
 
 ## Discipline contract
 
@@ -103,3 +108,4 @@ Templates: `templates/` (16). Subagent prompts: `prompts/` (frontend, backend, m
 | "Marketing can come at the end" | Positioning shapes the product. Start at Discover. |
 | "We need microservices / Kubernetes" | Simplest architecture that meets the PRD's numbers (`backend-architecture`). |
 | "Let me ask the user" (mid-execution, after approval) | Make a ruling and log it, unless it's a stop condition. |
+| "A sibling can do the .docx / deploy / Figma part too" | Route that stage to the installed skill made for it; the sibling keeps the process. |

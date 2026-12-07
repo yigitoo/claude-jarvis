@@ -1,6 +1,35 @@
 # Routing table
 
-Part of the `superskill` router. Skill descriptions are the primary router; use this table when two descriptions seem to fit, or none does. Process skills (intake, debugging, tutoring) come before domain skills. Sizes and the pipeline are in `operating-model.md`.
+Part of the `superskill` router. The router's "Routing procedure" decides; this file settles the hard cases: when two descriptions fit, when none does, and when a job needs several skills in a row. Sizes and the pipeline are in `operating-model.md`. Skills outside this pack are in [external-skills.md](external-skills.md).
+
+## How a route is picked
+
+1. **Installed list.** The harness lists every installed skill with its description. Without that list, run `node scripts/skill-inventory.mjs --installed` from the superskill repository (`--match "<task words>"` ranks candidates, `--json` for tools), or read the `SKILL.md` frontmatter under `~/.claude/skills`, the plugin folders and the project's `.claude/skills`.
+2. **Specific beats general.** Score candidates by how much of the task they name: the exact file format (`.docx`, `.pptx`, `.xlsx`, `.pdf`), platform (Vercel, AWS, Cloudflare, Figma, Sentry), product or medium (video, image, slides) beats a general discipline. A general sibling still owns the process around it.
+3. **Siblings are the fallback.** No specific skill, or descriptions collide: use the table below.
+4. **Ties**, in order: process skill first (intake, debugging, tutoring, research); the skill the user named or already used in this conversation; the narrower description; a sibling over an outside skill with the same scope (a plugin copy of a sibling, such as `ui-taste:ui-taste`, is the same skill: use the sibling). Still tied: pick one, name the runner-up in one line, move on. Ask the user only when the choice changes the deliverable (two competing visual styles, two output formats).
+5. **Chains.** A job with stages gets one skill per stage, in this order: process -> domain -> output format -> verification. Say the chain in one line ("Chain: `deep-research` -> `explaining-visually` -> `anthropic-skills:docx` -> `verification-before-completion`"), then load each skill when its stage starts, not all at once. A later stage that turns out unneeded is dropped, not forced.
+6. **Missing skill.** A route names a skill that is not installed: use the next row or the general sibling, and say which was missing. Never invent a name.
+
+## Common chains
+
+| Job | Chain |
+|---|---|
+| Research report as a Word file | `deep-research` -> `explaining-visually` -> `anthropic-skills:docx` -> `verification-before-completion` |
+| Pitch deck or slides as .pptx | `positioning` -> `copywriting` -> `anthropic-skills:pptx` |
+| Analyze data, hand back a spreadsheet | `data-analysis` -> `anthropic-skills:xlsx` |
+| Read or summarize a PDF paper | `anthropic-skills:pdf` (extract) -> `reading-papers` |
+| Fill or edit a PDF form | `anthropic-skills:pdf` -> `verification-before-completion` |
+| Landing page, then deploy on Vercel | `product-intake` -> `positioning` -> `copywriting` -> `ui-taste` + `frontend-architecture` -> `browser-qa` -> `vercel:deploy` |
+| Figma design to code | `figma:figma-design-to-code` -> `ui-taste` -> `browser-qa` |
+| Production error from Sentry | `systematic-debugging` (with `sentry:sentry-debug-issue` for evidence) -> `test-driven-development` |
+| New feature, end to end | `product-intake` -> `writing-prds` -> `api-design` -> `writing-plans` -> `orchestrating-agents` -> `code-review` -> `shipping-releases` |
+| Study a topic with a diagram | `tutoring` -> `explaining-visually` |
+| Explainer or promo video | `positioning` or `copywriting` (script) -> `hyperframes` |
+| Finish and commit | `verification-before-completion` -> `git-workflow` |
+
+## Siblings
+
 
 | Request looks like | Start with | Then |
 |---|---|---|
@@ -48,6 +77,17 @@ Part of the `superskill` router. Skill descriptions are the primary router; use 
 | "Is this plan ready to build?" | `plan-review` | `orchestrating-agents` |
 | "Create a new skill" | `writing-skills` | - |
 | Anything about to be called done | `verification-before-completion` | - |
+| Word, PowerPoint, Excel or PDF file named as the output | the Anthropic file skill (`anthropic-skills:docx`, `pptx`, `xlsx`, `pdf`) | the sibling that owns the content |
+| Vercel, Figma, Sentry, AWS, Cloudflare named in the task | that platform's skill (see [external-skills.md](external-skills.md)) | the sibling that owns the discipline |
+
+## Red flags for routing
+
+| Thought | Reality |
+|---|---|
+| "The pack has a skill for this, good enough" | A skill for the exact format or platform wins; the sibling runs the process around it. |
+| "I'll load every skill in the chain now" | Load each when its stage starts. |
+| "Two fit, I'll ask the user" | Use the tie order. Ask only if the deliverable changes. |
+| "That skill probably exists" | Only route to names in the installed list. |
 
 ## Red flags for the partner skills
 

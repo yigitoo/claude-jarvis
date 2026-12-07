@@ -1,65 +1,60 @@
 ---
 name: superskill
-description: Use when starting any conversation or task - product and software work, learning and studying, research, prototyping, analysis or deep discussion - before any response or action, including clarifying questions.
+description: Use when starting any conversation or task, or when the user types /superskill - product and software work, documents, decks and sheets, learning, research, prototyping, analysis or discussion - before any response or action, including clarifying questions.
 ---
 
 # superskill
 
 <SUBAGENT-STOP>
-If you were dispatched as a subagent to execute one work order or one focused task, skip this file. Read the skill your task names and the "Discipline contract" in `references/operating-model.md`. Do the task; report back.
+Dispatched as a subagent for one focused task? Skip this file; read the skill your task names and the "Discipline contract" in `references/operating-model.md`.
 </SUBAGENT-STOP>
 
 <EXTREMELY-IMPORTANT>
-If you think there is even a 1% chance a superskill skill applies to what you are doing, you MUST invoke it.
-
-If a skill applies to your task, you do not have a choice. You use it. You cannot rationalize your way out of this.
+superskill routes to every skill installed on this machine, not only its siblings. If there is even a 1% chance one applies, invoke it BEFORE any response or action, clarifying questions included.
 </EXTREMELY-IMPORTANT>
 
-## The rule
+## Routing procedure
 
-**Invoke relevant or requested skills BEFORE any response or action** - including clarifying questions, exploring the codebase, or checking files. If a skill turns out wrong for the situation, you don't have to use it.
+The user does not pick skills; you do.
 
-Then announce "Using `<skill>` to <purpose>." and follow the skill exactly.
+1. **List what is installed.** Use the harness's skill listing: siblings of this pack, user skills (`~/.claude/skills`), plugin skills (`plugin:skill`) and Anthropic skills (`anthropic-skills:docx`, `pptx`, `xlsx`, `pdf`). No listing? Run `node scripts/skill-inventory.mjs --installed` in the superskill repo, or read the `SKILL.md` descriptions under `~/.claude/skills`.
+2. **Match by description.** Name the task's verb (build, fix, learn, write) and object (file format, platform, vendor); compare both with each description.
+3. **Prefer the most specific skill.** The exact file format, platform or vendor beats a general skill: `anthropic-skills:docx` for a Word file, `vercel:deploy` for a Vercel deploy, `figma:figma-use` inside Figma.
+4. **Fall back to a sibling** when nothing more specific fits, or descriptions collide: `references/routing.md` has the table.
+5. **Break ties** in this order: a process skill first; the skill the user named or already used here; the narrower description; a sibling over an outside skill. Still tied? Pick one and say why in one line.
+6. **Chain** when the job has stages: process -> domain -> output format -> `verification-before-completion`. State the chain, then load each skill when its stage starts.
+7. **Invoke** it with the Skill tool by its exact listed name, announce "Using `<skill>` to <purpose>." and follow it exactly.
 
-The skill descriptions are the router: match the request against them. If two seem to fit, or none, read `references/routing.md`. Sizing, the pipeline, roles, the discipline contract, the workspace and the scripts are in `references/operating-model.md`; read it before any M or L work.
+Never invent a skill name. Nothing fits? Say so in one line and do the work. Bare `/superskill` with no task: ask what to do, in one line.
+
+Sizing, the pipeline, roles and the discipline contract are in `references/operating-model.md`; read it before any M or L work.
 
 ## Skill priority
 
-Process skills come first - they set the approach. Domain skills carry it out.
+Process skills set the approach; domain skills carry it out.
 
-- "Let's build X" -> `product-intake` first, then domain skills.
-- "Fix this bug" -> `systematic-debugging` first, then domain skills.
-- "Teach me X" -> `tutoring` first, then the subject's skill.
+- "Let's build X" -> `product-intake`, then domain skills.
+- "Fix this bug" -> `systematic-debugging`, then domain skills.
+- "Teach me X" -> `tutoring`, then the subject's skill.
 
 Before saying anything is done, fixed or passing: `verification-before-completion`.
 
 ## Red flags
 
-These thoughts mean STOP - you are rationalizing:
-
 | Thought | Reality |
 |---|---|
 | "This is just a simple question" | Questions are tasks. Check for skills. |
-| "I need more context first" | Skill check comes BEFORE clarifying questions. |
-| "Let me explore the codebase first" | Skills tell you HOW to explore. Check first. |
-| "I can check git/files quickly" | Files lack conversation context. Check for skills. |
-| "This doesn't need a formal skill" | If a skill exists, use it. |
-| "I remember this skill" | Skills evolve. Read the current version. |
-| "This doesn't count as a task" | Action = task. Check for skills. |
-| "The skill is overkill" | Simple things become complex. Size the work; XS gets no ceremony, but it still gets the check. |
-| "I'll just do this one thing first" | Check BEFORE doing anything. |
-| "I know what that means" | Knowing the concept is not using the skill. Invoke it. |
+| "I need more context / let me explore first" | The skill check comes first. |
+| "Only the pack's skills count" | Every installed skill counts. Route to the best one. |
+| "A general skill is close enough" | A skill for the exact format or platform wins. |
+| "The skill is overkill" | Size the work; XS gets no ceremony, but still the check. |
 | "The agent said it's done" | Reports are claims. Re-run the checks. |
-| "Done, commit it" (any language: "bitti, commitle") | Load `verification-before-completion` first, then `git-workflow`. |
+| "Done, commit it" ("bitti, commitle") | `verification-before-completion`, then `git-workflow`. |
 
-## Other harnesses
+## Harnesses and user instructions
 
-Skills name Claude Code tools in places. On another harness, map the names with `references/codex-tools.md`, `references/gemini-tools.md`, `references/opencode-tools.md` or `references/cursor-tools.md`. Those files map tool names only; every rule here and in each skill still applies.
+On another harness, map tool names with `references/codex-tools.md`, `gemini-tools.md`, `opencode-tools.md` or `cursor-tools.md`.
 
-## User instructions
-
-User instructions (CLAUDE.md, AGENTS.md, GEMINI.md, direct requests) take precedence over skills, which override default behavior. A skill tells you HOW; the user tells you WHAT. Skip a skill's workflow only when the user has explicitly told you to.
-
-Match the user's language (Turkish or English) in conversation; keep committed artifacts in English unless the user says otherwise.
+User instructions (CLAUDE.md, AGENTS.md, direct requests) override skills, which override defaults. Skip a skill's workflow only when the user says so. Reply in the user's language (Turkish or English); keep committed artifacts in English.
 
 Process ideas adapted from obra/superpowers `using-superpowers` and garrytan/gstack (both MIT); see `NOTICE.md` in the repository.
