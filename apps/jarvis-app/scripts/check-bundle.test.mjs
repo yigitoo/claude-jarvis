@@ -5,9 +5,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkBundle } from "./check-bundle.mjs";
 
-function dist(files) {
+function dist(files, entry = Object.keys(files).find((f) => f.startsWith("index-"))) {
   const dir = mkdtempSync(join(tmpdir(), "jarvis-bundle-"));
   mkdirSync(join(dir, "assets"));
+  if (entry) writeFileSync(join(dir, "index.html"), `<script type="module" crossorigin src="/assets/${entry}"></script>`);
   for (const [name, body] of Object.entries(files)) writeFileSync(join(dir, "assets", name), body);
   return dir;
 }
@@ -30,5 +31,10 @@ test("forbidden code in the main chunk is reported", () => {
 });
 
 test("a missing main chunk is reported", () => {
-  assert.deepEqual(checkBundle(dist({ "other.js": "" }), budget), ["no index-*.js in assets"]);
+  assert.deepEqual(checkBundle(dist({ "other.js": "" }), budget), ["no entry script in index.html"]);
+});
+
+test("the entry comes from index.html, not from a lazy chunk that happens to be named index-*", () => {
+  const dir = dist({ "main-a1.js": "console.log(1)", "index-lazy.js": "class EditorView{}" }, "main-a1.js");
+  assert.deepEqual(checkBundle(dir, budget), []);
 });

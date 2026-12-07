@@ -1,6 +1,8 @@
 import { HealthSchema } from "@superskill/protocol";
 
 const HEALTH_TIMEOUT_MS = 1000;
+/** With 5 s retries: check about once a minute. */
+const DEFAULT_RECHECK_EVERY = 12;
 
 /** Does a Jarvis daemon answer on this loopback port? Anything else (or nothing) is "no". */
 export async function isJarvisAt(port: number, fetchImpl: typeof fetch = fetch): Promise<boolean> {
@@ -17,6 +19,8 @@ export interface ClaimOptions {
   isOtherJarvis: () => Promise<boolean>;
   log: (line: string) => void;
   retryMs: number;
+  /** Ask again every this many retries whether it is still a Jarvis holding the port. */
+  recheckEvery?: number;
   sleep?: (ms: number) => Promise<void>;
 }
 
@@ -29,14 +33,19 @@ const isAddrInUse = (err: unknown): boolean => (err as NodeJS.ErrnoException | n
  */
 export async function claimPort<T>(tryListen: () => Promise<T>, o: ClaimOptions): Promise<T> {
   const sleep = o.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const recheckEvery = o.recheckEvery ?? DEFAULT_RECHECK_EVERY;
   let announced = false;
-  for (;;) {
+  for (let attempt = 0; ; attempt++) {
     try {
       return await tryListen();
     } catch (err) {
       if (!isAddrInUse(err)) throw err;
-      if (!announced) {
+      // First time, then now and then: if the Jarvis we waited for was replaced by something
+      // else, fail like before instead of waiting forever in silence.
+      if (!announced || attempt % recheckEvery === 0) {
         if (!(await o.isOtherJarvis())) throw err;
+      }
+      if (!announced) {
         o.log("Another Jarvis is already running on this port. Waiting to take over when it stops.");
         announced = true;
       }

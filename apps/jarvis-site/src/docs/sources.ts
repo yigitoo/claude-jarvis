@@ -45,6 +45,7 @@ export const DOC_GROUPS: readonly DocGroup[] = [
       { slug: "daemon", title: "Daemon", file: "apps/jarvis-daemon/README.md", summary: "The local service: security model, configuration, HTTP API." },
       { slug: "app", title: "Phone app", file: "apps/jarvis-app/README.md", summary: "The PWA you talk to: screens, voice, approvals, pairing." },
       { slug: "desktop", title: "Desktop app", file: "apps/jarvis-desktop/README.md", summary: "The macOS app: window, menu bar, HUD and one-click pairing." },
+      { slug: "android", title: "Android app", file: "apps/jarvis-android/README.md", summary: "The installable APK: notifications with Allow and Deny, and a live connection." },
     ],
   },
   {
@@ -69,6 +70,7 @@ export const DOC_GROUPS: readonly DocGroup[] = [
 export const UNPUBLISHED: readonly string[] = [
   "docs/PLAN.md",
   "docs/jarvis/audit-2026-12-07.md",
+  "docs/jarvis/shared-hub.md",
   "docs/jarvis/e2e-real-run-2026-12-04.md",
   "docs/jarvis/speech-real-run-2026-12-04.md",
 ];

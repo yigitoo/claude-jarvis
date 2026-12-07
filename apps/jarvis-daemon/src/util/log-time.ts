@@ -24,3 +24,8 @@ export function stampConsole(write: { out: (s: string) => void; err: (s: string)
   console.error = console.warn;
   return { out, err };
 }
+
+/** Stamp only a plain log file: a terminal needs no time, and journald (JOURNAL_STREAM set) adds its own. */
+export function shouldStamp(o: { isTTY: boolean | undefined; env: NodeJS.ProcessEnv }): boolean {
+  return !o.isTTY && !o.env.JOURNAL_STREAM;
+}

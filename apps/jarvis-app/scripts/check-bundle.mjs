@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Size budget for the main chunk: every phone downloads it before Jarvis shows anything.
 // Heavy screens (the code editor, charts, viewers) belong in lazy chunks.
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -9,12 +9,13 @@ export const BUDGET = { mainKb: 1000, forbidden: ["EditorView", "codemirror-vim"
 
 /** Problems with the built main chunk in `distDir`; empty when it is within budget. */
 export function checkBundle(distDir, budget = BUDGET) {
-  const assets = join(distDir, "assets");
-  const main = readdirSync(assets).filter((f) => /^index-.*\.js$/.test(f));
-  if (main.length === 0) return ["no index-*.js in assets"];
+  // The entry is whatever index.html loads; a lazy chunk built from an index.ts is named index-* too.
+  const html = existsSync(join(distDir, "index.html")) ? readFileSync(join(distDir, "index.html"), "utf8") : "";
+  const main = [...html.matchAll(/<script[^>]*type="module"[^>]*src="\/?assets\/([^"]+\.js)"/g)].map((m) => m[1]);
+  if (main.length === 0) return ["no entry script in index.html"];
   const problems = [];
   for (const name of main) {
-    const path = join(assets, name);
+    const path = join(distDir, "assets", name);
     const kb = Math.round(statSync(path).size / 1024);
     if (kb > budget.mainKb) problems.push(`${name} is ${kb} kB, budget ${budget.mainKb} kB`);
     const code = readFileSync(path, "utf8");

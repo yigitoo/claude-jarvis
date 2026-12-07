@@ -72,4 +72,20 @@ describe("claimPort", () => {
     await expect(claimPort(async () => Promise.reject(err), { isOtherJarvis, log: () => undefined, retryMs: 5, sleep: async () => undefined })).rejects.toThrow(/EACCES/);
     expect(isOtherJarvis).not.toHaveBeenCalled();
   });
+
+  it("gives up when the Jarvis it waited for is replaced by something else on the port", async () => {
+    const answers = [true, true, false];
+    let checks = 0;
+    await expect(
+      claimPort(async () => Promise.reject(inUse()), {
+        isOtherJarvis: async () => answers[Math.min(checks++, answers.length - 1)]!,
+        log: () => undefined,
+        retryMs: 5,
+        recheckEvery: 2,
+        sleep: async () => undefined,
+      }),
+    ).rejects.toThrow(/EADDRINUSE/);
+    expect(checks).toBe(3);
+  });
 });
+

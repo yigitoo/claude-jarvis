@@ -33,3 +33,12 @@ describe("stampConsole", () => {
     expect(err[0]).toContain("[Circular *1]");
   });
 });
+
+describe("shouldStamp", () => {
+  it("stamps a log file (launchd), not a terminal or journald (which stamps itself)", async () => {
+    const { shouldStamp } = await import("../src/util/log-time.js");
+    expect(shouldStamp({ isTTY: false, env: {} })).toBe(true);
+    expect(shouldStamp({ isTTY: true, env: {} })).toBe(false);
+    expect(shouldStamp({ isTTY: false, env: { JOURNAL_STREAM: "8:12345" } })).toBe(false);
+  });
+});
