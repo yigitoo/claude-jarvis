@@ -1,5 +1,5 @@
 import type { Hono } from "hono";
-import { IdSchema, PutAvatarRequestSchema, PutUserPrefsRequestSchema, type Me } from "@superskill/protocol";
+import { IdSchema, PutAvatarRequestSchema, PutUserPrefsRequestSchema, UpdateMeRequestSchema, type Me } from "@superskill/protocol";
 import { notFound } from "../../errors.js";
 import type { HttpDeps } from "../deps.js";
 import { routeOf } from "../route-table.js";
@@ -39,6 +39,16 @@ export function registerAvatars(app: Hono<AppEnv>, d: HttpDeps): void {
     return new Response(new Uint8Array(pic.bytes), {
       headers: { "Content-Type": pic.type, "Content-Length": String(pic.bytes.length), "Cache-Control": "private, no-cache", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox" },
     });
+  });
+
+  const update = routeOf("updateMe");
+  app.on(update.method, update.path, async (c) => {
+    const userId = c.get("device").userId;
+    const body = await jsonBody(c, UpdateMeRequestSchema);
+    d.users.rename(userId, body.name);
+    // Everyone's lists show the new name.
+    d.changed(null, "devices", null);
+    return c.json(meBody(userId));
   });
 
   // Preferences: the same theme and chat text on every device of yours.

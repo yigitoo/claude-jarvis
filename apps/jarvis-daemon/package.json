@@ -24,12 +24,16 @@
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@superskill/protocol": "0.1.0",
     "hono": "^4.13.23",
+    "mongodb": "^7.10.0",
+    "mysql2": "^3.26.1",
+    "pg": "^8.23.1",
     "qrcode-terminal": "^0.12.0",
     "zod": "^3.25.76"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
     "@types/node": "^22.20.7",
+    "@types/pg": "^8.23.1",
     "@types/qrcode-terminal": "^0.12.2",
     "tsup": "^8.5.0",
     "tsx": "^4.23.15",

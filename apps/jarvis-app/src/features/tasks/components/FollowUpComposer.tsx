@@ -61,8 +61,8 @@ export function FollowUpComposer({ task }: { task: Task }) {
           stop={busy ? { onStop: () => cancel.mutate(), pending: cancel.isPending } : undefined}
           onCommand={openPalette}
           slash={{ agent: task.agent, workspaceId: task.workspaceId }}
-          onSubmit={async ({ prompt, source, attachments }, idempotencyKey) => {
-            const req: CreateTaskRequest = { workspaceId: task.workspaceId, prompt, mode: task.mode, source, attachments, agent: task.agent, continueTaskId: task.id };
+          onSubmit={async ({ prompt, source, attachments, libraryFileIds }, idempotencyKey) => {
+            const req: CreateTaskRequest = { workspaceId: task.workspaceId, prompt, mode: task.mode, source, attachments, libraryFileIds, agent: task.agent, continueTaskId: task.id };
             if (busy) setQueued({ req, key: idempotencyKey });
             else await send(req, idempotencyKey);
           }}

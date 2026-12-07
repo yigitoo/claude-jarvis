@@ -35,6 +35,8 @@ export interface Paths {
   artifactsDir: string;
   /** Files shared on the Hub: hub/<item id>/<name>. */
   hubDir: string;
+  /** Each user's Library: library/<user id>/<file id> (+ .thumb). */
+  libraryDir: string;
   avatarsDir: string;
   /** Speech models (whisper.cpp ggml files), see src/speech/model-store.ts. */
   modelsDir: string;
@@ -46,6 +48,8 @@ export interface Paths {
   emailSecrets: string;
   /** Outbox (scheduled and sent mail) and saved templates. */
   emailStore: string;
+  /** The vault's AES-256 key (32 random bytes, owner-only): it encrypts saved database secrets. */
+  vaultKey: string;
 }
 
 export function pathsFor(home: string): Paths {
@@ -64,11 +68,13 @@ export function pathsFor(home: string): Paths {
     brainDir: join(home, "brain"),
     artifactsDir: join(home, "artifacts"),
     hubDir: join(home, "hub"),
+    libraryDir: join(home, "library"),
     avatarsDir: join(home, "avatars"),
     modelsDir: join(home, "models"),
     projectsDir: join(home, "projects"),
     emailSecret: join(home, "email.secret"),
     emailSecrets: join(home, "email.secrets.json"),
     emailStore: join(home, "email.json"),
+    vaultKey: join(home, "vault.key"),
   };
 }

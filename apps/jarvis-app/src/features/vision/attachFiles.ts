@@ -17,7 +17,7 @@ function readAsBase64(file: File): Promise<string> {
 export async function attachFiles(files: FileList | readonly File[]): Promise<void> {
   let added = 0;
   for (const file of Array.from(files)) {
-    if (attachmentsStore.get().length >= MAX_ATTACHMENTS) {
+    if (attachmentsStore.get().filter((a) => !a.library).length >= MAX_ATTACHMENTS) {
       toast(`Up to ${MAX_ATTACHMENTS} attachments per message`, "danger");
       break;
     }

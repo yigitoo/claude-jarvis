@@ -16,6 +16,7 @@ import { MailRow, TemplateRow } from "./MailList";
 import { MailRail, MailTabs, folderIcons, type FolderInfo, type MailFolder } from "./MailRail";
 import { MessageView, NewTemplateView, TemplateView } from "./MailReader";
 import { TemplateSheet } from "./TemplateSheet";
+import { ALL, AccountSwitcher, sentFrom, useMailAccount } from "./AccountSwitcher";
 
 type Selection = { kind: "mail"; id: string } | { kind: "template"; id: string; editing?: boolean } | { kind: "new-template"; draft?: { subject: string; body: string }; n: number } | null;
 type Compose = { template?: EmailTemplate | null; initial?: { to: string[]; cc: string[]; subject: string; body: string }; n: number };
@@ -44,11 +45,13 @@ export function EmailScreen() {
   const [saveDraft, setSaveDraft] = useState<{ subject: string; body: string } | null>(null);
 
   const configured = status.data?.configured;
-  const items = outbox.data ?? [];
+  const accountList = status.data?.accounts ?? [];
+  const [account, setAccount] = useMailAccount(accountList);
+  // One account picked: only the mail it sent or will send (templates belong to every account).
+  const items = (outbox.data ?? []).filter((m) => account === ALL || sentFrom(m, accountList) === account);
   const templates = templatesQ.data ?? [];
   const pending = items.filter(isPending).sort(soonestFirst);
   const sent = items.filter((m) => !isPending(m)).sort(newestFirst);
-  const accounts = status.data?.accounts.map((a) => a.address) ?? (status.data?.address ? [status.data.address] : []);
 
   const folders: FolderInfo[] = [
     { id: "sent", label: LABELS.sent, icon: folderIcons.sent, count: sent.length },
@@ -83,7 +86,7 @@ export function EmailScreen() {
         <ScreenHeader
           title="Email"
           backHref={null}
-          subtitle={status.data?.address ?? undefined}
+          subtitle={accountList.length > 1 ? <AccountSwitcher accounts={accountList} value={account} onChange={(a) => { setAccount(a); setSel(null); }} /> : (status.data?.address ?? undefined)}
           find={configured ? { label: `Search ${LABELS[folder].toLowerCase()}`, placeholder: `Search ${LABELS[folder].toLowerCase()}`, value: q, onChange: setQ } : undefined}
         />
       </div>
@@ -116,7 +119,7 @@ export function EmailScreen() {
       {configured ? (
         <div className="@container min-h-0 flex-1">
           <div className="flex h-full min-h-0 @2xl:pr-3 @2xl:pb-3">
-            <MailRail folders={folders} folder={folder} onFolder={openFolder} onCompose={() => openCompose()} accounts={accounts} />
+            <MailRail folders={folders} folder={folder} onFolder={openFolder} onCompose={() => openCompose()} />
 
             <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden @2xl:rounded-xl @2xl:bg-surface @2xl:shadow-card @2xl:ring-1 @2xl:ring-line">
               {/* The list: always on wide panes, hidden behind the open item below that. */}
@@ -230,7 +233,7 @@ export function EmailScreen() {
         </div>
       ) : null}
 
-      {compose ? <ComposeSheet key={compose.n} open onClose={() => setCompose(null)} template={compose.template} initial={compose.initial} /> : null}
+      {compose ? <ComposeSheet key={compose.n} open onClose={() => setCompose(null)} template={compose.template} initial={compose.initial} defaultFrom={account === ALL ? undefined : account} /> : null}
       {saveDraft ? <TemplateSheet open onClose={() => setSaveDraft(null)} initial={saveDraft} /> : null}
     </div>
   );

@@ -22,6 +22,10 @@ export const ProblemCode = {
   ttsFailed: "tts_failed",
   configInvalid: "config_invalid",
   weatherUnavailable: "weather_unavailable",
+  /** The database (or its driver) refused or failed a request. */
+  databaseError: "database_error",
+  /** A write on a read-only connection, or with writes off. */
+  readOnly: "read_only",
   internal: "internal_error",
 } as const;
 export type ProblemCodeValue = (typeof ProblemCode)[keyof typeof ProblemCode];

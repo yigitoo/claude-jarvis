@@ -1,20 +1,23 @@
 import { useState, type KeyboardEvent } from "react";
 import { Command } from "cmdk";
-import { CornerDownLeft, X } from "lucide-react";
+import { Compass, CornerDownLeft, LayoutGrid, MessageSquare, X, Zap, type LucideIcon } from "lucide-react";
 import { useModalDialog } from "../../shared/hooks/useModalDialog";
 import { cx } from "../../shared/lib/cx";
 import { closePalette, paletteOpen } from "./paletteStore";
 import { usePaletteItems, type PaletteGroup, type PaletteItem, type PaletteTab } from "./usePaletteItems";
 
-const TABS: { id: PaletteTab; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "conversations", label: "Chats" },
-  { id: "actions", label: "Actions" },
-  { id: "pages", label: "Pages" },
+const TABS: { id: PaletteTab; label: string; icon: LucideIcon }[] = [
+  { id: "all", label: "All", icon: LayoutGrid },
+  { id: "conversations", label: "Chats", icon: MessageSquare },
+  { id: "actions", label: "Actions", icon: Zap },
+  { id: "pages", label: "Pages", icon: Compass },
 ];
 const GROUPS: PaletteGroup[] = ["Needs attention", "Recent", "Actions", "Go to"];
-/** Before you type, "All" keeps each group short; a tab or a query shows everything. */
-const IDLE_LIMIT: Record<PaletteGroup, number> = { "Needs attention": 4, Recent: 6, Actions: 3, "Go to": 0 };
+/**
+ * Before you type, "All" keeps each group short so every group shows in the first screen
+ * (recent chats used to push Actions and Go to out of view); a tab or a query shows everything.
+ */
+const IDLE_LIMIT: Record<PaletteGroup, number> = { "Needs attention": 3, Recent: 3, Actions: 3, "Go to": 4 };
 
 function Kbd({ children }: { children: string }) {
   return <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded border border-line px-1 font-sans text-[11px] text-muted">{children}</kbd>;
@@ -81,8 +84,9 @@ export function CommandPalette() {
                 tabIndex={-1}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => setTab(t.id)}
-                className={cx("pressable h-8 shrink-0 rounded-lg px-3 text-sm transition-colors duration-100", tab === t.id ? "bg-surface-3 font-medium text-fg" : "text-muted hover:bg-surface-2 hover:text-fg")}
+                className={cx("pressable inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm transition-colors duration-100", tab === t.id ? "bg-surface-3 font-medium text-fg" : "text-muted hover:bg-surface-2 hover:text-fg")}
               >
+                <t.icon className="size-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                 {t.label}
               </button>
             ))}

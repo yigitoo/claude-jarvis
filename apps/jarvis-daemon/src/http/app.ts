@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { API_PREFIX } from "@superskill/protocol";
+import { API_PREFIX, LIBRARY_FILE_MAX_BYTES } from "@superskill/protocol";
 import { BODY_LIMIT_DEFAULT_BYTES } from "../constants.js";
 import { ProblemCode } from "../errors.js";
 import { limitBody } from "./body-limit.js";
@@ -16,6 +16,8 @@ import { registerApprovals } from "./routes/approvals.js";
 import { registerArtifacts } from "./routes/artifacts.js";
 import { registerBrain } from "./routes/brain.js";
 import { registerHub } from "./routes/hub.js";
+import { registerDatabases } from "./routes/databases.js";
+import { registerLibrary } from "./routes/library.js";
 import { registerLogs } from "./routes/logs.js";
 import { registerAvatars } from "./routes/avatars.js";
 import { registerDevices } from "./routes/devices.js";
@@ -55,9 +57,13 @@ export function createApp(d: HttpDeps, admin: AdminInfo): Hono<AppEnv> {
   // Project context files: 2 MB decoded is about 2.7 MB of base64 JSON.
   const fileLimit = limitBody(3 * 1024 * 1024);
   const editorLimit = limitBody(6 * 1024 * 1024 + 4096);
+  // A Library upload: the file and a thumbnail as base64 JSON.
+  const libraryPath = routeOf("uploadLibraryFile").path;
+  const libraryLimit = limitBody(Math.ceil((LIBRARY_FILE_MAX_BYTES * 4) / 3) + 512 * 1024);
   app.use(API_ROUTES, async (c, next) => {
     if (c.req.method === "PUT" && EDITOR_FILE_PATH.test(c.req.path)) return editorLimit(c, next);
     if (c.req.method === "POST" && OWN_BODY_LIMIT.has(c.req.path)) return next();
+    if (c.req.method === "POST" && c.req.path === libraryPath) return libraryLimit(c, next);
     if (c.req.method === "POST" && PROJECT_FILE_PATH.test(c.req.path)) return fileLimit(c, next);
     return defaultLimit(c, next);
   });
@@ -65,7 +71,7 @@ export function createApp(d: HttpDeps, admin: AdminInfo): Hono<AppEnv> {
   const auth = requireDevice(d.devices, d.authFailureLimiter);
   app.use(API_ROUTES, async (c, next) => (PUBLIC_PATHS.has(c.req.path) ? next() : auth(c, next)));
 
-  for (const register of [registerHealth, registerPair, registerDevices, registerWorkspaces, registerEnvironments, registerEmail, registerTasks, registerApprovals, registerEvents, registerBrain, registerActions, registerGestures, registerArtifacts, registerSpeech, registerSchedules, registerSkills, registerSystem, registerFiles, registerIssues, registerHub, registerLogs, registerAvatars]) {
+  for (const register of [registerHealth, registerPair, registerDevices, registerWorkspaces, registerEnvironments, registerEmail, registerTasks, registerApprovals, registerEvents, registerBrain, registerActions, registerGestures, registerArtifacts, registerSpeech, registerSchedules, registerSkills, registerSystem, registerFiles, registerIssues, registerHub, registerLibrary, registerLogs, registerAvatars, registerDatabases]) {
     register(app, d);
   }
   registerAdmin(app, d, admin);

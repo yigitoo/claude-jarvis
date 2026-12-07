@@ -70,7 +70,7 @@ export const DEFAULT_SETTINGS: Settings = {
   workspaceId: null,
   mode: "build",
   agent: null,
-  pinnedNav: ["/projects", "/artifacts", "/hub"],
+  pinnedNav: ["/projects", "/artifacts", "/library", "/hub"],
   chatFont: "system",
   chatSize: 100,
   chatLeading: "normal",
@@ -81,19 +81,21 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 /** Bumped when a default changes for people who never chose: stored settings below it are migrated. */
-const SETTINGS_VERSION = 4;
+const SETTINGS_VERSION = 5;
 
 /**
  * v2: Jarvis speaks with its own voice (Kokoro). "browser" was the old default, not a choice.
  * v3: accent themes. Older settings have none and get Ember; an accent this build doesn't know
  * (a newer build's, or a typo) falls back to Ember too instead of leaving the app without a signal.
  * v4: the Hub is new, so it is pinned in the sidebar for everyone once (unpinning it afterwards sticks).
+ * v5: the Library is new: pinned once, the same way.
  */
 export function migrateSettings(stored: Partial<Settings> & { version?: number }): Partial<Settings> {
   const { version = 1, ...rest } = stored;
   if (version < 2 && rest.speakReplies === "browser") rest.speakReplies = "kokoro";
   if (!isAccent(rest.accent)) rest.accent = "ember";
   if (version < 4 && rest.pinnedNav && !rest.pinnedNav.includes("/hub")) rest.pinnedNav = [...rest.pinnedNav, "/hub"];
+  if (version < 5 && rest.pinnedNav && !rest.pinnedNav.includes("/library")) rest.pinnedNav = [...rest.pinnedNav, "/library"];
   // Chat text values from a newer build or a hand edit fall back to the defaults.
   if (rest.chatFont !== undefined && !(CHAT_FONTS as readonly string[]).includes(rest.chatFont)) delete rest.chatFont;
   if (rest.chatLeading !== undefined && !(CHAT_LEADINGS as readonly string[]).includes(rest.chatLeading)) delete rest.chatLeading;

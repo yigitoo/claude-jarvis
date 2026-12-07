@@ -3,6 +3,7 @@
  * the zod schemas from @superskill/protocol, so contract drift fails loudly here.
  */
 import { z } from "zod";
+import { databaseApi } from "./databases";
 
 const CreatedIssueSchema = z.object({ number: z.number().int(), url: z.string() });
 import {
@@ -56,6 +57,9 @@ import {
   HubActivitySchema,
   MeSchema,
   UserPrefsSchema,
+  TrashTasksRequestSchema,
+  TrashTasksResultSchema,
+  UpdateMeRequestSchema,
   PutUserPrefsRequestSchema,
   PutAvatarRequestSchema,
   SetWorkspaceMembersRequestSchema,
@@ -101,6 +105,14 @@ import {
   PatchScheduleRequestSchema,
   type CreateScheduleRequest,
   type PatchScheduleRequest,
+  LibraryFileSchema,
+  LibraryFolderSchema,
+  LibraryFolderRequestSchema,
+  LibraryListingSchema,
+  PatchLibraryFileRequestSchema,
+  UploadLibraryFileRequestSchema,
+  type PatchLibraryFileRequest,
+  type UploadLibraryFileRequest,
 } from "@superskill/protocol";
 import { createHttp, type HttpOptions } from "./http";
 
@@ -152,6 +164,7 @@ export function createApiClient(opts: HttpOptions = {}) {
     patchTask: (taskId: string, patch: PatchTaskRequest) => http.json(TaskSchema, "patchTask", { ...id(taskId), body: PatchTaskRequestSchema.parse(patch) }),
     /** Delete a finished task for good. */
     deleteTask: (taskId: string) => http.empty("deleteTask", id(taskId)),
+    trashTasks: (workspaceId: string) => http.json(TrashTasksResultSchema, "trashTasks", { body: TrashTasksRequestSchema.parse({ workspaceId }) }),
 
     listApprovals: (status: Approval["status"] = "pending") => http.json(z.array(ApprovalSchema), "listApprovals", { query: { status } }),
     resolveApproval: (approvalId: string, req: z.input<typeof ResolveApprovalRequestSchema>) =>
@@ -182,6 +195,7 @@ export function createApiClient(opts: HttpOptions = {}) {
     me: () => http.json(MeSchema, "me"),
     putAvatar: (data: string) => http.json(MeSchema, "putAvatar", { body: PutAvatarRequestSchema.parse({ data }) }),
     deleteAvatar: () => http.json(MeSchema, "deleteAvatar"),
+    updateMe: (name: string) => http.json(MeSchema, "updateMe", { body: UpdateMeRequestSchema.parse({ name }) }),
     prefs: () => http.json(UserPrefsSchema, "getPrefs"),
     putPrefs: (prefs: Record<string, unknown>) => http.json(UserPrefsSchema, "putPrefs", { body: PutUserPrefsRequestSchema.parse({ prefs }) }),
     userAvatar: (userId: string, signal?: AbortSignal) => http.bytes("userAvatar", { ...id(userId), signal, headers: { Accept: "image/*, application/problem+json" } }),
@@ -194,6 +208,16 @@ export function createApiClient(opts: HttpOptions = {}) {
     shareToHub: (req: ShareToHubRequest) => http.json(HubItemSchema, "shareToHub", { body: ShareToHubRequestSchema.parse(req) }),
     unshareHubItem: (itemId: string) => http.empty("unshareHubItem", id(itemId)),
     hubActivity: () => http.json(z.array(HubActivitySchema), "hubActivity"),
+
+    library: () => http.json(LibraryListingSchema, "libraryList"),
+    uploadLibraryFile: (req: UploadLibraryFileRequest) => http.json(LibraryFileSchema, "uploadLibraryFile", { body: UploadLibraryFileRequestSchema.parse(req) }),
+    libraryFileRaw: (fileId: string, signal?: AbortSignal) => http.bytes("libraryFileRaw", { ...id(fileId), signal, headers: { Accept: "application/octet-stream, application/problem+json" } }),
+    libraryFileThumb: (fileId: string, signal?: AbortSignal) => http.bytes("libraryFileThumb", { ...id(fileId), signal, headers: { Accept: "application/octet-stream, application/problem+json" } }),
+    patchLibraryFile: (fileId: string, patch: PatchLibraryFileRequest) => http.json(LibraryFileSchema, "patchLibraryFile", { ...id(fileId), body: PatchLibraryFileRequestSchema.parse(patch) }),
+    deleteLibraryFile: (fileId: string) => http.empty("deleteLibraryFile", id(fileId)),
+    createLibraryFolder: (name: string) => http.json(LibraryFolderSchema, "createLibraryFolder", { body: LibraryFolderRequestSchema.parse({ name }) }),
+    renameLibraryFolder: (folderId: string, name: string) => http.json(LibraryFolderSchema, "patchLibraryFolder", { ...id(folderId), body: LibraryFolderRequestSchema.parse({ name }) }),
+    deleteLibraryFolder: (folderId: string) => http.empty("deleteLibraryFolder", id(folderId)),
 
     listSchedules: () => http.json(SchedulesSchema, "listSchedules"),
     createSchedule: (req: CreateScheduleRequest) => http.json(ScheduleSchema, "createSchedule", { body: CreateScheduleRequestSchema.parse(req) }),
@@ -239,6 +263,8 @@ export function createApiClient(opts: HttpOptions = {}) {
     weather: (signal?: AbortSignal) => http.json(WeatherSchema, "weather", { signal }),
     /** One sentence (or a few) in, audio/wav out. Errors: 503 tts_unavailable, 422 tts_language_unsupported, 502 tts_failed. */
     synthesize: (req: TtsRequest, signal?: AbortSignal) => http.bytes("synthesize", { body: TtsRequestSchema.parse(req), signal, headers: { Accept: "audio/wav, application/problem+json" } }),
+
+    ...databaseApi(http),
 
     /** Raw streaming response for GET /v1/events (consumed by features/live/stream.ts). */
     openEvents: (lastEventId: string | null, signal: AbortSignal) =>

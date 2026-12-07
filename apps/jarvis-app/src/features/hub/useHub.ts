@@ -21,10 +21,11 @@ export const toBase64 = async (file: Blob): Promise<string> => {
 export function fileSize(n: number): string {
   if (n < 1024) return `${n} B`;
   if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
-  return `${(n / 1024 / 1024).toFixed(1)} MB`;
+  if (n < 1024 * 1024 * 1024) return `${(n / 1024 / 1024).toFixed(1)} MB`;
+  return `${(n / 1024 / 1024 / 1024).toFixed(1).replace(/\.0$/, "")} GB`;
 }
 
-const LABEL: Record<ShareToHubRequest["kind"], string> = { artifact: "Artifact", doc: "Memory page", file: "File" };
+const LABEL: Record<ShareToHubRequest["kind"], string> = { artifact: "Artifact", doc: "Memory page", file: "File", library: "File" };
 
 /** Put one of your things on the Hub: everyone on this Jarvis can open it, only you can take it off. */
 export function useShareToHub() {

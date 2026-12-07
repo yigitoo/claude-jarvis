@@ -13,19 +13,17 @@ export interface FolderInfo {
 
 export const folderIcons: Record<MailFolder, LucideIcon> = { sent: Send, scheduled: Clock, templates: FileText };
 
-/** The left rail on wider screens: Compose, then the folders, then the sending accounts. */
+/** The left rail on wider screens: Compose, then the folders, then a way to the account settings (the account switcher sits under the Email heading). */
 export function MailRail({
   folders,
   folder,
   onFolder,
   onCompose,
-  accounts,
 }: {
   folders: FolderInfo[];
   folder: MailFolder;
   onFolder: (f: MailFolder) => void;
   onCompose: () => void;
-  accounts: string[];
 }) {
   return (
     <nav aria-label="Mail folders" className="hidden w-16 shrink-0 flex-col gap-4 overflow-y-auto px-2 pt-1 pb-4 @2xl:flex @6xl:w-56 @6xl:px-3">
@@ -64,12 +62,6 @@ export function MailRail({
         })}
       </ul>
       <div className="mt-auto flex flex-col gap-1 border-t border-line pt-3">
-        <p className="micro-label hidden px-3 @6xl:block">Sending as</p>
-        {accounts.map((a) => (
-          <p key={a} className="hidden truncate px-3 text-xs text-muted @6xl:block" title={a}>
-            {a}
-          </p>
-        ))}
         <Link href="/settings/email" title="Email accounts" className="mt-1 flex h-9 items-center justify-center gap-2 rounded-md text-xs text-muted hover:bg-surface-2 hover:text-fg @6xl:h-8 @6xl:justify-start @6xl:px-3">
           <Settings2 className="size-4 @6xl:size-3.5" strokeWidth={1.75} aria-hidden="true" />
           <span className="sr-only @6xl:not-sr-only">Accounts</span>

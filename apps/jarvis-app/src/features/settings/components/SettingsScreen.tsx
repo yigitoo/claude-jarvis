@@ -1,5 +1,5 @@
 import { useMemo, useState, type ComponentType } from "react";
-import { Archive, ArrowLeft, BookOpen, Gauge, Info, Laptop, Mail, Mic, Palette, ScrollText, Search, Server, Smartphone, Sparkles, Hand, X, type LucideIcon } from "lucide-react";
+import { Archive, ArrowLeft, BookOpen, Gauge, Info, KeyRound, Laptop, Mail, Mic, Palette, ScrollText, Search, Server, Smartphone, Sparkles, Hand, X, type LucideIcon } from "lucide-react";
 import { useLocation, useParams } from "wouter";
 import { useModalDialog } from "../../../shared/hooks/useModalDialog";
 import { cx } from "../../../shared/lib/cx";
@@ -10,6 +10,7 @@ import { ComputerSection } from "./ComputerSection";
 import { DevicesSection } from "./DevicesSection";
 import { EmailSection } from "./EmailSection";
 import { EnvironmentsSection } from "./EnvironmentsSection";
+import { VaultSection } from "./VaultSection";
 import { GesturesSection } from "./GesturesSection";
 import { SettingsPaneTitle } from "./SettingsGroup";
 import { UsageSection } from "./UsageSection";
@@ -39,6 +40,7 @@ export const SETTINGS_SECTIONS: readonly (readonly SettingsSection[])[] = [
     { id: "agents", label: "Agents", icon: Sparkles, keywords: "claude codex gemini model mode", Body: AgentSection },
     { id: "environments", label: "Environments", icon: Server, keywords: "ssh server host remote", Body: EnvironmentsSection },
     { id: "email", label: "Email", icon: Mail, keywords: "smtp gmail account send", Body: EmailSection },
+    { id: "vault", label: "Passwords", icon: KeyRound, keywords: "vault password login secret 2fa totp authenticator token credentials", Body: VaultSection },
   ],
   [
     { id: "voice", label: "Voice", icon: Mic, keywords: "dictation wake word speak tts language", Body: VoiceSection },

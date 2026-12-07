@@ -1,6 +1,6 @@
 import type { Hono } from "hono";
 import { z } from "zod";
-import { CreateTaskRequestSchema, PatchTaskRequestSchema, IDEMPOTENCY_KEY_HEADER, IdSchema, TaskStatusSchema } from "@superskill/protocol";
+import { CreateTaskRequestSchema, PatchTaskRequestSchema, TrashTasksRequestSchema, IDEMPOTENCY_KEY_HEADER, IdSchema, TaskStatusSchema } from "@superskill/protocol";
 import { BODY_LIMIT_TASK_BYTES, TASK_PAGE_DEFAULT, TASK_PAGE_MAX } from "../../constants.js";
 import { ProblemCode, ServiceError, errorMessage } from "../../errors.js";
 import { limitBody } from "../body-limit.js";
@@ -27,8 +27,16 @@ export function registerTasks(app: Hono<AppEnv>, d: HttpDeps): void {
     const body = await jsonBody(c, CreateTaskRequestSchema);
     const device = c.get("device");
     const key = c.req.header(IDEMPOTENCY_KEY_HEADER);
+    // Library files as context (yours only: someone else's id is a 404), and the chat's own
+    // images kept in your Library, linked to this chat.
+    const start = () => {
+      const extra = body.libraryFileIds?.length ? d.library.contextFor(body.libraryFileIds, device.userId, body.attachments?.length ?? 0) : undefined;
+      const task = d.tasks.create(body, device.id, device.userId, extra);
+      if (body.attachments?.length) d.library.saveChatAttachments(device.userId, task.id, body.attachments);
+      return task;
+    };
     if (key === undefined) {
-      const task = d.tasks.create(body, device.id, device.userId);
+      const task = start();
       c.set("auditTaskId", task.id);
       return c.json(task, 201);
     }
@@ -40,7 +48,7 @@ export function registerTasks(app: Hono<AppEnv>, d: HttpDeps): void {
     const seen = d.idempotency.lookup(device.id, key, body);
     if (seen.kind === "conflict") throw new ServiceError(422, ProblemCode.idempotencyConflict, "Idempotency-Key reused with a different request");
     if (seen.kind === "hit" && d.tasks.exists(seen.taskId, device.userId)) return c.json(d.tasks.get(seen.taskId, device.userId).task, 200);
-    const task = d.tasks.create(body, device.id, device.userId);
+    const task = start();
     d.idempotency.remember(device.id, key, body, task.id);
     c.set("auditTaskId", task.id);
     return c.json(task, 201);
@@ -58,6 +66,12 @@ export function registerTasks(app: Hono<AppEnv>, d: HttpDeps): void {
     const id = param(c, "id", IdSchema);
     c.set("auditTaskId", id);
     return c.json(d.tasks.update(id, await jsonBody(c, PatchTaskRequestSchema), c.get("device").userId));
+  });
+
+  const trash = routeOf("trashTasks");
+  app.on(trash.method, trash.path, async (c) => {
+    const body = await jsonBody(c, TrashTasksRequestSchema);
+    return c.json(d.tasks.trashAll(c.get("device").userId, body.workspaceId));
   });
 
   const del = routeOf("deleteTask");

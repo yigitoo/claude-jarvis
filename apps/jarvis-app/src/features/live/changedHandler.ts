@@ -1,5 +1,5 @@
 import type { QueryKey } from "@tanstack/react-query";
-import type { JarvisEvent } from "@superskill/protocol";
+import { LIBRARY_CHANGED_ID, type JarvisEvent } from "@superskill/protocol";
 import { queryKeys } from "../../shared/api/queryKeys";
 import type { EventHandler } from "./types";
 
@@ -15,7 +15,9 @@ export function keysFor(e: Changed): QueryKey[] {
     case "schedules":
       return [queryKeys.schedules];
     case "artifacts":
-      return [queryKeys.artifactsAll];
+      // The Library rides on this resource (old apps accept it): its id says which list.
+      if (e.id === LIBRARY_CHANGED_ID) return [queryKeys.library];
+      return e.id === null ? [queryKeys.artifactsAll, queryKeys.library] : [queryKeys.artifactsAll];
     case "brain":
       return [["brain"]];
     case "workspaces":
@@ -27,6 +29,14 @@ export function keysFor(e: Changed): QueryKey[] {
       return [queryKeys.devices, queryKeys.me];
     case "hub":
       return [queryKeys.hubAll];
+    case "databases":
+      // A connection added or changed, or a query ran (history): the list and that connection.
+      return e.id ? [queryKeys.dbConnections, queryKeys.dbHistory(e.id)] : [queryKeys.dbAll];
+    case "vault":
+      return [queryKeys.vault, queryKeys.dbConnections];
+    default:
+      // A resource this screen set doesn't cache (or a newer hub's): nothing to refetch here.
+      return [];
   }
 }
 

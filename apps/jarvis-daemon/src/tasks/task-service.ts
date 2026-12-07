@@ -1,4 +1,4 @@
-import { isTerminalTaskStatus, type Attachment, type CreateTaskRequest, type JarvisEvent, type PatchTaskRequest, type Task, type TaskDetail, type TaskPage, type TaskStatus } from "@superskill/protocol";
+import { TRASH_DAYS, isTerminalTaskStatus, type Attachment, type CreateTaskRequest, type JarvisEvent, type PatchTaskRequest, type Task, type TaskDetail, type TaskPage, type TaskStatus, type TrashTasksResult } from "@superskill/protocol";
 import type { AgentRegistry } from "../agents/registry.js";
 import { CANCELLED_ERROR, CLAUDE_CODE_AGENT_ID } from "../agents/types.js";
 import type { ApprovalManager } from "../approvals/approvals.js";
@@ -17,6 +17,15 @@ import { runTask, type RunOutcome } from "./task-runner.js";
 import { ACTIVE_STATUSES, ownerOf, type TaskRecord, type TaskStore } from "./task-store.js";
 import { LEGACY_OWNER } from "../db/database.js";
 import { eventTaskId } from "../events/task-of.js";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** What the daemon adds to a message before it runs (files from the Library). */
+export interface TaskExtraContext {
+  attachments?: readonly Attachment[];
+  /** Put before the prompt the agent reads (not shown as the user's message). */
+  preamble?: string;
+}
 
 export type FinishedListener = (task: Task, record: TaskRecord, ws: WorkspaceConfig) => void;
 /** Brain notes relevant to a prompt (empty string when none). */
@@ -64,6 +73,8 @@ export class TaskService {
   /** In-flight execute() calls, so shutdown can let them write their last events. */
   private executing = new Set<Promise<void>>();
   private pendingAttachments = new Map<string, readonly Attachment[]>();
+  /** Library files handed to a message as text, until it runs (lost on restart, like images). */
+  private pendingPreambles = new Map<string, string>();
   private finishedListeners: FinishedListener[] = [];
   private readonly removedListeners: Array<(taskId: string) => void> = [];
   private stopping = false;
@@ -138,7 +149,7 @@ export class TaskService {
   }
 
   /** userId: whose chat it is (the device's user; schedules and actions pass their owner). */
-  create(req: CreateTaskRequest, createdBy: string, userId: string = LEGACY_OWNER): Task {
+  create(req: CreateTaskRequest, createdBy: string, userId: string = LEGACY_OWNER, extra?: TaskExtraContext): Task {
     this.workspace(req.workspaceId);
     if (this.deps.canUseWorkspace && !this.deps.canUseWorkspace(userId, req.workspaceId)) {
       throw new ServiceError(404, ProblemCode.workspaceNotAllowed, "Unknown workspace", `Workspace "${req.workspaceId}" is not configured on this computer.`);
@@ -163,9 +174,11 @@ export class TaskService {
       usage: null,
       agent: adapter.id,
     };
-    const attachments = req.attachments ?? [];
-    this.deps.store.put({ task, sessionId: null, events: [], filesTouched: [], attachmentCount: attachments.length, source: req.source, userId });
+    const attachments = [...(req.attachments ?? []), ...(extra?.attachments ?? [])];
+    const preamble = extra?.preamble ?? "";
+    this.deps.store.put({ task, sessionId: null, events: [], filesTouched: [], attachmentCount: attachments.length + (preamble ? 1 : 0), source: req.source, userId });
     if (attachments.length) this.pendingAttachments.set(task.id, attachments);
+    if (preamble) this.pendingPreambles.set(task.id, preamble);
     this.deps.bus.publish({ type: "task.updated", task });
     // Continuing an archived chat brings it back, so the new turn isn't a stray row of its own.
     if (req.continueTaskId && this.deps.store.get(req.continueTaskId)?.task.archivedAt) this.update(req.continueTaskId, { archived: false });
@@ -226,12 +239,17 @@ export class TaskService {
     // From the chat's first turn, whichever turn was asked: the chat is renamed or archived whole.
     this.own(id, as);
     const thread = this.threadFrom(this.rootId(id));
-    const archivedAt = patch.archived !== undefined ? (patch.archived ? isoAt(this.clock.now()) : null) : undefined;
+    const now = this.clock.now();
+    // Deleting softly archives the chat until deleteAt; restoring (or un-archiving) clears both.
+    const archived = patch.trashed ?? patch.archived;
+    const archivedAt = archived !== undefined ? (archived ? isoAt(now) : null) : undefined;
+    const deleteAt = archived !== undefined ? (patch.trashed ? isoAt(now + TRASH_DAYS * DAY_MS) : null) : undefined;
     if (patch.title !== undefined || archivedAt !== undefined) {
       for (const rec of thread) {
         const next: Task = { ...rec.task };
         if (patch.title !== undefined) next.title = patch.title;
         if (archivedAt !== undefined) next.archivedAt = archivedAt;
+        if (deleteAt !== undefined) next.deleteAt = deleteAt;
         rec.task = next;
         this.deps.store.put(rec);
         this.deps.bus.publish({ type: "task.updated", task: next });
@@ -266,6 +284,48 @@ export class TaskService {
     return rec?.task.id ?? id;
   }
 
+  /**
+   * Deletes all of a user's finished chats in a project softly: each goes to Archived and is
+   * removed for good TRASH_DAYS later (see `purgeExpired`). A chat with a turn still running is skipped.
+   */
+  trashAll(userId: string, workspaceId: string): TrashTasksResult {
+    const now = this.clock.now();
+    const deleteAt = isoAt(now + TRASH_DAYS * DAY_MS);
+    let trashed = 0;
+    let skipped = 0;
+    const roots = this.deps.store.all().filter((r) => !r.task.continueTaskId && ownerOf(r) === userId && r.task.workspaceId === workspaceId && !r.task.deleteAt);
+    for (const root of roots) {
+      const thread = this.threadFrom(root.task.id);
+      if (thread.some((r) => !isTerminalTaskStatus(r.task.status))) {
+        skipped++;
+        continue;
+      }
+      for (const rec of thread) {
+        rec.task = { ...rec.task, archivedAt: rec.task.archivedAt ?? isoAt(now), deleteAt };
+        this.deps.store.put(rec);
+        this.deps.bus.publish({ type: "task.updated", task: rec.task });
+      }
+      trashed++;
+    }
+    return { trashed, skipped, deleteAt };
+  }
+
+  /** Removes for good the deleted chats whose time in Archived is up. Returns how many chats went. */
+  purgeExpired(): number {
+    const now = this.clock.now();
+    const due = this.deps.store.all().filter((r) => !r.task.continueTaskId && r.task.deleteAt && Date.parse(r.task.deleteAt) <= now);
+    let n = 0;
+    for (const root of due) {
+      try {
+        this.remove(root.task.id);
+        n++;
+      } catch (err) {
+        console.error(`jarvis: removing deleted chat ${root.task.id} failed: ${errorMessage(err)}`);
+      }
+    }
+    return n;
+  }
+
   /** Deletes a finished task, the follow-ups continuing it, and their logs for good. */
   remove(id: string, as?: string): void {
     this.own(id, as);
@@ -296,6 +356,7 @@ export class TaskService {
       const q = this.queues.get(rec.task.workspaceId) ?? [];
       this.queues.set(rec.task.workspaceId, q.filter((x) => x !== id));
       this.pendingAttachments.delete(id);
+      this.pendingPreambles.delete(id);
       this.setStatus(rec, { status: "cancelled", error: "Cancelled before it started." });
       return rec.task;
     }
@@ -354,6 +415,8 @@ export class TaskService {
       const cfg = this.deps.config.get();
       const attachments = this.pendingAttachments.get(rec.task.id) ?? [];
       this.pendingAttachments.delete(rec.task.id);
+      const promptPrefix = this.pendingPreambles.get(rec.task.id) ?? "";
+      this.pendingPreambles.delete(rec.task.id);
       const prev = rec.task.continueTaskId ? this.deps.store.get(rec.task.continueTaskId) : undefined;
       const adapter = this.deps.agents.get(rec.task.agent ?? cfg.defaultAgent);
       if (!adapter.supportsApprovals) {
@@ -369,6 +432,7 @@ export class TaskService {
           resumeSessionId: prev?.sessionId ?? null,
           systemAppend: jarvisInstructions(rec.task.mode, cfg.name, this.deps.context(rec.task.prompt, ws, ownerOf(rec)), this.deps.persona?.(rec.source === "voice") ?? "", cfg.agents.claude.chrome && !ws.host && (rec.task.agent ?? cfg.defaultAgent) === CLAUDE_CODE_AGENT_ID, ws.host ?? null),
           attachments,
+          promptPrefix,
           tools: this.deps.tools,
           model: cfg.model,
           maxTurns: cfg.maxTurns,

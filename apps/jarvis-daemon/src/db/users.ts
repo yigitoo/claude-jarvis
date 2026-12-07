@@ -63,6 +63,13 @@ export class UserDirectory {
     if (f) rmSync(f, { force: true });
   }
 
+  /** A new display name; everyone sees it on the account row, the Hub and the feed. */
+  rename(id: string, name: string): User {
+    if (!this.db.userExists(id)) throw new ServiceError(404, ProblemCode.notFound, "No such user");
+    this.db.run("UPDATE users SET name = ? WHERE id = ?", name.trim(), id);
+    return this.get(id)!;
+  }
+
   /** Their app preferences; none saved yet: empty, with no date. */
   prefs(id: string): UserPrefs {
     const row = this.db.one<{ data: string; updated_at: string }>("SELECT data, updated_at FROM user_prefs WHERE user_id = ?", id);

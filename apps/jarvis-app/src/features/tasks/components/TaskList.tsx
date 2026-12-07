@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, Clock, Pin, type LucideIcon } from "lucide-react";
+import { ChevronDown, Clock, Ellipsis, Pin, Trash2, type LucideIcon } from "lucide-react";
+import { Menu } from "../../../shared/ui/Menu";
+import { useTrashProjectChats } from "../hooks/useManageTask";
 import { useNow } from "../../../shared/hooks/useNow";
 import { cx } from "../../../shared/lib/cx";
 import { readJson, writeJson } from "../../../shared/lib/storage";
@@ -66,6 +68,7 @@ export function TaskList({ workspaceId, onNavigate }: { workspaceId: string | nu
   const view = recentsView.use();
   const now = useNow(RELATIVE_TIME_TICK_MS);
   const [closed, toggleSection] = usePersistedSet(SECTIONS_KEY);
+  const trashProject = useTrashProjectChats();
 
   const threads = useMemo(() => groupThreads(tasks.data?.items ?? []), [tasks.data]);
   const pinned = threads.filter((t) => t.root.pinned);
@@ -118,8 +121,19 @@ export function TaskList({ workspaceId, onNavigate }: { workspaceId: string | nu
           g.title === null ? (
             g.threads.map(renderThread)
           ) : (
-            <div key={g.title} className="flex flex-col gap-0.5">
-              <h3 className="mt-2 px-3 text-[11px] font-medium text-subtle first:mt-0">{g.title}</h3>
+            <div key={g.workspaceId ?? g.title} className="group/proj flex flex-col gap-0.5">
+              <div className="mt-2 flex min-h-7 items-center gap-1 pr-1 pl-3 first:mt-0">
+                <h3 className="min-w-0 flex-1 truncate text-[11px] font-medium text-subtle">{g.title}</h3>
+                {g.workspaceId ? (
+                  <Menu
+                    label={`More for ${g.title}`}
+                    placement="down"
+                    triggerClassName="pressable inline-flex size-9 items-center justify-center rounded-md text-subtle hover:bg-surface-2 hover:text-fg focus-visible:opacity-100 aria-expanded:opacity-100 pointer-fine:size-6 pointer-fine:opacity-0 pointer-fine:group-hover/proj:opacity-100"
+                    trigger={<Ellipsis className="size-4 pointer-fine:size-3.5" strokeWidth={1.75} aria-hidden="true" />}
+                    items={[{ label: "Delete all chats", hint: "Kept in Archived for 2 days", icon: Trash2, tone: "danger", onSelect: () => trashProject(g.workspaceId!, g.title ?? "this project", g.threads.length) }]}
+                  />
+                ) : null}
+              </div>
               {g.threads.map(renderThread)}
             </div>
           ),

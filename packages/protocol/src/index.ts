@@ -141,6 +141,8 @@ export const CreateTaskRequestSchema = z.object({
   agent: AgentIdSchema.optional(),
   /** "Look at this": camera snapshots / screenshots the agent should see (vision). Max 4, each <= 5 MB decoded. */
   attachments: z.array(z.lazy(() => AttachmentSchema)).max(4).optional(),
+  /** Files from your Library as context: images are shown to the agent, text is given to it, the rest by path. Additive. */
+  libraryFileIds: z.array(IdSchema).max(8).optional(),
 });
 export type CreateTaskRequest = z.infer<typeof CreateTaskRequestSchema>;
 
@@ -202,6 +204,8 @@ export const TaskSchema = z.object({
   pinned: z.boolean().optional(),
   /** Hidden from the history unless asked for (additive; absent or null = not archived). */
   archivedAt: IsoDateSchema.nullable().optional(),
+  /** Deleted: kept in Archived until then, removed for good after (additive; absent or null = not deleted). */
+  deleteAt: IsoDateSchema.nullable().optional(),
 });
 export type Task = z.infer<typeof TaskSchema>;
 
@@ -379,7 +383,7 @@ export const JarvisEventSchema = z.discriminatedUnion("type", [
   // A timer or reminder the agent set (set_timer) is due: say and show the label.
   z.object({ ...base, type: z.literal("timer.fired"), timerId: IdSchema, label: z.string(), taskId: IdSchema.nullable() }),
   // Something in a list changed (another device of yours, or a shared project): refetch it. Additive.
-  z.object({ ...base, type: z.literal("changed"), resource: z.enum(["tasks", "todos", "schedules", "artifacts", "brain", "workspaces", "email", "devices", "hub"]), id: z.string().nullable() }),
+  z.object({ ...base, type: z.literal("changed"), resource: z.enum(["tasks", "todos", "schedules", "artifacts", "brain", "workspaces", "email", "devices", "hub", "databases", "vault"]), id: z.string().nullable() }),
   // Someone shared something with the team: a page saved to team memory, or an item put on the
   // Hub. Sent to everyone but the person who shared it. by = their user id. Additive.
   z.object({ ...base, type: z.literal("shared"), kind: z.enum(["brain", "artifact", "file", "doc"]), id: z.string(), title: z.string(), by: z.string(), byName: z.string().optional() }),
@@ -731,20 +735,33 @@ export const SchedulesSchema = z.array(ScheduleSchema);
 //   PATCH  /v1/tasks/:id   body: PatchTaskRequest -> Task  (rename, pin, archive)
 //   DELETE /v1/tasks/:id   -> 204 (only a finished task; 409 while it runs)
 // GET /v1/tasks leaves archived tasks out unless ?archived=true (then it lists only those).
+//   POST   /v1/tasks/trash body: TrashTasksRequest -> TrashTasksResult  (delete a project's chats at once)
+// Deleting softly ("trashed": true, or the bulk route) archives the chat and sets `deleteAt`, TRASH_DAYS
+// later; the hub removes it for good then. Until then Archived shows it: restore with archived:false or
+// trashed:false, or DELETE it now.
 export const taskManageRoutes = {
   patchTask: "PATCH /v1/tasks/:id",
   deleteTask: "DELETE /v1/tasks/:id",
+  trashTasks: "POST /v1/tasks/trash",
 } as const;
+export const TRASH_DAYS = 2;
 
 export const PatchTaskRequestSchema = z
   .object({
     title: z.string().trim().min(1).max(200),
     pinned: z.boolean(),
     archived: z.boolean(),
+    /** Additive: true deletes softly (see above), false restores. */
+    trashed: z.boolean(),
   })
   .partial()
   .strict();
 export type PatchTaskRequest = z.infer<typeof PatchTaskRequestSchema>;
+/** Every finished chat of yours in that project. Running ones are skipped. */
+export const TrashTasksRequestSchema = z.object({ workspaceId: IdSchema }).strict();
+export type TrashTasksRequest = z.infer<typeof TrashTasksRequestSchema>;
+export const TrashTasksResultSchema = z.object({ trashed: z.number().int(), skipped: z.number().int(), deleteAt: IsoDateSchema });
+export type TrashTasksResult = z.infer<typeof TrashTasksResultSchema>;
 
 // ---------- the computer's own name (additive) ----------
 //   PATCH /v1/computer   body: RenameComputerRequest -> Health
@@ -1312,6 +1329,8 @@ export const ShareToHubRequestSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("artifact"), id: IdSchema }).strict(),
   z.object({ kind: z.literal("doc"), slug: z.string().min(1).max(200) }).strict(),
   z.object({ kind: z.literal("file"), name: z.string().trim().min(1).max(200), data: z.string().max(Math.ceil((HUB_FILE_MAX_BYTES * 4) / 3) + 4) }).strict(),
+  /** A copy of one of your Library files (no upload: the hub already has it). Additive. */
+  z.object({ kind: z.literal("library"), id: IdSchema }).strict(),
 ]);
 export type ShareToHubRequest = z.infer<typeof ShareToHubRequestSchema>;
 
@@ -1324,6 +1343,93 @@ export const HubActivitySchema = z.object({
   text: z.string(),
 });
 export type HubActivity = z.infer<typeof HubActivitySchema>;
+
+// ---------- library: each user's files, kept on the hub (additive) ----------
+// Everything you upload, and the images you attach in chats, in one place that is the same on all
+// your devices. Per user: another user's file or folder answers 404. Changes send
+// `changed { resource: "artifacts", id: "library" }` (an existing resource, so old apps accept it).
+//   GET    /v1/library                 -> LibraryListing
+//   POST   /v1/library   body: UploadLibraryFileRequest -> LibraryFile (201)
+//   GET    /v1/library/:id             -> LibraryFile
+//   GET    /v1/library/:id/raw         -> the bytes (no-store, sandboxed, never sniffed)
+//   GET    /v1/library/:id/thumb       -> a small picture of an image (404 when there is none)
+//   PATCH  /v1/library/:id   body: PatchLibraryFileRequest -> LibraryFile (rename, move, favorite)
+//   DELETE /v1/library/:id             -> 204
+//   POST   /v1/library/folders   body: { name } -> LibraryFolder (201)
+//   PATCH  /v1/library/folders/:id  body: { name } -> LibraryFolder
+//   DELETE /v1/library/folders/:id     -> 204 (its files move to the top level)
+// A chat uses files from it with CreateTaskRequest.libraryFileIds.
+export const libraryRoutes = {
+  libraryList: "GET /v1/library",
+  uploadLibraryFile: "POST /v1/library",
+  createLibraryFolder: "POST /v1/library/folders",
+  patchLibraryFolder: "PATCH /v1/library/folders/:id",
+  deleteLibraryFolder: "DELETE /v1/library/folders/:id",
+  libraryFile: "GET /v1/library/:id",
+  libraryFileRaw: "GET /v1/library/:id/raw",
+  libraryFileThumb: "GET /v1/library/:id/thumb",
+  patchLibraryFile: "PATCH /v1/library/:id",
+  deleteLibraryFile: "DELETE /v1/library/:id",
+} as const;
+
+export const LIBRARY_FILE_MAX_BYTES = 25 * 1024 * 1024;
+export const LIBRARY_USER_MAX_BYTES = 5 * 1024 * 1024 * 1024;
+export const LIBRARY_THUMB_MAX_BYTES = 256 * 1024;
+/** How many library files one message can carry as context. */
+export const LIBRARY_CONTEXT_MAX_FILES = 8;
+/** The `changed` id that means "your library changed" (resource "artifacts"). */
+export const LIBRARY_CHANGED_ID = "library";
+
+export const LibraryFileSchema = z.object({
+  id: IdSchema,
+  name: z.string(),
+  /** As uploaded or guessed from the name; application/octet-stream when unknown. */
+  mediaType: z.string(),
+  size: z.number().int(),
+  folderId: IdSchema.nullable(),
+  favorite: z.boolean(),
+  /** upload: put here by you; chat: an image attached in a chat (taskId says which). */
+  source: z.enum(["upload", "chat"]),
+  taskId: IdSchema.nullable(),
+  hasThumb: z.boolean(),
+  createdAt: IsoDateSchema,
+  updatedAt: IsoDateSchema,
+  /** Last opened or used in a chat. */
+  usedAt: IsoDateSchema.nullable(),
+});
+export type LibraryFile = z.infer<typeof LibraryFileSchema>;
+
+export const LibraryFolderSchema = z.object({ id: IdSchema, name: z.string(), createdAt: IsoDateSchema });
+export type LibraryFolder = z.infer<typeof LibraryFolderSchema>;
+
+export const LibraryListingSchema = z.object({
+  files: z.array(LibraryFileSchema),
+  folders: z.array(LibraryFolderSchema),
+  usedBytes: z.number().int(),
+  maxBytes: z.number().int(),
+});
+export type LibraryListing = z.infer<typeof LibraryListingSchema>;
+
+const LibraryName = z.string().trim().min(1).max(200);
+export const UploadLibraryFileRequestSchema = z
+  .object({
+    name: LibraryName,
+    data: z.string().max(Math.ceil((LIBRARY_FILE_MAX_BYTES * 4) / 3) + 4),
+    mediaType: z.string().max(200).optional(),
+    folderId: IdSchema.optional(),
+    /** A small JPEG/PNG/WebP of an image, made by the app. */
+    thumbnail: z.string().max(Math.ceil((LIBRARY_THUMB_MAX_BYTES * 4) / 3) + 4).optional(),
+  })
+  .strict();
+export type UploadLibraryFileRequest = z.infer<typeof UploadLibraryFileRequestSchema>;
+
+export const PatchLibraryFileRequestSchema = z
+  .object({ name: LibraryName.optional(), folderId: IdSchema.nullable().optional(), favorite: z.boolean().optional(), used: z.literal(true).optional() })
+  .strict();
+export type PatchLibraryFileRequest = z.infer<typeof PatchLibraryFileRequestSchema>;
+
+export const LibraryFolderRequestSchema = z.object({ name: z.string().trim().min(1).max(80) }).strict();
+export type LibraryFolderRequest = z.infer<typeof LibraryFolderRequestSchema>;
 
 // ---------- Daemon log ----------
 // GET /v1/system/logs?limit= -> DaemonLogLine[]  (the daemon's recent console lines, oldest first,
@@ -1353,3 +1459,253 @@ export const UserPrefsSchema = z.object({ prefs: z.record(z.string(), z.unknown(
 export type UserPrefs = z.infer<typeof UserPrefsSchema>;
 export const PutUserPrefsRequestSchema = z.object({ prefs: z.record(z.string(), z.unknown()) }).strict();
 export type PutUserPrefsRequest = z.infer<typeof PutUserPrefsRequestSchema>;
+
+// ---------- Databases: a client for MongoDB, MySQL, PostgreSQL and SQLite (additive) ----------
+// Connections are per user (another user's id answers 404). Passwords and connection strings live
+// in the vault, encrypted at rest, and never come back in plain text once saved.
+//   GET    /v1/databases                      -> DbConnection[]
+//   POST   /v1/databases       body: SaveDbConnectionRequest -> DbConnection (201)
+//   POST   /v1/databases/test  body: SaveDbConnectionRequest -> DbTestResult (try before saving)
+//   PATCH  /v1/databases/:id   body: PatchDbConnectionRequest -> DbConnection
+//   DELETE /v1/databases/:id   -> 204 (its own vault secret goes with it)
+//   POST   /v1/databases/:id/test              -> DbTestResult
+//   GET    /v1/databases/:id/databases          -> DbDatabaseList
+//   GET    /v1/databases/:id/objects?database=  -> DbObjectTree (schemas > tables, views, collections)
+//   GET    /v1/databases/:id/columns?database=&schema=&object= -> DbColumn[]
+//   GET    /v1/databases/:id/rows?database=&schema=&object=&offset=&limit=&sort=&dir= -> DbResult
+//   POST   /v1/databases/:id/query  body: DbQueryRequest -> DbQueryResponse
+//   GET    /v1/databases/:id/history -> DbHistoryEntry[] ; DELETE -> 204
+// Queries are read-only unless the connection allows writes AND the request sets allowWrites; a
+// write then answers { kind: "confirm" } with its risk once, and runs when sent again with the
+// token (the person's own yes, like an approval). Timeouts and row limits always apply.
+export const databaseRoutes = {
+  listDbConnections: "GET /v1/databases",
+  createDbConnection: "POST /v1/databases",
+  testDbDraft: "POST /v1/databases/test",
+  patchDbConnection: "PATCH /v1/databases/:id",
+  deleteDbConnection: "DELETE /v1/databases/:id",
+  testDbConnection: "POST /v1/databases/:id/test",
+  dbDatabases: "GET /v1/databases/:id/databases",
+  dbObjects: "GET /v1/databases/:id/objects",
+  dbColumns: "GET /v1/databases/:id/columns",
+  dbRows: "GET /v1/databases/:id/rows",
+  dbQuery: "POST /v1/databases/:id/query",
+  dbHistory: "GET /v1/databases/:id/history",
+  clearDbHistory: "DELETE /v1/databases/:id/history",
+} as const;
+
+export const DB_ROW_LIMIT_DEFAULT = 200;
+export const DB_ROW_LIMIT_MAX = 5000;
+export const DB_TIMEOUT_DEFAULT_MS = 15_000;
+export const DB_TIMEOUT_MAX_MS = 120_000;
+export const DB_QUERY_MAX_CHARS = 100_000;
+
+export const DbEngineSchema = z.enum(["postgres", "mysql", "mongodb", "sqlite"]);
+export type DbEngine = z.infer<typeof DbEngineSchema>;
+/** off: plain; require: encrypted, any certificate; verify: encrypted, certificate checked. */
+export const DbSslModeSchema = z.enum(["off", "require", "verify"]);
+export type DbSslMode = z.infer<typeof DbSslModeSchema>;
+
+export const DbConnectionSchema = z.object({
+  id: IdSchema,
+  name: z.string(),
+  engine: DbEngineSchema,
+  host: z.string().nullable(),
+  port: z.number().int().nullable(),
+  user: z.string().nullable(),
+  /** The default database (postgres, mysql, mongodb). */
+  database: z.string().nullable(),
+  /** sqlite: the file's absolute path on the hub. */
+  file: z.string().nullable(),
+  ssl: DbSslModeSchema,
+  /** Saved as a connection string: shown with its password masked. */
+  urlRedacted: z.string().nullable(),
+  /** The vault secret holding the password or connection string. */
+  secretId: IdSchema.nullable(),
+  /** Off: nothing but reads ever run on this connection. */
+  allowWrites: z.boolean(),
+  color: z.string().nullable(),
+  createdAt: IsoDateSchema,
+  updatedAt: IsoDateSchema,
+});
+export type DbConnection = z.infer<typeof DbConnectionSchema>;
+
+const DbText = z.string().trim().max(500);
+export const SaveDbConnectionRequestSchema = z
+  .object({
+    name: z.string().trim().min(1).max(80),
+    engine: DbEngineSchema,
+    host: DbText.optional(),
+    port: z.number().int().min(1).max(65535).optional(),
+    user: DbText.optional(),
+    database: DbText.optional(),
+    file: z.string().trim().max(1000).optional(),
+    ssl: DbSslModeSchema.optional(),
+    /** A full connection string (postgres://, mysql://, mongodb[+srv]://). Goes into the vault. */
+    url: z.string().trim().max(4000).optional(),
+    /** Goes into the vault; never stored with the connection. */
+    password: z.string().max(1000).optional(),
+    /** Use a secret already in the vault instead of password/url. */
+    secretId: IdSchema.optional(),
+    allowWrites: z.boolean().optional(),
+    color: z.string().max(20).optional(),
+  })
+  .strict();
+export type SaveDbConnectionRequest = z.infer<typeof SaveDbConnectionRequestSchema>;
+/** Fields left out stay as they are; password/url replace the stored secret; null clears. */
+export const PatchDbConnectionRequestSchema = SaveDbConnectionRequestSchema.partial()
+  .extend({ secretId: IdSchema.nullable().optional(), clearSecret: z.boolean().optional() })
+  .strict();
+export type PatchDbConnectionRequest = z.infer<typeof PatchDbConnectionRequestSchema>;
+
+export const DbTestResultSchema = z.object({ ok: z.boolean(), serverVersion: z.string().nullable(), latencyMs: z.number().int(), error: z.string().optional() });
+export type DbTestResult = z.infer<typeof DbTestResultSchema>;
+
+export const DbDatabaseListSchema = z.object({ databases: z.array(z.string()), current: z.string().nullable() });
+export type DbDatabaseList = z.infer<typeof DbDatabaseListSchema>;
+
+export const DbObjectKindSchema = z.enum(["table", "view", "collection"]);
+export const DbObjectSchema = z.object({ name: z.string(), kind: DbObjectKindSchema });
+export type DbObject = z.infer<typeof DbObjectSchema>;
+export const DbObjectTreeSchema = z.object({
+  database: z.string().nullable(),
+  /** Postgres schemas; one entry (named after the database) for the others. */
+  schemas: z.array(z.object({ name: z.string(), objects: z.array(DbObjectSchema) })),
+});
+export type DbObjectTree = z.infer<typeof DbObjectTreeSchema>;
+
+export const DbColumnSchema = z.object({ name: z.string(), type: z.string().nullable(), nullable: z.boolean().nullable(), primaryKey: z.boolean() });
+export type DbColumn = z.infer<typeof DbColumnSchema>;
+
+export const DbObjectQuerySchema = z.object({ database: z.string().max(200).optional(), schema: z.string().max(200).optional(), object: z.string().min(1).max(200) });
+export const DbRowsQuerySchema = DbObjectQuerySchema.extend({
+  offset: z.coerce.number().int().min(0).max(1_000_000_000).default(0),
+  limit: z.coerce.number().int().min(1).max(DB_ROW_LIMIT_MAX).default(DB_ROW_LIMIT_DEFAULT),
+  sort: z.string().max(200).optional(),
+  dir: z.enum(["asc", "desc"]).default("asc"),
+});
+export type DbRowsQuery = z.infer<typeof DbRowsQuerySchema>;
+
+export const DbResultSchema = z.object({
+  columns: z.array(z.object({ name: z.string(), type: z.string().nullable() })),
+  /** Cells as JSON values: dates as ISO text, binary as a short hex note, big numbers as text. */
+  rows: z.array(z.array(z.unknown())),
+  /** More rows exist past the limit (or the page). */
+  truncated: z.boolean(),
+  /** Rows changed by a write. */
+  affectedRows: z.number().int().nullable(),
+  /** All rows of a browsed table; estimated says it comes from the engine's statistics. */
+  total: z.number().int().nullable(),
+  totalEstimated: z.boolean(),
+  durationMs: z.number().int(),
+  /** mongodb: the documents themselves (Extended JSON, relaxed) for the document view. */
+  documents: z.array(z.unknown()).optional(),
+});
+export type DbResult = z.infer<typeof DbResultSchema>;
+
+export const DbQueryRequestSchema = z
+  .object({
+    /** SQL, or for mongodb a JSON command: {"collection","op","filter"|"pipeline",...}. */
+    query: z.string().min(1).max(DB_QUERY_MAX_CHARS),
+    database: z.string().max(200).optional(),
+    allowWrites: z.boolean().default(false),
+    /** The token a { kind: "confirm" } answer gave, sent back to run the write. */
+    confirmToken: z.string().max(200).optional(),
+    limit: z.number().int().min(1).max(DB_ROW_LIMIT_MAX).default(DB_ROW_LIMIT_DEFAULT),
+    timeoutMs: z.number().int().min(1000).max(DB_TIMEOUT_MAX_MS).default(DB_TIMEOUT_DEFAULT_MS),
+  })
+  .strict();
+export type DbQueryRequest = z.input<typeof DbQueryRequestSchema>;
+
+export const DbRiskSchema = z.enum(["low", "medium", "high"]);
+export const DbQueryResponseSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("result"), write: z.boolean(), result: DbResultSchema }),
+  z.object({ kind: z.literal("confirm"), risk: DbRiskSchema, summary: z.string(), reason: z.string(), token: z.string(), expiresAt: IsoDateSchema }),
+]);
+export type DbQueryResponse = z.infer<typeof DbQueryResponseSchema>;
+
+export const DbHistoryEntrySchema = z.object({
+  id: z.number().int(),
+  query: z.string(),
+  database: z.string().nullable(),
+  at: IsoDateSchema,
+  ok: z.boolean(),
+  write: z.boolean(),
+  rows: z.number().int().nullable(),
+  durationMs: z.number().int().nullable(),
+  error: z.string().nullable(),
+});
+export type DbHistoryEntry = z.infer<typeof DbHistoryEntrySchema>;
+
+// ---------- Vault: your saved secrets, encrypted at rest (additive) ----------
+//   GET    /v1/vault       -> VaultSecret[]   (names and metadata only: never the values)
+//   POST   /v1/vault       body: CreateVaultSecretRequest -> VaultSecret (201)
+//   PATCH  /v1/vault/:id   body: PatchVaultSecretRequest  -> VaultSecret (a new value replaces the old)
+//   DELETE /v1/vault/:id   -> 204 (409 while a connection uses it)
+//   POST   /v1/vault/:id/reveal body: RevealVaultSecretRequest -> VaultReveal (you asked to see or copy it;
+//          the app confirms first and the hub writes it to the audit log)
+//   GET    /v1/vault/:id/totp -> VaultTotp (the current authenticator code; the key never leaves)
+// A "login" item is a website sign-in: address, username, password, and optionally an
+// authenticator (TOTP) key and notes, encrypted like every value.
+export const vaultRoutes = {
+  listVaultSecrets: "GET /v1/vault",
+  createVaultSecret: "POST /v1/vault",
+  patchVaultSecret: "PATCH /v1/vault/:id",
+  deleteVaultSecret: "DELETE /v1/vault/:id",
+  revealVaultSecret: "POST /v1/vault/:id/reveal",
+  vaultTotp: "GET /v1/vault/:id/totp",
+} as const;
+
+export const VaultSecretKindSchema = z.enum(["login", "password", "connection-string", "token", "other"]);
+export type VaultSecretKind = z.infer<typeof VaultSecretKindSchema>;
+export const VaultSecretSchema = z.object({
+  id: IdSchema,
+  name: z.string(),
+  kind: VaultSecretKindSchema,
+  /** Characters in the value, so you can tell an empty one from a set one. */
+  length: z.number().int(),
+  createdAt: IsoDateSchema,
+  updatedAt: IsoDateSchema,
+  /** Connections that use it: { id, name }. */
+  usedBy: z.array(z.object({ id: IdSchema, name: z.string() })),
+  /** login: the site's address and the username (kept in the clear, so lists and matching work). */
+  url: z.string().nullable().optional(),
+  username: z.string().nullable().optional(),
+  /** An authenticator key is saved (GET /totp gives the current code). */
+  hasTotp: z.boolean().optional(),
+  hasNotes: z.boolean().optional(),
+  /** Jarvis may use it for a matching site without asking each time. */
+  autoFill: z.boolean().optional(),
+  usedAt: IsoDateSchema.nullable().optional(),
+});
+export type VaultSecret = z.infer<typeof VaultSecretSchema>;
+const VaultLoginFields = {
+  url: z.string().trim().max(2000).optional(),
+  username: z.string().trim().max(500).optional(),
+  /** A base32 key or an otpauth://totp/ URI; "" removes it. */
+  totp: z.string().trim().max(1000).optional(),
+  /** "" removes them. */
+  notes: z.string().max(10_000).optional(),
+  autoFill: z.boolean().optional(),
+};
+export const CreateVaultSecretRequestSchema = z
+  .object({ name: z.string().trim().min(1).max(80), kind: VaultSecretKindSchema.default("other"), value: z.string().min(1).max(8000), ...VaultLoginFields })
+  .strict();
+export type CreateVaultSecretRequest = z.input<typeof CreateVaultSecretRequestSchema>;
+export const PatchVaultSecretRequestSchema = z
+  .object({ name: z.string().trim().min(1).max(80).optional(), kind: VaultSecretKindSchema.optional(), value: z.string().min(1).max(8000).optional(), ...VaultLoginFields })
+  .strict();
+export type PatchVaultSecretRequest = z.infer<typeof PatchVaultSecretRequestSchema>;
+/** why: shown in the audit log ("copy", "show"). */
+export const RevealVaultSecretRequestSchema = z.object({ why: z.enum(["show", "copy"]) }).strict();
+export type RevealVaultSecretRequest = z.infer<typeof RevealVaultSecretRequestSchema>;
+export const VaultRevealSchema = z.object({ value: z.string(), notes: z.string().nullable() });
+export type VaultReveal = z.infer<typeof VaultRevealSchema>;
+export const VaultTotpSchema = z.object({ code: z.string(), expiresIn: z.number().int(), period: z.number().int() });
+export type VaultTotp = z.infer<typeof VaultTotpSchema>;
+
+// ---------- Profile ----------
+// PATCH /v1/me body: UpdateMeRequest -> Me   (your display name, shown to everyone on the hub). Additive.
+export const profileRoutes = { updateMe: "PATCH /v1/me" } as const;
+export const UpdateMeRequestSchema = z.object({ name: z.string().trim().min(1).max(60) }).strict();
+export type UpdateMeRequest = z.infer<typeof UpdateMeRequestSchema>;

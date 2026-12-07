@@ -13,13 +13,15 @@ const SAVE_EVERY_MS = 2_000;
 const MAX_CHARS = 3_000_000;
 
 /** Lists and pages worth reading offline. Raw file bytes, search results and live stats are not. */
-const KEPT = new Set(["workspaces", "tasks", "archived-tasks", "task", "approvals", "brain", "schedules", "issues", "artifacts", "email", "devices", "health", "hub", "me"]);
+const KEPT = new Set(["workspaces", "tasks", "archived-tasks", "task", "approvals", "brain", "schedules", "issues", "artifacts", "email", "devices", "health", "hub", "me", "library"]);
 
 const keep = (q: Query, withTranscripts: boolean): boolean => {
   const head = q.queryKey[0];
   if (typeof head !== "string" || !KEPT.has(head) || q.state.status !== "success") return false;
   if (head === "task" && !withTranscripts) return false;
   if (head === "brain" && q.queryKey[1] === "search") return false;
+  // The Library's list, not its file bytes or thumbnails.
+  if (head === "library" && q.queryKey[1] !== "list") return false;
   return true;
 };
 

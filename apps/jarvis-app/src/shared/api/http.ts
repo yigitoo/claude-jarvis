@@ -1,9 +1,9 @@
 import type { z } from "zod";
-import { actionManageRoutes, brainManageRoutes, skillRoutes, speechSettingsRoutes, environmentRoutes, emailRoutes, computerRoutes, fileRoutes, routes, workspaceRoutes, scheduleRoutes, taskManageRoutes, speechRoutes, ttsRoutes, systemRoutes, issueRoutes, hubRoutes, logRoutes, avatarRoutes, prefsRoutes } from "@superskill/protocol";
+import { actionManageRoutes, brainManageRoutes, skillRoutes, speechSettingsRoutes, environmentRoutes, emailRoutes, computerRoutes, fileRoutes, routes, workspaceRoutes, scheduleRoutes, taskManageRoutes, speechRoutes, ttsRoutes, systemRoutes, issueRoutes, hubRoutes, logRoutes, avatarRoutes, prefsRoutes, profileRoutes, libraryRoutes, databaseRoutes, vaultRoutes } from "@superskill/protocol";
 import { ApiError, errorFromResponse, HTTP_UNAUTHORIZED, isAbort, networkError } from "./errors";
 
 /** The protocol's routes plus its separate speech tables (speech-to-text and text-to-speech). */
-const ROUTES = { ...routes, ...speechRoutes, ...ttsRoutes, ...scheduleRoutes, ...taskManageRoutes, ...computerRoutes, ...workspaceRoutes, ...actionManageRoutes, ...brainManageRoutes, ...speechSettingsRoutes, ...environmentRoutes, ...emailRoutes, ...skillRoutes, ...systemRoutes, ...fileRoutes, ...issueRoutes, ...hubRoutes, ...logRoutes, ...avatarRoutes, ...prefsRoutes } as const;
+const ROUTES = { ...routes, ...speechRoutes, ...ttsRoutes, ...scheduleRoutes, ...taskManageRoutes, ...computerRoutes, ...workspaceRoutes, ...actionManageRoutes, ...brainManageRoutes, ...speechSettingsRoutes, ...environmentRoutes, ...emailRoutes, ...skillRoutes, ...systemRoutes, ...fileRoutes, ...issueRoutes, ...hubRoutes, ...logRoutes, ...avatarRoutes, ...prefsRoutes, ...profileRoutes, ...libraryRoutes, ...databaseRoutes, ...vaultRoutes } as const;
 export type RouteName = keyof typeof ROUTES;
 export type Query = Record<string, string | number | boolean | undefined>;
 

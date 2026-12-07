@@ -43,6 +43,41 @@ const MIGRATIONS: readonly string[] = [
    CREATE TABLE activity (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, user_id TEXT NOT NULL, text TEXT NOT NULL);`,
   // v3: each user's app preferences (theme, chat text...), shared by their devices.
   `CREATE TABLE user_prefs (user_id TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT NOT NULL);`,
+  // v4: the vault (secrets encrypted with AES-256-GCM; the key lives in ~/.jarvis/vault.key, never
+  // here) and each user's database connections and query history.
+  `CREATE TABLE vault_secrets (
+     id TEXT PRIMARY KEY, user_id TEXT NOT NULL, name TEXT NOT NULL, kind TEXT NOT NULL,
+     key_id TEXT NOT NULL, iv BLOB NOT NULL, tag BLOB NOT NULL, data BLOB NOT NULL, length INTEGER NOT NULL,
+     created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+   CREATE INDEX vault_secrets_user ON vault_secrets(user_id, name);
+   CREATE TABLE db_connections (
+     id TEXT PRIMARY KEY, user_id TEXT NOT NULL, data TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+   CREATE INDEX db_connections_user ON db_connections(user_id, created_at);
+   CREATE TABLE db_history (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, connection_id TEXT NOT NULL, query TEXT NOT NULL,
+     database TEXT, at TEXT NOT NULL, ok INTEGER NOT NULL, write INTEGER NOT NULL, rows INTEGER, duration_ms INTEGER, error TEXT);
+   CREATE INDEX db_history_conn ON db_history(user_id, connection_id, id DESC);`,
+  // v5: each user's Library (files kept on the hub; bytes in ~/.jarvis/library/<user>/<id>).
+  `CREATE TABLE library_folders (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, name TEXT NOT NULL, created_at TEXT NOT NULL);
+   CREATE INDEX library_folders_user ON library_folders(user_id, name);
+   CREATE TABLE library_files (
+     id TEXT PRIMARY KEY, user_id TEXT NOT NULL, name TEXT NOT NULL, media_type TEXT NOT NULL, size INTEGER NOT NULL,
+     sha256 TEXT NOT NULL, folder_id TEXT, favorite INTEGER NOT NULL DEFAULT 0, source TEXT NOT NULL, task_id TEXT,
+     has_thumb INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, used_at TEXT);
+   CREATE INDEX library_files_user ON library_files(user_id, created_at DESC);
+   CREATE INDEX library_files_hash ON library_files(user_id, sha256);`,
+  // v6: the vault as a password manager: website logins (address and username in the clear, so
+  // lists and matching work), a second encrypted blob for the TOTP secret and notes, and a
+  // per-item "use without asking" switch.
+  `ALTER TABLE vault_secrets ADD COLUMN url TEXT;
+   ALTER TABLE vault_secrets ADD COLUMN username TEXT;
+   ALTER TABLE vault_secrets ADD COLUMN extra_iv BLOB;
+   ALTER TABLE vault_secrets ADD COLUMN extra_tag BLOB;
+   ALTER TABLE vault_secrets ADD COLUMN extra BLOB;
+   ALTER TABLE vault_secrets ADD COLUMN has_totp INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE vault_secrets ADD COLUMN has_notes INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE vault_secrets ADD COLUMN auto_fill INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE vault_secrets ADD COLUMN used_at TEXT;`,
 ];
 
 /**

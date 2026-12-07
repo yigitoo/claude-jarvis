@@ -29,6 +29,8 @@ export interface RunContext {
   resumeSessionId: string | null;
   systemAppend: string;
   attachments: readonly Attachment[];
+  /** Text the agent reads before the prompt (Library files); not part of the task's prompt. */
+  promptPrefix?: string;
   tools: readonly JarvisTool[];
   model: string | null;
   maxTurns: number;
@@ -101,7 +103,7 @@ function runInput(ctx: RunContext): AgentRunInput {
   const t = ctx.record.task;
   return {
     taskId: t.id,
-    prompt: agentPrompt(ctx),
+    prompt: (ctx.promptPrefix ?? "") + agentPrompt(ctx),
     mode: t.mode,
     cwd: ctx.workspacePath,
     host: ctx.host ?? null,

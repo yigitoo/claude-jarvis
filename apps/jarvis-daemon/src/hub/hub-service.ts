@@ -4,6 +4,7 @@ import { HUB_FILE_MAX_BYTES, type HubActivity, type HubItem, type HubItemDetail,
 import type { ArtifactService } from "../artifacts/artifact-service.js";
 import type { BrainHub } from "../brain/brain-hub.js";
 import type { JarvisDb } from "../db/database.js";
+import type { LibraryService } from "../library/library-service.js";
 import { ProblemCode, ServiceError, notFound } from "../errors.js";
 import type { EventPublisher } from "../events/bus.js";
 import { isoAt, systemClock, type Clock } from "../util/clock.js";
@@ -29,6 +30,8 @@ export interface HubDeps {
   bus: EventPublisher;
   clock?: Clock;
   newId?: IdGenerator;
+  /** For sharing a Library file (a copy goes on the Hub). */
+  library?: LibraryService;
 }
 
 const ACTIVITY_KEEP = 500;
@@ -125,10 +128,20 @@ export class HubService {
       if (already) return this.toItem(already);
       row = { id, kind: "doc", ref: slug, title: page.page.title, user_id: userId, created_at: now, size: null, artifact_kind: null };
     } else {
-      const bytes = Buffer.from(req.data, "base64");
+      let fileName: string;
+      let bytes: Buffer;
+      if (req.kind === "library") {
+        if (!this.d.library) throw notFound(`Library file ${req.id}`);
+        const own = this.d.library.raw(req.id, userId);
+        fileName = own.file.name;
+        bytes = own.bytes;
+      } else {
+        fileName = req.name;
+        bytes = Buffer.from(req.data, "base64");
+      }
       if (bytes.length > HUB_FILE_MAX_BYTES) throw new ServiceError(413, ProblemCode.payloadTooLarge, "File too large", "Files on the Hub can be up to 10 MB.");
       // The name is only a label on disk: no folders, no dot-files.
-      const name = basename(req.name).replace(/^\.+/, "").replace(/[\u0000-\u001f/\\]/g, "_") || "file";
+      const name = basename(fileName).replace(/^\.+/, "").replace(/[\u0000-\u001f/\\]/g, "_") || "file";
       ensureDir(join(this.d.dir, id));
       writeFileAtomic(join(this.d.dir, id, name), bytes);
       row = { id, kind: "file", ref: name, title: name, user_id: userId, created_at: now, size: bytes.length, artifact_kind: null };

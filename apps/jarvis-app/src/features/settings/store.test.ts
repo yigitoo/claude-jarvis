@@ -73,9 +73,14 @@ describe("editor themes", () => {
   });
 
   it("pins the new Hub once for people who saved their sidebar before it existed", () => {
-    expect(migrateSettings({ pinnedNav: ["/projects"] }).pinnedNav).toEqual(["/projects", "/hub"]);
+    expect(migrateSettings({ pinnedNav: ["/projects"] }).pinnedNav).toEqual(["/projects", "/hub", "/library"]);
     // Unpinned after v4: it stays unpinned.
-    expect(migrateSettings({ pinnedNav: ["/projects"], version: 4 }).pinnedNav).toEqual(["/projects"]);
+    expect(migrateSettings({ pinnedNav: ["/projects"], version: 4 }).pinnedNav).toEqual(["/projects", "/library"]);
+  });
+
+  it("pins the new Library once; unpinning it afterwards sticks", () => {
+    expect(migrateSettings({ pinnedNav: ["/hub"], version: 4 }).pinnedNav).toEqual(["/hub", "/library"]);
+    expect(migrateSettings({ pinnedNav: ["/hub"], version: 5 }).pinnedNav).toEqual(["/hub"]);
   });
 });
 

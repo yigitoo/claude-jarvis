@@ -1,17 +1,20 @@
 import { useRef, useState } from "react";
-import { Camera, Command, Paperclip, Plus } from "lucide-react";
+import { Camera, Command, LibraryBig, Paperclip, Plus } from "lucide-react";
 import { Menu, type MenuItem } from "../../../shared/ui/Menu";
 import { LookSheet } from "../../vision/components/LookSheet";
 import { attachFiles } from "../../vision/attachFiles";
+import { LibraryPicker } from "../../library/components/LibraryPicker";
 
 /** The "+" at the start of the composer: upload files, a camera snapshot, or the command palette. */
 export function AttachMenu({ photo, onCommand, extra = [] }: { photo: boolean; onCommand?: () => void; /** Settings for the next message, after a rule (the mode). */ extra?: MenuItem[] }) {
   const [looking, setLooking] = useState(false);
+  const [picking, setPicking] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const items: MenuItem[] = [];
   if (photo) {
     items.push({ label: "Upload files", icon: Paperclip, onSelect: () => input.current?.click() });
     items.push({ label: "Take a photo", icon: Camera, onSelect: () => setLooking(true) });
+    items.push({ label: "From Library", icon: LibraryBig, onSelect: () => setPicking(true) });
   }
   if (onCommand) items.push({ label: "Commands and actions", icon: Command, onSelect: () => onCommand() });
   extra.forEach((item, i) => items.push(i === 0 && items.length ? { ...item, separated: true } : item));
@@ -35,6 +38,7 @@ export function AttachMenu({ photo, onCommand, extra = [] }: { photo: boolean; o
             }}
           />
           <LookSheet open={looking} onClose={() => setLooking(false)} />
+          <LibraryPicker open={picking} onClose={() => setPicking(false)} />
         </>
       ) : null}
     </>

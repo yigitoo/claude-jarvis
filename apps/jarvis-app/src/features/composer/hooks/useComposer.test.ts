@@ -55,4 +55,15 @@ describe("useComposer", () => {
     act(() => result.current.addSpoken("spotify"));
     expect(result.current.text).toBe("");
   });
+
+  it("sends the Library files picked for the message, and keeps them for the retry", async () => {
+    const submit = vi.fn<ComposerSubmit>().mockRejectedValueOnce(new ApiError("network", "offline")).mockResolvedValue(undefined);
+    const { result } = setup(submit);
+    act(() => result.current.edit("Summarize these"));
+    await act(() => result.current.send(undefined, undefined, ["lib_a", "lib_b"]));
+    expect(submit.mock.calls[0]?.[0]).toMatchObject({ prompt: "Summarize these", libraryFileIds: ["lib_a", "lib_b"] });
+    await act(async () => notifyReconnected());
+    expect(submit.mock.calls[1]?.[0]).toMatchObject({ libraryFileIds: ["lib_a", "lib_b"] });
+  });
 });
+

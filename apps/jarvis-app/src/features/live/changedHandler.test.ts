@@ -19,4 +19,10 @@ describe("changed events", () => {
     expect(qc.getQueryState(["workspaces"])?.isInvalidated).toBe(true);
     expect(qc.getQueryState(["schedules"])?.isInvalidated).toBe(false);
   });
+
+  it("refetches the Library, not the artifacts, when the Library changed", () => {
+    expect(keysFor(ev("artifacts", "library"))).toEqual([["library", "list"]]);
+    expect(keysFor(ev("artifacts", "a_1"))).toEqual([["artifacts"]]);
+    expect(keysFor(ev("artifacts"))).toEqual([["artifacts"], ["library", "list"]]);
+  });
 });

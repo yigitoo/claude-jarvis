@@ -1,7 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useRef } from "react";
-import { ChevronUp, Gauge, ImageMinus, ImagePlus, LogOut, ScrollText, Settings, Smartphone } from "lucide-react";
-import { Avatar, useSetAvatar } from "../features/account/avatar";
+import { useState } from "react";
+import { ChevronUp, Gauge, LogOut, ScrollText, Settings, Smartphone, UserPen } from "lucide-react";
+import { ProfileSheet } from "../features/account/ProfileSheet";
+import { Avatar } from "../features/account/avatar";
 import { useLocation } from "wouter";
 import { api } from "../shared/api";
 import { credentials } from "../shared/auth/credentials";
@@ -17,8 +18,7 @@ import { usePlanUsage } from "../features/hud/hooks/usePlanUsage";
  */
 export function AccountMenu({ onNavigate }: { onNavigate?: () => void }) {
   const me = useMe();
-  const picker = useRef<HTMLInputElement>(null);
-  const avatar = useSetAvatar();
+  const [profileOpen, setProfileOpen] = useState(false);
   const usage = usePlanUsage()?.plan;
   const pct = (n: number | undefined) => (n === undefined ? null : `${Math.round(n)}%`);
   const usageHint = usage ? [pct(usage.fiveHour?.percent) && `Session ${pct(usage.fiveHour?.percent)}`, pct(usage.sevenDay?.percent) && `Week ${pct(usage.sevenDay?.percent)}`].filter(Boolean).join(" · ") : "";
@@ -49,17 +49,6 @@ export function AccountMenu({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <>
-    <input
-      ref={picker}
-      type="file"
-      accept="image/png,image/jpeg,image/webp,image/heic"
-      hidden
-      onChange={(e) => {
-        const f = e.target.files?.[0];
-        e.target.value = "";
-        if (f) avatar.set.mutate(f);
-      }}
-    />
     <Menu
       label="Account"
       fullWidth
@@ -75,15 +64,15 @@ export function AccountMenu({ onNavigate }: { onNavigate?: () => void }) {
         </>
       }
       items={[
+        { label: "Edit profile", icon: UserPen, hint: "Name and picture", onSelect: () => setProfileOpen(true) },
         { label: "Settings", icon: Settings, onSelect: go("/settings") },
         { label: "Usage", icon: Gauge, ...(usageHint ? { hint: usageHint } : {}), onSelect: go("/settings/usage") },
         { label: "Devices", icon: Smartphone, hint: "Pair a phone or computer", onSelect: go("/settings/devices") },
         { label: "Logs", icon: ScrollText, onSelect: go("/settings/logs") },
-        { label: me.data?.user.avatarAt ? "Change picture" : "Add a picture", icon: ImagePlus, separated: true, onSelect: () => picker.current?.click() },
-        ...(me.data?.user.avatarAt ? [{ label: "Remove picture", icon: ImageMinus, onSelect: () => avatar.remove.mutate() }] : []),
         { label: "Sign out", icon: LogOut, onSelect: () => void signOut(), separated: true, tone: "danger" },
       ]}
     />
+    <ProfileSheet open={profileOpen} onClose={() => setProfileOpen(false)} />
     </>
   );
 }

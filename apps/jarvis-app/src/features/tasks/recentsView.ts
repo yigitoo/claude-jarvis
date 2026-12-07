@@ -44,6 +44,8 @@ export interface RecentsGroup {
   /** null: one ungrouped list. */
   title: string | null;
   threads: Thread[];
+  /** Grouped by project: the project's id (its chats can be deleted at once). */
+  workspaceId?: string;
 }
 
 const startOfDay = (t: number) => {
@@ -75,10 +77,11 @@ export function applyRecentsView(threads: readonly Thread[], view: RecentsView, 
   if (view.groupBy === "none") return [{ title: null, threads: list }];
   const groups = new Map<string, Thread[]>();
   const nameOf = (id: string) => opts.workspaces.find((w) => w.id === id)?.name ?? "Other";
+  const byProject = view.groupBy === "project";
   for (const th of list) {
-    const key = view.groupBy === "project" ? nameOf(th.root.workspaceId) : dateBucket(at(th), opts.now);
+    const key = byProject ? th.root.workspaceId : dateBucket(at(th), opts.now);
     groups.set(key, [...(groups.get(key) ?? []), th]);
   }
   // Insertion order is newest first for both groupings, which is the order to show them in.
-  return [...groups].map(([title, threads]) => ({ title, threads }));
+  return [...groups].map(([key, threads]) => (byProject ? { title: nameOf(key), threads, workspaceId: key } : { title: key, threads }));
 }

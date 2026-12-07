@@ -3,6 +3,9 @@ import { TimerService } from "../timers/timer-service.js";
 import { timerTools } from "../timers/timer-tools.js";
 import { openTools } from "../system/open-tools.js";
 import { EmailService } from "../email/email-service.js";
+import { DatabaseService } from "../databases/database-service.js";
+import type { DbDrivers } from "../databases/drivers.js";
+import { Vault } from "../vault/vault.js";
 import { emailTools } from "../email/email-tools.js";
 import { GithubRepos } from "../remote/github.js";
 import { GithubIssues, TodoStore } from "../projects/issues.js";
@@ -51,6 +54,7 @@ import { TaskStore, ownerOf } from "../tasks/task-store.js";
 import { systemClock, type Clock } from "../util/clock.js";
 import { VERSION } from "../version.js";
 import { HubService } from "../hub/hub-service.js";
+import { LibraryService } from "../library/library-service.js";
 import { LogBuffer } from "../logs/log-buffer.js";
 
 export interface ContainerOptions {
@@ -66,6 +70,8 @@ export interface ContainerOptions {
   speech?: SpeechOverrides;
   /** Run the schedule timer (default true; tests drive tick() themselves). */
   startSchedules?: boolean;
+  /** Database drivers (tests pass fakes). */
+  dbDrivers?: DbDrivers;
   /** Keep a copy of console output for Settings > Logs (default true; tests leave console alone). */
   captureLogs?: boolean;
   /** Server probe seam (tests answer without SSH). */
@@ -135,9 +141,17 @@ export function createContainer(o: ContainerOptions): Container {
   const projectFiles = new ProjectFiles(p.projectsDir);
   const artifacts = new ArtifactService(new ArtifactStore(p.artifactsDir, clock), bus, new SqliteArtifactOwners(db, (taskId) => tasks?.ownerOf(taskId) ?? null));
   // The Hub: what people chose to share with each other, plus everyone's activity feed.
-  const hub = new HubService({ db, dir: p.hubDir, artifacts, brain, bus, clock });
+  // Each user's Library: uploads and chat images, the same on all their devices.
+  const library = new LibraryService({ db, dir: p.libraryDir, bus, clock });
+  const hub = new HubService({ db, dir: p.hubDir, artifacts, brain, bus, clock, library });
   hubNote = (by, text) => hub.note(by, text);
   const email = new EmailService({ config, clock, log: (l) => console.error(l) });
+  // The vault and the connections that use its secrets, each user's own.
+  let databases: DatabaseService | null = null;
+  const vault = new Vault({ db, key: p.vaultKey, clock, usedBy: (userId, secretId) => databases?.usedBy(userId, secretId) ?? [] });
+  databases = new DatabaseService({ db, vault, jarvisHome: p.home, clock, ...(o.dbDrivers ? { drivers: o.dbDrivers } : {}) });
+  if (o.startSchedules !== false) databases.start();
+  const dbService = databases;
   if (o.startSchedules !== false) email.start();
   const timers = new TimerService({ bus, ...(o.startSchedules === false ? { ring: () => undefined } : {}) });
   const agents = new AgentRegistry(o.adapters ?? builtinAdapters(() => config.get()), () => config.get().defaultAgent);
@@ -198,6 +212,17 @@ export function createContainer(o: ContainerOptions): Container {
     log: (line) => console.error(`jarvis: ${line}`),
   });
   if (o.startSchedules !== false) schedules.start();
+  // Deleted chats wait in Archived for TRASH_DAYS, then go for good: checked at start and hourly.
+  let purgeTimer: ReturnType<typeof setInterval> | null = null;
+  if (o.startSchedules !== false) {
+    const purge = (): void => {
+      const n = taskService.purgeExpired();
+      if (n) console.error(`jarvis: removed ${n} deleted chat${n === 1 ? "" : "s"} for good`);
+    };
+    purge();
+    purgeTimer = setInterval(purge, 60 * 60 * 1000);
+    purgeTimer.unref?.();
+  }
   const github = new GithubRepos(config);
   const todos = new TodoStore(db);
   // Asks gh once now, so Settings shows the GitHub sign-in at once instead of "Checking…".
@@ -238,6 +263,7 @@ export function createContainer(o: ContainerOptions): Container {
     agents,
     brain,
     hub,
+    library,
     logs,
     artifacts,
     actions,
@@ -250,6 +276,8 @@ export function createContainer(o: ContainerOptions): Container {
     todos,
     issues: new GithubIssues(),
     email,
+    databases: dbService,
+    vault,
     checkServer: o.checkServer ?? ((host, path) => checkServer(host, path)),
     audit: new AuditLog(p.audit, clock),
     adminSecret: o.adminSecret ?? null,
@@ -263,7 +291,9 @@ export function createContainer(o: ContainerOptions): Container {
     tasks: taskService,
     async shutdown() {
       schedules.stop();
+      if (purgeTimer) clearInterval(purgeTimer);
       email.stop();
+      await dbService.shutdown();
       timers.stop();
       streams.closeAll();
       approvals.shutdown();

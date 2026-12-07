@@ -5,7 +5,7 @@ import { cx } from "../../../shared/lib/cx";
 import { hasNativeVoicePill } from "../../../shared/lib/desktopShell";
 import { speechLang, useSettings } from "../../settings/store";
 import { useVoiceCommandRouter } from "../../actions/hooks/useVoiceCommandRouter";
-import { attachmentsStore, clearAttachments, withFiles } from "../../vision/attachmentsStore";
+import { attachmentsStore, clearAttachments, libraryIdsOf, withFiles } from "../../vision/attachmentsStore";
 import { useVoiceHost } from "../../voice/voiceHost";
 import { stopVoice, voiceMode } from "../../voice/voiceMode";
 import { VoiceStage } from "../../voice/pill/VoiceStage";
@@ -130,7 +130,7 @@ export function Composer({ label, placeholder, onSubmit, disabled, disabledReaso
     if (ptt.listening) ptt.stop();
     const pending = withAttachments ? attachmentsStore.get() : [];
     const attachments = pending.flatMap((a) => (a.attachment ? [a.attachment] : []));
-    const sent = await c.send(attachments.length ? attachments : undefined, (p) => withFiles(p, pending));
+    const sent = await c.send(attachments.length ? attachments : undefined, (p) => withFiles(p, pending), libraryIdsOf(pending));
     if (sent && pending.length) clearAttachments();
     return sent;
   }

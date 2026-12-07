@@ -38,8 +38,8 @@ export function HomeComposer() {
         withAttachments
         onCommand={openPalette}
         slash={{ agent: settings.agent, workspaceId: selected.id }}
-        onSubmit={async ({ prompt, source, attachments }, idempotencyKey) => {
-          const req = { workspaceId: selected.id, prompt, mode: settings.mode, source, attachments, agent: settings.agent ?? undefined };
+        onSubmit={async ({ prompt, source, attachments, libraryFileIds }, idempotencyKey) => {
+          const req = { workspaceId: selected.id, prompt, mode: settings.mode, source, attachments, libraryFileIds, agent: settings.agent ?? undefined };
           const task = await create.mutateAsync({ req, idempotencyKey });
           navigate(`/t/${task.id}`);
         }}

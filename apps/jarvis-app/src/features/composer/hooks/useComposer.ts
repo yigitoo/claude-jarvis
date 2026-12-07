@@ -8,6 +8,8 @@ export interface ComposerPayload {
   prompt: string;
   source: "text" | "voice";
   attachments?: Attachment[];
+  /** Files from the Library sent as context. */
+  libraryFileIds?: string[];
 }
 export type ComposerSubmit = (payload: ComposerPayload, idempotencyKey: string) => Promise<unknown>;
 
@@ -44,7 +46,7 @@ export function useComposer({ submit, draftKey, routeVoice }: { submit: Composer
   const [error, setError] = useState<string | null>(null);
   const keyRef = useRef(newIdempotencyKey());
   /** A send that failed for want of a network, to try again (same key) once the hub is back. */
-  const waiting = useRef<{ attachments?: Attachment[]; decorate?: (prompt: string) => string } | null>(null);
+  const waiting = useRef<{ attachments?: Attachment[]; decorate?: (prompt: string) => string; libraryFileIds?: string[] } | null>(null);
   const textRef = useRef(text);
   textRef.current = text;
 
@@ -71,21 +73,21 @@ export function useComposer({ submit, draftKey, routeVoice }: { submit: Composer
   );
 
   const send = useCallback(
-    async (attachments?: Attachment[], decorate?: (prompt: string) => string) => {
+    async (attachments?: Attachment[], decorate?: (prompt: string) => string, libraryFileIds?: string[]) => {
       const typed = textRef.current.trim();
       const prompt = typed && decorate ? decorate(typed) : typed;
       if (!prompt || pending) return false;
       setPending(true);
       setError(null);
       try {
-        await submit({ prompt, source: usedVoice ? "voice" : "text", attachments }, keyRef.current);
+        await submit({ prompt, source: usedVoice ? "voice" : "text", attachments, ...(libraryFileIds?.length ? { libraryFileIds } : {}) }, keyRef.current);
         setText("");
         setUsedVoice(false);
         keyRef.current = newIdempotencyKey();
         return true;
       } catch (e) {
         setError(submitErrorText(e));
-        if (e instanceof ApiError && e.isNetwork) waiting.current = { attachments, decorate };
+        if (e instanceof ApiError && e.isNetwork) waiting.current = { attachments, decorate, libraryFileIds };
         return false;
       } finally {
         setPending(false);
@@ -101,7 +103,7 @@ export function useComposer({ submit, draftKey, routeVoice }: { submit: Composer
       const w = waiting.current;
       if (!w) return;
       waiting.current = null;
-      void sendRef.current(w.attachments, w.decorate);
+      void sendRef.current(w.attachments, w.decorate, w.libraryFileIds);
     };
     const offReconnect = onReconnected(retry);
     window.addEventListener("online", retry);

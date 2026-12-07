@@ -27,6 +27,9 @@ describe("applyRecentsView", () => {
   it("groups by project and by date", () => {
     expect(ids({ groupBy: "project" })).toEqual([["Site", ["b"]], ["Jarvis", ["a", "c"]]]);
     expect(ids({ groupBy: "date" })).toEqual([["Today", ["b", "a"]], ["Older", ["c"]]]);
+    // Project groups carry the project, so its chats can be deleted at once; date groups don't.
+    expect(applyRecentsView(threads, { ...DEFAULT_RECENTS_VIEW, groupBy: "project" }, opts).map((g) => g.workspaceId)).toEqual(["w2", "w1"]);
+    expect(applyRecentsView(threads, { ...DEFAULT_RECENTS_VIEW, groupBy: "date" }, opts).every((g) => g.workspaceId === undefined)).toBe(true);
   });
   it("reads a stored view, dropping unknown values", () => {
     expect(readView({ project: "current", since: "year", groupBy: 3 })).toEqual({ ...DEFAULT_RECENTS_VIEW, project: "current" });

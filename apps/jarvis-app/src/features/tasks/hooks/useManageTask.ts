@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { PatchTaskRequest, Task } from "@superskill/protocol";
+import { TRASH_DAYS, type PatchTaskRequest, type Task } from "@superskill/protocol";
+import { deleteAfterConfirm } from "../../../shared/ui/confirmDelete";
 import { useLocation, useRoute } from "wouter";
 import { api } from "../../../shared/api";
 import { queryKeys } from "../../../shared/api/queryKeys";
@@ -62,4 +63,36 @@ export function useManageTask() {
     unarchive: (task: Task) => patch.mutate({ task, change: { archived: false } }),
     remove: (task: Task, memberIds: readonly string[] = []) => del.mutate({ task, memberIds }),
   };
+}
+
+/**
+ * Deletes every finished chat of a project at once, softly: they wait in Settings > Archived for
+ * TRASH_DAYS (restore or delete them there), then the hub removes them for good.
+ */
+export function useTrashProjectChats() {
+  const qc = useQueryClient();
+  const [, params] = useRoute("/t/:id");
+  const [, navigate] = useLocation();
+  const trash = useMutation({
+    mutationFn: (workspaceId: string) => api.trashTasks(workspaceId),
+    onSuccess: (res) => {
+      if (params?.id) navigate("/", { replace: true });
+      void qc.invalidateQueries({ queryKey: queryKeys.tasksAll });
+      void qc.invalidateQueries({ queryKey: queryKeys.tasksArchived });
+      const skipped = res.skipped ? ` ${res.skipped} still running, left as they are.` : "";
+      toast(`${res.trashed} chat${res.trashed === 1 ? "" : "s"} deleted. In Archived for ${TRASH_DAYS} days.${skipped}`, "neutral", {
+        action: { label: "Archived", onClick: () => navigate("/settings/archived") },
+      });
+    },
+    onError: (e) => toastError("Couldn't delete the chats", e),
+  });
+  return (workspaceId: string, projectName: string, count: number) =>
+    deleteAfterConfirm(
+      {
+        title: `Delete all chats in ${projectName}?`,
+        description: `${count === 1 ? "Its chat goes" : `All its chats (${count} shown here) go`} to Settings > Archived for ${TRASH_DAYS} days, where you can restore or delete them; after that they are removed for good. Chats still running are left alone.`,
+        confirmLabel: "Delete chats",
+      },
+      () => trash.mutate(workspaceId),
+    );
 }

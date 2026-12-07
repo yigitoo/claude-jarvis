@@ -38,6 +38,6 @@ export const resyncHandlers: readonly ResyncHandler[] = [
   (qc) => void qc.invalidateQueries({ queryKey: queryKeys.artifactsAll }),
   // A missed `changed` event is a list that may be stale: refetch the ones it could have touched.
   (qc) => {
-    for (const queryKey of [queryKeys.workspaces, queryKeys.schedules, queryKeys.devices, ["issues"], ["brain"], ["email"], queryKeys.hubAll]) void qc.invalidateQueries({ queryKey });
+    for (const queryKey of [queryKeys.workspaces, queryKeys.schedules, queryKeys.devices, ["issues"], ["brain"], ["email"], queryKeys.hubAll, queryKeys.library]) void qc.invalidateQueries({ queryKey });
   },
 ];

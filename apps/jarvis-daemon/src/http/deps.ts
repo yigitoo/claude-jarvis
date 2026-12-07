@@ -1,4 +1,6 @@
 import type { EmailService } from "../email/email-service.js";
+import type { DatabaseService } from "../databases/database-service.js";
+import type { Vault } from "../vault/vault.js";
 import type { CheckServerResponse, JarvisEvent } from "@superskill/protocol";
 import type { JarvisDb } from "../db/database.js";
 import type { UserDirectory } from "../db/users.js";
@@ -12,6 +14,7 @@ import type { ArtifactService } from "../artifacts/artifact-service.js";
 import type { AuditLog } from "../audit.js";
 import type { BrainHub } from "../brain/brain-hub.js";
 import type { HubService } from "../hub/hub-service.js";
+import type { LibraryService } from "../library/library-service.js";
 import type { LogBuffer } from "../logs/log-buffer.js";
 import type { ConfigStore } from "../config/config.js";
 import type { EventBus } from "../events/bus.js";
@@ -52,6 +55,8 @@ export interface HttpDeps {
   agents: AgentRegistry;
   brain: BrainHub;
   hub: HubService;
+  /** Each user's files (uploads and chat images). */
+  library: LibraryService;
   logs: LogBuffer;
   artifacts: ArtifactService;
   actions: ActionService;
@@ -69,6 +74,10 @@ export interface HttpDeps {
   issues: GithubIssues;
   /** Mail: account, outbox (scheduled sends), templates. */
   email: EmailService;
+  /** Each user's database connections, browsing and queries. */
+  databases: DatabaseService;
+  /** Each user's secrets, encrypted at rest. */
+  vault: Vault;
   /** One SSH probe of a server folder (reachable, folder exists, agents installed). */
   checkServer: (host: string, path: string) => Promise<CheckServerResponse>;
   audit: AuditLog;

@@ -156,3 +156,27 @@ describe("preferences", () => {
     expect((await yigit.call("PUT", "/v1/me/prefs", { theme: "dark" })).status).toBe(422);
   });
 });
+
+describe("profile", () => {
+  it("renames you, shows the new name to everyone, and refuses a blank one", async () => {
+    const { yigit, efe } = setup();
+    const me = (await (await yigit.call("PATCH", "/v1/me", { name: "  Yiğit G.  " })).json()) as { user: { name: string } };
+    expect(me.user.name).toBe("Yiğit G.");
+    const efeMe = (await (await efe.call("GET", "/v1/me")).json()) as { users: Array<{ id: string; name: string }> };
+    expect(efeMe.users.find((u) => u.id === "yigit")?.name).toBe("Yiğit G.");
+    expect((await yigit.call("PATCH", "/v1/me", { name: "   " })).status).toBe(422);
+    expect((await yigit.call("PATCH", "/v1/me", { name: "x", id: "efe" })).status).toBe(422);
+  });
+});
+
+describe("profile", () => {
+  it("renames you, shows the new name to everyone, and refuses a blank one", async () => {
+    const { yigit, efe } = setup();
+    const me = (await (await yigit.call("PATCH", "/v1/me", { name: "  Yiğit G.  " })).json()) as { user: { name: string } };
+    expect(me.user.name).toBe("Yiğit G.");
+    const efeMe = (await (await efe.call("GET", "/v1/me")).json()) as { users: Array<{ id: string; name: string }> };
+    expect(efeMe.users.find((u) => u.id === "yigit")?.name).toBe("Yiğit G.");
+    expect((await yigit.call("PATCH", "/v1/me", { name: "   " })).status).toBe(422);
+    expect((await yigit.call("PATCH", "/v1/me", { name: "x", id: "efe" })).status).toBe(422);
+  });
+});

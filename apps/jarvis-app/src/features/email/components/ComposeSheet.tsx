@@ -35,18 +35,21 @@ export function ComposeSheet({
   onClose,
   template,
   initial,
+  defaultFrom,
 }: {
   open: boolean;
   onClose: () => void;
   template?: EmailTemplate | null;
   /** Start from an earlier email (Send again): its recipients, subject and body. */
   initial?: { to: string[]; cc: string[]; subject: string; body: string };
+  /** The account picked on the Email screen; absent = the default account. */
+  defaultFrom?: string;
 }) {
   const send = useSendEmail();
   const templates = useEmailTemplates().data ?? [];
   const accounts = useEmailStatus().data?.accounts ?? [];
-  const [from, setFrom] = useState<string | null>(null);
-  const sender = accounts.find((a) => a.address === from) ?? accounts[0];
+  const [from, setFrom] = useState<string | null>(defaultFrom ?? null);
+  const sender = accounts.find((a) => a.address === from) ?? accounts.find((a) => a.isDefault) ?? accounts[0];
   const [to, setTo] = useState(initial?.to.join(", ") ?? "");
   const [cc, setCc] = useState(initial?.cc.join(", ") ?? "");
   const [showCc, setShowCc] = useState(!!initial?.cc.length);

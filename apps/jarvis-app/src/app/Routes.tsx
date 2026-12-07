@@ -14,7 +14,9 @@ const ActionsScreen = named(() => import("../features/actions/components/Actions
 const GestureScreen = named(() => import("../features/vision/components/GestureScreen"), "GestureScreen");
 const SchedulesScreen = named(() => import("../features/schedules/components/SchedulesScreen"), "SchedulesScreen");
 const IssuesScreen = named(() => import("../features/issues/components/IssuesScreen"), "IssuesScreen");
+const LibraryScreen = named(() => import("../features/library/components/LibraryScreen"), "LibraryScreen");
 const HubScreen = named(() => import("../features/hub/components/HubScreen"), "HubScreen");
+const DatabasesScreen = named(() => import("../features/databases/components/DatabasesScreen"), "DatabasesScreen");
 const EmailScreen = named(() => import("../features/email/components/EmailScreen"), "EmailScreen");
 const CodeScreen = lazy(() => import("../features/code/components/CodeScreen").then((m) => ({ default: m.CodeScreen })));
 const SettingsScreen = named(() => import("../features/settings/components/SettingsScreen"), "SettingsScreen");
@@ -37,7 +39,9 @@ export function Routes() {
           <Route path="/scheduled" component={SchedulesScreen} />
           <Route path="/issues" component={IssuesScreen} />
           <Route path="/email" component={EmailScreen} />
+          <Route path="/library" component={LibraryScreen} />
           <Route path="/hub" component={HubScreen} />
+          <Route path="/databases" component={DatabasesScreen} />
           <Route path="/actions" component={ActionsScreen} />
           <Route path="/gestures" component={GestureScreen} />
           <Route path="/brain"><Redirect to="/settings/memory" replace /></Route>
