@@ -45,7 +45,7 @@ function PickerBody({ onClose }: { onClose: () => void }) {
     onClose();
   };
   return (
-    <div className="flex min-h-0 flex-col gap-3 pb-2">
+    <div className="flex min-h-0 flex-col gap-3 px-5 pt-2 pb-5">
       <SearchField label="Search your Library" placeholder="Search files" value={q} onChange={setQ} />
       <div className="max-h-[50dvh] min-h-40 overflow-y-auto">
         {lib.isPending ? (

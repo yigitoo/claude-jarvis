@@ -1,9 +1,10 @@
 import { Button } from "../../../shared/ui/Button";
-import { FolderOpen, SearchX } from "lucide-react";
+import { SearchX } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import type { Workspace } from "@superskill/protocol";
 import { useNow } from "../../../shared/hooks/useNow";
+import { NoProjects } from "../../environments/NoProjects";
 import { EmptyState } from "../../../shared/ui/EmptyState";
 import { SectionHeader } from "../../../shared/ui/SectionHeader";
 import { Notice } from "../../../shared/ui/Notice";
@@ -63,9 +64,13 @@ export function ProjectsScreen() {
           {group("Current", current, false)}
           {group(current.length ? "Other projects" : "All projects", others)}
           {workspaces.isSuccess && list.length === 0 ? (
-            <EmptyState icon={needle ? SearchX : FolderOpen} title={needle ? `No project matches “${q}”` : "No projects yet"} compact={!!needle}>
-              {needle ? "Try another name." : "Projects are the folders Jarvis may work in. Allow one when you set Jarvis up on the computer and it shows up here."}
-            </EmptyState>
+            needle ? (
+              <EmptyState icon={SearchX} title={`No project matches “${q}”`} compact>
+                Try another name.
+              </EmptyState>
+            ) : (
+              <NoProjects />
+            )
           ) : null}
         </div>
       </div>

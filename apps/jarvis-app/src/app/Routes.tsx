@@ -1,5 +1,6 @@
 import { lazy, Suspense, type ComponentType } from "react";
 import { Redirect, Route, Switch, useLocation } from "wouter";
+import { RouteLoader } from "./RouteLoader";
 import { ScreenErrorBoundary } from "./ScreenErrorBoundary";
 import { TaskDetailScreen } from "../features/tasks/components/TaskDetailScreen";
 import { safeDecode } from "../shared/lib/safeDecode";
@@ -31,7 +32,7 @@ export function Routes() {
   const [location] = useLocation();
   return (
     <ScreenErrorBoundary resetKey={location}>
-      <Suspense fallback={null}>
+      <Suspense fallback={<RouteLoader />}>
         <Switch>
           <Route path="/t/:id">{(p) => <TaskDetailScreen key={p.id} id={p.id} />}</Route>
           <Route path="/projects" component={ProjectsScreen} />

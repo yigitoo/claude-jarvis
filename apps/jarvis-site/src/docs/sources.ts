@@ -68,6 +68,7 @@ export const DOC_GROUPS: readonly DocGroup[] = [
  */
 export const UNPUBLISHED: readonly string[] = [
   "docs/PLAN.md",
+  "docs/jarvis/audit-2026-12-07.md",
   "docs/jarvis/e2e-real-run-2026-12-04.md",
   "docs/jarvis/speech-real-run-2026-12-04.md",
 ];

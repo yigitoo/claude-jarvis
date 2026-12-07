@@ -3,6 +3,7 @@ import { startDaemon } from "../../daemon/server.js";
 import { DEFAULT_PORT } from "../../constants.js";
 import { tailscaleServeCommand } from "../../tailscale.js";
 import type { CommandHandler } from "../io.js";
+import { stampConsole } from "../../util/log-time.js";
 
 const LAN_WARNING = [
   "",
@@ -13,7 +14,10 @@ const LAN_WARNING = [
   "",
 ];
 
-export const startCommand: CommandHandler = async (args, { io, config }) => {
+export const startCommand: CommandHandler = async (args, ctx) => {
+  const { config } = ctx;
+  // Under launchd/systemd stdout is the log file: give every line a time.
+  const io = process.stdout.isTTY ? ctx.io : { ...ctx.io, ...stampConsole({ out: (s) => process.stdout.write(s), err: (s) => process.stderr.write(s) }) };
   const { values } = parseArgs({ args, options: { port: { type: "string" }, lan: { type: "boolean", default: false } }, strict: true });
   const port = values.port ? Number(values.port) : undefined;
   if (values.lan) LAN_WARNING.forEach((l) => io.err(l));

@@ -74,7 +74,46 @@ Open the app and say or type what you want done. Low-risk steps run on their own
 - installs;
 - network calls.
 
-Deny is the default. Allow needs a hold. Requests nobody answers are denied after 10 minutes.
+Deny is the default. Allow needs a hold. Requests nobody answers are denied after 10 minutes
+(`approvalTimeoutMs` in `~/.jarvis/config.json`).
+
+The first time you open the app there may be no project yet. Tap **New project** to start an empty
+one (a git folder in `~/.jarvis/projects`), or allow a folder you already have on the computer:
+
+```sh
+jarvis workspace add ~/code/my-app
+```
+
+## What's in the app
+
+- **Chat**: talk or type; every chat runs in one project. Pick the agent, mode (Ask, Plan, Build,
+  Full access), and in Settings > Agents the Claude model and effort. The default is Opus 5.5 at
+  medium effort, which answers faster than the Claude Code default.
+- **Approvals**: the shield at the top. Risky steps wait here.
+- **Projects**: your folders, new projects, GitHub clones, and projects on a server over SSH.
+- **Library**: files you keep for Jarvis; add them to a message with + > From Library.
+- **Code**: a code editor for a project, with vim keys and Cmd+click go to definition.
+- **Databases**: connect Postgres, MySQL, MongoDB or SQLite, browse tables and run queries. Writes
+  ask for a confirmation first. Settings > Passwords keeps logins and one-time codes encrypted.
+- **Artifacts**, **Email**, **Issues**, **Scheduled** and **Memory** (Settings > Memory).
+- **HUD**: Cmd+K > Full-screen HUD, or `/hud` in any message box.
+
+## Troubleshooting
+
+- **Pairing fails or the code is refused.** Codes work once and expire after 5 minutes: run
+  `jarvis pair` again. Check the computer name on the pair screen is the one you expect.
+- **The phone can't reach the computer.** Both must be on the same tailnet, and
+  `tailscale serve --bg 7777` must be running on the computer. The pair screen tests the address and
+  says what failed.
+- **The microphone or camera does nothing.** Browsers allow them only over HTTPS: open the
+  `https://<computer>.<tailnet>.ts.net` address, not `http://`.
+- **No projects.** See step 5: **New project** in the app, or `jarvis workspace add <folder>`.
+- **An approval disappeared.** It was denied when its timer ran out. Send a follow-up to try again.
+- **"Another Jarvis is already running on this port" in the log.** A second `jarvis start` waits
+  for the first to stop and then takes over. To run a second one on purpose, use
+  `jarvis start --port 7780`. The log is `~/Library/Logs/jarvis.log` on macOS and
+  `journalctl --user -u jarvis` on Linux.
+- Anything else: `jarvis doctor` checks Node, the agents, Tailscale and the config.
 
 ## Where to go next
 

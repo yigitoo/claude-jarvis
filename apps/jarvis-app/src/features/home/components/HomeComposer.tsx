@@ -1,5 +1,6 @@
 import { useLocation } from "wouter";
 import { Notice } from "../../../shared/ui/Notice";
+import { NoProjects } from "../../environments/NoProjects";
 import { Skeleton } from "../../../shared/ui/Skeleton";
 import { Composer } from "../../composer/components/Composer";
 import { ContextLine } from "../../composer/components/ContextLine";
@@ -21,9 +22,7 @@ export function HomeComposer() {
   if (workspaces.isPending) return <Skeleton className="h-14 rounded-xl" />;
   if (!selected) {
     return (
-      <Notice title="No projects yet">
-        Projects are the folders Jarvis may work in. Allow one when you set Jarvis up on the computer and it shows up here.
-      </Notice>
+      <NoProjects compact />
     );
   }
 

@@ -13,7 +13,7 @@ Requires Node >= 20 and a signed-in Claude Code (`claude` once, or `ANTHROPIC_AP
 npm install && npm run build            # repo root (npm workspaces)
 npm link -w @superskill/jarvis-daemon   # puts `jarvis` on your PATH
 
-jarvis workspace add ~/code/my-app --name "My app"   # workspaces can ONLY be added from the CLI
+jarvis workspace add ~/code/my-app --name "My app"   # existing folders are allowed only from the CLI
 jarvis doctor                                        # checks Node, agents, Tailscale, config
 jarvis start                                         # 127.0.0.1:7777
 ```

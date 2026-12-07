@@ -179,7 +179,12 @@ src/
   shared/         api (one typed client, zod-validated), lib (sse, backoff, markdown, …), hooks, ui primitives
   features/<name>/{components,hooks,…}
                   tasks, approvals, composer, voice, actions, artifacts (renderer registry),
-                  vision, brain, settings, auth, live (SSE), desktop (bridge), hud, computer
+                  vision, brain, settings, auth, live (SSE), desktop (bridge), hud, computer,
+                  home, projects, environments (new project, clone, servers), library, code
+                  (CodeMirror, loaded lazily), databases, email, hub, issues, schedules,
+                  palette, orb, viewers (PDF, docx, sheets), usage, timers
+scripts/check-bundle.mjs
+                  main-chunk size budget, run by `npm run build`
 test/mock         mock daemon (Node, runs TS directly)
 test/e2e          Playwright smoke test and screenshots
 ```
@@ -188,7 +193,7 @@ Types come only from `@superskill/protocol`. `shared/api/schemas.ts` holds the t
 
 ## Protocol notes
 
-- `GET /v1/brain/search` requires a non-empty `q`, so the Brain screen shows a search prompt until you type.
+- `GET /v1/brain/search` requires a non-empty `q`. Memory lives in Settings > Memory (`/brain` redirects there); brain pages open at `/brain/<slug>`.
 - Brain slugs contain `/`. The app sends them URL-encoded (`decisions%2Fconnectivity`), and the daemon decodes them.
 - Not in the protocol yet:
   - a schema for table artifact content (`{columns, rows}`)

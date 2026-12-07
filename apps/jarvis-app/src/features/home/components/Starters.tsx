@@ -1,4 +1,5 @@
 import { ChevronRight, GitCompare, ListChecks, Newspaper, Sparkles, type LucideIcon } from "lucide-react";
+import { useWorkspaces } from "../../computer/hooks/useComputer";
 import { SectionHeader } from "../../../shared/ui/SectionHeader";
 import { fillComposer } from "../../composer/fillStore";
 import { HOME_DRAFT_KEY } from "./HomeComposer";
@@ -18,6 +19,9 @@ export const STARTERS: readonly Starter[] = [
 ];
 
 export function Starters() {
+  // Each starter fills the composer, which needs a project: with none, Home shows NoProjects instead.
+  const workspaces = useWorkspaces();
+  if (!workspaces.data?.length) return null;
   return (
     <section aria-labelledby="starters" className="flex flex-col">
       <SectionHeader id="starters" className="px-3">

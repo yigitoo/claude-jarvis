@@ -23,6 +23,7 @@ export function ApprovalsSheet() {
         <div className="px-5 py-8">
           <p className="text-sm font-medium">Nothing waiting</p>
           <p className="mt-1 text-sm text-muted">When a task wants to run a command or edit files, it asks here first.</p>
+          <p className="mt-2 text-sm text-muted">Risky steps wait for your answer, and a request nobody answers is denied when its timer runs out.</p>
         </div>
       ) : (
         <ul className="flex flex-col gap-3 p-4">

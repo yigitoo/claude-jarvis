@@ -1,3 +1,4 @@
+import { claimPort, isJarvisAt } from "./standby.js";
 import { rmSync } from "node:fs";
 import { serve, type ServerType } from "@hono/node-server";
 import { rotateAdminSecret } from "../admin/secret.js";
@@ -17,6 +18,8 @@ export interface StartOptions extends Omit<ContainerOptions, "adminSecret"> {
   port?: number;
   lan?: boolean;
   log?: (line: string) => void;
+  /** While another Jarvis holds the port, try again this often (tests use a short one). */
+  standbyRetryMs?: number;
 }
 
 export interface RunningDaemon {
@@ -43,11 +46,14 @@ function listen(fetch: FetchHandler, host: string, port: number): Promise<{ serv
   });
 }
 
+/** How often a standing-by daemon tries the port again. */
+const STANDBY_RETRY_MS = 5000;
+
 const NOT_READY = (): Response => new Response("Jarvis is starting", { status: 503, headers: { "retry-after": "1" } });
 
 /**
  * Start the daemon: claim the port first, then rotate the admin secret and build the container.
- * Binding first means a second `jarvis start` fails with EADDRINUSE before it can recover or
+ * Binding first means a second `jarvis start` stands by (or fails, if the port is not Jarvis) before it can recover or
  * start tasks, or rotate the secret, under a daemon that is still running.
  */
 let guarded = false;
@@ -77,7 +83,12 @@ export async function startDaemon(o: StartOptions): Promise<RunningDaemon> {
   // The real app is swapped in once the container exists; forward every argument (Hono's node
   // server passes the incoming socket as env, which the admin loopback check reads).
   let handle: FetchHandler = NOT_READY;
-  const { server, port: bound } = await listen((req, ...rest) => handle(req, ...rest), host, o.port ?? new ConfigStore(o.home).get().port);
+  const port = o.port ?? new ConfigStore(o.home).get().port;
+  const { server, port: bound } = await claimPort(() => listen((req, ...rest) => handle(req, ...rest), host, port), {
+    isOtherJarvis: () => isJarvisAt(port),
+    log,
+    retryMs: o.standbyRetryMs ?? STANDBY_RETRY_MS,
+  });
   let container: ReturnType<typeof createContainer>;
   try {
     container = createContainer({ ...o, adminSecret: rotateAdminSecret(pathsFor(o.home).adminSecret) });
