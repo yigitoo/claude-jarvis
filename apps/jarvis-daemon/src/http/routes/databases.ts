@@ -9,6 +9,7 @@ import {
   PatchVaultSecretRequestSchema,
   RevealVaultSecretRequestSchema,
   SaveDbConnectionRequestSchema,
+  ImportDbConnectionsRequestSchema,
 } from "@superskill/protocol";
 import { z } from "zod";
 import type { HttpDeps } from "../deps.js";
@@ -32,6 +33,15 @@ export function registerDatabases(app: Hono<AppEnv>, d: HttpDeps): void {
 
   // /test before /:id routes so "test" is never taken for an id.
   on("testDbDraft", async (c) => c.json(await d.databases.testDraft(me(c), await jsonBody(c, SaveDbConnectionRequestSchema))));
+  on("discoverDbConnections", (c) => c.json(d.databases.discover(me(c))));
+  on("importDbConnections", async (c) => {
+    const res = d.databases.importDiscovered(me(c), (await jsonBody(c, ImportDbConnectionsRequestSchema)).ids);
+    if (res.imported.length) {
+      d.changed(me(c), "databases", null);
+      d.changed(me(c), "vault", null);
+    }
+    return c.json(res);
+  });
   on("listDbConnections", (c) => c.json(d.databases.list(me(c))));
   on("createDbConnection", async (c) => {
     const conn = d.databases.create(me(c), await jsonBody(c, SaveDbConnectionRequestSchema));

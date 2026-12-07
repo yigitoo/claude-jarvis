@@ -73,7 +73,7 @@ export function QueryPanel({ conn, database, text, onText, schema }: { conn: DbC
             <Square className="size-3.5" aria-hidden="true" /> Stop
           </Button>
         ) : (
-          <Button size="sm" onClick={() => go()} disabled={!text.trim()} title={`Run (${shortcut})`}>
+          <Button variant="primary" size="sm" onClick={() => go()} disabled={!text.trim()} title={`Run (${shortcut})`}>
             <Play className="size-3.5" aria-hidden="true" /> Run <kbd className="font-sans text-[10.5px] opacity-70 max-sm:hidden">{shortcut}</kbd>
           </Button>
         )}

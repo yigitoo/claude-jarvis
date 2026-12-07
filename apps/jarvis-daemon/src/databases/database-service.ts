@@ -14,6 +14,8 @@ import {
   type DbRowsQuery,
   type DbSslMode,
   type DbTestResult,
+  type DiscoveredDbConnection,
+  type ImportDbConnectionsResponse,
   type PatchDbConnectionRequest,
   type SaveDbConnectionRequest,
 } from "@superskill/protocol";
@@ -27,6 +29,7 @@ import { classifyMongo, classifySql, type QueryVerdict } from "./classify.js";
 import { createAdapter, realDrivers, type DbDrivers } from "./drivers.js";
 import type { Vault } from "../vault/vault.js";
 import { parseMongoCommand } from "./adapters/mongodb.js";
+import { scanProject, type FoundConnection } from "./discover.js";
 
 /** What is kept per connection (no secret: that is in the vault). */
 interface Stored {
@@ -99,6 +102,8 @@ export interface DatabaseServiceDeps {
   /** The Jarvis home: SQLite files inside it (the hub's own database, keys) never open. */
   jarvisHome: string;
   drivers?: DbDrivers;
+  /** The projects this user may use (local ones are scanned for connections). */
+  projects?: (userId: string) => { id: string; name: string; path: string; host?: string | undefined }[];
   clock?: Clock;
   newId?: IdGenerator;
 }
@@ -239,6 +244,84 @@ export class DatabaseService {
     if (!id) return null;
     if (!this.deps.vault.has(userId, id)) throw new ServiceError(422, ProblemCode.validation, "Unknown secret", `No secret ${id} in your vault.`);
     return this.deps.vault.get(userId, id).kind === "connection-string" ? this.deps.vault.reveal(userId, id) : null;
+  }
+
+  /** Everything written down in this user's local projects, each with the request that saves it. */
+  private found(userId: string): { wire: DiscoveredDbConnection; req: SaveDbConnectionRequest }[] {
+    const saved = this.list(userId);
+    const key = (c: { engine: DbEngine; host: string | null; port: number | null; user: string | null; database: string | null; file: string | null }) =>
+      c.engine === "sqlite" ? `sqlite|${c.file}` : `${c.engine}|${(c.host ?? "").toLowerCase().replace(/^127\.0\.0\.1$|^::1$/, "localhost")}|${c.port ?? DEFAULT_PORT[c.engine]}|${c.user ?? ""}|${c.database ?? ""}`;
+    const savedKeys = new Set(saved.map(key));
+    const out: { wire: DiscoveredDbConnection; req: SaveDbConnectionRequest }[] = [];
+    const seen = new Set<string>();
+    for (const p of this.deps.projects?.(userId) ?? []) {
+      if (p.host) continue; // over SSH: not scanned
+      let found: FoundConnection[];
+      try {
+        found = scanProject(p.path);
+      } catch {
+        continue;
+      }
+      for (const f of found) {
+        const where = f.url ? describeUrl(f.url) : f;
+        let file = f.file;
+        if (f.engine === "sqlite") {
+          try {
+            file = this.checkSqliteFile(f.file!);
+          } catch {
+            continue; // the hub's own files, secrets
+          }
+        }
+        const shape = { engine: f.engine, host: where.host, port: where.port, user: where.user, database: where.database, file };
+        const k = key(shape);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        const label = f.engine === "sqlite" ? f.key.replace(/\.(db|sqlite3?|db3)$/i, "") : (where.database ?? f.engine);
+        const name = `${p.name} ${label}`.slice(0, 80);
+        const req: SaveDbConnectionRequest = f.url
+          ? { name, engine: f.engine, url: f.url }
+          : f.engine === "sqlite"
+            ? { name, engine: "sqlite", file: file! }
+            : { name, engine: f.engine, ...(f.host ? { host: f.host } : {}), ...(f.port ? { port: f.port } : {}), ...(f.user ? { user: f.user } : {}), ...(f.database ? { database: f.database } : {}), ...(f.password ? { password: f.password } : {}) };
+        out.push({
+          req,
+          wire: {
+            id: createHash("sha256").update(`${userId}\0${p.id}\0${f.rel}\0${f.key}`).digest("hex").slice(0, 24),
+            name,
+            ...shape,
+            urlRedacted: f.url ? redactUrl(f.url) : null,
+            hasPassword: !!f.password || (!!f.url && /^[a-z0-9+.-]+:\/\/[^:@/]*:[^@/]+@/i.test(f.url)),
+            project: { id: p.id, name: p.name },
+            source: f.engine === "sqlite" ? f.rel : `${f.rel} · ${f.key}`,
+            added: savedKeys.has(k),
+          },
+        });
+      }
+    }
+    return out;
+  }
+
+  discover(userId: string): DiscoveredDbConnection[] {
+    return this.found(userId).map((f) => f.wire);
+  }
+
+  /** Saves the picked ones, reading their passwords again from the project files here. */
+  importDiscovered(userId: string, ids: string[]): ImportDbConnectionsResponse {
+    const byId = new Map(this.found(userId).map((f) => [f.wire.id, f]));
+    const res: ImportDbConnectionsResponse = { imported: [], failed: [] };
+    for (const id of new Set(ids)) {
+      const f = byId.get(id);
+      if (!f) res.failed.push({ id, error: "Not found in your projects any more" });
+      else if (f.wire.added) res.failed.push({ id, error: "Already saved" });
+      else {
+        try {
+          res.imported.push(this.create(userId, f.req));
+        } catch (e) {
+          res.failed.push({ id, error: errorMessage(e) });
+        }
+      }
+    }
+    return res;
   }
 
   create(userId: string, req: SaveDbConnectionRequest): DbConnection {

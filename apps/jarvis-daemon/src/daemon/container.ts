@@ -149,7 +149,7 @@ export function createContainer(o: ContainerOptions): Container {
   // The vault and the connections that use its secrets, each user's own.
   let databases: DatabaseService | null = null;
   const vault = new Vault({ db, key: p.vaultKey, clock, usedBy: (userId, secretId) => databases?.usedBy(userId, secretId) ?? [] });
-  databases = new DatabaseService({ db, vault, jarvisHome: p.home, clock, ...(o.dbDrivers ? { drivers: o.dbDrivers } : {}) });
+  databases = new DatabaseService({ db, vault, jarvisHome: p.home, clock, projects: (userId) => access.list(userId), ...(o.dbDrivers ? { drivers: o.dbDrivers } : {}) });
   if (o.startSchedules !== false) databases.start();
   const dbService = databases;
   if (o.startSchedules !== false) email.start();

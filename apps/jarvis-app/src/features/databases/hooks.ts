@@ -34,6 +34,23 @@ export const useDbRows = (id: string | null, ref: DbRowsRef | null) =>
 
 export const useDbHistory = (id: string | null) => useQuery({ queryKey: queryKeys.dbHistory(id ?? ""), queryFn: () => api.dbHistory(id!), enabled: !!id });
 
+/** Connections written in the user's projects (scanned on the hub). */
+export const useDiscoveredDbConnections = (enabled = true) => useQuery({ queryKey: queryKeys.dbDiscovered, queryFn: () => api.discoveredDbConnections(), enabled, staleTime: 60_000 });
+
+export function useImportDbConnections() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (ids: string[]) => api.importDbConnections(ids),
+    onSuccess: (r) => {
+      void qc.invalidateQueries({ queryKey: queryKeys.dbAll });
+      void qc.invalidateQueries({ queryKey: queryKeys.vault });
+      if (r.imported.length) toast(`Added ${r.imported.length} connection${r.imported.length === 1 ? "" : "s"}`, "success");
+      if (r.failed.length) toast(`${r.failed.length} couldn't be added: ${r.failed[0]!.error}`, "danger");
+    },
+    onError: (e) => toastError("Couldn't add the connections", e),
+  });
+}
+
 export function useDbConnectionMutations() {
   const qc = useQueryClient();
   const refresh = () => {

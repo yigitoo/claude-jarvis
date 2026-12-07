@@ -170,7 +170,7 @@ export function ConnectionSheet({ open, onClose, editing, onSaved }: { open: boo
           <Button type="button" variant="secondary" disabled={!!missing || test.isPending || (!!editing && d.mode !== "vault" && !d.password && !d.url && !!editing.secretId && !sqlite)} loading={test.isPending} onClick={() => test.mutate(req, { onSuccess: setResult, onError: (e) => setResult({ ok: false, serverVersion: null, latencyMs: 0, error: e.message }) })} title={editing && !sqlite ? "Test uses what you type here; for a saved password use Test on the connection" : undefined}>
             Test
           </Button>
-          <Button type="submit" disabled={!!missing || busy} loading={busy} title={missing ?? undefined}>
+          <Button variant="primary" type="submit" disabled={!!missing || busy} loading={busy} title={missing ?? undefined}>
             {editing ? "Save" : "Add connection"}
           </Button>
         </div>

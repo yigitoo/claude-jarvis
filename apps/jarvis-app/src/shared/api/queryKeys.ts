@@ -27,6 +27,7 @@ export const queryKeys = {
   hubActivity: ["hub", "activity"] as const,
   dbAll: ["databases"] as const,
   dbConnections: ["databases", "list"] as const,
+  dbDiscovered: ["databases", "discovered"] as const,
   dbDatabases: (id: string) => ["databases", id, "databases"] as const,
   dbObjects: (id: string, database: string | null) => ["databases", id, "objects", database] as const,
   dbColumns: (id: string, database: string | null, schema: string | null, object: string) => ["databases", id, "columns", database, schema, object] as const,

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, Database, History, Lock, Pencil, Plug, Plus, RefreshCw, Table2, TerminalSquare, Trash2, XCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, Database, FolderSearch, History, Lock, Pencil, Plug, Plus, RefreshCw, Table2, TerminalSquare, Trash2, XCircle } from "lucide-react";
 import type { DbConnection, DbEngine } from "@superskill/protocol";
 import { useIsWide } from "../../../shared/hooks/useMediaQuery";
 import { useNow } from "../../../shared/hooks/useNow";
@@ -17,8 +17,9 @@ import { SelectPill } from "../../../shared/ui/SelectPill";
 import { Skeleton } from "../../../shared/ui/Skeleton";
 import "../../code/code.css";
 import { connectionWhere, durationLabel, ENGINE_LABEL, historyLine, starterQuery } from "../format";
-import { useClearHistory, useDbColumns, useDbConnectionMutations, useDbConnections, useDbDatabases, useDbHistory, useDbObjects, useDbRows, useTestConnection } from "../hooks";
+import { useClearHistory, useDbColumns, useDbConnectionMutations, useDbConnections, useDbDatabases, useDbHistory, useDbObjects, useDbRows, useDiscoveredDbConnections, useTestConnection } from "../hooks";
 import { ConnectionSheet } from "./ConnectionSheet";
+import { ImportSheet } from "./ImportSheet";
 import { QueryPanel } from "./QueryPanel";
 import type { SqlSchema } from "./QueryEditor";
 import { ResultGrid, type SortState } from "./ResultGrid";
@@ -35,12 +36,14 @@ const ENGINE_DOT: Record<DbEngine, string> = { postgres: "bg-[oklch(0.62_0.1_250
 export function DatabasesScreen() {
   const wide = useIsWide();
   const conns = useDbConnections();
+  const found = useDiscoveredDbConnections(conns.data?.length === 0);
   const [connId, setConnId] = useState<string | null>(null);
   const [database, setDatabase] = useState<string | null>(null);
   const [object, setObject] = useState<ObjectRef | null>(null);
   const [tab, setTab] = useState<Tab>("data");
   const [pane, setPane] = useState<Pane>("list");
   const [sheet, setSheet] = useState<{ editing: DbConnection | null } | null>(null);
+  const [importing, setImporting] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
 
   const list = conns.data ?? [];
@@ -65,9 +68,14 @@ export function DatabasesScreen() {
       title="Databases"
       backHref={null}
       actions={
-        <Button size="sm" onClick={() => setSheet({ editing: null })}>
-          <Plus className="size-4" aria-hidden="true" /> <span className="max-sm:sr-only">New connection</span>
-        </Button>
+        <span className="flex items-center gap-2">
+          <Button size="sm" variant="secondary" onClick={() => setImporting(true)} title="Connections written in your projects' .env, docker-compose and SQLite files">
+            <FolderSearch className="size-4" aria-hidden="true" /> <span className="max-sm:sr-only">From projects</span>
+          </Button>
+          <Button variant="primary" size="sm" onClick={() => setSheet({ editing: null })}>
+            <Plus className="size-4" aria-hidden="true" /> <span className="max-sm:sr-only">New connection</span>
+          </Button>
+        </span>
       }
     />
   );
@@ -85,6 +93,7 @@ export function DatabasesScreen() {
     );
 
   const empty = !conns.isPending && list.length === 0;
+  const freshFound = (found.data ?? []).filter((c) => !c.added).length;
   const showList = wide || pane === "list" || !conn;
   const showMain = wide || (pane !== "list" && !!conn);
 
@@ -98,8 +107,20 @@ export function DatabasesScreen() {
         </div>
       ) : empty ? (
         <div className="p-4">
-          <EmptyState icon={Database} title="No databases yet" action={<Button onClick={() => setSheet({ editing: null })}>Add a connection</Button>}>
-            Connect PostgreSQL, MySQL, MongoDB or a SQLite file on the hub. Passwords go into your encrypted vault, and every connection starts read-only.
+          <EmptyState
+            icon={Database}
+            title="No databases yet"
+            action={
+              <span className="flex flex-wrap justify-center gap-2">
+                {freshFound ? <Button variant="primary" onClick={() => setImporting(true)}>Add {freshFound} from your projects</Button> : null}
+                <Button variant={freshFound ? "secondary" : undefined} onClick={() => setSheet({ editing: null })}>
+                  Add a connection
+                </Button>
+              </span>
+            }
+          >
+            {freshFound ? `Jarvis found ${freshFound} connection${freshFound === 1 ? "" : "s"} in your projects' .env, docker-compose and SQLite files. ` : "Connect PostgreSQL, MySQL, MongoDB or a SQLite file on the hub. "}
+            Passwords go into your encrypted vault, and every connection starts read-only.
           </EmptyState>
         </div>
       ) : (
@@ -139,6 +160,7 @@ export function DatabasesScreen() {
           ) : null}
         </div>
       )}
+      <ImportSheet open={importing} onClose={() => setImporting(false)} onImported={(c) => (wide ? setConnId(c.id) : undefined)} />
       <ConnectionSheet open={!!sheet} editing={sheet?.editing ?? null} onClose={() => setSheet(null)} onSaved={(c) => (sheet?.editing ? null : choose(c))} />
     </div>
   );
@@ -196,7 +218,7 @@ function TreePane({ conn, database, setDatabase, object, onSelect }: { conn: DbC
     <div className="flex min-h-0 flex-1 flex-col">
       {conn.engine !== "sqlite" && options.length > 0 ? (
         <div className="flex items-center gap-2 px-3 pb-2">
-          <SelectPill label="Database" visibleLabel="Database" value={current ?? ""} onChange={(v) => setDatabase(v === conn.database ? null : v)} options={options} icon={<Database className="size-3.5" aria-hidden="true" />} className="min-w-0 flex-1" />
+          <SelectPill label="Database" value={current ?? ""} onChange={(v) => setDatabase(v === conn.database ? null : v)} options={options} icon={<Database className="size-3.5" aria-hidden="true" />} className="min-w-0 flex-1" />
           <IconButton label="Reload tables" onClick={() => void objects.refetch()}>
             <RefreshCw className={cx("size-3.5", objects.isFetching && "animate-spin motion-reduce:animate-none")} aria-hidden="true" />
           </IconButton>

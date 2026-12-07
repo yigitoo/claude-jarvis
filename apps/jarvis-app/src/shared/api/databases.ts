@@ -1,5 +1,7 @@
 import { z } from "zod";
 import {
+  DiscoveredDbConnectionSchema,
+  ImportDbConnectionsResponseSchema,
   CreateVaultSecretRequestSchema,
   DbColumnSchema,
   DbConnectionSchema,
@@ -43,6 +45,8 @@ export function databaseApi(http: Http) {
   const id = (value: string) => ({ params: { id: value } });
   return {
     dbConnections: () => http.json(z.array(DbConnectionSchema), "listDbConnections"),
+    discoveredDbConnections: () => http.json(z.array(DiscoveredDbConnectionSchema), "discoverDbConnections"),
+    importDbConnections: (ids: string[]) => http.json(ImportDbConnectionsResponseSchema, "importDbConnections", { body: { ids } }),
     createDbConnection: (req: SaveDbConnectionRequest) => http.json(DbConnectionSchema, "createDbConnection", { body: SaveDbConnectionRequestSchema.parse(req) }),
     testDbDraft: (req: SaveDbConnectionRequest) => http.json(DbTestResultSchema, "testDbDraft", { body: SaveDbConnectionRequestSchema.parse(req) }),
     patchDbConnection: (connId: string, patch: PatchDbConnectionRequest) => http.json(DbConnectionSchema, "patchDbConnection", { ...id(connId), body: PatchDbConnectionRequestSchema.parse(patch) }),

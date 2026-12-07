@@ -108,7 +108,7 @@ export function VaultSection() {
             <Button variant="secondary" onClick={() => asking && void reveal(asking, "copy")}>
               Copy
             </Button>
-            <Button onClick={() => asking && void reveal(asking, "show")}>Show</Button>
+            <Button variant="primary" onClick={() => asking && void reveal(asking, "show")}>Show</Button>
           </>
         }
       />
@@ -312,7 +312,7 @@ function SecretSheet({ editing, onClose }: { editing: VaultSecret | null; onClos
           <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" disabled={!!missing || busy} loading={busy} title={missing ?? undefined}>
+          <Button variant="primary" type="submit" disabled={!!missing || busy} loading={busy} title={missing ?? undefined}>
             {editing ? "Save" : "Add"}
           </Button>
         </div>

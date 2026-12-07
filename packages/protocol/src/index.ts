@@ -1495,6 +1495,9 @@ export const databaseRoutes = {
   listDbConnections: "GET /v1/databases",
   createDbConnection: "POST /v1/databases",
   testDbDraft: "POST /v1/databases/test",
+  /** Connections written in your projects' .env, docker-compose and Prisma files, and SQLite files there. */
+  discoverDbConnections: "GET /v1/databases/discovered",
+  importDbConnections: "POST /v1/databases/import",
   patchDbConnection: "PATCH /v1/databases/:id",
   deleteDbConnection: "DELETE /v1/databases/:id",
   testDbConnection: "POST /v1/databases/:id/test",
@@ -1570,6 +1573,31 @@ export const PatchDbConnectionRequestSchema = SaveDbConnectionRequestSchema.part
   .extend({ secretId: IdSchema.nullable().optional(), clearSecret: z.boolean().optional() })
   .strict();
 export type PatchDbConnectionRequest = z.infer<typeof PatchDbConnectionRequestSchema>;
+/** A connection found in a project's files. The secret stays on the hub: importing reads it again there. */
+export const DiscoveredDbConnectionSchema = z.object({
+  /** Stable for the same project, file and entry. */
+  id: z.string(),
+  name: z.string(),
+  engine: DbEngineSchema,
+  host: z.string().nullable(),
+  port: z.number().int().nullable(),
+  user: z.string().nullable(),
+  database: z.string().nullable(),
+  file: z.string().nullable(),
+  urlRedacted: z.string().nullable(),
+  /** A password (or a connection string holding one) goes into the vault on import. */
+  hasPassword: z.boolean(),
+  project: z.object({ id: IdSchema, name: z.string() }),
+  /** Where it was found, relative to the project: ".env.local · DATABASE_URL". */
+  source: z.string(),
+  /** A saved connection already points at the same place. */
+  added: z.boolean(),
+});
+export type DiscoveredDbConnection = z.infer<typeof DiscoveredDbConnectionSchema>;
+export const ImportDbConnectionsRequestSchema = z.object({ ids: z.array(z.string().max(100)).min(1).max(50) }).strict();
+export type ImportDbConnectionsRequest = z.infer<typeof ImportDbConnectionsRequestSchema>;
+export const ImportDbConnectionsResponseSchema = z.object({ imported: z.array(DbConnectionSchema), failed: z.array(z.object({ id: z.string(), error: z.string() })) });
+export type ImportDbConnectionsResponse = z.infer<typeof ImportDbConnectionsResponseSchema>;
 
 export const DbTestResultSchema = z.object({ ok: z.boolean(), serverVersion: z.string().nullable(), latencyMs: z.number().int(), error: z.string().optional() });
 export type DbTestResult = z.infer<typeof DbTestResultSchema>;
