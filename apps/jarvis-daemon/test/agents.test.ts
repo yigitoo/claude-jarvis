@@ -95,6 +95,14 @@ describe("claude SDK message mapping", () => {
     expect(on({ mode: "ask", browser: true })).toBeUndefined();
     expect(on({ mode: "build", browser: true, host: "devbox" })).toBeUndefined();
   });
+
+  it("passes Jarvis's own effort level instead of inheriting the Claude Code setting", async () => {
+    const sdk = await import("@anthropic-ai/claude-agent-sdk");
+    const adapter = new ClaudeCodeAdapter(async () => sdk);
+    const effort = (o: Parameters<typeof input>[0]) => adapter.buildOptions(sdk, input(o), new AbortController(), () => {}).effort;
+    expect(effort({ mode: "build", effort: "low" })).toBe("low");
+    expect(effort({ mode: "build" })).toBeUndefined();
+  });
 });
 
 describe("claude sign-in refused (api_retry recorded from a real run against a 401 API)", () => {

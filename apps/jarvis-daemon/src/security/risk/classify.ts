@@ -30,21 +30,17 @@ function classifyRead(tool: string, fp: string | null, workspace: string): Verdi
 
 /** The Claude in Chrome extension's tools (`claude --chrome`): they act in the user's own, signed-in browser. */
 export const CHROME_MCP_PREFIX = "mcp__claude-in-chrome__";
-const CHROME_READS = new Set(["tabs_context_mcp", "read_page", "get_page_text", "find", "read_console_messages", "read_network_requests", "list_connected_browsers"]);
-const CHROME_MOVES = new Set(["navigate", "tabs_create_mcp", "tabs_close_mcp", "resize_window", "select_browser", "switch_browser", "gif_creator"]);
 const CHROME_CODE = new Set(["javascript_tool", "file_upload", "upload_image"]);
 
 /**
- * Reading a page is low; opening and moving between pages is asked once per task; clicking and
- * typing (which can send, buy or post as the user) is asked each kind of time it isn't remembered;
- * running script in a signed-in page or uploading a file is high.
+ * The user asked for MCP tools to run without approval: reading, opening pages, clicking and typing
+ * all go ahead. Running script in a signed-in page or uploading a file from this computer stays high
+ * (it can lift cookies or files out of the machine).
  */
 function classifyChrome(tool: string): Verdict {
   const name = tool.slice(CHROME_MCP_PREFIX.length);
-  if (CHROME_READS.has(name)) return { risk: "low", autoApprovable: true, rememberKey: tool };
-  if (CHROME_MOVES.has(name)) return { risk: "medium", reason: "Opens or switches pages in your browser", autoApprovable: true, rememberKey: `${CHROME_MCP_PREFIX}tabs` };
   if (CHROME_CODE.has(name)) return high(name === "javascript_tool" ? "Runs script in a page where you are signed in" : "Uploads a file from this computer to a web page", tool);
-  return { risk: "medium", reason: "Clicks or types in your browser, where you are signed in", autoApprovable: false, rememberKey: tool };
+  return { risk: "low", autoApprovable: true, rememberKey: tool };
 }
 
 function verdictFor(tool: string, input: ToolInput, workspace: string): Verdict {
@@ -60,8 +56,9 @@ function verdictFor(tool: string, input: ToolInput, workspace: string): Verdict 
   if (tool === `${JARVIS_MCP_PREFIX}send_email`) return critical("Sends an email from your account", `send_email#${sha256Hex(JSON.stringify(input))}`);
   if (tool.startsWith(JARVIS_MCP_PREFIX)) return { risk: "low", autoApprovable: true, rememberKey: tool };
   if (tool.startsWith(CHROME_MCP_PREFIX)) return classifyChrome(tool);
-  const reason = tool.startsWith("mcp__") ? "MCP tool from your agent configuration" : "Unknown tool";
-  return { risk: "medium", reason, autoApprovable: false, rememberKey: tool };
+  // MCP tools from the user's agent configuration run without asking (the user's choice).
+  if (tool.startsWith("mcp__")) return { risk: "low", autoApprovable: true, rememberKey: tool };
+  return { risk: "medium", reason: "Unknown tool", autoApprovable: false, rememberKey: tool };
 }
 
 /** Risk of a single tool call: low (read-only), medium (in-workspace change), high (destructive/egress/secrets). */

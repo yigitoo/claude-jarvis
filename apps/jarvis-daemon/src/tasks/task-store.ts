@@ -1,4 +1,4 @@
-import type { JarvisEvent, Task, TaskStatus } from "@superskill/protocol";
+import type { ClaudeEffort, JarvisEvent, Task, TaskStatus } from "@superskill/protocol";
 import { TASK_EVENT_LOG_MAX, TASK_FLUSH_DEBOUNCE_MS } from "../constants.js";
 import { LEGACY_OWNER, type JarvisDb } from "../db/database.js";
 import { pushBounded } from "../util/array.js";
@@ -13,6 +13,9 @@ export interface TaskRecord {
   attachmentCount: number;
   /** How the request arrived (CreateTaskRequest.source); absent in records written before it was kept. */
   source?: "text" | "voice";
+  /** Model and effort the user picked when sending it (CreateTaskRequest); absent = daemon defaults. */
+  model?: string;
+  effort?: ClaudeEffort;
   /** The user whose chat this is; records from before users belong to LEGACY_OWNER. */
   userId?: string;
 }

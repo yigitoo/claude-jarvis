@@ -1,5 +1,5 @@
 import { relative, resolve } from "node:path";
-import type { Attachment } from "@superskill/protocol";
+import type { Attachment, ClaudeEffort } from "@superskill/protocol";
 import type { AgentAdapter, AgentEvent, AgentRunInput, CanUseTool, Usage } from "../agents/types.js";
 import { TOOL_OUTPUT_MAX_CHARS, TOOL_RESULT_SUMMARY_MAX_CHARS } from "../constants.js";
 import { errorMessage } from "../errors.js";
@@ -34,6 +34,7 @@ export interface RunContext {
   tools: readonly JarvisTool[];
   model: string | null;
   maxTurns: number;
+  effort?: ClaudeEffort | null;
   browser?: boolean;
   signal: AbortSignal;
   canUseTool: CanUseTool;
@@ -113,6 +114,7 @@ function runInput(ctx: RunContext): AgentRunInput {
     tools: { list: ctx.tools, ctx: { taskId: t.id, workspaceId: t.workspaceId } },
     model: ctx.model,
     maxTurns: ctx.maxTurns,
+    effort: ctx.effort ?? null,
     browser: ctx.browser ?? false,
     signal: ctx.signal,
     canUseTool: ctx.canUseTool,

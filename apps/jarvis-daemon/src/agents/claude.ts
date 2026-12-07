@@ -109,6 +109,7 @@ export class ClaudeCodeAdapter implements AgentAdapter {
     if (input.host) options.spawnClaudeCodeProcess = sshClaudeSpawner(input.host, input.cwd);
     if (input.resumeSessionId) options.resume = input.resumeSessionId;
     if (input.model) options.model = input.model;
+    if (input.effort) options.effort = input.effort;
     // Claude in Chrome: web work happens in the user's own browser (tools mcp__claude-in-chrome__*,
     // each one through the approval gate). Not on a server, and not in read-only Ask mode.
     if (input.browser && !input.host && input.mode !== "ask") options.extraArgs = { chrome: null };

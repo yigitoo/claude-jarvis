@@ -3,6 +3,7 @@ import { isTerminalTaskStatus, type CreateTaskRequest } from "@superskill/protoc
 import { api } from "../../../shared/api";
 import { queryKeys } from "../../../shared/api/queryKeys";
 import { toast } from "../../../shared/toast/toast";
+import { getSettings } from "../../settings/store";
 import { cachedFinished, upsertTask } from "../cache";
 import { dispatchVoice } from "../../voice/voiceMode";
 import { noteCreatedTurn, rememberVoiceTurn, voiceTurnRequest } from "../../voice/conversation/thread";
@@ -33,11 +34,17 @@ export const useTask = (id: string) => useQuery({ queryKey: queryKeys.task(id), 
 
 export type NewTask = Omit<CreateTaskRequest, "mode" | "source"> & Partial<Pick<CreateTaskRequest, "mode" | "source">>;
 
+/** Settings > Model: the Claude model and thinking level go with every new task and follow-up. */
+export function withClaudeChoice<T extends NewTask>(req: T): T {
+  const { claudeModel, claudeEffort } = getSettings();
+  return { ...req, model: req.model ?? claudeModel, effort: req.effort ?? claudeEffort };
+}
+
 export function useCreateTask() {
   const qc = useQueryClient();
   return useMutation({
     // A spoken request is a conversation turn: "ask" unless it asks for work, continuing the thread.
-    mutationFn: ({ req, idempotencyKey }: { req: NewTask; idempotencyKey: string }) => api.createTask(voiceTurnRequest(req), idempotencyKey),
+    mutationFn: ({ req, idempotencyKey }: { req: NewTask; idempotencyKey: string }) => api.createTask(withClaudeChoice(voiceTurnRequest(req)), idempotencyKey),
     onSuccess: (task, { req }) => {
       const finishedFirst = cachedFinished(qc, task.id);
       upsertTask(qc, task);

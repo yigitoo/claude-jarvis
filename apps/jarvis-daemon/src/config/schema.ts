@@ -1,6 +1,6 @@
 import { hostname } from "node:os";
 import { z } from "zod";
-import { ActionSchema, AgentIdSchema, MediaCommandSchema, CreateTaskRequestSchema, IdSchema, SpeechLanguageSchema, TaskModeSchema, TtsProviderSchema, TtsSpeedSchema, TtsVoiceSchema } from "@superskill/protocol";
+import { ActionSchema, AgentIdSchema, ClaudeEffortSchema, DEFAULT_CLAUDE_EFFORT, MediaCommandSchema, CreateTaskRequestSchema, IdSchema, SpeechLanguageSchema, TaskModeSchema, TtsProviderSchema, TtsSpeedSchema, TtsVoiceSchema } from "@superskill/protocol";
 import {
   APPROVAL_TIMEOUT_MS,
   BRAIN_CONTEXT_CHARS,
@@ -91,9 +91,14 @@ export const ConfigSchema = z.object({
   /** Auto-approve medium-risk tool calls in build mode (edits inside the workspace, test/build/lint). */
   autoApproveMedium: z.boolean().default(false),
   approvalTimeoutMs: z.number().int().min(10_000).max(3_600_000).default(APPROVAL_TIMEOUT_MS),
-  /** Optional Claude model id or alias; null = Claude Code's own default. */
+  /** Optional Claude model id or alias; null = DEFAULT_CLAUDE_MODEL (Settings > Model picks per user). */
   model: z.string().min(1).nullable().default(null),
   maxTurns: z.number().int().min(1).max(1000).default(DEFAULT_MAX_TURNS),
+  /**
+   * How hard Claude thinks before answering. Jarvis sets its own level instead of inheriting the
+   * Claude Code user setting (often "high"), which made everyday replies slow. The app's Settings > Model overrides it per task.
+   */
+  effort: ClaudeEffortSchema.default(DEFAULT_CLAUDE_EFFORT),
   brain: z
     .object({
       enabled: z.boolean().default(true),

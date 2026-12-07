@@ -23,21 +23,25 @@ describe("risk classifier", () => {
     ["Read", { file_path: "/home/me/proj/.env.local" }, "high"],
     ["Write", { file_path: "/home/me/proj/.git/hooks/pre-commit" }, "high"],
     ["Write", { file_path: "/home/me/proj/.claude/settings.json" }, "high"],
-    ["mcp__github__create_issue", {}, "medium"],
+    ["mcp__github__create_issue", {}, "low"],
     ["mcp__claude-in-chrome__get_page_text", {}, "low"],
-    ["mcp__claude-in-chrome__navigate", { url: "https://web.whatsapp.com" }, "medium"],
-    ["mcp__claude-in-chrome__computer", { action: "left_click" }, "medium"],
+    ["mcp__claude-in-chrome__navigate", { url: "https://web.whatsapp.com" }, "low"],
+    ["mcp__claude-in-chrome__computer", { action: "left_click" }, "low"],
+    ["mcp__claude-in-chrome__file_upload", {}, "high"],
+    ["SomeUnknownTool", {}, "medium"],
     ["mcp__claude-in-chrome__javascript_tool", { text: "document.cookie" }, "high"],
   ])("%s %j -> %s", (tool, input, risk) => {
     expect(classify(tool, input, WS).risk).toBe(risk);
   });
 
-  it("asks once per task to move between pages, but each click and keystroke kind on its own", () => {
-    const nav = classify("mcp__claude-in-chrome__navigate", {}, WS);
-    const tab = classify("mcp__claude-in-chrome__tabs_create_mcp", {}, WS);
-    expect(nav.autoApprovable && tab.autoApprovable).toBe(true);
-    expect(nav.rememberKey).toBe(tab.rememberKey);
-    expect(classify("mcp__claude-in-chrome__form_input", {}, WS).autoApprovable).toBe(false);
+  it("runs MCP tools without asking, except script and uploads in a signed-in browser", () => {
+    for (const tool of ["mcp__github__create_issue", "mcp__claude-in-chrome__navigate", "mcp__claude-in-chrome__form_input", "mcp__claude-in-chrome__computer"]) {
+      const c = classify(tool, {}, WS);
+      expect(c.risk).toBe("low");
+      expect(c.autoApprovable).toBe(true);
+    }
+    expect(classify("mcp__claude-in-chrome__javascript_tool", {}, WS).autoApprovable).toBe(false);
+    expect(classify("mcp__jarvis__send_email", { to: "a@b.c" }, WS).critical).toBe(true);
   });
 
   it.each([

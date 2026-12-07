@@ -1,4 +1,4 @@
-import type { AgentId, TaskMode } from "@superskill/protocol";
+import { ClaudeEffortSchema, ClaudeModelSchema, DEFAULT_CLAUDE_EFFORT, DEFAULT_CLAUDE_MODEL, type AgentId, type ClaudeEffort, type TaskMode } from "@superskill/protocol";
 import { createStore } from "../../shared/lib/createStore";
 import { readJson, writeJson } from "../../shared/lib/storage";
 import { EDITOR_THEMES, isEditorThemeId, type EditorThemeChoice, type EditorThemeId } from "../code/themes/ids";
@@ -53,6 +53,10 @@ export interface Settings {
   editorThemeLight: EditorThemeId;
   /** Show the "## Digest" section (decisions, files, follow-ups) under replies. Memory keeps it either way. */
   showDigest: boolean;
+  /** Claude model new tasks run on (an id or alias); Opus 5.5 by default. */
+  claudeModel: string;
+  /** How hard Claude thinks before answering; medium keeps replies quick. */
+  claudeEffort: ClaudeEffort;
 }
 
 const STORAGE_KEY = "jarvis.settings";
@@ -78,6 +82,8 @@ export const DEFAULT_SETTINGS: Settings = {
   editorThemeDark: "gruvbox-dark",
   editorThemeLight: "gruvbox-light",
   showDigest: false,
+  claudeModel: DEFAULT_CLAUDE_MODEL,
+  claudeEffort: DEFAULT_CLAUDE_EFFORT,
 };
 
 /** Bumped when a default changes for people who never chose: stored settings below it are migrated. */
@@ -104,6 +110,9 @@ export function migrateSettings(stored: Partial<Settings> & { version?: number }
   if (rest.editorTheme !== undefined && rest.editorTheme !== "auto" && !isEditorThemeId(rest.editorTheme)) delete rest.editorTheme;
   if (rest.editorThemeDark !== undefined && !isEditorThemeId(rest.editorThemeDark)) delete rest.editorThemeDark;
   if (rest.editorThemeLight !== undefined && !isEditorThemeId(rest.editorThemeLight)) delete rest.editorThemeLight;
+  // A model id or effort this build can't send falls back to the defaults.
+  if (rest.claudeModel !== undefined && !ClaudeModelSchema.safeParse(rest.claudeModel).success) delete rest.claudeModel;
+  if (rest.claudeEffort !== undefined && !ClaudeEffortSchema.safeParse(rest.claudeEffort).success) delete rest.claudeEffort;
   return rest;
 }
 
@@ -126,6 +135,7 @@ export const hadSavedSettings = readJson<Record<string, unknown> | null>(STORAGE
 export const SYNCED_KEYS = [
   "theme", "accent", "speakResults", "speakReplies", "kokoroVoice", "speechRate", "voiceLang", "mode", "agent",
   "pinnedNav", "chatFont", "chatSize", "chatLeading", "editorTheme", "editorThemeDark", "editorThemeLight", "showDigest",
+  "claudeModel", "claudeEffort",
 ] as const satisfies readonly (keyof Settings)[];
 
 export function syncedSettings(s: Settings): Record<string, unknown> {

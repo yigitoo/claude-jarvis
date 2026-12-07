@@ -1,4 +1,4 @@
-import { TRASH_DAYS, isTerminalTaskStatus, type Attachment, type CreateTaskRequest, type JarvisEvent, type PatchTaskRequest, type Task, type TaskDetail, type TaskPage, type TaskStatus, type TrashTasksResult } from "@superskill/protocol";
+import { DEFAULT_CLAUDE_MODEL, TRASH_DAYS, isTerminalTaskStatus, type Attachment, type CreateTaskRequest, type JarvisEvent, type PatchTaskRequest, type Task, type TaskDetail, type TaskPage, type TaskStatus, type TrashTasksResult } from "@superskill/protocol";
 import type { AgentRegistry } from "../agents/registry.js";
 import { CANCELLED_ERROR, CLAUDE_CODE_AGENT_ID } from "../agents/types.js";
 import type { ApprovalManager } from "../approvals/approvals.js";
@@ -176,7 +176,7 @@ export class TaskService {
     };
     const attachments = [...(req.attachments ?? []), ...(extra?.attachments ?? [])];
     const preamble = extra?.preamble ?? "";
-    this.deps.store.put({ task, sessionId: null, events: [], filesTouched: [], attachmentCount: attachments.length + (preamble ? 1 : 0), source: req.source, userId });
+    this.deps.store.put({ task, sessionId: null, events: [], filesTouched: [], attachmentCount: attachments.length + (preamble ? 1 : 0), source: req.source, userId, ...(req.model ? { model: req.model } : {}), ...(req.effort ? { effort: req.effort } : {}) });
     if (attachments.length) this.pendingAttachments.set(task.id, attachments);
     if (preamble) this.pendingPreambles.set(task.id, preamble);
     this.deps.bus.publish({ type: "task.updated", task });
@@ -434,8 +434,9 @@ export class TaskService {
           attachments,
           promptPrefix,
           tools: this.deps.tools,
-          model: cfg.model,
+          model: rec.model ?? cfg.model ?? DEFAULT_CLAUDE_MODEL,
           maxTurns: cfg.maxTurns,
+          effort: rec.effort ?? cfg.effort,
           browser: cfg.agents.claude.chrome && !ws.host,
           signal,
           canUseTool: this.deps.gate.forTask({ taskId: rec.task.id, mode: rec.task.mode, workspacePath: ws.path }),

@@ -1,4 +1,4 @@
-import type { AgentId, AgentInfo, Attachment, TaskMode, UsageSchema } from "@superskill/protocol";
+import type { AgentId, ClaudeEffort, AgentInfo, Attachment, TaskMode, UsageSchema } from "@superskill/protocol";
 import type { z } from "zod";
 import type { JarvisTool, ToolContext } from "../mcp/tool-def.js";
 import type { ToolInput } from "../security/risk/index.js";
@@ -43,6 +43,8 @@ export interface AgentRunInput {
   tools: { list: readonly JarvisTool[]; ctx: ToolContext };
   model: string | null;
   maxTurns: number;
+  /** Reasoning effort for the run; null leaves the agent's own default. */
+  effort?: ClaudeEffort | null;
   /** Let the agent drive the user's browser through the Claude in Chrome extension (Claude Code only). */
   browser?: boolean;
   signal: AbortSignal;

@@ -130,6 +130,15 @@ export type TaskMode = z.infer<typeof TaskModeSchema>;
 export type TaskStatus = z.infer<typeof TaskStatusSchema>;
 
 // POST /v1/tasks  (header Idempotency-Key: <uuid> recommended; same key within 24h returns the same task)
+/** How hard Claude thinks before answering (Claude Code's effort levels). */
+export const ClaudeEffortSchema = z.enum(["low", "medium", "high", "xhigh", "max"]);
+export type ClaudeEffort = z.infer<typeof ClaudeEffortSchema>;
+/** The model Jarvis runs Claude tasks on unless the user picks another in Settings. */
+export const DEFAULT_CLAUDE_MODEL = "claude-opus-5-5";
+export const DEFAULT_CLAUDE_EFFORT: ClaudeEffort = "medium";
+/** A Claude model id or alias ("claude-opus-5-5", "sonnet", "opus[1m]"). */
+export const ClaudeModelSchema = z.string().min(1).max(80).regex(/^[A-Za-z0-9._\[\]-]+$/);
+
 export const CreateTaskRequestSchema = z.object({
   workspaceId: IdSchema,
   prompt: z.string().min(1).max(20_000),
@@ -143,6 +152,10 @@ export const CreateTaskRequestSchema = z.object({
   attachments: z.array(z.lazy(() => AttachmentSchema)).max(4).optional(),
   /** Files from your Library as context: images are shown to the agent, text is given to it, the rest by path. Additive. */
   libraryFileIds: z.array(IdSchema).max(8).optional(),
+  /** Claude model for this run (Settings > Model); omitted = the daemon's default. Additive. */
+  model: ClaudeModelSchema.optional(),
+  /** Claude reasoning effort for this run; omitted = the daemon's default. Additive. */
+  effort: ClaudeEffortSchema.optional(),
 });
 export type CreateTaskRequest = z.infer<typeof CreateTaskRequestSchema>;
 

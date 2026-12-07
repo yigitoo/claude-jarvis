@@ -1,6 +1,8 @@
 import { useLocation } from "wouter";
 import { Check, Download } from "lucide-react";
-import type { AgentId, AgentInfo } from "@superskill/protocol";
+import { DEFAULT_CLAUDE_MODEL, type AgentId, type AgentInfo, type ClaudeEffort } from "@superskill/protocol";
+import { Segmented, type SegmentedOption } from "../../../shared/ui/Segmented";
+import { SelectPill, type SelectOption } from "../../../shared/ui/SelectPill";
 import { newIdempotencyKey } from "../../../shared/api";
 import { cx } from "../../../shared/lib/cx";
 import { toast } from "../../../shared/toast/toast";
@@ -110,6 +112,47 @@ export function AgentSection() {
       <div className="py-3 empty:hidden">
         <AgentApprovalNote agent={settings.agent} />
       </div>
+      {current === "claude-code" ? <ClaudeModelRows /> : null}
     </SettingsGroup>
+  );
+}
+
+const MODELS: SelectOption[] = [
+  { value: DEFAULT_CLAUDE_MODEL, label: "Opus 5.5" },
+  { value: "claude-sonnet-5-5", label: "Sonnet 5.5" },
+  { value: "claude-haiku-5-5", label: "Haiku 5.5" },
+  { value: "claude-fable-5-2", label: "Fable 5.2" },
+];
+
+const EFFORTS: SegmentedOption<ClaudeEffort>[] = [
+  { value: "low", label: "Low" },
+  { value: "medium", label: "Medium" },
+  { value: "high", label: "High" },
+  { value: "max", label: "Max" },
+];
+
+/** Claude's model and thinking level for new tasks; they follow you to every device. */
+function ClaudeModelRows() {
+  const { claudeModel, claudeEffort } = useSettings();
+  // A model set elsewhere (an alias such as "opus[1m]") stays pickable instead of vanishing.
+  const models = MODELS.some((m) => m.value === claudeModel) ? MODELS : [...MODELS, { value: claudeModel, label: claudeModel }];
+  const efforts = EFFORTS.some((e) => e.value === claudeEffort) ? EFFORTS : [...EFFORTS, { value: claudeEffort, label: claudeEffort }];
+  return (
+    <>
+      <div className="flex min-h-14 items-center justify-between gap-4 border-t border-line py-2">
+        <span className="flex min-w-0 flex-col">
+          <span className="text-sm font-medium">Model</span>
+          <span className="text-xs text-muted">What Claude runs new chats on</span>
+        </span>
+        <SelectPill label="Claude model" value={claudeModel} options={models} onChange={(v) => updateSettings({ claudeModel: v })} />
+      </div>
+      <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2">
+        <span className="flex min-w-0 flex-col">
+          <span className="text-sm font-medium">Thinking</span>
+          <span className="text-xs text-muted">Higher is more careful and slower</span>
+        </span>
+        <Segmented label="Thinking" value={claudeEffort} options={efforts} className="w-64" onChange={(v) => updateSettings({ claudeEffort: v })} />
+      </div>
+    </>
   );
 }
