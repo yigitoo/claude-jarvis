@@ -23,7 +23,7 @@
     "@hono/node-server": "^2.1.11",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@superskill/protocol": "0.1.0",
-    "hono": "^4.13.23",
+    "hono": "^4.13.26",
     "qrcode-terminal": "^0.12.0",
     "zod": "^3.25.76"
   },
